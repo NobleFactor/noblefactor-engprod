@@ -1,0 +1,10 @@
+schemaVersion: "1"
+name: ws-engprod
+agent: shell
+
+kits:
+  - ghcr.io/noblefactor/workstation:latest
+
+workspace:
+  path: .
+  clone: true
