@@ -1,0 +1,44 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+displayName: NobleFactor Workstation
+description: Agentic development environment with VS Code Tunnel and Start-AgentSession
+kind: workload
+
+capabilities:
+  - type: com.docker.sandbox/sbx@1
+
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          # GitHub & VS Code Tunnel relay
+          - github.com
+          - api.github.com
+          - "*.tunnels.api.visualstudio.com"
+          - "*.rel.tunnels.api.visualstudio.com"
+          - update.code.visualstudio.com
+          # Model providers' API-key endpoints. Claude's subscription uses api.anthropic.com too.
+          - api.anthropic.com
+          - api.openai.com
+          - generativelanguage.googleapis.com
+          # Subscription sign-in and use for each agent, read from the URLs compiled into its CLI.
+          # Claude: exchanging and refreshing the sign-in token
+          - platform.claude.com
+          # Codex, and opencode's ChatGPT sign-in: sign-in, device code and refresh; the ChatGPT plan's Codex backend
+          - auth.openai.com
+          - chatgpt.com
+          # agy: the Google sign-in token and account info; the subscription backend; its sign-in callback
+          - oauth2.googleapis.com
+          - www.googleapis.com
+          - cloudcode-pa.googleapis.com
+          - daily-cloudcode-pa.googleapis.com
+          - antigravity.google
+          # opencode: OpenCode's own sign-in and its Zen and Go plans; signing in with GitHub Copilot
+          - opencode.ai
+          - api.opencode.ai
+          - api.githubcopilot.com
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      startup:
+        - command: /home/agent/.local/bin/Start-CodeTunnel

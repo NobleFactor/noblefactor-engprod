@@ -1,0 +1,307 @@
+#!/usr/bin/env bash
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+# New-CodeWorkspace - Writes the VS Code workspace that sets up a workstation sandbox for a schedule: its repositories,
+# and each role attached to its agent session
+#
+# The workspace opens a folder for each repository it is given, or the working directory when it is given none, and
+# holds a task for each of the schedule's five roles. When the folder opens, each task runs Start-AgentSession in a
+# terminal of its own, so opening the workspace attaches every role to its one native session, creating that session
+# the first time.
+#
+# Every directory the workspace names lies under /home/agent/Workspace, the workspace root of every sandbox made from
+# the workstation kit, in the directory of the account it belongs to. The file is therefore the same wherever it is
+# generated, on a Mac or in a sandbox, and it works in every sandbox. The directories are not checked where the script
+# runs: on a Mac they do not exist. New-CodeWorkspace(1) describes the workspace, the schedule's title and the hosts.
+
+# Fail closed when the helper is missing. It defines error handling and errexit, so its absence cannot be reported
+# through it, and a failed source would leave the option loop below spinning forever (#214).
+[[ -r "$(dirname "$0")/Declare-BashScript" ]] || {
+    printf '%s: cannot find Declare-BashScript in %s\n' "${0##*/}" "$(dirname "$0")" >&2
+    exit 72 # EX_OSFILE
+}
+
+# shellcheck source=Declare-BashScript
+source "$(dirname "$0")/Declare-BashScript" "$0" "file:,handbook:,help,host:,repository:,title:" "h" "$@"
+
+###########
+# Constants
+###########
+
+# The sandbox's workspace root, under which lies every directory the workspace names.
+
+declare -r workspace_root=/home/agent/Workspace
+
+# The roles in task order and the terminal group that shows each.
+
+declare -ra roles=("Coder" "Designer" "Planner" "Auditor" "Reviewer")
+declare -rA groups=(
+    [Coder]="Design and plan"
+    [Designer]="Design and plan"
+    [Planner]="Design and plan"
+    [Auditor]="Develop"
+    [Reviewer]="Develop"
+)
+
+# The hosts Start-AgentSession adapts, and the one a role runs on when no --host names a host for it.
+
+declare -ra host_names=("agy" "claude" "codex" "opencode")
+declare -r default_host=opencode
+
+# The published shared handbook, relative to the workspace root, when --handbook names none.
+
+declare -r default_handbook=NobleFactor/noblefactor-engprod/docs/engineering
+
+# A name as GitHub spells an account's or a repository's.
+
+declare -r name_pattern='[A-Za-z0-9_.-]+'
+
+declare -r synopsis="New-CodeWorkspace [--title <title>] [--repository <account>/<name>]... [--handbook <directory>] \
+[--host [<role>:]<host>]... [--file <file>] <owner>/<repository>#<number>"
+
+###########
+# Functions
+###########
+
+# absolute_path prints a path made absolute: a directory as cd reaches it, its symbolic links kept, and any other path
+# as given when it is absolute or against the current directory when it is relative.
+#
+# Parameters:
+#   - `$1`: the path.
+#
+# Returns:
+#   - 0.
+function absolute_path {
+    local path=$1
+
+    if [[ -d $path ]]; then
+        (cd -- "$path" && pwd)
+    elif [[ $path == /* ]]; then
+        printf '%s\n' "$path"
+    else
+        printf '%s/%s\n' "$PWD" "$path"
+    fi
+}
+
+# cleanup removes the temporary file the workspace is written to, when the script ends before moving it into place.
+#
+# Parameters:
+#   - none.
+#
+# Returns:
+#   - 0.
+function cleanup {
+    if [[ -n ${temporary_file:-} && -e $temporary_file ]]; then
+        rm -f -- "$temporary_file"
+    fi
+}
+
+# is_repository reports whether a value names a repository as GitHub spells one: <account>/<name>, neither of them .
+# or .., which as directories would leave the account's.
+#
+# Parameters:
+#   - `$1`: the value.
+#
+# Returns:
+#   - 0 when the value names a repository; 1 otherwise.
+function is_repository {
+    local value=$1
+
+    [[ $value =~ ^${name_pattern}/${name_pattern}$ && /$value/ != */./* && /$value/ != */../* ]]
+}
+
+# require_relative ends the script unless a directory is given relative to the workspace root and stays inside it.
+#
+# Parameters:
+#   - `$1`: the option that gave the directory, for the error message.
+#   - `$2`: the directory.
+#
+# Returns:
+#   - 0 when the directory is relative and has no .. component; otherwise it does not return: the script exits 64,
+#     EX_USAGE.
+function require_relative {
+    local option=$1 directory=$2
+
+    if [[ -z $directory || $directory == /* || /$directory/ == */../* ]]; then
+        error $EX_USAGE "${option} takes a directory relative to ${workspace_root}, not '${directory}'."
+    fi
+}
+
+# set_host records the host one --host gives: for the role it names, or, when it names none, for every role that no
+# --host names.
+#
+# Parameters:
+#   - `$1`: the value of --host, [<role>:]<host>, its role in any case.
+#
+# Returns:
+#   - 0, with the host in role_hosts under the role's name, or in bare_host; otherwise it does not return: the script
+#     exits 64, EX_USAGE.
+function set_host {
+    local value=$1 role="" host=$1 candidate
+
+    if [[ $value == *:* ]]; then
+        role="${value%%:*}"
+        host="${value#*:}"
+    fi
+    [[ " ${host_names[*]} " == *" ${host} "* ]] ||
+        error $EX_USAGE "--host takes [<role>:]<host>, its host one of ${host_names[*]}, not '${value}'."
+
+    if [[ $value != *:* ]]; then
+        [[ -z $bare_host ]] || error $EX_USAGE "--host gives two hosts with no role: ${bare_host} and ${host}."
+        bare_host=$host
+        return 0
+    fi
+
+    for candidate in "${roles[@]}"; do
+        if [[ ${candidate,,} == "${role,,}" ]]; then
+            [[ -z ${role_hosts[$candidate]:-} ]] ||
+                error $EX_USAGE "--host gives the ${candidate} two hosts: ${role_hosts[$candidate]} and ${host}."
+            role_hosts[$candidate]=$host
+            return 0
+        fi
+    done
+
+    error $EX_USAGE "--host takes [<role>:]<host>, its role one of ${roles[*],,}, not '${value}'."
+}
+
+Set-Traps cleanup
+
+###########
+# Arguments
+###########
+
+eval set -- "$script_arguments"
+
+bare_host=""
+declare -A role_hosts=()
+file=""
+handbook=""
+repository_list=()
+title=""
+
+while :; do
+    case $1 in
+        -h | --help)
+            usage "$synopsis"
+            ;;
+        --file)
+            file="$2"
+            shift 2
+            ;;
+        --handbook)
+            handbook="$2"
+            shift 2
+            ;;
+        --host)
+            set_host "$2"
+            shift 2
+            ;;
+        --repository)
+            is_repository "$2" || error $EX_USAGE "--repository takes <account>/<name>, not '$2'."
+            for listed in "${repository_list[@]}"; do
+                [[ ${listed,,} != "${2,,}" ]] || error $EX_USAGE "--repository names ${listed} twice."
+            done
+            repository_list+=("$2")
+            shift 2
+            ;;
+        --title)
+            title="$2"
+            shift 2
+            ;;
+        --)
+            shift 1
+            break
+            ;;
+        *)
+            error $EX_USAGE "Unrecognized option: $1"
+            ;;
+    esac
+done
+
+(($# > 0)) || error $EX_USAGE "A schedule is required. ${synopsis}"
+(($# == 1)) || error $EX_USAGE "Unexpected argument: $2"
+declare -r schedule=$1
+
+[[ $schedule == *#* ]] && is_repository "${schedule%%#*}" && [[ ${schedule#*#} =~ ^[1-9][0-9]*$ ]] ||
+    error $EX_USAGE "The schedule must be <owner>/<repository>#<number>, not '${schedule}'."
+
+# The title is the schedule's, used exactly as written: nothing is added to it, stripped from it or trimmed. Only a
+# vertical bar is refused, besides a line break, since the bars separate the parts of a session's name.
+[[ $title != *[$'\n\r|']* ]] || error $EX_USAGE "The title must be one line without a vertical bar."
+
+handbook="${handbook:-${default_handbook}}"
+handbook="${handbook#./}"
+handbook="${handbook%/}"
+require_relative --handbook "$handbook"
+
+owner="${schedule%%/*}"
+repository="${schedule%%#*}"
+repository="${repository#*/}"
+number="${schedule##*#}"
+
+file="$(absolute_path "${file:-${repository}-${number}.code-workspace}")"
+[[ ! -d $file ]] || error $EX_CANTCREAT "The workspace's file is a directory: ${file}"
+[[ -d "$(dirname "$file")" ]] || error $EX_CANTCREAT "The workspace's directory is not found: $(dirname "$file")"
+
+# The working directory is the directory of the account that owns the schedule's repository: every task runs there,
+# and a role session created for the first time starts there.
+
+declare -r directory_path="${workspace_root}/${owner}"
+declare -r handbook_path="${workspace_root}/${handbook}"
+readonly file title
+
+######
+# Main
+######
+
+require_command jq
+
+# The folders are the repositories, each in its account's directory, in the order given, or the working directory.
+
+folder_list=()
+for listed in "${repository_list[@]}"; do
+    folder_list+=("${workspace_root}/${listed}")
+done
+((${#folder_list[@]} > 0)) || folder_list=("$directory_path")
+folders="$(jq --null-input --compact-output '$ARGS.positional' --args "${folder_list[@]}")"
+
+# jq reads the roles as its positional arguments, three to a role: its name, its host and its group.
+
+role_arguments=()
+for role in "${roles[@]}"; do
+    role_arguments+=("$role" "${role_hosts[$role]:-${bare_host:-${default_host}}}" "${groups[$role]}")
+done
+
+temporary_file="${file}.$$.tmp"
+jq --null-input --arg directory "$directory_path" --argjson folders "$folders" --arg handbook "$handbook_path" \
+    --arg schedule "$schedule" --arg title "$title" '
+    def task: {
+        label: .role,
+        type: "process",
+        command: "Start-AgentSession",
+        args: ([
+            "--directory=\($directory)", "--handbook=\($handbook)", "--host=\(.host)", "--role=\(.role)",
+            "--schedule=\($schedule)"
+        ] + (if $title == "" then [] else ["--schedule-title=\($title)"] end)),
+        options: {cwd: $directory},
+        problemMatcher: [],
+        presentation: {group: .group, panel: "dedicated", reveal: "always", focus: false, echo: false},
+        runOptions: {runOn: "folderOpen"}
+    };
+    {
+        folders: [$folders[] | {path: .}],
+        tasks: {
+            version: "2.0.0",
+            tasks: [
+                range(0; $ARGS.positional | length; 3) as $index
+                | $ARGS.positional[$index:$index + 3]
+                | {role: .[0], host: .[1], group: .[2]}
+                | task
+            ]
+        }
+    }' --args "${role_arguments[@]}" >"$temporary_file"
+mv -f -- "$temporary_file" "$file"
+
+success "Created ${file}"

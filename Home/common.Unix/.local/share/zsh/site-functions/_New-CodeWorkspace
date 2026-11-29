@@ -1,0 +1,49 @@
+#compdef New-CodeWorkspace
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+_New-CodeWorkspace() {
+    local -a opts hosts roles repositories
+    local context state state_descr line
+    typeset -A opt_args
+
+    hosts=(agy claude codex opencode)
+    roles=(coder designer planner auditor reviewer)
+
+    opts=(
+        '(-h --help)'{-h,--help}'[Show usage information and exit]'
+        '--file[The file to write]:file:_files -g "*.code-workspace(-.)"'
+        '--handbook[The shared handbook, relative to the workspace root]:directory:->handbook'
+        '*--host[The host for a role, as role:host, or for every role not named]:host:->host'
+        '*--repository[A repository the workspace opens, as account/name]:repository:->repository'
+        '--title[The schedule title, in place of its issue title]:title:'
+        ':schedule (owner/repository#number):'
+    )
+
+    _arguments -s -S -C $opts
+
+    case $state in
+        handbook)
+            # A directory relative to the workspace root, which is ~/Workspace in a sandbox and is laid out the same way
+            # on a Mac.
+            _path_files -W "${HOME}/Workspace" -/
+            ;;
+        host)
+            # A host, for every role no other --host names, or a role and its host, as role:host.
+            if compset -P '*:'; then
+                compadd -a hosts
+            else
+                compadd -a hosts
+                compadd -S ':' -q -a roles
+            fi
+            ;;
+        repository)
+            # The repositories under the workspace root, as account/name; none where it holds none.
+            repositories=(${HOME}/Workspace/*/*(N/))
+            repositories=(${repositories#${HOME}/Workspace/})
+            compadd -a repositories
+            ;;
+    esac
+}
+
+_New-CodeWorkspace "$@"

@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2025-2026 Noble Factor. All rights reserved.
+
+# Start-CodeTunnel - Ensure the VS Code tunnel through which clients attach to this sandbox is running
+#
+# The sandbox's startup runs it. When a tunnel is already running, it changes nothing. Otherwise it starts the tunnel
+# in the background, in a session of its own, and returns. The tunnel first signs in when the VS Code CLI holds no
+# sign-in: with the token in VSCODE_CLI_ACCESS_TOKEN when that is set, and otherwise with a GitHub device code, which
+# it writes to its log for entry at https://github.com/login/device. With --foreground the tunnel runs in the
+# foreground instead, for a supervisor that keeps its command running.
+
+# Fail closed when the helper is missing. It defines error handling and errexit, so its absence cannot be reported
+# through it, and a failed source would leave the option loop below spinning forever (#214).
+[[ -r "$(dirname "$0")/Declare-BashScript" ]] || {
+    printf '%s: cannot find Declare-BashScript in %s\n' "${0##*/}" "$(dirname "$0")" >&2
+    exit 72 # EX_OSFILE
+}
+
+# shellcheck source=Declare-BashScript
+source "$(dirname "$0")/Declare-BashScript" "$0" "help,foreground,log:,name:" "h" "$@"
+
+###########
+# Constants
+###########
+
+declare -r synopsis="Start-CodeTunnel [--name <name>] [--log <file>] [--foreground]"
+
+###########
+# Functions
+###########
+
+# run_tunnel signs the VS Code CLI in when it holds no sign-in, then replaces the script with the tunnel.
+#
+# Parameters:
+#   - none; it reads tunnel_name.
+#
+# Returns:
+#   - it does not return: the script becomes the tunnel, or ends when the sign-in fails.
+function run_tunnel {
+    if [[ "$(code tunnel user show 2>&1)" == "not logged in"* ]]; then
+        note "Signing in to GitHub for the tunnel"
+        code tunnel user login --provider github
+    fi
+    exec code tunnel --accept-server-license-terms --name "$tunnel_name"
+}
+
+# tunnel_running reports whether the VS Code CLI has a tunnel running on this machine.
+#
+# Parameters:
+#   - none.
+#
+# Returns:
+#   - 0 when a tunnel is running; 1 otherwise.
+function tunnel_running {
+    code tunnel status 2>/dev/null | jq -e '.tunnel != null' >/dev/null
+}
+
+Set-Traps
+
+###########
+# Arguments
+###########
+
+eval set -- "$script_arguments"
+
+# tunnel_name, not name: Declare-BashScript's require_command declares a local name, which a read-only global forbids.
+
+foreground=""
+log="${XDG_STATE_HOME:-$HOME/.local/state}/Start-CodeTunnel/tunnel.log"
+tunnel_name="$(uname -n)"
+
+while :; do
+    case $1 in
+        -h | --help)
+            usage "$synopsis"
+            ;;
+        --foreground)
+            foreground="yes"
+            shift 1
+            ;;
+        --log)
+            log="$2"
+            shift 2
+            ;;
+        --name)
+            tunnel_name="$2"
+            shift 2
+            ;;
+        --)
+            shift 1
+            break
+            ;;
+        *)
+            error $EX_USAGE "Unrecognized option: $1"
+            ;;
+    esac
+done
+
+(($# == 0)) || error $EX_USAGE "Unexpected argument: $1"
+[[ -n $tunnel_name ]] || error $EX_USAGE "A tunnel name is required. ${synopsis}"
+readonly foreground log tunnel_name
+
+######
+# Main
+######
+
+require_command code jq setsid
+
+if tunnel_running; then
+    note "A tunnel is already running; there is nothing to start."
+    exit 0
+fi
+
+if [[ -n $foreground ]]; then
+    run_tunnel
+fi
+
+mkdir -p -- "$(dirname "$log")"
+setsid --fork "$0" --foreground --name "$tunnel_name" >>"$log" 2>&1 </dev/null
+
+success "Started the tunnel '${tunnel_name}' in the background. Its log, with any sign-in code, is ${log}"

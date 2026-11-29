@@ -1,0 +1,295 @@
+.\" SPDX-License-Identifier: Apache-2.0
+.\" Copyright (c) 2026 Noble Factor. All rights reserved.
+.TH NEW-CODEWORKSPACE 1 "2026-11-28" "Noble Factor" "User Commands"
+.SH NAME
+New-CodeWorkspace \- write the VS Code workspace that sets up a workstation
+sandbox for a schedule: its repositories, and each role attached to its agent
+session
+.SH SYNOPSIS
+.B New-CodeWorkspace
+.RB [ \-\-title
+.IR TITLE ]
+.RB [ \-\-repository
+.IR REPOSITORY ]...
+.RB [ \-\-handbook
+.IR DIRECTORY ]
+.RB [ \-\-host
+.RI [ ROLE\fB:\fP ] HOST ]...
+.RB [ \-\-file
+.IR FILE ]
+.I SCHEDULE
+.br
+.B New-CodeWorkspace
+.BR \-h | \-\-help
+.SH DESCRIPTION
+.B New-CodeWorkspace
+writes the one file that specifies a workstation sandbox's setup: a VS Code
+workspace whose folders are the repositories the work brings in and whose tasks
+are the five roles of
+.IR SCHEDULE .
+The file stays in the sandbox, and every client that attaches opens it, so
+every client gets the same workspace: the same folders, and the same five role
+sessions.
+.PP
+When the workspace opens, each task runs
+.B Start-AgentSession
+in a terminal of its own, for its role and the agent host chosen for that role.
+Opening the workspace therefore attaches every role to its one native session,
+creating that session the first time. VS Code asks once whether to allow tasks
+that run when a folder opens.
+.PP
+Every directory the workspace names lies under
+.IR /home/agent/Workspace ,
+the workspace root of every sandbox made from the workstation kit, in the
+directory of the account it belongs to: the repository
+.IR account / name
+is the directory
+.IR /home/agent/Workspace/account/name .
+The file is therefore the same wherever it is generated, on a Mac or in a
+sandbox, and it works in every sandbox made from the kit. The directories are
+not checked where the script runs: on a Mac they do not exist.
+.PP
+.B New-CodeWorkspace
+writes the file and does nothing else. It does not bring the repositories into
+the sandbox, start the sandbox or its VS Code tunnel, read the schedule's
+issue, or create any session.
+.SH THE WORKSPACE
+The workspace's folders are the repositories, one for each
+.BR \-\-repository ,
+in the order given. With no
+.BR \-\-repository ,
+its one folder is the working directory.
+.PP
+The working directory is the directory of the account that owns the schedule:
+.I /home/agent/Workspace/NobleFactor
+for
+.BR NobleFactor/noblefactor\-engprod#551 .
+Every task runs there, and a role session created for the first time starts
+there.
+.PP
+The tasks are the roles, one each, in the order Coder, Designer, Planner,
+Auditor, Reviewer. When the folder opens, each runs this command in a terminal
+of its own:
+.PP
+.RS
+.nf
+Start-AgentSession \-\-directory=\fIdirectory\fR \-\-handbook=\fIhandbook\fR \e
+    \-\-host=\fIhost\fR \-\-role=\fIrole\fR \-\-schedule=\fIschedule\fR \e
+    [\-\-schedule\-title=\fItitle\fR]
+.fi
+.RE
+.PP
+The terminals of the Coder, Designer and Planner are grouped under
+.IR "Design and plan" ,
+and those of the Auditor and Reviewer under
+.IR Develop .
+.SH THE SCHEDULE'S TITLE
+Start-AgentSession names each role's session for the schedule, the schedule's
+title and the role:
+.PP
+.RS
+.nf
+\fIowner\fR/\fIrepository\fR#\fInumber\fR | \fItitle\fR | \fIRole\fR
+.fi
+.RE
+.PP
+The title is the title of the issue
+.I SCHEDULE
+identifies, which Start-AgentSession reads with
+.B star
+when it first needs it, unless
+.B \-\-title
+gives another. Either way the title is used exactly as written: neither script
+adds, strips or trims anything. By convention a schedule's issue title begins
+with \fBSchedule:\fR and a space, but it need not. For
+.B NobleFactor/noblefactor\-engprod#551
+the issue's title is
+.BR "Schedule: engineering handbook" ,
+so a new coder session is named
+.BR "NobleFactor/noblefactor\-engprod#551 | Schedule: engineering handbook | Coder" .
+.SH ROLES AND HOSTS
+Each role runs on one agent host, one of those Start-AgentSession adapts:
+.BR agy ,
+.BR claude ,
+.B codex
+or
+.BR opencode .
+.B \-\-host
+chooses them:
+.TP
+.BI \-\-host " ROLE" : HOST
+runs the role
+.I ROLE
+on
+.IR HOST .
+.I ROLE
+is
+.BR coder ,
+.BR designer ,
+.BR planner ,
+.B auditor
+or
+.BR reviewer ,
+in any case.
+.TP
+.BI \-\-host " HOST"
+with no role, runs on
+.I HOST
+every role that no
+.BI \-\-host " ROLE" : HOST
+names.
+.PP
+A role that neither names runs on
+.BR opencode .
+The order of the options does not matter. Two roles may share a host; each
+still gets a session of its own.
+.SH ARGUMENTS
+.TP
+.I SCHEDULE
+Required. The schedule the roles serve, as
+.IR owner / repository # number ,
+for example
+.BR NobleFactor/noblefactor\-engprod#551 .
+Its owner names the working directory, and its repository and number name the
+default file.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Show usage information and exit.
+.TP
+.BI \-\-title " TITLE"
+The schedule's title, in place of the title of its issue; see
+.BR "THE SCHEDULE'S TITLE" .
+One line, without a vertical bar: the bars separate the parts of a session's
+name.
+.TP
+.BI \-\-repository " REPOSITORY"
+A repository the workspace opens as a folder, named
+.IR account / name ,
+for example
+.B NobleFactor/devlore\-cli
+or
+.BR David\-Noble\-at\-work/personal .
+Its folder is
+.IR /home/agent/Workspace/account/name .
+Repeat it once for each repository, as many as the work needs; the folders keep
+the order given. Naming the same repository twice is an error.
+.TP
+.BI \-\-handbook " DIRECTORY"
+The published shared handbook, relative to
+.IR /home/agent/Workspace ,
+from which Start-AgentSession reads each role's resources when it creates that
+role's session. It may not begin with a slash or contain a
+.B ..
+component. Defaults to
+.BR NobleFactor/noblefactor\-engprod/docs/engineering .
+.TP
+.BR \-\-host " [\fIROLE\fB:\fR]\fIHOST\fR"
+The agent host for the role
+.IR ROLE ,
+or, with no
+.IR ROLE ,
+for every role not named; see
+.BR "ROLES AND HOSTS" .
+Repeat it for each role to set, and once with no role. Giving a role two hosts,
+or giving two hosts with no role, is an error.
+.TP
+.BI \-\-file " FILE"
+The file to write. Defaults to
+.IR repository \- number .code\-workspace
+in the current directory, named after the schedule: for
+.B NobleFactor/noblefactor\-engprod#551
+it is
+.BR noblefactor\-engprod\-551.code\-workspace .
+The file's directory must exist. The file is written in full beside its final
+name and then moved into place, so no reader sees half of it; a file already of
+that name is replaced.
+.SH EXIT STATUS
+.TP
+.B 0
+Success \- the workspace was written.
+.TP
+.B 64
+Usage error \- no
+.I SCHEDULE
+or more than one, a
+.I SCHEDULE
+not in the form
+.IR owner / repository # number ,
+a title on more than one line or with a vertical bar, a repository not in the
+form
+.IR account / name
+or named twice, a handbook directory that is not relative or leaves
+.IR /home/agent/Workspace ,
+a role or host not listed in
+.BR "ROLES AND HOSTS" ,
+a role given two hosts, two hosts given with no role, or an unrecognized
+option.
+.TP
+.B 69
+Unavailable \-
+.BR jq (1)
+is not on PATH.
+.TP
+.B 72
+Critical file missing \- the
+.B Declare-BashScript
+helper, or the
+.B Set-Environment
+function it sources, cannot be found.
+.TP
+.B 73
+Cannot create output \- the file's directory does not exist, or the file is a
+directory.
+.SH FILES
+.TP
+.I /home/agent/Workspace
+The workspace root of every sandbox made from the workstation kit, under which
+lies every directory the workspace names.
+.TP
+.IR repository \- number .code\-workspace
+The workspace, by default in the current directory.
+.SH EXAMPLES
+Write the workspace for the engineering handbook schedule, with its one
+repository, the coder on Codex, the reviewer on Claude Code, the auditor on
+Antigravity, and the designer and planner on opencode, the default:
+.PP
+.RS
+.nf
+New-CodeWorkspace \-\-repository NobleFactor/noblefactor\-engprod \e
+    \-\-host coder:codex \-\-host reviewer:claude \-\-host auditor:agy \e
+    'NobleFactor/noblefactor\-engprod#551'
+.fi
+.RE
+.PP
+It writes
+.B noblefactor\-engprod\-551.code\-workspace
+in the current directory.
+.PP
+Write the workspace for a devlore\-cli schedule that brings in four
+repositories, with every role on Claude Code and a title of its own, to a file
+named for the work:
+.PP
+.RS
+.nf
+New-CodeWorkspace \-\-title 'devlore release' \e
+    \-\-repository NobleFactor/devlore\-cli \e
+    \-\-repository NobleFactor/devlore\-registry \e
+    \-\-repository NobleFactor/devlore.noblefactor.com \e
+    \-\-repository NobleFactor/noblefactor\-engprod \e
+    \-\-host claude \-\-file devlore\-release.code\-workspace \e
+    'NobleFactor/devlore\-cli#123'
+.fi
+.RE
+.PP
+A new coder session for it is named
+.BR "NobleFactor/devlore\-cli#123 | devlore release | Coder" .
+.SH SEE ALSO
+.BR Declare-BashScript (1),
+.BR jq (1)
+.SH AUTHOR
+Noble Factor
+.SH COPYRIGHT
+Copyright \(co 2026 Noble Factor.
+.br
+Licensed under the Apache License, Version 2.0.

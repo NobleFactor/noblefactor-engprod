@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2207,SC2034 # COMPREPLY and standard completion variables
+
+# bash completion for New-CodeWorkspace
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+# _New_CodeWorkspace completes New-CodeWorkspace's options and their values for bash.
+#
+# bash splits the line into words at each character COMP_WORDBREAKS lists, : among them, which would split a --host
+# value such as coder:codex. So the word being completed and the one before it are read from the line itself, and what
+# precedes the word's last : is taken off each candidate at the end, since bash replaces only what follows it.
+#
+# The repositories and the handbook are directories under the workspace root, which is ~/Workspace in a sandbox and is
+# laid out the same way on a Mac; nothing is offered for them where it holds none. The schedule and the title are not
+# offered.
+#
+# Parameters:
+#   - none: bash's COMP_LINE, COMP_POINT and COMP_WORDBREAKS say what is being completed.
+#
+# Returns:
+#   - 0, with the candidates in COMPREPLY.
+_New_CodeWorkspace() {
+    local cur prev line opts candidate candidates=()
+    COMPREPLY=()
+
+    line="${COMP_LINE:0:COMP_POINT}"
+    cur="${line##*[[:space:]]}"
+    line="${line%"${cur}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    prev="${line##*[[:space:]]}"
+
+    opts="--file --handbook -h --help --host --repository --title"
+
+    case "${prev}" in
+        --file)
+            COMPREPLY=($(compgen -f -- "${cur}"))
+            ;;
+        --handbook)
+            # A directory relative to the workspace root, with a slash after it so a deeper one can follow.
+            while IFS= read -r candidate; do
+                candidates+=("${candidate#"${HOME}/Workspace/"}/")
+            done < <(compgen -d -- "${HOME}/Workspace/${cur}")
+            COMPREPLY=("${candidates[@]}")
+            compopt -o nospace 2>/dev/null
+            ;;
+        --host)
+            # A host, for every role no other --host names, or a role and its host, as role:host. A role is offered
+            # with its colon and no space after it, so its host can follow.
+            if [[ ${cur} == *:* ]]; then
+                for candidate in agy claude codex opencode; do
+                    candidates+=("${cur%%:*}:${candidate}")
+                done
+            else
+                candidates=(agy claude codex opencode coder: designer: planner: auditor: reviewer:)
+            fi
+            COMPREPLY=($(compgen -W "${candidates[*]}" -- "${cur}"))
+            if ((${#COMPREPLY[@]} == 1)) && [[ ${COMPREPLY[0]} == *: ]]; then
+                compopt -o nospace 2>/dev/null
+            fi
+            ;;
+        --repository)
+            # The repositories under the workspace root, as <account>/<name>.
+            for candidate in "${HOME}"/Workspace/*/*/; do
+                [[ -d ${candidate} ]] || continue
+                candidate="${candidate%/}"
+                candidates+=("${candidate#"${HOME}/Workspace/"}")
+            done
+            COMPREPLY=($(compgen -W "${candidates[*]}" -- "${cur}"))
+            ;;
+        --title)
+            # The schedule's title is the user's to write: none is offered.
+            ;;
+        *)
+            if [[ ${cur} == -* ]]; then
+                COMPREPLY=($(compgen -W "${opts}" -- "${cur}"))
+            fi
+            ;;
+    esac
+
+    if [[ ${cur} == *:* && ${COMP_WORDBREAKS} == *:* ]]; then
+        local colon_prefix="${cur%"${cur##*:}"}" index
+        for index in "${!COMPREPLY[@]}"; do
+            COMPREPLY[index]="${COMPREPLY[index]#"${colon_prefix}"}"
+        done
+    fi
+
+    return 0
+}
+
+complete -F _New_CodeWorkspace New-CodeWorkspace

@@ -4,16 +4,23 @@
 # The gates CI runs, one target each, and check, which runs them all and then the tests, so a local run and CI are one
 # command (#268). CI installs the tools; locally they come from the package manager. GNU make 3.82 or later, for
 # .ONESHELL.
+#
+# Build-Sandbox is not a gate and CI does not run it: it builds the agentic workstation's sandbox kit (#514).
 
 SHELL := bash
 .SHELLFLAGS := -o errexit -o nounset -o pipefail -c
 .ONESHELL:
 .DEFAULT_GOAL := help
 
-.PHONY: check frontmatter help powershell shell-lint spelling starlark test
+# This Makefile's own directory, with a trailing slash. `make -C` and recursive invocations change the working
+# directory, so a recipe addressing a file in the repository resolves it through this rather than through a relative
+# path: Build-Sandbox copies from the worktree this Makefile is in, wherever make started.
+PROJECT_ROOT := $(dir $(realpath $(firstword $(MAKEFILE_LIST))))
+
+.PHONY: Build-Sandbox check frontmatter help powershell shell-lint spelling starlark test
 
 help: ## Show the targets
-	awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "  %-12s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	awk 'BEGIN { FS = ":.*## " } /^[A-Za-z-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 check: frontmatter spelling shell-lint powershell starlark test ## Run every gate CI runs, then the tests
 
@@ -67,3 +74,25 @@ else ifeq ($(OS),Windows_NT)
 else
 	./bin/Test-Here
 endif
+
+# The workstation sandbox kit, kits/workstation. sbx builds a kit with the kit's own directory as its build context, and
+# a recipe cannot copy from outside its context (kit spec v3, §4), so the files the image takes from the layers are
+# copied from this worktree, through PROJECT_ROOT, into the kit's staging/ directory first, each at its path under the
+# home directory, and the recipe copies staging/ into the home directory whole. staging/ is emptied first, so it holds
+# these files and no others. sbx kit validate then builds the kit and checks it against the kit spec and sbx's platform
+# requirements.
+SANDBOX_HOME_FILES := \
+	Home/common/.local/bin/Declare-BashScript \
+	Home/common/.local/share/shell/functions/Set-Environment \
+	Home/common.Unix/.local/bin/New-CodeWorkspace \
+	Home/common.Unix/.local/share/bash-completion/completions/New-CodeWorkspace \
+	Home/common.Unix/.local/share/man/man1/New-CodeWorkspace.1
+
+Build-Sandbox: ## Build the workstation sandbox kit and check it
+	rm -rf "$(PROJECT_ROOT)kits/workstation/staging"
+	for file in $(SANDBOX_HOME_FILES); do
+		target="$(PROJECT_ROOT)kits/workstation/staging/$${file#Home/*/}"
+		mkdir -p "$$(dirname "$$target")"
+		cp "$(PROJECT_ROOT)$$file" "$$target"
+	done
+	sbx kit validate "$(PROJECT_ROOT)kits/workstation"
