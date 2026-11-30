@@ -1,7 +1,7 @@
 ---
 title: "Plan: Draft the workstation control-plane architecture RFC and decision companion"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/646
-status: draft
+status: active
 created: 2026-11-29
 updated: 2026-11-29
 documents:
@@ -11,6 +11,12 @@ documents:
   - kind: "Schedule"
     url: "https://github.com/NobleFactor/noblefactor-engprod/issues/642"
     text: "Schedule: workstation control-plane architecture (NobleFactor/noblefactor-engprod#642)"
+  - kind: "Draft control-plane RFC"
+    path: "docs/architecture/workstation/1-control-plane.md"
+    text: "Workstation control plane (Draft RFC)"
+  - kind: "Draft decision records"
+    path: "docs/architecture/workstation/1-control-plane.decisions.md"
+    text: "Workstation control plane decisions"
   - kind: "Workstation architecture"
     path: "docs/architecture/agentic-developer-workstation.md"
     text: "Agentic developer workstation"
@@ -71,22 +77,22 @@ Author two documents conforming to `docs/standards/documentation.md` (US English
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes (draft RFC and decision companion authored) | Committed revision passing `make check` | Pending |
+| Implementation | Yes (draft RFC and decision companion authored) | Committed revision passing `make check` | Ready for PR |
 | Merge | Yes (goal is to merge draft RFC to `develop`) | Owner squash-merge PR closing `#646` | Pending |
 | Deployment | No (documentation-only draft; no layer or binary change) | N/A | N/A |
-| Verification | Yes (`make check` and CI `quality-gate` on exact merged revision) | Local and CI check results recorded on `#646` | Pending |
+| Verification | Yes (`make check` and CI `quality-gate` on exact merged revision) | Local and CI check results recorded on `#646` | Local checks passed; CI pending |
 
 ## 9. Implementation phases
 
 ### 9.1 Phase 1: Draft RFC and decision companion
 
-- [ ] Author `docs/architecture/workstation/1-control-plane.md` (`type: RFC`, `status: Draft`).
-- [ ] Author `docs/architecture/workstation/1-control-plane.decisions.md` (`status: draft`).
-- [ ] Update this plan's phase boxes and document list in the commit that completes Phase 1.
+- [x] Author `docs/architecture/workstation/1-control-plane.md` (`type: RFC`, `status: Draft`).
+- [x] Author `docs/architecture/workstation/1-control-plane.decisions.md` (`status: draft`).
+- [x] Update this plan's phase boxes and document list in the commit that completes Phase 1.
 
 ### 9.2 Phase 2: Verify and publish PR to `develop`
 
-- [ ] Run `make check` and verify frontmatter, spelling, one-line prose layout, links/anchors, and YAML decision footers.
+- [x] Run `make check` and verify frontmatter, spelling, one-line prose layout, links/anchors, and YAML decision footers.
 - [ ] Publish PR targeting `develop` (closing `#646`) via Owner-run PR script and verify `quality-gate` passes on the published head.
 
 ## 10. Files and related assets
@@ -102,7 +108,7 @@ No upstream blockers; this Task is Step 1 of Schedule `#642` and unblocks Step 2
 ## 12. Approval and departures
 
 - 2026-11-29: Owner selected subfolder path `docs/architecture/workstation/1-control-plane.md`, dual gRPC + REST/SSE facade on DevLore's HTTP/2 broker listener, Option A enabler Feature `#643`, and adding Step 1 (`#646`) to draft and merge the initial RFC to `develop` ahead of formal review in Step 2 (`#644`).
-- Plan review and direction to begin drafting: Pending Owner approval of this committed plan.
+- 2026-11-29: Owner ran the first script and directed proceeding to draft the RFC and decision companion ("Script completed successfully. next.").
 
 ## 13. Completion review
 
