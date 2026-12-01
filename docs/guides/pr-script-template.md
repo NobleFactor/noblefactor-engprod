@@ -5,7 +5,7 @@ type: Process
 audience: Engineers, agents
 status: Draft
 created: 2026-03-16
-updated: 2026-11-23
+updated: 2026-12-01
 ---
 
 <a id="pr-script-template"></a>
@@ -27,6 +27,8 @@ Show the prepared script and give the Owner one command to run it. Bash scripts 
 ## 1. Discover the repository gate
 
 Read the repository's current CI workflows. Use the build-tool target and flags CI invokes; when a workflow uses an Action, run its wrapped CLI with the corresponding arguments. Do not copy a target from another repository or maintain a partial substitute for the gate.
+
+Run the gate in the script only when the run has something staged to commit. It judges the change about to be committed. A script run again after its commit has nothing staged and skips the gate, because the gate passed on that commit already and CI judges the pushed head.
 
 Verify locally built organization tools before putting their commands in the script or handoff. Follow [tool verification](../engineering/agent-operation.md#all-agents-tools-and-status), including build provenance, required interfaces and protection of another worker's installed build. Installation or upgrade requires its own authority.
 
@@ -181,17 +183,24 @@ if [[ "$(gh pr view <branch> --json state --jq .state 2>/dev/null || true)" != M
     # the same command. Placed before the commit so a failure costs nothing -- no branch, no issue,
     # no PR to recover.
     #
-    # set -euo pipefail aborts on a non-zero exit. Do not wrap this in an if.
-    .github/scripts/shell-lint.sh
+    # The gate judges what is about to be committed, so it runs only when something is staged, and the commit follows
+    # it. A run again after a stop, its commit made, has nothing staged: the gate passed on that commit already, and
+    # running it again would cost its minutes and prove nothing, so the script goes straight to the pull and the push
+    # (ruled 2026-12-01, PR #654).
+    #
+    # set -euo pipefail aborts on a non-zero exit in this if's body. Do not make the gate the if's condition, and do
+    # not test its status: either would let a failure pass.
+    if ! git diff --cached --quiet; then
+        .github/scripts/shell-lint.sh
 
-    # Commit what is staged. A run again after a stop, its commit made, has nothing staged, and makes none.
-    git diff --cached --quiet || git commit -m "$(
-        cat <<'EOF'
+        git commit -m "$(
+            cat <<'EOF'
 <type>(<scope>): <summary>
 
 <body>
 EOF
-    )"
+        )"
+    fi
 
     # Pull before the merge: bring the branch current with the target by a merge commit (never a rebase),
     # so CI and the merge gate judge it against the target it will land on.

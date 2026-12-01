@@ -139,6 +139,7 @@ The VS Code specifics in the Owner's elaboration, such as extension identifiers,
 - Create: `docs/plans/doc/649-draft-sandbox-rfc.md` (this plan).
 - Create: `docs/architecture/workstation/2-sandbox.md` (draft RFC).
 - Create: `docs/architecture/workstation/2-sandbox.decisions.md` (draft decision companion).
+- Modify: `docs/guides/pr-script-template.md` (the Bash PR script runs its gate only when something is staged; an emergency fix the Owner directed on 2026-12-01, outside this Task's first scope).
 
 ## 11. Dependencies, overlaps and blockers
 
@@ -160,6 +161,7 @@ No upstream blockers. This Task is Step 1 of Schedule `#652` and unblocks Step 2
   - A tenth record, WSB-010, gives each sandbox one channel to the control plane through its own host ("The host-side proxy is logically the control plane. It should be true that a sandbox can reach the control plane wherever the control plane runs"). The design gains goal SB9, section 5.7, and scenario Q10 for it.
 - 2026-12-01: Codex reviewed the draft against the control plane's revision in progress under `#644`. It found the draft publishable as an initial draft and listed what Step 2 must reconcile. On the Owner's direction ("yes"), the draft now says that it cites the control-plane documents on `develop`, drops a link that the revision would break, and lists six differences between the two designs in section 11, four of which need the Owner's choice.
 - 2026-12-01: The Owner directed that WSB-003 record the rule on sharing repositories between schedules, that the trial's dates in the text of `#649` be corrected to 2026-11-30, and that the PR script be prepared ("Prepare the PR script").
+- 2026-12-01: The PR script's first run opened pull request `#654`; CI's `test-macos` failed on the timing flake tracked in `#640`, and its second run repeated `make check` with nothing new to commit. The Owner directed an emergency fix in this worktree ("update the template while you're at it. I don't want this coming up again", then "make the change. do the commit. push the change. wait for ci to complete"). The Bash PR script template now runs its gate only when something is staged, and the fix rides in this pull request. On that direction the Designer made the commit and the push for it.
 
 ## 13. Completion review
 
