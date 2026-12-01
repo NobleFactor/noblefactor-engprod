@@ -1,9 +1,9 @@
 ---
 title: "Plan: Revise workstation control-plane design for Codex review findings and align cross-references"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/644
-status: draft
+status: active
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 documents:
   - kind: "Enabler feature"
     url: "https://github.com/NobleFactor/noblefactor-engprod/issues/643"
@@ -94,7 +94,7 @@ Revises `docs/architecture/workstation/1-control-plane.md` and `docs/architectur
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes (RFC, decisions, cross-references revised) | Committed revision passing `make check` | Pending |
+| Implementation | Yes (RFC, decisions, cross-references revised) | Committed revision passing `make check` | Ready for round 2 review |
 | Merge | Yes (reviewed design merged to `develop`) | Owner squash-merge PR after round 2 review | Pending |
 | Deployment | No (documentation-only design deliverable) | N/A | N/A |
 | Verification | Yes (`make check`, CI `quality-gate`, Codex round 2 recheck, Owner disposition) | Recorded on `#644` | Pending |
@@ -103,14 +103,14 @@ Revises `docs/architecture/workstation/1-control-plane.md` and `docs/architectur
 
 ### 9.1 Phase 1: Revise RFC and decision companion for findings F1–F12 and follow-up clarifications
 
-- [ ] Revise `docs/architecture/workstation/1-control-plane.md` addressing F1–F11 and all six Codex drafting clarifications with full Protobuf `service` blocks, 1:1 REST/SSE + privilege-tier mappings, sleeping-laptop sequence diagram, and updated quality scenarios.
-- [ ] Revise `docs/architecture/workstation/1-control-plane.decisions.md` updating `WCP-001`–`WCP-007` (fixing F7 with kit-creation lifecycle constraint, F10 with 20-character VS Code tunnel bound, and F12) and adding `WCP-008` (sandbox-host placement, distinct SSH paths, and two-tier guest/approval auth) and `WCP-009` (host-side Git recovery capture and pre-commit tree-bound verification snapshots), all `proposed`.
+- [x] Revise `docs/architecture/workstation/1-control-plane.md` addressing F1–F11 and all six Codex drafting clarifications with full Protobuf `service` blocks, 1:1 REST/SSE + privilege-tier mappings, sleeping-laptop sequence diagram, and updated quality scenarios.
+- [x] Revise `docs/architecture/workstation/1-control-plane.decisions.md` updating `WCP-001`–`WCP-007` (fixing F7 with kit-creation lifecycle constraint, F10 with 20-character VS Code tunnel bound, and F12) and adding `WCP-008` (sandbox-host placement, distinct SSH paths, and two-tier guest/approval auth) and `WCP-009` (host-side Git recovery capture and pre-commit tree-bound verification snapshots), all `proposed`.
 
 ### 9.2 Phase 2: Align cross-references and close Step 1 plan metadata
 
-- [ ] Add `docs/architecture/workstation/index.md` and update cross-references in `docs/architecture/agentic-developer-workstation.md`, `docs/architecture/agentic-developer-workstation.decisions.md`, `docs/roadmaps/agentic-developer-workstation.md`, and `docs/index.md`.
-- [ ] Mark `docs/plans/doc/646-draft-control-plane-rfc.md` `status: complete` citing `9c30195`.
-- [ ] Update this plan's phase boxes in the commit that completes Phases 1 and 2.
+- [x] Add `docs/architecture/workstation/index.md` and update cross-references in `docs/architecture/agentic-developer-workstation.md`, `docs/architecture/agentic-developer-workstation.decisions.md`, `docs/roadmaps/agentic-developer-workstation.md`, and `docs/index.md`.
+- [x] Mark `docs/plans/doc/646-draft-control-plane-rfc.md` `status: complete` citing `9c30195`.
+- [x] Update this plan's phase boxes in the commit that completes Phases 1 and 2.
 
 ### 9.3 Phase 3: Verify and hand off for Codex round 2 review
 
