@@ -1,7 +1,7 @@
 ---
 title: "Plan: Draft the workstation sandbox architecture RFC and decision companion"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/649
-status: draft
+status: active
 created: 2026-12-01
 updated: 2026-12-01
 documents:
@@ -50,7 +50,7 @@ Scope exclusions: Owner approval of the decisions; the reconciling edits to `doc
 
 The prototype is on the pushed, unmerged branch `feature/sandboxed-workstation` of Epic: Agentic workstation integration (`NobleFactor/noblefactor-engprod#514`), not on `develop`. Its `kits/workstation/` declares a workload kit with a network allow list and `Start-CodeTunnel` at startup. Its `sbxenv.yaml` pairs `agent: shell` with that workload kit, although Docker documents one workload per sandbox, plus mixins.
 
-The sandbox trial for `NobleFactor/noblefactor-engprod#551` and a throwaway clone-mode sandbox, 2026-11-30 to 2026-12-01, verified these facts with sbx 0.54.1:
+The sandbox trial for `NobleFactor/noblefactor-engprod#551` and a throwaway clone-mode sandbox, both on 2026-11-30, verified these facts with sbx 0.54.1:
 
 - Clone mode mounts the host repository read-only at `/run/sandbox/source` and clones it inside the sandbox at the source's own path. The clone starts as a full copy (18,712 KiB for noblefactor-engprod) and borrows what it later fetches from the host's objects. A `git gc` inside the sandbox drops its copies: a 7,848 KiB test clone fell to 24 KiB with its history intact.
 - With git's defaults on the host, a plain `git gc` deleted a commit the sandbox had borrowed, once the host's branch was gone and the objects were more than two weeks old. That broke the sandbox's branch and every later fetch there until the branch was deleted. `gc.pruneExpire never` on the host clone prevented it; a hand-run `git gc --prune=now` still deletes.
@@ -95,7 +95,7 @@ The VS Code specifics in the Owner's elaboration, such as extension identifiers,
 ## 6. Alternatives and challenges
 
 - Docker documents VS Code through Remote-SSH to `<name>.sbx`, which reaches a sandbox only from the host that runs it. The Owner keeps the tunnel because they work on one sandbox from at least three machines.
-- sbx gives clone mode to the primary workspace only; extra workspaces are direct mounts. The Owner chose one clone-mode repository and clones from origins for the rest (2026-12-01).
+- sbx gives clone mode to the primary workspace only; extra workspaces are direct mounts. The Owner chose one clone-mode repository and clones from origins for the rest (2026-11-30).
 - Clone mode's first step copies the whole repository. The sandbox borrows from the host only after a `git gc`, and a borrowed object pruned on the host breaks the sandbox's clone. The design states the minimal-size sync procedure and the host clone's `gc.pruneExpire never` for this.
 - SSH agent forwarding would give every agent the Owner's identity; the Owner ruled it out. A key or token copied into the sandbox is readable by every agent there, while WCP-006 keeps machine tokens on the host. The identity record states which alternative fits WCP-006 and which amends it.
 - WCP-005's lowercase names without periods differ from the trial's sandbox name, `NobleFactor.noblefactor-engprod.551`, which sbx accepted. The tunnel rule's lowercase hex digits and hyphen fit WCP-005's characters but add the host's name to the hash.
@@ -116,22 +116,22 @@ The VS Code specifics in the Owner's elaboration, such as extension identifiers,
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the draft RFC and decision companion | Committed revision passing `make check` | Pending |
+| Implementation | Yes: the draft RFC and decision companion | Committed revision passing `make check` | Ready for PR |
 | Merge | Yes: the Task publishes the draft to `develop` | Owner squash-merge of the PR closing `#649` | Pending |
 | Deployment | No: documentation only, with no layer or binary change | N/A | N/A |
-| Verification | Yes: `make check` and CI on the merged revision | Local and CI results recorded on `#649` | Pending |
+| Verification | Yes: `make check` and CI on the merged revision | Local and CI results recorded on `#649` | Local checks passed; CI pending |
 
 ## 9. Implementation phases
 
 ### 9.1 Phase 1: Draft the RFC and decision companion
 
-- [ ] Author `docs/architecture/workstation/2-sandbox.md` (`type: RFC`, `status: Draft`).
-- [ ] Author `docs/architecture/workstation/2-sandbox.decisions.md` (`status: draft`).
-- [ ] Update this plan's phase boxes and document list in the commit that completes Phase 1.
+- [x] Author `docs/architecture/workstation/2-sandbox.md` (`type: RFC`, `status: Draft`).
+- [x] Author `docs/architecture/workstation/2-sandbox.decisions.md` (`status: draft`).
+- [x] Update this plan's phase boxes and document list in the commit that completes Phase 1.
 
 ### 9.2 Phase 2: Verify and publish the PR to `develop`
 
-- [ ] Run `make check` and verify frontmatter, spelling, one-line prose layout, links and anchors, and the YAML decision footers.
+- [x] Run `make check` and verify frontmatter, spelling, one-line prose layout, links and anchors, and the YAML decision footers.
 - [ ] Publish the PR targeting `develop` (closing `#649`) through the Owner-run PR script, and verify CI passes on the published head.
 
 ## 10. Files and related assets
@@ -146,9 +146,21 @@ No upstream blockers. This Task is Step 1 of Schedule `#652` and unblocks Step 2
 
 ## 12. Approval and departures
 
-- 2026-12-01: The Owner agreed the paths `docs/architecture/workstation/2-sandbox.md` and `docs/architecture/workstation/2-sandbox.decisions.md`, directed Schedule `#652` in the form of `#642`, added the VS Code integration requirement, and directed a draft for review ("add the requirements and let's prepare a draft for review").
-- 2026-12-01: The Owner asked for this worktree's first script ("give me a script to run").
+- 2026-11-30: The Owner agreed the paths `docs/architecture/workstation/2-sandbox.md` and `docs/architecture/workstation/2-sandbox.decisions.md`, directed Schedule `#652` in the form of `#642`, added the VS Code integration requirement, and directed a draft for review ("add the requirements and let's prepare a draft for review").
+- 2026-12-01: The Owner asked for this worktree's first script ("give me a script to run") and ran it. It committed this plan at `c7f428a` and set `#649` In progress. `star github plan link` refused `#649`, because the two draft documents did not exist yet; it runs again once they are committed.
+- 2026-12-01: The Owner directed the draft to start ("go").
+- 2026-12-01, departures in the draft, for the Owner's review:
+  - It names the key's parts `<github-account>`, `<repository>`, and `<schedule>`, as the Owner directed for the kit's README on 2026-11-29, where this plan writes `<account>` and `<number>`.
+  - WSB-001 proposes the dotted sandbox name the Owner preferred on 2026-11-29, where this plan lists the name's form as open. It still differs from WCP-005.
+  - It records a finding this plan did not anticipate: the VS Code CLI allows a tunnel name of at most 20 characters, and the tunnel rule gives 21 for a four-digit schedule number.
+  - It records a second way to refresh a GitHub App's token, found in Docker's documentation: `sbx` can resolve a secret from a host command and cache it, with no scheduled job.
+  - It dates the trial and the Owner's statements in Pacific time, all on 2026-11-29 or 2026-11-30, where this plan's first revision gave the trial as 2026-11-30 to 2026-12-01.
+- 2026-12-01, the Owner's directions while reviewing the draft:
+  - The workspaces constraint says that the design uses no `sbx` extra workspaces and shares nothing writable between schedules ("It's aok to share read-only repos across schedules. I think there are problems with sharing read-write repos across schedules").
+  - A tenth record, WSB-010, gives each sandbox one channel to the control plane through its own host ("The host-side proxy is logically the control plane. It should be true that a sandbox can reach the control plane wherever the control plane runs"). The design gains goal SB9, section 5.7, and scenario Q10 for it.
+- 2026-12-01: Codex reviewed the draft against the control plane's revision in progress under `#644`. It found the draft publishable as an initial draft and listed what Step 2 must reconcile. On the Owner's direction ("yes"), the draft now says that it cites the control-plane documents on `develop`, drops a link that the revision would break, and lists six differences between the two designs in section 11, four of which need the Owner's choice.
+- 2026-12-01: The Owner directed that WSB-003 record the rule on sharing repositories between schedules, that the trial's dates in the text of `#649` be corrected to 2026-11-30, and that the PR script be prepared ("Prepare the PR script").
 
 ## 13. Completion review
 
-Pending: the draft, its merge to `develop`, and CI on the landed commit.
+Pending: the merge of the draft to `develop`, and CI on the landed commit.
