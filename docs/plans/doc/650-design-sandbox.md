@@ -1,0 +1,151 @@
+---
+title: "Plan: Reconcile the workstation sandbox design with the control plane and record its decisions"
+issue: https://github.com/NobleFactor/noblefactor-engprod/issues/650
+status: draft
+created: 2026-12-01
+updated: 2026-12-01
+documents:
+  - kind: "Enabler feature"
+    url: "https://github.com/NobleFactor/noblefactor-engprod/issues/648"
+    text: "Feature: Workstation sandbox design (NobleFactor/noblefactor-engprod#648)"
+  - kind: "Schedule"
+    url: "https://github.com/NobleFactor/noblefactor-engprod/issues/652"
+    text: "Schedule: workstation sandbox architecture (NobleFactor/noblefactor-engprod#652)"
+  - kind: "Draft RFC Task"
+    url: "https://github.com/NobleFactor/noblefactor-engprod/issues/649"
+    text: "Draft the workstation sandbox architecture RFC and decision companion (NobleFactor/noblefactor-engprod#649)"
+  - kind: "Sandbox RFC"
+    path: "docs/architecture/workstation/2-sandbox.md"
+    text: "Workstation sandbox (Draft RFC)"
+  - kind: "Decision records"
+    path: "docs/architecture/workstation/2-sandbox.decisions.md"
+    text: "Workstation sandbox decisions"
+  - kind: "Control-plane RFC"
+    path: "docs/architecture/workstation/1-control-plane.md"
+    text: "Workstation control plane (Draft RFC)"
+  - kind: "Control-plane decisions"
+    path: "docs/architecture/workstation/1-control-plane.decisions.md"
+    text: "Workstation control plane decisions"
+  - kind: "Workstation architecture"
+    path: "docs/architecture/agentic-developer-workstation.md"
+    text: "Agentic developer workstation"
+---
+
+# Plan: Reconcile the workstation sandbox design with the control plane and record its decisions
+
+## 1. Role assignments
+
+Owner: David Noble. Participant (Designer): Claude Code. Independent Reviewer: Codex, whose reconciliation review and round 6 handoff of 2026-12-01 start this revision and who rechecks its result. The control plane's Designer is Antigravity; the two Designers agree shared interfaces through the Owner and Codex's reviews. Observers: none.
+
+## 2. Summary and promised result
+
+Revise `docs/architecture/workstation/2-sandbox.md` and `docs/architecture/workstation/2-sandbox.decisions.md` so that the sandbox design and the control-plane design agree on every interface they share, on the drafting basis the Owner set on 2026-12-01. Align the cross-references, and publish a candidate for Codex's recheck and the Owner's disposition of the sandbox decision records.
+
+Scope exclusions: formal acceptance of any record, which follows the Owner's review of the reconciled drafts; edits to the control-plane documents, which belong to [Design the workstation control plane and record its decisions (`NobleFactor/noblefactor-engprod#644`)](https://github.com/NobleFactor/noblefactor-engprod/issues/644); the fix to the shared PR script template, which its Designer delivers with that Task; qualification on a live sandbox, which is a gate for implementation; the roadmap (Step 3, `NobleFactor/noblefactor-engprod#651`); and any change to the kit, scripts, or DevLore. `kits/workstation/README.md` is on `feature/sandboxed-workstation` and absent from `develop`, so its cross-references wait for that branch.
+
+## Issue 650
+
+[Design the workstation sandbox and record its decisions (`NobleFactor/noblefactor-engprod#650`)](https://github.com/NobleFactor/noblefactor-engprod/issues/650) is Step 2 of [Schedule: workstation sandbox architecture (`NobleFactor/noblefactor-engprod#652`)](https://github.com/NobleFactor/noblefactor-engprod/issues/652) under [Feature: Workstation sandbox design (`NobleFactor/noblefactor-engprod#648`)](https://github.com/NobleFactor/noblefactor-engprod/issues/648). It iterates on the Step 1 draft until the design and its decision records pass independent review and the Owner's disposition.
+
+## 3. Current state
+
+`develop` holds the Step 1 draft from pull request `#654`: the sandbox RFC and ten proposed records, WSB-001 to WSB-010. That draft cites the control-plane documents as they stood at `9c30195`, and its section 11 lists six rows, each beginning "Reconcile", where the two designs differ.
+
+The control-plane design has moved since. Its revision under `#644` adds WCP-008, which puts the authoritative control plane on the sandbox host and gives each sandbox a route to it bound to that sandbox's identity, and WCP-009, which has the host retain every stage, commit, stash, push, and designated draft before the operation reports success. It changes WCP-002, WCP-003, WCP-005, WCP-006, and WCP-007, and it carries a crosswalk from its records to the sandbox's and a set of joint acceptance tests. That revision was uncommitted and still under review when this plan was written.
+
+Codex compared the two designs twice on 2026-12-01. Its round 6 handoff to the sandbox's Designer lists the changes this revision carries.
+
+The Owner set the drafting basis on 2026-12-01, as direction for drafting and not as approval of any record:
+
+- Git: keep the read-only source and its rule against pruning. For the primary repository and every other writable task repository, the sandbox host owns the index, the refs, and the recovery records. The kit's `git` shim and VS Code's `git.path` are the supported paths, and an unsupported client must be unable to report a successful protected change.
+- Draft files: protect designated permanent drafts when they are written, including an editor that saves by renaming a temporary file over the target. Writable workspaces stay isolated by schedule.
+- Publishing: agents still push authorized topic branches and open pull requests as `noblefactor-agents`. Only the Trusted Publisher on the host holds the push credential. `star` and `gh` in the sandbox get a narrow path for authorized metadata operations, and the choice of its transport stays open.
+- Names: keep dotted sandbox names locally, and use the portable hyphenated name with `sbx --cloud`. The run command uses the tunnel name the host reserves.
+- Removal: cover the interval between the native export and the pause of the VM. Removing a whole VM needs the Owner's approval.
+- Gateway: stage, stash, and draft capture stay available when the remote part is out of reach, and an operation is refused when local capture fails.
+- Start-up: protected work waits for readiness after each start.
+
+## 4. Design impact
+
+The Task revises the two sandbox documents and marks no record accepted. Records keep their identifiers; a revised record says what it replaces and keeps the Owner's earlier direction among its alternatives, with its date. The repositories, recovery, identity, naming, and channel records change the most. The design gains designated permanent drafts, a readiness gate, and a removal procedure that matches the control plane's. The trial's evidence, the sizing results, the base layer's deployment, and the editor checks V1 to V8 carry forward unchanged.
+
+## 5. Proposed implementation
+
+Each item names the records and sections it changes and the acceptance case the two designs share.
+
+1. **Protected repositories** (WSB-003, WSB-008, WSB-009; sections 5.2 and 6.2 to 6.4; scenario Q6). Keep the read-only source at `/run/sandbox/source`, the host clone's `gc.pruneExpire never`, and the sync procedure with its evidence. Tell three things apart: the read-only source, the sandbox's own object store that borrows from it, and a protected task's working files, whose index, refs, and recovery records the sandbox host owns. Apply that to the primary repository and to every other writable task repository. Name the kit's `git` shim and VS Code's `git.path` as the supported paths, and state that an unsupported client cannot report a successful protected change, which is to be qualified on the pinned `sbx` release. Acceptance: amend a commit, drop two stashes, and restage part of the index through the shim; remove the guest's access; restore both stashes and the restaged index from the host's records alone. Repeat with local capture unavailable, and require that no unretained change reports success.
+2. **Designated permanent drafts** (WSB-009; the storage table in section 5.2, section 6.4; scenario Q6). Add the files a schedule designates as permanent drafts. Each is protected when written: the first version, and the earlier contents before an overwrite, a rename over it, or a deletion. A capture that fails refuses the change. Only the Owner, outside the sandbox, can discard the last copy. Writable workspaces stay isolated by schedule, and the number of mounts is left to implementation. Acceptance: in both kinds of repository, save a draft the way an editor does, by renaming a temporary file over the target; change it; delete it while the sandbox runs; and restore each earlier version from the host with its own digest.
+3. **Publishing and identity** (WSB-006; sections 5.5, 6.2, and 11). Keep one identity that is not the Owner, `noblefactor-agents`. Agents push authorized topic branches and open pull requests under it, and only the Trusted Publisher on the host holds the push credential: no key in the sandbox, and no push through a credential the proxy injects. `star` and `gh` get a narrow path for authorized metadata operations; record its two candidate transports without choosing. Keep the separate checks on the scope of the tunnel's sign-in and on whether each subscription sign-in persists. Acceptance: a push without a grant is refused; an authorized push stays recoverable after its branch is gone; and GitHub records the intended identity for a push and for a metadata change.
+4. **Names** (WSB-001, WSB-007; section 5.4; scenarios Q7 and Q8). Keep the dotted sandbox name locally and add the portable hyphenated name for `sbx --cloud`. The run command sends the environment's identity and the editor backend's inputs, and it uses the tunnel name the host reserves, in place of the rule in the Step 1 draft. Acceptance: schedule 1000; two devices sharing one backend, and two independent backends; and a tunnel name already registered with the relay.
+5. **Removal and replacement** (section 6.5, WSB-009). Replace "push or fetch first, then create again". The kit helps drain activity and export native state; the host holds writes, verifies the export after the pause with nothing running in the guest, and removes a whole VM only with the Owner's approval. Cover the interval between the native export and the pause: a native write acknowledged in that interval survives the replacement, or the replacement stops with the original VM intact. A sandbox or tunnel created again under the same name carries no authority to resume a role. Acceptance: a pending approval restored under its original identity; a canceled removal that returns the original VM to service and invalidates the old approval; and a write attempted between export and pause.
+6. **Gateway** (WSB-010; section 5.7; scenario Q10). Name the sandbox's one address `workstation-gateway`. Record the two candidate transports, a listener on the host authenticated for each sandbox with a credential bound to its current VM, or a direct link between VM and host, and leave the choice to qualification on the pinned `sbx` release. The host identifies the caller and refuses a VM that has been replaced. Stage, stash, and draft capture complete on the sandbox's own host without a commit grant, also when the remote part is out of reach, and are refused when local capture fails. An authorized topic push works while the Owner's device is disconnected, if GitHub and the local publisher are reachable. Acceptance: a second sandbox, a retired credential, an unreachable remote authority, and a sleeping laptop, with the allow rule, the caller's identity, and the observed result each checked separately.
+7. **Start-up and readiness** (WSB-002, WSB-004, WSB-005; sections 5.1 and 6.1; scenarios Q1 and Q9). State where the base layer comes from, and have start-up report the commit it deployed and the versions of its tools. Protected work waits for a readiness signal after each start, including when Docker's start-up hooks are slow or fail. Scenario Q9 tells apart a sandbox that stays up after its last viewer leaves from the Owner's idle timeout, which the control plane applies.
+8. **Policy and retention** (WSB-002, WSB-010; sections 5.1 and 8). The kit's allow list and the gateway's rule become inputs to the control plane's egress policy, which keeps the order of precedence. Recovery records, telemetry, and Docker's proxy logs have separate retention.
+9. **Records and cross-references** (section 9 and the decision companion). Each revised record names the control-plane records it meets, by identifier and with links that survive a renamed heading: WSB-001 and WSB-007 with WCP-005; WSB-002 with WCP-007; WSB-003 and WSB-008 with WCP-003 and WCP-009; WSB-004 and WSB-005 with WCP-005; WSB-006 with WCP-006 and WCP-009; WSB-009 and removal with WCP-002, WCP-003, and WCP-009; and WSB-010 with WCP-007 and WCP-008. Add the sandbox documents to the workstation folder's index and to `docs/index.md`, add the cross-reference in `docs/architecture/agentic-developer-workstation.md`, and mark the Step 1 plan complete with its merge evidence.
+
+## 6. Alternatives and challenges
+
+- The shim cannot be the protection. Root in the sandbox can run any Git binary, so what protects a stage or a stash is that the host owns the index and the refs. The design has to say what an unsupported client sees, and nobody has shown that on `sbx` yet.
+- Borrowing objects and host-owned metadata have to fit together. The sizing results in WSB-008 came from a clone whose metadata lived in the sandbox. The revision states which of them still hold and which need a new measurement.
+- The control-plane revision is still moving. This revision works against the control-plane documents on `develop` when the repository work starts. If that revision has not merged by then, records are cited by identifier, shared files are left alone, and the links are checked again at the recheck.
+- The Owner's earlier directions that this basis replaces are kept as dated alternatives: agents' Git working directly in writable clones, agents holding the push credential, and a tunnel name computed by the run command.
+- Protecting draft files needs a writable filesystem that the host controls. It belongs to one schedule, so it fits the rule that schedules share nothing writable.
+
+## 7. Acceptance criteria and evidence
+
+| Criterion | Observable result | Evidence/method | Environment/artifact |
+| --- | --- | --- | --- |
+| Every handoff item is carried | Each row of Codex's round 6 handoff maps to a revised section and record | Traceability review against the handoff | `doc/650-design-sandbox` branch |
+| The joint acceptance cases match | The sandbox design states the three joint cases as the control plane does: two dropped stashes and a restaged index restored without the guest; an overwritten draft restored before removal; and pending work kept across a replacement, or the original VM resumed | Side-by-side reading of both designs' scenarios | Both designs' RFCs |
+| No competing definitions | Each shared interface has one home, and the other design links to it; every link resolves | Link and anchor check, and direct review | `doc/650-design-sandbox` branch |
+| Decision records to standard | Every record keeps its identifier, stays `proposed`, names the control-plane records it meets, and keeps replaced directions as dated alternatives | Direct inspection and `make check` | `doc/650-design-sandbox` branch |
+| Repository quality gate | `make check` passes, and CI's `quality-gate`, `test-macos`, and both `test-windows` jobs pass on the pushed commit | Command output and GitHub Actions checks | Local worktree and the pull request |
+| Independent review and disposition | Codex rechecks the candidate, and the Owner accepts or dispositions each WSB record | Review record and a comment on `#650` | `NobleFactor/noblefactor-engprod#650` |
+
+## 8. Required completion milestones
+
+| Milestone | Required? | Expected evidence | State/result |
+| --- | --- | --- | --- |
+| Implementation | Yes: the revised RFC, decision records, and cross-references | Committed revision passing `make check` | Pending |
+| Merge | Yes: the reviewed design merged to `develop` | Owner squash-merge after the recheck | Pending |
+| Deployment | No: documentation only | N/A | N/A |
+| Verification | Yes: `make check`, CI on the pushed commit, Codex's recheck, and the Owner's disposition | Recorded on `#650` | Pending |
+
+## 9. Implementation phases
+
+### 9.1 Phase 1: Revise the RFC and its decision records
+
+- [ ] Revise `docs/architecture/workstation/2-sandbox.md` for items 1 to 8.
+- [ ] Revise `docs/architecture/workstation/2-sandbox.decisions.md`: the records items 1 to 8 name, all still `proposed`.
+- [ ] Update this plan's phase boxes in the commit that completes Phase 1.
+
+### 9.2 Phase 2: Align the records and cross-references
+
+- [ ] Carry out item 9: the mapping to the control-plane records, the indexes, and the parent design's cross-reference.
+- [ ] Mark `docs/plans/doc/649-draft-sandbox-rfc.md` complete with the merge evidence of pull request `#654`.
+
+### 9.3 Phase 3: Verify and publish for the recheck
+
+- [ ] Run `make check`, and verify links and anchors against the control-plane documents, one-line prose layout, and the YAML decision footers.
+- [ ] Publish the pull request through the Owner-run PR script, and verify CI on the pushed commit.
+
+## 10. Files and related assets
+
+- Create: `docs/plans/doc/650-design-sandbox.md` (this plan).
+- Modify: `docs/architecture/workstation/2-sandbox.md`.
+- Modify: `docs/architecture/workstation/2-sandbox.decisions.md`.
+- Modify: `docs/plans/doc/649-draft-sandbox-rfc.md` (status and merge evidence).
+- Modify, once the control-plane revision is on `develop`: `docs/architecture/workstation/index.md`, `docs/index.md`, and `docs/architecture/agentic-developer-workstation.md`.
+
+## 11. Dependencies, overlaps and blockers
+
+Step 1 (`NobleFactor/noblefactor-engprod#649`) blocks this Task until pull request `#654` merges; the repository work starts from `develop` after that. The Task depends on the control plane's revision under `#644` for the shared interfaces, and it overlaps that revision in three files: the workstation folder's index, `docs/index.md`, and the parent design. To avoid conflicting edits, this Task changes those files only after that revision is on `develop`. Qualification on a live sandbox stays open for implementation: the shim's refusal of unsupported clients, the gateway's transport, and the draft mount. Step 3 (`NobleFactor/noblefactor-engprod#651`) remains blocked by this Task.
+
+## 12. Approval and departures
+
+- 2026-12-01: Codex published its reconciliation review of the Step 1 draft and its round 6 handoff for this Task.
+- 2026-12-01: The Owner accepted the control plane's answers on Git, draft files, publishing, and names as the basis for this revision ("Use all four as the basis for the #650 revision. This settles the direction for drafting. Formal approval of the WCP and WSB decision records comes after we review the reconciled drafts"), added the directions on removal, the gateway, and readiness recorded in section 3, and directed this plan ("Please draft the #650 plan now. Start the repo work from `develop` after #654 merges").
+
+## 13. Completion review
+
+Pending: the revision, Codex's recheck, the Owner's disposition of the sandbox records, and the merge to `develop`.
