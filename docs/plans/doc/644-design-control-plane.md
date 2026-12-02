@@ -85,39 +85,42 @@ Revises `docs/architecture/workstation/1-control-plane.md` and `docs/architectur
 
 | Criterion | Observable result | Evidence/method | Environment/artifact |
 | --- | --- | --- | --- |
-| All 12 Codex findings and 6 drafting clarifications resolved | Each finding F1–F12 and follow-up detail maps cleanly to revised RFC sections, Protobuf signatures, REST/SSE + privilege-tier mappings, acceptance scenarios, and decision records | Traceability matrix and direct inspection | `doc/644-design-control-plane` branch |
-| Cross-references aligned | Workstation RFC, parent decisions, parent roadmap, workstation subfolder index, and docs index link cleanly with zero competing definitions | Link/anchor verifier and direct inspection | `doc/644-design-control-plane` branch |
-| Repository quality gate | `make check` passes locally and CI `quality-gate` passes on the published head | Local `make check` and GitHub Actions run | Local worktree and PR |
-| Independent round 2 review and Owner disposition | Codex rechecks all 12 findings and follow-up details, and Owner accepts or dispositions decisions | Review record and `#644` comment | `NobleFactor/noblefactor-engprod#644` |
+| All round 1–6 Codex findings and `#644` ↔ `#649`/`#650` reconciliation items resolved | Each finding and cross-design interface maps cleanly to revised RFC sections (including §9.1 `WCP` ↔ `WSB` crosswalk), Protobuf contracts (70 RPCs across 7 services, including `GitCommit` amend, `GitStash` active-stash operations, and pre-export producer fencing + host post-pause generation verification), REST/SSE + privilege-tier + precondition mappings, `docs/github-branch-protection.md` §2.1/§6, joint acceptance scenarios (Q1–Q13), and decision records (`WCP-001`–`WCP-009`) | Traceability review, `protoc` compile, live GitHub ruleset readback, and direct inspection | `doc/644-design-control-plane` branch (`PR #653`) |
+| Cross-references aligned | Workstation RFC, parent decisions, parent roadmap, workstation subfolder index, branch-protection policy, and docs index link cleanly with zero competing definitions (noting 2 inherited pre-existing broken review links on `docs/index.md` lines 48 and 50 from `#641`, left untouched as out-of-scope, and deferring reciprocal `2-sandbox.md` file links in `index.md` until `#649`/`#650` merges to `develop`) | Link/anchor verifier and direct inspection | `doc/644-design-control-plane` branch |
+| Repository quality gate | `make check` passes locally and all four CI checks (`quality-gate`, `test-macos`, `test-windows (windows-11-arm)`, `test-windows (windows-2025)`) pass on the exact pushed SHA | Local `make check` and GitHub Actions run | Local worktree and PR `#653` |
+| Independent review acceptance and Owner disposition | Codex verifies the round 7 candidate (clearing the PR `#653`-pinned publication script and closing the round 6 protected Git client, export-to-pause fencing, outage table, naming handoff, and multi-version Q3 findings) and Owner accepts or dispositions `WCP-001`–`WCP-009` | Review record and `#644` comment | `NobleFactor/noblefactor-engprod#644` |
 
 ## 8. Required completion milestones
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes (RFC, decisions, cross-references revised) | Committed revision passing `make check` | Ready for round 2 review |
-| Merge | Yes (reviewed design merged to `develop`) | Owner squash-merge PR after round 2 review | Pending |
+| Implementation | Yes (RFC, decisions, branch-protection policy, Step 1 evidence, cross-references, and `#644` ↔ `#649`/`#650` interface reconciliation revised across rounds 1–6) | Committed revision passing `make check` | Ready for round 7 recheck |
+| Merge | Yes (reviewed design merged to `develop`) | Owner squash-merge PR after independent review acceptance | Pending |
 | Deployment | No (documentation-only design deliverable) | N/A | N/A |
-| Verification | Yes (`make check`, CI `quality-gate`, Codex round 2 recheck, Owner disposition) | Recorded on `#644` | Pending |
+| Verification | Yes (`make check`, all 4 CI checks on pushed SHA, Codex recheck, Owner disposition) | Recorded on `#644` | Pending |
 
 ## 9. Implementation phases
 
-### 9.1 Phase 1: Revise RFC and decision companion for findings F1–F12 and follow-up clarifications
+### 9.1 Phase 1: Revise RFC, branch-protection policy, and decision companion across rounds 1–6 review findings and `#644` ↔ `#650` reconciliation
 
-- [x] Revise `docs/architecture/workstation/1-control-plane.md` addressing F1–F11 and all six Codex drafting clarifications with full Protobuf `service` blocks, 1:1 REST/SSE + privilege-tier mappings, sleeping-laptop sequence diagram, and updated quality scenarios.
-- [x] Revise `docs/architecture/workstation/1-control-plane.decisions.md` updating `WCP-001`–`WCP-007` (fixing F7 with kit-creation lifecycle constraint, F10 with 20-character VS Code tunnel bound, and F12) and adding `WCP-008` (sandbox-host placement, distinct SSH paths, and two-tier guest/approval auth) and `WCP-009` (host-side Git recovery capture and pre-commit tree-bound verification snapshots), all `proposed`.
+- [x] Revise `docs/architecture/workstation/1-control-plane.md` addressing all round 1–6 findings and Codex's `#644` ↔ `#649`/`#650` reconciliation review (70 RPCs across 7 services: GitHub ruleset `12426847` `strict=true` + `quality-gate` named as protected-branch merge authority with `VerifyIntegrationGate` scoped as local / future optional `devlore-verification-gate` check; primary `/run/sandbox/source` object-borrowing + additional origin-cloned `HOST_MANAGED_WORKTREE` layout behind kit `git` shim and VS Code `git.path` supporting `GitCommit(amend=true, expected_head_oid)` and `GitStash(PUSH|LIST|APPLY|POP|DROP|CLEAR)` with bound `(target_stash_id, expected_stash_oid)`; concrete host-enforced write-time intercepting workspace mount for designated permanent drafts verifying distinct `V1`/`V2`/`V3` versions and rename-over refusal before mutation; `noblefactor-agents` push custody strictly on host inside `git-recovery` vs. narrow non-push guest `star`/`gh`; pre-export native producer fencing (`producer_fenced_before_export=true`) + host post-pause generation check (`host_observed_post_pause_generation == exported_store_generation`) + zero guest execution/RPCs after pause + explicit `ResumeQuiescedRuntime` barrier release and `revoked_inventory_revisions`; stable per-runtime authenticated `workstation-gateway` + split operation-accurate outage table matching RPC grants; caller `environment_id` → host-derived `environment_identity_key` naming handoff with dotted local `sandbox_name`, hyphen-only `portable_runtime_name`, `<= 20`-char `#1000+` tunnel reservation, default `d0` vs. independent `d1`/`i1` backends (`WSB-007`), and `StartupReadinessStatus`; `WSB-002`/`WSB-010` policy inputs and three-way retention split; §9.1 `WCP` ↔ `WSB` crosswalk mapping `WSB-Q1`/`WSB-Q7`/`WSB-Q8`/`WSB-Q10`; bare-named DevLore `service.NewResource(env, "", "workstation-cp")` + writable post-rollback slot restoration; and extended joint acceptance tests Q1, Q3/`WSB-Q6`, Q4, Q8/`WSB-Q10`, Q9, Q10/`WSB-Q1`/`WSB-Q7`/`WSB-Q8`, Q11).
+- [x] Update `docs/github-branch-protection.md` §2.1 (lines 65 and 72) and §6 with the 2026-12-01 live effective readback confirming `strict_required_status_checks_policy: true` on `quality-gate` under organization ruleset `12426847`.
+- [x] Revise `docs/architecture/workstation/1-control-plane.decisions.md` updating `WCP-001`–`WCP-009` (all `proposed`, `approved_by: null`, `decided_at: null`).
 
-### 9.2 Phase 2: Align cross-references and close Step 1 plan metadata
+### 9.2 Phase 2: Align cross-references and Step 1 plan evidence
 
 - [x] Add `docs/architecture/workstation/index.md` and update cross-references in `docs/architecture/agentic-developer-workstation.md`, `docs/architecture/agentic-developer-workstation.decisions.md`, `docs/roadmaps/agentic-developer-workstation.md`, and `docs/index.md`.
-- [x] Mark `docs/plans/doc/646-draft-control-plane-rfc.md` `status: complete` citing `9c30195`.
+- [x] Update `docs/plans/doc/646-draft-control-plane-rfc.md` (`status: complete`) recording that all four PR `#647` jobs passed on GitHub test merge `ccf9d7c` for PR head `8ff67ae`, alongside the post-merge `push` run `46542167200` on `9c30195` (macOS timing failure `job/142283401255`) and identical Git tree `4342e094f659c3353583fd93fd640f42f4af57b2`.
 - [x] Update this plan's phase boxes in the commit that completes Phases 1 and 2.
 
-### 9.3 Phase 3: Verify and hand off for Codex round 2 review
+### 9.3 Phase 3: Verify and update PR `#653` for Codex round 7 recheck
 
-- [ ] Run `make check`, link/anchor checks, one-line prose checks, and YAML footer checks on the exact candidate revision.
-- [ ] Push branch (or publish PR advancing `#644` without closing it) for Codex round 2 recheck and Owner disposition.
+- [ ] Run `make check`, `protoc`, link/anchor checks, one-line prose checks, YAML footer checks, and isolated PR-script fixture checks (verifying pinned `#653` identity with zero CREATE/PATCH writes on wrong PR `#701`, failed lookup, or closed-unmerged PR, A/B mismatch zero-PATCH refusal, and delimited Part 1 + Part 2 `## Time` Owner-note preservation) on the exact candidate revision.
+- [ ] Push updated commit to `doc/644-design-control-plane`, update pinned PR `#653` safely within script-owned delimiters, verify all four exact CI job names pass on the exact local `pushed_head` SHA, and hand off for Codex round 7 recheck and Owner disposition.
 
 ## 10. Files and related assets
+
+### Workstation control-plane design (`#644`)
 
 - Create: `docs/plans/doc/644-design-control-plane.md` (this plan).
 - Create: `docs/architecture/workstation/index.md`.
@@ -127,18 +130,30 @@ Revises `docs/architecture/workstation/1-control-plane.md` and `docs/architectur
 - Modify: `docs/architecture/agentic-developer-workstation.decisions.md`.
 - Modify: `docs/roadmaps/agentic-developer-workstation.md`.
 - Modify: `docs/index.md`.
+- Modify: `docs/github-branch-protection.md`.
 - Modify: `docs/plans/doc/646-draft-control-plane-rfc.md`.
+
+### PR-script template and regression corrections carried on PR `#653` (distinct from `#644` workstation design findings)
+
+- Modify: `docs/guides/pr-script-template.md` (distinguish first publication from updating a known PR across Bash and PowerShell templates; delimit post-merge `## Time` preserving human text before and after it).
+- Create: `tests/Test-PrScriptLifecycle` (mocked GitHub regression suite exercising the Bash template under modern Bash and macOS Bash 3.2, plus the PowerShell template under `pwsh`).
 
 ## 11. Dependencies, overlaps and blockers
 
-Step 1 (`NobleFactor/noblefactor-engprod#646`) is closed at `9c30195`. `kits/workstation/README.md` lives on `feature/sandboxed-workstation` and is tracked as a branch-coordination dependency until merged to `develop`. Step 3 (`NobleFactor/noblefactor-engprod#645`) remains blocked by `#644`.
+Step 1 (`NobleFactor/noblefactor-engprod#646`) is closed at `9c30195`. `kits/workstation/README.md` lives on `feature/sandboxed-workstation` and is tracked as a branch-coordination dependency until merged to `develop`. Sibling workstation sandbox RFC `docs/architecture/workstation/2-sandbox.md` is being drafted and reconciled under `#649` / `#650`; reciprocal file links in `docs/architecture/workstation/index.md` are deferred until both RFCs reside on `develop`. Two pre-existing broken links in `docs/index.md` lines 48 and 50 (historical review files removed in `#641`) are inherited out-of-scope exceptions. Step 3 (`NobleFactor/noblefactor-engprod#645`) remains blocked by `#644`.
 
 ## 12. Approval and departures
 
 - 2026-11-30: Codex published round 1 independent design review of `9c30195` with 12 findings.
 - 2026-11-30: Owner directed iterating on the design for round 2 review ("Let's iterate. Update the design and let's go for another round of review.").
-- 2026-11-30: Codex sent follow-up reviewer recommendation (`kit DENY` over `runtime ALLOW` with boot-immutable kit creation lifecycle constraint qualified on pinned `sbx`) and six concrete drafting clarifications (broker placement, approval authority and single decision slot, recovery scope and diagnostic `stash_count`, multi-resource watch replay cursor, pre-commit `candidate_tree_oid`, and 20-character VS Code tunnel limit).
+- 2026-11-30: Codex sent follow-up reviewer recommendation (`kit DENY` over `runtime ALLOW` with boot-immutable kit creation lifecycle constraint qualified on pinned `sbx`) and six concrete drafting clarifications.
+- 2026-12-01: Codex published round 2 pre-commit review closing F1 and F12; Owner committed round 2 baseline at `294a83d` and opened PR `#653`.
+- 2026-12-01: Codex published round 3 design review closing delayed-turn stop (H5) and post-compaction approval discovery (H6) and identifying script, Step 1 CI, and design findings addressed in round 4.
+- 2026-12-01: Owner enabled `strict_required_status_checks_policy: true` on organization ruleset `12426847` (`quality-gate`) and clarified in-sandbox data-loss boundaries; Codex published amended round 4 review closing approval-scope recovery, scoped-stop etags, HTTP matcher coverage, and relay tunnel identity, while identifying two PR-script hold defects (validating `headRefOid` before any PATCH and delimited script-owned PR body updates protecting inline Owner edits), four design alignment items (branch-protection policy + RFC alignment, write-time permanent-draft preservation, `ResumeQuiescedRuntime` barrier release, and bare DevLore `service.Resource` names + writable post-rollback store), and the Step 1 `ccf9d7c` test-merge checkout wording—all addressed in the round 5 candidate.
+- 2026-12-01: Codex published two standalone reconciliation reviews comparing the uncommitted `#644` control-plane worktree and Claude Code's uncommitted `#649`/`#650` sandbox worktree. Owner approved folding the `#644` control-plane interface specifications and shared joint acceptance tests directly into the `#644` candidate (round 6) before updating PR `#653`.
+- 2026-12-01: Codex published the round 6 combined review verifying all round 4 closures and reconciliation interfaces, while retaining the publication hold for two PR-script issues (pinning both phases strictly to `#653` with no creation fallback and delimiting Part 2 `## Time` to preserve trailing Owner notes) and holding `#644` open for five concrete design refinements (adding host `GitCommit` amend and `GitStash` active-stash select/drop operations; fencing native producers before final export with host post-pause generation comparison across the export-to-pause interval; splitting the §5.1 outage table to match RPC grants; fixing `EnsureEditorBackend` caller `environment_id` handoff and `WSB-007`/`WSB-Q7`/`WSB-Q8`/`WSB-Q10` test mappings; and asserting distinct `V1`/`V2`/`V3` draft version reasons/digests plus rename-over refusal in Q3). All seven items are resolved in the round 7 candidate.
+- 2026-12-01: Owner directed including the two round 6 PR-script corrections in the shared template (`docs/guides/pr-script-template.md`, both Bash and PowerShell examples) plus focused mocked-GitHub regression coverage (`tests/Test-PrScriptLifecycle`) in the next revision of PR `#653`, explicitly distinguished from the `#644` workstation design findings.
 
 ## 13. Completion review
 
-Pending Codex round 2 recheck, Owner acceptance/disposition of decisions `WCP-001` through `WCP-009`, and merge to `develop`.
+Pending Codex round 7 recheck (clearing the pinned-`#653` PR script hold, verifying the shared PR-script template/regression corrections, and closing the round 6 workstation design findings), Owner acceptance/disposition of decisions `WCP-001` through `WCP-009`, and merge of PR `#653` to `develop`.

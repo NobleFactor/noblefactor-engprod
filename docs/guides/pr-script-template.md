@@ -5,7 +5,7 @@ type: Process
 audience: Engineers, agents
 status: Draft
 created: 2026-03-16
-updated: 2026-11-23
+updated: 2026-12-01
 ---
 
 <a id="pr-script-template"></a>
@@ -16,7 +16,7 @@ updated: 2026-11-23
 
 Generate one self-contained script beside the worktree it serves: /Users/<user>/Workspace/<org>/<clone>.<issue>-<name>.bash on macOS/Linux or the corresponding .ps1 path on Windows. Read an existing script and verify its worktree before replacing it. Follow the [PR procedure](../engineering/procedures/pull-request.md) for authority, review, merge, disclosure and completion.
 
-The script has two parts. Before merge it stages named files, commits, integrates the target, pushes, opens/updates the PR, verifies the published head and stops for Owner review and merge in GitHub. When the Owner runs it after merge, it verifies actual delivery, records time and issue progress, then cleans up. It never merges or prints a merge command. Plan approval does not authorize an agent to execute it.
+The script has two parts. Before merge it resolves its PR target, stages named files, commits, integrates the target, pushes, opens or updates the verified PR, verifies CI on the pushed head and stops for Owner review and merge in GitHub. A first publication may create a PR only after a successful lookup confirms none exists; a lookup error stops the script with zero PR metadata writes. When the task names an existing PR, both parts address that PR by number, verify its repository, head branch, base branch and expected state, never fall back to creating a PR, and stop with zero writes on any mismatch. When the Owner runs the script after merge, it verifies actual delivery, replaces only a delimited Time section while preserving human text before and after it, records issue progress, then cleans up. It never merges or prints a merge command. Plan approval does not authorize an agent to execute it.
 
 Show the prepared script and give the Owner one command to run it. Bash scripts are not written for Windows. PowerShell handoff includes -Verbose. The [effective entrypoint overrides](../engineering/index.md#temporary-live-entrypoint-overrides) still govern the session's execution limits.
 
@@ -27,6 +27,8 @@ Show the prepared script and give the Owner one command to run it. Bash scripts 
 ## 1. Discover the repository gate
 
 Read the repository's current CI workflows. Use the build-tool target and flags CI invokes; when a workflow uses an Action, run its wrapped CLI with the corresponding arguments. Do not copy a target from another repository or maintain a partial substitute for the gate.
+
+Run the gate in the script only when the run has something staged to commit. It judges the change about to be committed. A script run again after its commit has nothing staged and skips the gate, because the gate passed on that commit already and CI judges the pushed head.
 
 Verify locally built organization tools before putting their commands in the script or handoff. Follow [tool verification](../engineering/agent-operation.md#all-agents-tools-and-status), including build provenance, required interfaces and protection of another worker's installed build. Installation or upgrade requires its own authority.
 
@@ -142,7 +144,7 @@ star github plan link "${plans[@]}" --silent --jq 'map({issue, action, reason, d
 
 ## 3. Bash delivery template
 
-Adapt the placeholders, explicit files, repository gate, issue completion list and permitted operations to the approved plan. The two-part script stops before Owner review/merge, then records an observed merge on the next Owner-run invocation.
+Adapt the placeholders, explicit files, repository gate, issue completion list and permitted operations to the approved plan. Leave `expected_pr_number` empty on first publication so the script creates a PR only after a successful lookup confirms none exists; set `expected_pr_number` to the numeric PR ID when updating a known PR so both phases pin strictly to that PR and never fall back to `gh pr create`. The two-part script stops before Owner review/merge, then records an observed merge on the next Owner-run invocation.
 
 ```bash
 #!/usr/bin/env bash
@@ -151,17 +153,252 @@ set -euo pipefail
 cd ~/Workspace/<org>/<clone>.<issue>-<name>
 
 repository='<owner>/<repo>'
+schedule_project='Schedule: <team>'
+branch='<branch>'
+target='<target>'
+# Leave expected_pr_number empty for a first publication (creates a PR only after a successful
+# lookup confirms none exists). Set it to the numeric PR ID (for example, expected_pr_number='653')
+# when updating a known PR so both phases address that PR by number and never create a PR.
+expected_pr_number=''
 assisting_agent='<submitting agent>'
+pr_title='<type>(<scope>): <summary>'
+
+# Delimiters for the post-merge ## Time block so retries replace only the script-owned section,
+# preserve independent human notes before and after it, and refuse ambiguous unmarked headings.
+time_begin='<!-- pr-script:time:start -->'
+time_end='<!-- pr-script:time:end -->'
+
 # The steps this pull request completes, each named with a closing keyword, which closes it at the merge (ruled
 # 2026-11-19); one that fails its deployment or verification afterwards is reopened with star github issue reopen.
 # A step the pull request only advances is left out, and stays open.
 close_steps=()
 
-# The owner merges in GitHub (ruled 2026-11-19), and this script never merges (#605). It runs in two parts. Until
-# the pull request is merged, it commits, pushes, opens the pull request, and stops when it passes its checks and is
-# ready to merge. Run again after the owner merges, it finds the pull request merged and records the merge: its time,
-# each step's record, the cleanup, and the trailers of the commit that landed.
-if [[ "$(gh pr view <branch> --json state --jq .state 2>/dev/null || true)" != MERGED ]]; then
+work_tmp=''
+cleanup_tmp() {
+    if [[ -n "${work_tmp:-}" && -d "${work_tmp}" ]]; then
+        rm -rf -- "${work_tmp}"
+    fi
+}
+trap cleanup_tmp EXIT
+
+sha256_text() {
+    if command -v shasum >/dev/null 2>&1; then
+        printf '%s' "$1" | shasum -a 256 | awk '{print $1}'
+    else
+        printf '%s' "$1" | sha256sum | awk '{print $1}'
+    fi
+}
+
+# verify_pr_identity checks repository URL, head repository (rejecting fork PRs), number, head branch,
+# base branch, allowed state, and optionally headRefOid on a PR JSON payload. Any mismatch aborts before
+# any metadata write.
+verify_pr_identity() {
+    local pr_json="$1" pinned_num="$2" allowed_states="$3" expected_head="${4:-}"
+    local seen_num seen_state seen_url seen_head seen_base seen_oid expected_url
+    local repo_owner repo_name seen_cross seen_head_owner seen_head_repo
+    seen_num="$(jq -r '.number // ""' <<<"${pr_json}")"
+    seen_state="$(jq -r '.state // ""' <<<"${pr_json}")"
+    seen_url="$(jq -r '.url // ""' <<<"${pr_json}")"
+    seen_head="$(jq -r '.headRefName // ""' <<<"${pr_json}")"
+    seen_base="$(jq -r '.baseRefName // ""' <<<"${pr_json}")"
+    seen_oid="$(jq -r '.headRefOid // ""' <<<"${pr_json}")"
+    seen_cross="$(jq -r 'if .isCrossRepository == false then "false" else "true" end' <<<"${pr_json}")"
+    seen_head_owner="$(jq -r '.headRepositoryOwner.login // ""' <<<"${pr_json}")"
+    seen_head_repo="$(jq -r '.headRepository.name // ""' <<<"${pr_json}")"
+
+    local num_re='^[0-9]+$'
+    [[ "${seen_num}" =~ ${num_re} ]] || {
+        echo "PR lookup returned invalid number '${seen_num:-<empty>}'; refusing without creating or editing PR." >&2
+        return 1
+    }
+    if [[ -n "${pinned_num}" && "${seen_num}" != "${pinned_num}" ]]; then
+        echo "PR lookup returned #${seen_num}, expected #${pinned_num}; refusing without creating or editing PR." >&2
+        return 1
+    fi
+    repo_owner="${repository%%/*}"
+    repo_name="${repository#*/}"
+    expected_url="https://github.com/${repository}/pull/${seen_num}"
+    [[ "${seen_url}" == "${expected_url}" && \
+       "${seen_head}" == "${branch}" && \
+       "${seen_base}" == "${target}" && \
+       "${seen_cross}" == "false" && \
+       "${seen_head_owner}" == "${repo_owner}" && \
+       "${seen_head_repo}" == "${repo_name}" ]] || {
+        echo "PR #${seen_num} (${seen_url:-<empty>}, ${seen_head_owner:-<empty>}/${seen_head_repo:-<empty>}:${seen_head:-<empty>} -> ${seen_base:-<empty>}, crossRepo=${seen_cross}) does not match ${expected_url} (${repository}:${branch} -> ${target}); refusing without creating or editing PR." >&2
+        return 1
+    }
+    case "|${allowed_states}|" in
+        *"|${seen_state}|"*) ;;
+        *)
+            echo "PR #${seen_num} is in state ${seen_state:-<empty>}, expected ${allowed_states}; refusing without creating or editing PR." >&2
+            return 1
+            ;;
+    esac
+    if [[ -n "${expected_head}" && "${seen_oid}" != "${expected_head}" ]]; then
+        echo "PR #${seen_num} head is ${seen_oid:-<empty>}, not pushed commit ${expected_head}; refusing without creating or editing PR." >&2
+        return 1
+    fi
+    resolved_pr_number="${seen_num}"
+    resolved_pr_state="${seen_state}"
+}
+
+# resolve_pr_target distinguishes updating a known PR from first publication.
+# - Known PR (expected_pr_number set): queries that exact PR number without suppressing errors and
+#   verifies repo/URL, head repository, number, head branch, base branch, and OPEN|MERGED state.
+# - First publication (expected_pr_number empty): lists PRs for branch without suppressing errors;
+#   0 results confirms none exists (resolved_pr_state=NONE), 1 result verifies same-repo identity
+#   and state (rejecting fork PRs with zero writes), and multiple results or lookup errors stop
+#   with zero PR metadata writes.
+resolve_pr_target() {
+    local pr_json pr_list_json pr_count
+    resolved_pr_number=''
+    resolved_pr_state=''
+    if [[ -n "${expected_pr_number}" ]]; then
+        if ! pr_json="$(gh pr view "${expected_pr_number}" --repo "${repository}" --json number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner)"; then
+            echo "Failed to look up PR #${expected_pr_number} in ${repository}; refusing without creating or editing PR." >&2
+            return 1
+        fi
+        verify_pr_identity "${pr_json}" "${expected_pr_number}" 'OPEN|MERGED'
+    else
+        if ! pr_list_json="$(gh pr list --repo "${repository}" --head "${branch}" --state all --json number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner)"; then
+            echo "Failed to list PRs for ${branch} in ${repository}; refusing without creating or editing PR." >&2
+            return 1
+        fi
+        pr_count="$(jq 'length' <<<"${pr_list_json}")"
+        if ((pr_count == 0)); then
+            resolved_pr_number=''
+            resolved_pr_state='NONE'
+        elif ((pr_count == 1)); then
+            pr_json="$(jq '.[0]' <<<"${pr_list_json}")"
+            verify_pr_identity "${pr_json}" '' 'OPEN|MERGED'
+        else
+            echo "Found ${pr_count} PRs for ${branch} in ${repository}; set expected_pr_number to pin the target PR." >&2
+            return 1
+        fi
+    fi
+}
+
+# update_time_section writes ONLY the delimited ## Time section on a merged PR, preserving human
+# text before and after it, refusing ambiguous unmarked ## Time headings or edited timing markers,
+# rechecking identity/state/body immediately before PATCH, and verifying full-body readback.
+update_time_section() {
+    local pr_num="$1" span_text="$2"
+    local time_inner_sha256 managed_time_block existing_body existing_body_sha256
+    local time_begin_count time_end_count total_lines time_begin_line time_end_line
+    local first_inner_line time_sha_marker_re recorded_sha inner_content actual_sha
+    local pre_json pre_body pre_body_sha256 updated_body updated_body_sha256
+    local readback_body readback_body_sha256
+
+    time_inner_sha256="$(sha256_text "${span_text}")"
+    managed_time_block="${time_begin}"$'\n'"<!-- pr-script:time:sha256=${time_inner_sha256} -->"$'\n'"${span_text}"$'\n'"${time_end}"
+
+    work_tmp="$(mktemp -d)"
+    existing_body="$(gh pr view "${pr_num}" --repo "${repository}" --json body --jq '.body // ""' | tr -d '\r')"
+    existing_body_sha256="$(sha256_text "${existing_body}")"
+    printf '%s\n' "${existing_body}" >"${work_tmp}/existing_body.txt"
+
+    time_begin_count="$(grep -cxF -- "${time_begin}" "${work_tmp}/existing_body.txt" || true)"
+    time_end_count="$(grep -cxF -- "${time_end}" "${work_tmp}/existing_body.txt" || true)"
+
+    if ((time_begin_count == 1 && time_end_count == 1)); then
+        total_lines="$(wc -l <"${work_tmp}/existing_body.txt" | tr -d ' ')"
+        time_begin_line="$(grep -nxF -- "${time_begin}" "${work_tmp}/existing_body.txt" | cut -d: -f1)"
+        time_end_line="$(grep -nxF -- "${time_end}" "${work_tmp}/existing_body.txt" | cut -d: -f1)"
+        ((time_begin_line < time_end_line)) || {
+            echo "PR #${pr_num} has reversed timing delimiters; stop and reconcile before editing." >&2
+            return 1
+        }
+        if ((time_begin_line > 1)); then
+            sed -n "1,$((time_begin_line - 1))p" "${work_tmp}/existing_body.txt" >"${work_tmp}/prefix.txt"
+        else
+            : >"${work_tmp}/prefix.txt"
+        fi
+        if ((time_end_line > time_begin_line + 1)); then
+            sed -n "$((time_begin_line + 1)),$((time_end_line - 1))p" "${work_tmp}/existing_body.txt" >"${work_tmp}/inner.txt"
+        else
+            : >"${work_tmp}/inner.txt"
+        fi
+        if ((time_end_line < total_lines)); then
+            sed -n "$((time_end_line + 1)),\$p" "${work_tmp}/existing_body.txt" >"${work_tmp}/suffix.txt"
+        else
+            : >"${work_tmp}/suffix.txt"
+        fi
+
+        first_inner_line="$(head -n 1 "${work_tmp}/inner.txt")"
+        time_sha_marker_re='^<!-- pr-script:time:sha256=([0-9a-f]{64}) -->$'
+        if [[ "${first_inner_line}" =~ ${time_sha_marker_re} ]]; then
+            recorded_sha="${BASH_REMATCH[1]}"
+        else
+            echo "PR #${pr_num} timing section lacks its integrity marker; stop and reconcile before editing." >&2
+            return 1
+        fi
+        inner_content="$(sed '1d' "${work_tmp}/inner.txt")"
+        actual_sha="$(sha256_text "${inner_content}")"
+        [[ "${actual_sha}" == "${recorded_sha}" ]] || {
+            echo "PR #${pr_num} has manual edits inside the timing section (${time_begin} ... ${time_end}); move independent notes outside those delimiters or reconcile manually before re-running." >&2
+            return 1
+        }
+
+        {
+            cat "${work_tmp}/prefix.txt"
+            printf '%s\n' "${managed_time_block}"
+            cat "${work_tmp}/suffix.txt"
+        } >"${work_tmp}/updated_body.txt"
+    elif ((time_begin_count == 0 && time_end_count == 0)); then
+        if grep -qE '^##[[:space:]]+Time([[:space:]]|$)' "${work_tmp}/existing_body.txt"; then
+            echo "PR #${pr_num} already contains an unmarked ## Time heading outside script delimiters; refusing to overwrite ambiguous legacy or human-authored content." >&2
+            return 1
+        fi
+        if [[ -n "${existing_body}" ]]; then
+            printf '%s\n\n%s\n' "${existing_body}" "${managed_time_block}" >"${work_tmp}/updated_body.txt"
+        else
+            printf '%s\n' "${managed_time_block}" >"${work_tmp}/updated_body.txt"
+        fi
+    else
+        echo "PR #${pr_num} has malformed timing delimiters (start=${time_begin_count}, end=${time_end_count}); stop and reconcile before editing." >&2
+        return 1
+    fi
+
+    # Recheck PR identity, MERGED state, and normalized body immediately before PATCH
+    pre_json="$(gh pr view "${pr_num}" --repo "${repository}" --json number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner,body)"
+    verify_pr_identity "${pre_json}" "${pr_num}" 'MERGED'
+    pre_body="$(jq -r '.body // ""' <<<"${pre_json}" | tr -d '\r')"
+    pre_body_sha256="$(sha256_text "${pre_body}")"
+    [[ "${pre_body_sha256}" == "${existing_body_sha256}" ]] || {
+        echo "PR #${pr_num} body changed concurrently before timing PATCH; refusing to overwrite independent edits." >&2
+        return 1
+    }
+
+    # Through the REST API, not `gh pr edit`: on gh 2.46.0 that command dies on GitHub's Projects (classic)
+    # deprecation (repository.pullRequest.projectCards) -- personal#221's run stopped after its merge with
+    # no Time section and no cleanup.
+    updated_body="$(cat "${work_tmp}/updated_body.txt")"
+    updated_body_sha256="$(sha256_text "${updated_body}")"
+    jq -n --arg body "${updated_body}" '{body: $body}' >"${work_tmp}/time_patch.json"
+    gh api -X PATCH "repos/${repository}/pulls/${pr_num}" --input "${work_tmp}/time_patch.json" --jq .number >/dev/null
+    rm -rf -- "${work_tmp}"
+    work_tmp=''
+
+    readback_body="$(gh pr view "${pr_num}" --repo "${repository}" --json body --jq '.body // ""' | tr -d '\r')"
+    readback_body_sha256="$(sha256_text "${readback_body}")"
+    [[ "${readback_body_sha256}" == "${updated_body_sha256}" ]] || {
+        echo "PR #${pr_num} body did not read back as updated after timing PATCH (expected ${updated_body_sha256}, got ${readback_body_sha256})." >&2
+        return 1
+    }
+    if ! grep -qF -- "${time_begin}" <<<"${readback_body}" || ! grep -qE '^## Time$' <<<"${readback_body}"; then
+        echo "the PR body carries no delimited ## Time section" >&2
+        return 1
+    fi
+}
+
+# The owner merges in GitHub (ruled 2026-11-19), and this script never merges (#605). It runs in two parts.
+# First resolve and verify the PR target (known PR by number or first publication via gh pr list) before
+# choosing Part 1 or Part 2 so lookup errors and unexpected PRs stop with zero PR metadata writes.
+resolve_pr_target
+pr_number="${resolved_pr_number}"
+pr_state="${resolved_pr_state}"
+
+if [[ "${pr_state}" != MERGED ]]; then
     # Stage specific files (never git add -A or git add .)
     git add \
         path/to/file1 \
@@ -181,24 +418,34 @@ if [[ "$(gh pr view <branch> --json state --jq .state 2>/dev/null || true)" != M
     # the same command. Placed before the commit so a failure costs nothing -- no branch, no issue,
     # no PR to recover.
     #
-    # set -euo pipefail aborts on a non-zero exit. Do not wrap this in an if.
-    .github/scripts/shell-lint.sh
+    # The gate judges what is about to be committed, so it runs only when something is staged, and the commit follows
+    # it. A run again after a stop, its commit made, has nothing staged: the gate passed on that commit already, and
+    # running it again would cost its minutes and prove nothing, so the script goes straight to the pull and the push
+    # (ruled 2026-12-01, PR #654).
+    #
+    # set -euo pipefail aborts on a non-zero exit in this if's body. Do not make the gate the if's condition, and do
+    # not test its status: either would let a failure pass.
+    if ! git diff --cached --quiet; then
+        .github/scripts/shell-lint.sh
 
-    # Commit what is staged. A run again after a stop, its commit made, has nothing staged, and makes none.
-    git diff --cached --quiet || git commit -m "$(
-        cat <<'EOF'
+        git commit -m "$(
+            cat <<'EOF'
 <type>(<scope>): <summary>
 
 <body>
 EOF
-    )"
+        )"
+    fi
 
     # Pull before the merge: bring the branch current with the target by a merge commit (never a rebase),
     # so CI and the merge gate judge it against the target it will land on.
-    git pull --no-rebase --no-edit origin <target>
+    git pull --no-rebase --no-edit origin "${target}"
+
+    # Capture the exact local SHA BEFORE pushing so remote drift on first read cannot pass.
+    pushed_head="$(git rev-parse HEAD)"
 
     # Push branch
-    git push -u origin <branch>
+    git push -u origin "${branch}"
 
     # The description says AI assisted and ends with the two trailers (rule 2). The sign-off comes from git's
     # configuration, never typed. The repository squash-merges with the pull request's title and description (#605),
@@ -220,22 +467,52 @@ EOF
 Written with AI assistance.
 EOF
     )"
-    for issue in "${close_steps[@]}"; do
-        description+=$'\n\n'"Closes #${issue}."
-    done
+    if ((${#close_steps[@]} > 0)); then
+        for issue in "${close_steps[@]}"; do
+            description+=$'\n\n'"Closes #${issue}."
+        done
+    fi
     description+=$'\n\n'"Signed-off-by: $(git config user.name) <$(git config user.email)>"
     description+=$'\n'"Assisted-by: ${assisting_agent}"
 
-    # Create PR, unless a run before this one opened it
-    if [[ "$(gh pr view <branch> --json state --jq .state 2>/dev/null || true)" != OPEN ]]; then
-        gh pr create \
-            --title "<type>(<scope>): <summary>" \
-            --body "${description}"
+    # Re-resolve PR target after push:
+    # - Known PR: must still be OPEN at expected_pr_number; never falls back to gh pr create.
+    # - First publication: creates the PR only when lookup confirms NONE exists.
+    resolve_pr_target
+    if [[ -n "${expected_pr_number}" ]]; then
+        [[ "${resolved_pr_state}" == OPEN && "${resolved_pr_number}" == "${expected_pr_number}" ]] || {
+            echo "PR #${expected_pr_number} is in state ${resolved_pr_state:-<empty>}, expected OPEN; refusing without creating or editing PR." >&2
+            exit 1
+        }
+        pr_number="${expected_pr_number}"
+    elif [[ "${resolved_pr_state}" == NONE ]]; then
+        created_url="$(gh pr create \
+            --repo "${repository}" \
+            --base "${target}" \
+            --head "${branch}" \
+            --title "${pr_title}" \
+            --body "${description}")"
+        url_prefix="https://github.com/${repository}/pull/"
+        pr_suffix="${created_url#"${url_prefix}"}"
+        num_re='^[0-9]+$'
+        [[ "${created_url}" != "${pr_suffix}" && "${pr_suffix}" =~ ${num_re} ]] || {
+            echo "gh pr create returned unexpected URL '${created_url}'; expected ${url_prefix}<number>." >&2
+            exit 1
+        }
+        pr_number="${pr_suffix}"
+    elif [[ "${resolved_pr_state}" == OPEN ]]; then
+        pr_number="${resolved_pr_number}"
+    else
+        echo "PR #${resolved_pr_number:-<empty>} is in state ${resolved_pr_state:-<empty>}, expected OPEN or NONE." >&2
+        exit 1
     fi
 
+    # Verify live PR identity, OPEN state, and headRefOid == pushed_head before any metadata edit or CI gate.
+    live_pr_json="$(gh pr view "${pr_number}" --repo "${repository}" --json number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid)"
+    verify_pr_identity "${live_pr_json}" "${pr_number}" 'OPEN' "${pushed_head}"
+
     # --- CI and merge gates ---
-    pr_number=$(gh pr view --json number --jq '.number')
-    qualified_head=$(gh pr view "${pr_number}" --json headRefOid --jq '.headRefOid')
+    qualified_head="${pushed_head}"
 
     # within runs a command for what is left until deadline, in seconds since the script started, and prints what it
     # wrote: it runs in the background, its output to a file rather than a pipe, so that a command stopped holds nothing
@@ -318,7 +595,7 @@ EOF
 
     # Ready for the owner: open at the head CI passed, in no conflict, and blocked by nothing, or by nothing but the
     # owner's own review, which the owner gives in GitHub before merging (PR #610's second run).
-    gate=$(gh pr view "${pr_number}" --json state,headRefOid,mergeable,mergeStateStatus,reviewDecision)
+    gate=$(gh pr view "${pr_number}" --repo "${repository}" --json state,headRefOid,mergeable,mergeStateStatus,reviewDecision)
     jq -e --arg head "${qualified_head}" '
         .state == "OPEN" and .headRefOid == $head and .mergeable == "MERGEABLE" and
         ((.mergeStateStatus == "CLEAN" and (.reviewDecision | IN(null, "", "APPROVED")))
@@ -352,17 +629,15 @@ fi
 
 # --- Part two: after the owner's merge in GitHub, the records (#605) ---
 #
-# The repository squash-merges with the pull request's title and description, `star github model apply` having set it,
-# so the commit that landed ends with the description's two trailers, which the end of this script checks (rule 2).
-# Deletion belongs to git close-branch below, which deletes the remote first so a failure leaves both halves intact.
-# The span step writes the body through a file; the one trap removes it.
-pr_number=$(gh pr view <branch> --json number --jq .number)
-message_file=$(mktemp)
-trap 'rm "${message_file}"' EXIT
+# Uses the verified pr_number resolved above (never re-queries by branch name). The repository squash-merges
+# with the pull request's title and description, `star github model apply` having set it, so the commit that
+# landed ends with the description's two trailers, which the end of this script checks (rule 2). Deletion
+# belongs to git close-branch below, which deletes the remote first so a failure leaves both halves intact.
 
 # A merge queue may defer delivery. Record no merge or closure until GitHub
-# confirms that the merge actually happened.
-delivery=$(gh pr view "${pr_number}" --json state,mergedAt,mergeCommit)
+# confirms that the merge actually happened on the verified PR.
+delivery=$(gh pr view "${pr_number}" --repo "${repository}" --json number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner,mergedAt,mergeCommit)
+verify_pr_identity "${delivery}" "${pr_number}" 'MERGED'
 jq -e '.state == "MERGED" and .mergedAt != null and .mergeCommit.oid != null' <<<"${delivery}" >/dev/null || {
     echo 'The PR is not yet merged. Preserve this state and inspect its queue or delivery status.' >&2
     exit 1
@@ -371,12 +646,13 @@ merge_commit=$(jq -r '.mergeCommit.oid' <<<"${delivery}")
 
 # --- The span: every pull request records its time (rule 11) ---
 #
-# Three markers from GitHub's own timestamps, elapsed hours to one decimal, appended to the PR body and
-# verified. AFTER the merge, not before: mergedAt does not exist until the merge lands. Carried verbatim
-# here until `star github pr span` exists (noblefactor-ops#188); then this block is one call to it.
+# Three markers from GitHub's own timestamps, elapsed hours to one decimal, written inside delimited
+# markers so retries replace only the timing section and preserve independent notes before and after it.
+# AFTER the merge, not before: mergedAt does not exist until the merge lands. Carried verbatim here
+# until `star github pr span` exists (noblefactor-ops#188); then this block is one call to it.
 # These literal GraphQL/jq programs bind their own variables.
 # shellcheck disable=SC2016
-span=$(gh pr view "${pr_number}" --json createdAt,mergedAt,commits --jq '
+span=$(gh pr view "${pr_number}" --repo "${repository}" --json createdAt,mergedAt,commits --jq '
   (.commits[0].committedDate) as $opened | .createdAt as $submitted | .mergedAt as $merged |
   def hrs(a; b): (((b | fromdate) - (a | fromdate)) / 3600 * 10 | round) / 10;
   "## Time\n\n| Marker | UTC | Elapsed |\n| --- | --- | --- |\n" +
@@ -384,22 +660,11 @@ span=$(gh pr view "${pr_number}" --json createdAt,mergedAt,commits --jq '
   "| submitted (PR opened) | \($submitted) | \(hrs($opened; $submitted)) h after opened |\n" +
   "| merged | \($merged) | \(hrs($submitted; $merged)) h after submitted; \(hrs($opened; $merged)) h in all |\n" +
   "\nComputed by the algorithm of noblefactor-ops#188 at merge."')
-body=$(gh pr view "${pr_number}" --json body --jq .body | sed '/^## Time$/,$d')
-# Through the REST API, not `gh pr edit`: on gh 2.46.0 that command dies on GitHub's Projects (classic)
-# deprecation (repository.pullRequest.projectCards) -- personal#221's run stopped after its merge with
-# no Time section and no cleanup. The Windows form has always written the body this way.
-printf '%s\n%s\n' "${body}" "${span}" >"${message_file}"
-gh api -X PATCH "repos/<owner>/<repo>/pulls/${pr_number}" -F "body=@${message_file}" --jq .number >/dev/null
-gh pr view "${pr_number}" --json body --jq .body | grep -q '^## Time' || {
-    echo "the PR body carries no ## Time section"
-    exit 1
-}
+update_time_section "${pr_number}" "${span}"
 printf '%s\n' "${span}"
 
 # The schedule's helpers (agent-rules.md, rule 19). A step's row is found by its issue and its team's Schedule project,
 # by title, and the project's fields and options by name, so no ID is pasted into a script and none goes stale.
-repository=<owner>/<repo>
-schedule_project="Schedule: <team>"
 
 # step_row prints a step's row on the team's Schedule project, as {project, item, schedule, status, worktree}, or
 # nothing when the issue has no row there. fieldValueByName answers null for a field a project lacks, so every project
@@ -450,7 +715,7 @@ set_row() {
 # without a merge, is recorded by this script before git close-branch, its row linking where the work went. Leave the
 # step out only when the pull request lands no step.
 steps=(<issue>)
-link="https://github.com/${repository}/tree/<branch>"
+link="https://github.com/${repository}/tree/${branch}"
 pr_url="https://github.com/${repository}/pull/${pr_number}"
 merged=$(gh pr view "${pr_number}" --repo "${repository}" --json mergeCommit,mergedAt --jq '"\(.mergeCommit.oid[0:7]) \(.mergedAt[0:10])"')
 for step in "${steps[@]}"; do
@@ -466,9 +731,11 @@ for step in "${steps[@]}"; do
     }
     record="Merged in #${pr_number} as \`${merged% *}\` on ${merged#* } (UTC)."
     close_allowed=false
-    for approved in "${close_steps[@]}"; do
-        [[ "${approved}" != "${step}" ]] || close_allowed=true
-    done
+    if ((${#close_steps[@]} > 0)); then
+        for approved in "${close_steps[@]}"; do
+            [[ "${approved}" != "${step}" ]] || close_allowed=true
+        done
+    fi
     gh api "repos/${repository}/issues/${step}/comments" --paginate --jq '.[].body' | grep -qxF -- "${record}" ||
         gh issue comment "${step}" --repo "${repository}" --body "${record}" >/dev/null
     state="$(gh issue view "${step}" --repo "${repository}" --json state --jq .state)"
@@ -505,7 +772,7 @@ cd ~/Workspace/<org>/<clone>
 # Pull after the merge, to confirm: git close-branch syncs the main clone -- the layer writ deploys from -- to
 # the target itself, and exits 75 when it cannot (#306), so this pull finds it current. Never fetch into the
 # target branch here: the main clone has it checked out, and git refuses.
-git pull --ff-only origin <target>
+git pull --ff-only origin "${target}"
 git log --oneline -1
 
 # The commit that landed carries both trailers (rule 2), or the script says so and fails.
@@ -538,14 +805,14 @@ The rule numbers are stable references used by the examples.
 1. **Stage named files.** Never use `git add -A` or `git add .`.
 2. **Disclose assistance.** Follow the [PR disclosure requirements](../engineering/procedures/pull-request.md#review-boundary). Use the account's maintained PR-body template. End the pre-merge description with human Signed-off-by and Assisted-by naming the submitting agent. The repository squash message uses that title/description, and the second script part verifies the landed trailers against this PR's recorded full mergeCommit.oid. A later commit on the target cannot stand in for that commit; an unreadable recorded commit stops verification. Branch commits have no trailers. Do not add AI co-authorship or promotional footers. Append Time after merge.
 3. **Preserve literal messages.** Use single-quoted heredocs for Bash commit messages and PR bodies; provide multiline bodies through files. Do not let shell interpolation change the text.
-4. **Verify CI on the published head.** Observe passing required checks for the qualified full head ID. An empty list is not evidence of unconfigured CI. A verified no-check policy or approved conditional result must be recorded in the plan and represented explicitly in the gate. Preserve every required check; stop when evidence is incomplete.
+4. **Verify target identity and CI on the published head.** Capture local `HEAD` before pushing and observe passing required checks for that exact full head ID. Distinguish first publication from updating a known PR: a first publication may create a PR only after a successful lookup (`gh pr list`) confirms none exists, and any lookup error or ambiguous/mismatched PR (including a cross-repository fork PR with the same branch name) stops the script with zero PR metadata writes. When the task names an existing PR, address it by number throughout both pre-merge and post-merge phases, verify repository/URL, head repository (`isCrossRepository == false` and matching owner/repo), number, head branch, base branch, expected state and pushed head SHA before any metadata write, and omit `gh pr create`. An empty check list is not evidence of unconfigured CI. A verified no-check policy or approved conditional result must be recorded in the plan and represented explicitly in the gate. Preserve every required check; stop when evidence is incomplete.
 5. **Check readiness, then stop.** Inspect the head, merge state, review decision and all review conversations. A PR waiting solely for the Owner's review can be ready for that review. Stop for the Owner to review and merge in GitHub. A queued merge is outstanding; verify actual merged state before delivery records. Administrative bypass needs a separate explicit Owner grant.
 6. **Use git close-branch for cleanup.** It handles worktrees and regular branches, removes the worktree and sibling script, and synchronizes the canonical clone to the target. Move to the canonical clone before invoking it; the worktree's directory will disappear. Exit 75 means clone synchronization failed. Cleanup and canonical-clone maintenance require the applicable authority.
-7. **Respect the worktree boundary.** One active PR belongs to a worktree; its integration changes are review/CI corrections for that PR. Apply the [process](../engineering/process.md#pull-request-and-integration) and any effective session override. Another worker's PR does not serialize this session's work.
+7. **Respect the worktree boundary.** One active PR belongs to a worktree; its integration changes are review/CI corrections for that PR. Never suppress a PR lookup failure or guess a PR number by branch when a known PR number is configured; an unexpected target, closed-unmerged PR or lookup failure must produce zero CREATEs and zero PATCHes. Apply the [process](../engineering/process.md#pull-request-and-integration) and any effective session override. Another worker's PR does not serialize this session's work.
 8. **Keep merge with the Owner.** The first part never merges or prints a merge command. After the Owner merges in GitHub, the second records delivery. Cleanup deletes the remote branch, worktree, local branch and script in that order, then synchronizes the canonical clone.
 9. **Provide a report when asked.** Print the requested all-state Epic, Feature or Schedule report as a table after cleanup. Scope it to the work served. Reporting is not an automatic final step.
 10. **Leave no tracked changes unstaged.** After named staging, git diff --quiet must pass. Stop when another modified tracked file would be silently omitted.
-11. **Record time from GitHub.** After merge, append and read back a Time section in the PR body. Record opened (the branch's first commit), submitted (PR creation), merged and elapsed hours to one decimal. These measure time the work was open, including review gaps and nights, rather than effort. Label an agent's active-time estimate as an estimate in its final message; do not put it in the PR as fact.
+11. **Record time from GitHub inside script-owned delimiters.** After merge, write and read back a delimited Time section (`<!-- pr-script:time:start -->`, an integrity marker `<!-- pr-script:time:sha256=... -->`, `## Time`, and `<!-- pr-script:time:end -->`) in the PR body. Record opened (the branch's first commit), submitted (PR creation), merged and elapsed hours to one decimal. On retry, replace only the delimited timing section and preserve independent human notes before and after it; if an existing unmarked `## Time` heading cannot be distinguished unambiguously or the delimited section was edited manually, stop before PATCH with zero writes. Recheck PR identity, `MERGED` state and normalized body immediately before PATCH, and verify full-body readback so surrounding notes are proven intact. These markers measure time the work was open, including review gaps and nights, rather than effort. Label an agent's active-time estimate as an estimate in its final message; do not put it in the PR as fact.
 12. **Integrate before publication and confirm delivery.** Merge the target into the working branch with git pull --no-rebase before pushing; never rebase. After cleanup synchronizes the canonical clone, git pull --ff-only confirms that synchronization. Do not fetch directly into a checked-out target ref. Expose canonical-clone maintenance for separate approval.
 13. **Record progress as it happens.** Push before publishing branch links, then link plans. After observed merge, record the PR and squash commit on each served issue, and link its row to the PR. Closing keywords name only issues this PR completes; GitHub closes them at merge and their rows become Closed. Partial work remains Open/In progress. Reopen an issue with star github issue reopen if deployment or verification subsequently fails. Resolve rows/fields by name, guard ownership, avoid duplicate writes and read records back. Inspect plan-link refusals/dropped rows even at exit zero. Preserve outstanding evidence and obligations outside the worktree before cleanup.
 
@@ -563,7 +830,7 @@ Use PowerShell 7 and the [PowerShell style guide](powershell-style-guidelines.md
 2. **Return structured errors.** Save the caller's error action and set Stop. Catch restores the caller setting, calls $PSCmdlet.WriteError and exits 1. Finally removes run-created temporary files and restores the caller's directory. Create ErrorRecords with ConvertTo-Refusal; do not throw strings or use ThrowTerminatingError.
 3. **Separate progress and results.** Use Write-Verbose for activity and objects for issue records and observed PR delivery. Write neither to the host nor the information stream; set no preference other than ErrorActionPreference.
 4. **Keep bodies literal.** Use single-quoted here-strings for PR text and jq programs. Pass the body through --body-file.
-5. **Patch Time through a file.** Use gh api PATCH with body=@<file> and UTF-8 content. Preserve actual GitHub timestamps and the exact intended body.
+5. **Patch Time through a UTF-8 JSON file.** Write the full updated body as UTF-8 JSON (no BOM) and pass it with `gh api -X PATCH --input <file>`. Replace only the delimited `## Time` block, preserve human text before and after it, refuse ambiguous unmarked `## Time` headings before PATCH, recheck identity/state/body before PATCH, and verify full-body readback.
 6. **Leave the worktree before cleanup.** Set-Location to the canonical clone before git close-branch; Windows cannot remove a process's current directory. PowerShell has parsed the script before its deletion. Confirm the clone synchronization with git pull --ff-only.
 7. **Fix the launch environment outside the script.** Do not change PATH. Launch pwsh with Git for Windows' Git/cmd/git.exe launcher available; it supplies the shell environment Git children need. A pwsh launched through Git Bash can resolve raw Git/clangarm64/bin/git.exe and fail with exit 128. Correct that environment rather than hide it in the script.
 8. **Hand over an absolute command with -Verbose.** Use & 'C:/Users/<user>/Workspace/<org>/<clone>.<issue>-<name>.ps1' -Verbose. A host requiring a shell-command prefix adds that prefix separately.
@@ -578,10 +845,12 @@ Use PowerShell 7 and the [PowerShell style guide](powershell-style-guidelines.md
     PR script for <owner>/<repo>, issue #<n>.
 
 .DESCRIPTION
-    Opens the pull request for <branch>, waits for CI and checks the merge state, then stops: the owner merges in
-    GitHub, and the script never merges (#605). Run again after the merge, it records the pull request's time span and
-    the steps it lands, and closes the branch. Every commit is made and pushed; there is nothing to stage. What it is
-    doing goes to the verbose stream: run it with -Verbose to see it.
+    Resolves the PR target for <branch> (creating a PR on first publication only after a successful lookup confirms
+    none exists, or pinning strictly to $expectedPrNumber when updating a known PR), waits for CI and checks the merge
+    state on the pushed head, then stops: the owner merges in GitHub, and the script never merges (#605). Run again
+    after the merge, it verifies delivery, updates only a delimited ## Time section (preserving human notes before and
+    after it), records the steps it lands, and closes the branch. Every commit is made and pushed; there is nothing to
+    stage. What it is doing goes to the verbose stream: run it with -Verbose to see it.
 
 .OUTPUTS
     PSCustomObject: before the merge, the pull request ready to merge, its number and link. After it, each step's
@@ -600,8 +869,16 @@ $callerErrorAction = $ErrorActionPreference
 $ErrorActionPreference = 'Stop'
 
 $branch = '<branch>'
+$target = '<default-branch>'
 $repository = '<owner>/<repo>'
+# Leave $expectedPrNumber $null for a first publication (creates a PR only after a successful lookup confirms none
+# exists). Set it to the numeric PR ID (for example, $expectedPrNumber = 653) when updating a known PR so both phases
+# address that PR by number and never fall back to gh pr create.
+$expectedPrNumber = $null
 $assistingAgent = '<submitting agent>'
+$prTitle = '<type>(<scope>): <summary>'
+$timeBegin = '<!-- pr-script:time:start -->'
+$timeEnd = '<!-- pr-script:time:end -->'
 # The steps this pull request completes, each closed by its closing keyword at the merge (ruled 2026-11-19).
 $closeSteps = @()
 $worktree = Join-Path -Path $HOME -ChildPath 'Workspace' -AdditionalChildPath '<org>',
@@ -609,12 +886,282 @@ $worktree = Join-Path -Path $HOME -ChildPath 'Workspace' -AdditionalChildPath '<
 $mainClone = Join-Path -Path $HOME -ChildPath 'Workspace' -AdditionalChildPath '<org>', '<clone>'
 $scheduleProject = 'Schedule: <team>'
 
-# The pull request's body and squash message go to gh through files, made and removed within the run.
+# The pull request's body and PATCH payload go to gh through files, made and removed within the run.
 $bodyFile = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath 'pr-<n>-body.md'
+$payloadFile = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath 'pr-<n>-patch.json'
 
 ###########
 # Helper functions
 ###########
+
+# Get-Sha256Hex returns the lowercase 64-character SHA-256 hex digest of UTF-8 text.
+function Get-Sha256Hex {
+    [CmdletBinding()]
+    [OutputType([String])]
+    param(
+        [AllowEmptyString()]
+        [Parameter(Mandatory)]
+        [String]
+        $Text
+    )
+
+    $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($Text)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $hash = $sha.ComputeHash($bytes)
+    }
+    finally {
+        $sha.Dispose()
+    }
+
+    ([System.BitConverter]::ToString($hash) -replace '-', '').ToLowerInvariant()
+}
+
+# Test-PullRequestIdentity verifies repository URL, head repository (rejecting fork PRs), number, head branch, base
+# branch, allowed state, and optionally headRefOid on a PR object from gh. Any mismatch throws a structured refusal
+# before any metadata write.
+function Test-PullRequestIdentity {
+    [CmdletBinding()]
+    [OutputType([PSCustomObject])]
+    param(
+        [Parameter(Mandatory)]
+        [PSCustomObject]
+        $PullRequest,
+
+        [Nullable[Int32]]
+        $ExpectedNumber = $null,
+
+        [Parameter(Mandatory)]
+        [String[]]
+        $AllowedStates,
+
+        [String]
+        $ExpectedHeadOid = ''
+    )
+
+    if ($null -eq $PullRequest.number -or [String]$PullRequest.number -notmatch '^[0-9]+$') {
+        $message = "PR lookup returned invalid number '$($PullRequest.number)'; refusing without creating or editing PR."
+        throw (ConvertTo-Refusal -Message $message -Id 'PullRequestIdentityMismatch' -Category InvalidResult)
+    }
+
+    $seenNumber = [Int32]$PullRequest.number
+
+    if ($null -ne $ExpectedNumber -and $seenNumber -ne $ExpectedNumber) {
+        $message = "PR lookup returned #$seenNumber, expected #$ExpectedNumber; refusing without creating or editing PR."
+        throw (ConvertTo-Refusal -Message $message -Id 'PullRequestIdentityMismatch' -Category InvalidResult -Target $seenNumber)
+    }
+
+    $repoOwner, $repoName = $repository -split '/', 2
+    $expectedUrl = "https://github.com/$repository/pull/$seenNumber"
+    $isCrossRepo = if ($PullRequest.isCrossRepository -is [Boolean]) { $PullRequest.isCrossRepository } else { $true }
+    $headRepoOwner = if ($null -ne $PullRequest.headRepositoryOwner) { [String]$PullRequest.headRepositoryOwner.login } else { '' }
+    $headRepoName = if ($null -ne $PullRequest.headRepository) { [String]$PullRequest.headRepository.name } else { '' }
+    $identityOk = [String]$PullRequest.url -ceq $expectedUrl -and
+        [String]$PullRequest.headRefName -ceq $branch -and
+        [String]$PullRequest.baseRefName -ceq $target -and
+        (-not $isCrossRepo) -and
+        $headRepoOwner -ceq $repoOwner -and
+        $headRepoName -ceq $repoName
+
+    if (-not $identityOk) {
+        $message = "PR #$seenNumber ($($PullRequest.url), $headRepoOwner/${headRepoName}:$($PullRequest.headRefName) -> $($PullRequest.baseRefName), crossRepo=$isCrossRepo) does not match $expectedUrl (${repository}:$branch -> $target, crossRepo=False); refusing without creating or editing PR."
+        throw (ConvertTo-Refusal -Message $message -Id 'PullRequestIdentityMismatch' -Category InvalidResult -Target $seenNumber)
+    }
+
+    $seenState = [String]$PullRequest.state
+
+    if ($seenState -notin $AllowedStates) {
+        $allowed = $AllowedStates -join '|'
+        $message = "PR #$seenNumber is in state '$seenState', expected $allowed; refusing without creating or editing PR."
+        throw (ConvertTo-Refusal -Message $message -Id 'PullRequestStateUnexpected' -Category InvalidResult -Target $seenNumber)
+    }
+
+    if ($ExpectedHeadOid -and [String]$PullRequest.headRefOid -cne $ExpectedHeadOid) {
+        $message = "PR #$seenNumber head is $($PullRequest.headRefOid), not pushed commit $ExpectedHeadOid; refusing without creating or editing PR."
+        throw (ConvertTo-Refusal -Message $message -Id 'PullRequestHeadMismatch' -Category InvalidResult -Target $seenNumber)
+    }
+
+    [PSCustomObject]@{
+        Number = $seenNumber
+        State  = $seenState
+    }
+}
+
+# Resolve-PullRequest distinguishes updating a known PR from first publication.
+# - Known PR ($expectedPrNumber set): queries that exact PR number without -AllowFailure and verifies identity/state.
+# - First publication ($expectedPrNumber $null): lists PRs for $branch without -AllowFailure; 0 confirms none exists
+#   (State = 'NONE'), 1 verifies identity/state (including head repository), and multiple PRs or lookup errors stop
+#   with zero metadata writes.
+function Resolve-PullRequest {
+    [CmdletBinding()]
+    [OutputType([PSCustomObject])]
+    param()
+
+    if ($null -ne $expectedPrNumber) {
+        $answer = Invoke-Native -Name gh -Operation "Looking up PR #$expectedPrNumber" -ArgumentList 'pr', 'view',
+            "$expectedPrNumber", '--repo', $repository, '--json',
+            'number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner'
+        $pr = ConvertFrom-Json -InputObject $answer.Output
+        return (Test-PullRequestIdentity -PullRequest $pr -ExpectedNumber $expectedPrNumber -AllowedStates @('OPEN', 'MERGED'))
+    }
+
+    $answer = Invoke-Native -Name gh -Operation "Listing pull requests for $branch" -ArgumentList 'pr', 'list',
+        '--repo', $repository, '--head', $branch, '--state', 'all', '--json',
+        'number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner'
+    $list = @(ConvertFrom-Json -InputObject $answer.Output)
+
+    if ($list.Count -eq 0) {
+        return [PSCustomObject]@{
+            Number = $null
+            State  = 'NONE'
+        }
+    }
+
+    if ($list.Count -eq 1) {
+        return (Test-PullRequestIdentity -PullRequest $list[0] -AllowedStates @('OPEN', 'MERGED'))
+    }
+
+    $message = "Found $($list.Count) pull requests for $branch in $repository; set `$expectedPrNumber to pin the target PR."
+    throw (ConvertTo-Refusal -Message $message -Id 'MultiplePullRequestsFound' -Category InvalidResult -Target $branch)
+}
+
+# Update-PullRequestTimeSection writes ONLY the delimited ## Time section on a merged PR, preserving human text before
+# and after it, refusing ambiguous unmarked ## Time headings or edited timing markers before PATCH, rechecking
+# identity/state/body immediately before PATCH, and verifying full-body readback.
+function Update-PullRequestTimeSection {
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)]
+        [Int32]
+        $Number,
+
+        [Parameter(Mandatory)]
+        [String]
+        $Section
+    )
+
+    if (-not $PSCmdlet.ShouldProcess("PR #$Number", 'Update delimited ## Time section')) {
+        return
+    }
+
+    $normalizedSection = ($Section -replace "`r`n", "`n" -replace "`r", '').TrimEnd("`n")
+    $innerSha = Get-Sha256Hex -Text $normalizedSection
+    $managedBlock = "$timeBegin`n<!-- pr-script:time:sha256=$innerSha -->`n$normalizedSection`n$timeEnd"
+
+    $rawBody = (Invoke-Native -Name gh -Operation "Reading #$Number's body" -ArgumentList 'pr', 'view', "$Number",
+        '--repo', $repository, '--json', 'body', '--jq', '.body // ""').Output
+    $existingBody = ($rawBody -replace "`r`n", "`n" -replace "`r", '').TrimEnd("`n")
+    $existingSha = Get-Sha256Hex -Text $existingBody
+
+    [String[]]$lines = if ($existingBody -eq '') { @() } else { @($existingBody -split "`n") }
+    $startIndices = [System.Collections.Generic.List[Int32]]::new()
+    $endIndices = [System.Collections.Generic.List[Int32]]::new()
+
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -ceq $timeBegin) {
+            $startIndices.Add($i)
+        }
+
+        if ($lines[$i] -ceq $timeEnd) {
+            $endIndices.Add($i)
+        }
+    }
+
+    if ($startIndices.Count -eq 1 -and $endIndices.Count -eq 1) {
+        $startIdx = $startIndices[0]
+        $endIdx = $endIndices[0]
+
+        if ($startIdx -ge $endIdx) {
+            $message = "PR #$Number has reversed timing delimiters; stop and reconcile before editing."
+            throw (ConvertTo-Refusal -Message $message -Id 'MalformedTimeDelimiters' -Category InvalidData -Target $Number)
+        }
+
+        [String[]]$prefixLines = if ($startIdx -gt 0) { @($lines[0..($startIdx - 1)]) } else { @() }
+        [String[]]$innerLines = if ($endIdx -gt ($startIdx + 1)) { @($lines[($startIdx + 1)..($endIdx - 1)]) } else { @() }
+        [String[]]$suffixLines = if ($endIdx -lt ($lines.Count - 1)) { @($lines[($endIdx + 1)..($lines.Count - 1)]) } else { @() }
+
+        if ($innerLines.Count -lt 1 -or $innerLines[0] -cnotmatch '^<!-- pr-script:time:sha256=([0-9a-f]{64}) -->$') {
+            $message = "PR #$Number timing section lacks its integrity marker; stop and reconcile before editing."
+            throw (ConvertTo-Refusal -Message $message -Id 'TimeIntegrityMarkerMissing' -Category InvalidData -Target $Number)
+        }
+
+        $recordedSha = $Matches[1]
+        $innerContent = if ($innerLines.Count -gt 1) {
+            ($innerLines[1..($innerLines.Count - 1)] -join "`n").TrimEnd("`n")
+        }
+        else {
+            ''
+        }
+        $actualSha = Get-Sha256Hex -Text $innerContent
+
+        if ($actualSha -cne $recordedSha) {
+            $message = "PR #$Number has manual edits inside the timing section ($timeBegin ... $timeEnd); move independent notes outside those delimiters or reconcile manually before re-running."
+            throw (ConvertTo-Refusal -Message $message -Id 'TimeSectionModified' -Category InvalidData -Target $Number)
+        }
+
+        [String[]]$managedLines = @($managedBlock -split "`n")
+        $assembledLines = [System.Collections.Generic.List[String]]::new()
+
+        if ($prefixLines.Count -gt 0) {
+            $assembledLines.AddRange($prefixLines)
+        }
+
+        $assembledLines.AddRange($managedLines)
+
+        if ($suffixLines.Count -gt 0) {
+            $assembledLines.AddRange($suffixLines)
+        }
+
+        $updatedBody = ($assembledLines -join "`n").TrimEnd("`n")
+    }
+    elseif ($startIndices.Count -eq 0 -and $endIndices.Count -eq 0) {
+        if ($existingBody -match '(?m)^##[ \t]+Time(?:[ \t]|$)') {
+            $message = "PR #$Number already contains an unmarked ## Time heading outside script delimiters; refusing to overwrite ambiguous legacy or human-authored content."
+            throw (ConvertTo-Refusal -Message $message -Id 'AmbiguousTimeSection' -Category InvalidData -Target $Number)
+        }
+
+        $updatedBody = if ($existingBody -ne '') { "$existingBody`n`n$managedBlock" } else { $managedBlock }
+    }
+    else {
+        $message = "PR #$Number has malformed timing delimiters (start=$($startIndices.Count), end=$($endIndices.Count)); stop and reconcile before editing."
+        throw (ConvertTo-Refusal -Message $message -Id 'MalformedTimeDelimiters' -Category InvalidData -Target $Number)
+    }
+
+    # Recheck PR identity, MERGED state, and normalized body immediately before PATCH
+    $preAnswer = Invoke-Native -Name gh -Operation "Rechecking #$Number before timing PATCH" -ArgumentList 'pr', 'view',
+        "$Number", '--repo', $repository, '--json',
+        'number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner,body'
+    $prePr = ConvertFrom-Json -InputObject $preAnswer.Output
+    $null = Test-PullRequestIdentity -PullRequest $prePr -ExpectedNumber $Number -AllowedStates @('MERGED')
+    $preBody = (([String]$prePr.body) -replace "`r`n", "`n" -replace "`r", '').TrimEnd("`n")
+    $preSha = Get-Sha256Hex -Text $preBody
+
+    if ($preSha -cne $existingSha) {
+        $message = "PR #$Number body changed concurrently before timing PATCH; refusing to overwrite independent edits."
+        throw (ConvertTo-Refusal -Message $message -Id 'ConcurrentBodyEdit' -Category ResourceBusy -Target $Number)
+    }
+
+    $updatedSha = Get-Sha256Hex -Text $updatedBody
+    $patchJson = ConvertTo-Json -InputObject @{ body = $updatedBody } -Depth 2
+    Set-Content -LiteralPath $payloadFile -Value $patchJson -Encoding utf8NoBOM -NoNewline
+    $null = Invoke-Native -Name gh -Operation "Writing #$Number's Time section" -ArgumentList 'api', '-X', 'PATCH',
+        "repos/$repository/pulls/$Number", '--input', $payloadFile, '--jq', '.number'
+
+    $readbackRaw = (Invoke-Native -Name gh -Operation "Reading #$Number's body back" -ArgumentList 'pr', 'view',
+        "$Number", '--repo', $repository, '--json', 'body', '--jq', '.body // ""').Output
+    $readbackBody = ($readbackRaw -replace "`r`n", "`n" -replace "`r", '').TrimEnd("`n")
+    $readbackSha = Get-Sha256Hex -Text $readbackBody
+
+    if ($readbackSha -cne $updatedSha) {
+        $message = "PR #$Number body did not read back as updated after timing PATCH (expected $updatedSha, got $readbackSha)."
+        throw (ConvertTo-Refusal -Message $message -Id 'TimeReadbackMismatch' -Category InvalidResult -Target $Number)
+    }
+
+    if (-not $readbackBody.Contains($timeBegin) -or $readbackBody -notmatch '(?m)^## Time$') {
+        $message = "#$Number's body carries no delimited ## Time section."
+        throw (ConvertTo-Refusal -Message $message -Id 'NoTimeSection' -Category InvalidResult -Target $Number)
+    }
+}
 
 # Get-StepRow gets a step's row on the team's Schedule project, found by its issue and the project's title.
 #
@@ -687,9 +1234,9 @@ function Set-StepRow {
         $Link
     )
 
-    $target = "$($Row.Item) on $scheduleProject"
+    $targetRow = "$($Row.Item) on $scheduleProject"
 
-    if (-not $PSCmdlet.ShouldProcess($target, "Set its Status to $Status and its Worktree to $Link")) {
+    if (-not $PSCmdlet.ShouldProcess($targetRow, "Set its Status to $Status and its Worktree to $Link")) {
         return
     }
 
@@ -713,7 +1260,7 @@ query($p: ID!) { node(id: $p) { ... on ProjectV2 { fields(first: 50) { nodes {
 mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue(input: {projectId: $p, itemId: $i,
 fieldId: $f, value: {singleSelectOptionId: $o}}) { projectV2Item { id } } }
 '@
-    $null = Invoke-Native -Name gh -Operation "Setting $target's Status" -ArgumentList 'api', 'graphql',
+    $null = Invoke-Native -Name gh -Operation "Setting $targetRow's Status" -ArgumentList 'api', 'graphql',
         '-f', "p=$($Row.Project)", '-f', "i=$($Row.Item)", '-f', "f=$($statusField.id)", '-f', "o=$($option.id)",
         '-f', "query=$setOption"
 
@@ -721,17 +1268,17 @@ fieldId: $f, value: {singleSelectOptionId: $o}}) { projectV2Item { id } } }
 mutation($p: ID!, $i: ID!, $f: ID!, $v: String!) { updateProjectV2ItemFieldValue(input: {projectId: $p, itemId: $i,
 fieldId: $f, value: {text: $v}}) { projectV2Item { id } } }
 '@
-    $null = Invoke-Native -Name gh -Operation "Setting $target's Worktree" -ArgumentList 'api', 'graphql',
+    $null = Invoke-Native -Name gh -Operation "Setting $targetRow's Worktree" -ArgumentList 'api', 'graphql',
         '-f', "p=$($Row.Project)", '-f', "i=$($Row.Item)", '-f', "f=$($worktreeField.id)", '-f', "v=$Link",
         '-f', "query=$setText"
 }
 
-# Get-PullRequestBody gets the pull request's description, ending with the two trailers and a Time section to fill.
+# Get-PullRequestBody gets the pull request's description, ending with the two trailers.
 #
 # The description says AI assisted and ends with the trailers (rule 2), the sign-off from git's configuration. Its form
 # is kept in the account's pull request template, in its .github repository: NobleFactor's since #431,
 # David-Noble-at-work's since #441 (rule 2). The repository squash-merges with the title and description (#605), so the
-# trailers land on the target; the Time section is appended after the merge.
+# trailers land on the target; the delimited Time section is appended after the merge.
 #
 # Returns:
 #   - String: the description.
@@ -792,8 +1339,8 @@ def hrs(a; b): (((b | fromdate) - (a | fromdate)) / 3600 * 10 | round) / 10;
 "\nComputed by the algorithm of noblefactor-ops#188 at merge."
 '@
 
-    $answer = Invoke-Native -Name gh -Operation "Reading #$Number's time span" -ArgumentList 'pr', 'view', $Number,
-        '--json', 'createdAt,mergedAt,commits', '--jq', $program
+    $answer = Invoke-Native -Name gh -Operation "Reading #$Number's time span" -ArgumentList 'pr', 'view', "$Number",
+        '--repo', $repository, '--json', 'createdAt,mergedAt,commits', '--jq', $program
     $answer.Output.TrimEnd()
 }
 
@@ -944,14 +1491,13 @@ function ConvertTo-Refusal {
 try {
     Push-Location -LiteralPath $worktree
 
-    # --- Part one: the owner merges in GitHub, and this script never does (#605, ruled 2026-11-19) ---
+    # --- Resolve and verify the PR target before choosing Part 1 or Part 2 ---
     #
-    # Until the pull request is merged, the script pushes, opens it, and stops when it passes its checks and is ready
-    # to merge. Run again after the owner merges, it finds the pull request merged and records the merge.
-    $state = Invoke-Native -Name gh -Operation "Reading $branch's pull request state" -AllowFailure -ArgumentList 'pr',
-        'view', $branch, '--json', 'state', '--jq', '.state'
+    # Lookup errors, closed-unmerged PRs, and identity mismatches stop here with zero PR metadata writes.
+    $resolved = Resolve-PullRequest
 
-    if ($state.ExitCode -ne 0 -or $state.Output.Trim() -ne 'MERGED') {
+    # --- Part one: the owner merges in GitHub, and this script never does (#605, ruled 2026-11-19) ---
+    if ($resolved.State -ne 'MERGED') {
         # --- Pre-flight: nothing left behind, then the target merged in and the branch pushed ---
 
         $unstaged = Invoke-Native -Name git -Operation 'Finding unstaged changes' -AllowFailure -ArgumentList 'diff',
@@ -965,30 +1511,67 @@ try {
             throw (ConvertTo-Refusal -Message $message -Id 'WorktreeNotClean' -Target $worktree)
         }
 
-        $null = Invoke-Native -Name git -Operation 'Merging in <default-branch>' -Narrate -ArgumentList 'pull',
-            '--no-rebase', '--no-edit', 'origin', '<default-branch>'
+        $null = Invoke-Native -Name git -Operation "Merging in $target" -Narrate -ArgumentList 'pull',
+            '--no-rebase', '--no-edit', 'origin', $target
+        # Capture local HEAD BEFORE pushing so remote drift on first read cannot pass.
+        $pushedHead = (Invoke-Native -Name git -Operation 'Reading local HEAD' -ArgumentList 'rev-parse', 'HEAD').Output.Trim()
         $null = Invoke-Native -Name git -Operation "Pushing $branch" -Narrate -ArgumentList 'push', '-u', 'origin',
             $branch
 
-        # --- Create the PR, unless a run before this one opened it ---
+        # --- Re-resolve PR target after push ---
+        # Known PR: must remain OPEN at $expectedPrNumber; never falls back to gh pr create.
+        # First publication: creates the PR only when a successful lookup confirms NONE exists.
+        $postPush = Resolve-PullRequest
 
-        $open = Invoke-Native -Name gh -Operation "Finding $branch's pull request" -AllowFailure -ArgumentList 'pr',
-            'view', $branch, '--json', 'state', '--jq', '.state'
+        if ($null -ne $expectedPrNumber) {
+            if ($postPush.State -ne 'OPEN' -or $postPush.Number -ne $expectedPrNumber) {
+                $message = "PR #$expectedPrNumber is in state '$($postPush.State)', expected OPEN; refusing without creating or editing PR."
+                throw (ConvertTo-Refusal -Message $message -Id 'PullRequestStateUnexpected' -Category InvalidResult -Target $expectedPrNumber)
+            }
 
-        if ($open.ExitCode -ne 0 -or $open.Output.Trim() -ne 'OPEN') {
-            Set-Content -LiteralPath $bodyFile -Value (Get-PullRequestBody) -NoNewline
-            $null = Invoke-Native -Name gh -Operation 'Opening the pull request' -Narrate -ArgumentList 'pr', 'create',
-                '--base', '<default-branch>', '--head', $branch, '--body-file', $bodyFile,
-                '--title', '<type>(<scope>): <summary>'
+            $number = [Int32]$expectedPrNumber
         }
-        $opened = Invoke-Native -Name gh -Operation "Reading $branch's pull request" -ArgumentList 'pr', 'view',
-            $branch, '--json', 'number', '--jq', '.number'
-        $number = [Int32]$opened.Output.Trim()
+        elseif ($postPush.State -eq 'NONE') {
+            Set-Content -LiteralPath $bodyFile -Value (Get-PullRequestBody) -Encoding utf8NoBOM -NoNewline
+            $created = Invoke-Native -Name gh -Operation 'Opening the pull request' -Narrate -ArgumentList 'pr', 'create',
+                '--repo', $repository, '--base', $target, '--head', $branch, '--body-file', $bodyFile,
+                '--title', $prTitle
+            $createdUrl = $created.Output.Trim()
+            $expectedPrefix = "https://github.com/$repository/pull/"
+
+            if (-not $createdUrl.StartsWith($expectedPrefix, [System.StringComparison]::Ordinal)) {
+                $message = "gh pr create returned unexpected URL '$createdUrl'; expected ${expectedPrefix}<number>."
+                throw (ConvertTo-Refusal -Message $message -Id 'PullRequestCreateUnexpected' -Category InvalidResult -Target $createdUrl)
+            }
+
+            $suffix = $createdUrl.Substring($expectedPrefix.Length)
+
+            if ($suffix -notmatch '^[0-9]+$') {
+                $message = "gh pr create returned unexpected URL '$createdUrl'; expected ${expectedPrefix}<number>."
+                throw (ConvertTo-Refusal -Message $message -Id 'PullRequestCreateUnexpected' -Category InvalidResult -Target $createdUrl)
+            }
+
+            $number = [Int32]$suffix
+        }
+        elseif ($postPush.State -eq 'OPEN') {
+            $number = [Int32]$postPush.Number
+        }
+        else {
+            $message = "PR #$($postPush.Number) is in state '$($postPush.State)', expected OPEN or NONE."
+            throw (ConvertTo-Refusal -Message $message -Id 'PullRequestStateUnexpected' -Category InvalidResult -Target $postPush.Number)
+        }
+
+        # Verify live PR identity, OPEN state, and headRefOid == $pushedHead before any metadata edit or CI gate.
+        $liveAnswer = Invoke-Native -Name gh -Operation "Verifying #$number identity and head" -ArgumentList 'pr', 'view',
+            "$number", '--repo', $repository, '--json',
+            'number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid'
+        $livePr = ConvertFrom-Json -InputObject $liveAnswer.Output
+        $null = Test-PullRequestIdentity -PullRequest $livePr -ExpectedNumber $number -AllowedStates @('OPEN') `
+            -ExpectedHeadOid $pushedHead
 
         # --- CI and merge gates ---
 
-        $qualifiedHead = (Invoke-Native -Name gh -Operation "Reading #$number's qualified head" -ArgumentList 'pr',
-                'view', $number, '--json', 'headRefOid', '--jq', '.headRefOid').Output.Trim()
+        $qualifiedHead = $pushedHead
 
         # GitHub registers a pull request's checks a moment after it opens, and gh pr checks fails while it reports
         # none (PR #610's first run), so the script waits up to five minutes for the first, no read or wait outlasting
@@ -1078,7 +1661,7 @@ try {
         }
 
         $answer = Invoke-Native -Name gh -Operation "Reading #$number's merge readiness" -ArgumentList 'pr', 'view',
-            $number, '--json', 'state,headRefOid,mergeable,mergeStateStatus,reviewDecision'
+            "$number", '--repo', $repository, '--json', 'state,headRefOid,mergeable,mergeStateStatus,reviewDecision'
         $gate = ConvertFrom-Json -InputObject $answer.Output
         $headReady = $gate.state -eq 'OPEN' -and $gate.headRefOid -eq $qualifiedHead
         $headReady = $headReady -and $gate.mergeable -eq 'MERGEABLE'
@@ -1112,8 +1695,8 @@ query($owner: String!, $name: String!, $number: Int!) {
             throw (ConvertTo-Refusal -Message $message @refusal)
         }
 
-        $link = (Invoke-Native -Name gh -Operation "Reading #$number's link" -ArgumentList 'pr', 'view', $number,
-                '--json', 'url', '--jq', '.url').Output.Trim()
+        $link = (Invoke-Native -Name gh -Operation "Reading #$number's link" -ArgumentList 'pr', 'view', "$number",
+                '--repo', $repository, '--json', 'url', '--jq', '.url').Output.Trim()
         Write-Verbose -Message "#$number is ready: review and merge it in GitHub, then run this again to record it."
 
         [PSCustomObject]@{
@@ -1126,18 +1709,19 @@ query($owner: String!, $name: String!, $number: Int!) {
 
     # --- Part two: after the owner's merge in GitHub, the records (#605) ---
     #
-    # The repository squash-merges with the pull request's title and description, `star github model apply` having set
-    # it, so the commit that landed ends with the description's two trailers, which the clean-up below checks (rule 2).
+    # Uses the verified $resolved.Number directly (never re-queries by branch name). The repository squash-merges with
+    # the pull request's title and description, `star github model apply` having set it, so the commit that landed ends
+    # with the description's two trailers, which the clean-up below checks (rule 2).
 
-    $opened = Invoke-Native -Name gh -Operation "Reading $branch's pull request" -ArgumentList 'pr', 'view', $branch,
-        '--json', 'number', '--jq', '.number'
-    $number = [Int32]$opened.Output.Trim()
+    $number = [Int32]$resolved.Number
 
-    $answer = Invoke-Native -Name gh -Operation "Confirming #$number merged" -ArgumentList 'pr', 'view', $number,
-        '--json', 'state,mergedAt,mergeCommit'
+    $answer = Invoke-Native -Name gh -Operation "Confirming #$number merged" -ArgumentList 'pr', 'view', "$number",
+        '--repo', $repository, '--json',
+        'number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner,mergedAt,mergeCommit'
     $delivery = ConvertFrom-Json -InputObject $answer.Output
+    $null = Test-PullRequestIdentity -PullRequest $delivery -ExpectedNumber $number -AllowedStates @('MERGED')
 
-    if ($delivery.state -ne 'MERGED' -or -not $delivery.mergedAt -or -not $delivery.mergeCommit.oid) {
+    if (-not $delivery.mergedAt -or -not $delivery.mergeCommit.oid) {
         $message = "#$number is not yet merged; inspect its queue or delivery status before recording completion."
         throw (ConvertTo-Refusal -Message $message -Id 'MergeOutstanding' -Category InvalidResult -Target $number)
     }
@@ -1146,18 +1730,7 @@ query($owner: String!, $name: String!, $number: Int!) {
     # --- The span (rule 11) ---
 
     $section = Get-TimeSpanSection -Number $number
-    $body = (Invoke-Native -Name gh -Operation "Reading #$number's body" -ArgumentList 'pr', 'view', $number,
-            '--json', 'body', '--jq', '.body').Output -replace '(?s)## Time.*$', ''
-    Set-Content -LiteralPath $bodyFile -Value ($body.TrimEnd() + "`n`n" + $section) -NoNewline
-    $null = Invoke-Native -Name gh -Operation "Writing #$number's Time section" -ArgumentList 'api', '-X', 'PATCH',
-        "repos/$repository/pulls/$number", '-F', "body=@$bodyFile"
-    $written = (Invoke-Native -Name gh -Operation "Reading #$number's body back" -ArgumentList 'pr', 'view', $number,
-            '--json', 'body', '--jq', '.body').Output
-
-    if ($written -notmatch '(?m)^## Time') {
-        $message = "#$number's body carries no ## Time section."
-        throw (ConvertTo-Refusal -Message $message -Id 'NoTimeSection' -Category InvalidResult -Target $number)
-    }
+    Update-PullRequestTimeSection -Number $number -Section $section
 
     # --- The steps: each one's issue records the merge, and its row records delivery (rule 13; agent-rules.md, rule 19) ---
     #
@@ -1171,9 +1744,9 @@ query($owner: String!, $name: String!, $number: Int!) {
     # no step.
 
     $steps = @(<issue>)
-    $link = "https://github.com/$repository/tree/<branch>"
+    $link = "https://github.com/$repository/tree/$branch"
     $pullRequest = "https://github.com/$repository/pull/$number"
-    $squash = Invoke-Native -Name gh -Operation "Reading #$number's squash commit" -ArgumentList 'pr', 'view', $number,
+    $squash = Invoke-Native -Name gh -Operation "Reading #$number's squash commit" -ArgumentList 'pr', 'view', "$number",
         '--repo', $repository, '--json', 'mergeCommit,mergedAt', '--jq', '"\(.mergeCommit.oid[0:7]) \(.mergedAt[0:10])"'
     $sha, $day = $squash.Output.Trim() -split ' ', 2
 
@@ -1246,7 +1819,7 @@ query($owner: String!, $name: String!, $number: Int!) {
     Set-Location -LiteralPath $mainClone
     $null = Invoke-Native -Name git -Operation "Closing $branch" -Narrate -ArgumentList 'close-branch', $branch
     $null = Invoke-Native -Name git -Operation 'Confirming the main clone is current' -Narrate -ArgumentList 'pull',
-        '--ff-only', 'origin', '<default-branch>'
+        '--ff-only', 'origin', $target
 
     # The commit that landed carries both trailers (rule 2), or the script says so and fails.
     $landed = (Invoke-Native -Name git -Operation 'Reading the commit that landed' -ArgumentList 'log', '--max-count=1',
@@ -1274,6 +1847,7 @@ catch {
 }
 finally {
     Remove-Item -LiteralPath $bodyFile -ErrorAction Ignore
+    Remove-Item -LiteralPath $payloadFile -ErrorAction Ignore
     Pop-Location
 }
 ```

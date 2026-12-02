@@ -22,6 +22,8 @@ A schedule changes as design, implementation and tests reveal work. The develope
 
 Conversation summaries alone cannot preserve the original reasons, rejected alternatives, uncertainty or verification results. The system needs durable work, access to original evidence and a documented development method exercised through realistic scenarios.
 
+The workstation is for an engineer directing several coding agents across work that spans multiple pull requests. Consider a Friday handoff. The designer has recorded a decision, the coder has partially staged a change, and the reviewer is waiting for approval. On Monday, the engineer returning to the schedule should be able to see what was decided, recover the staged work, and identify who can authorize the next action. A team use case to validate is whether an authorized colleague can take over that same work without first reconstructing it with the original engineer.
+
 <a id="2-goals-and-scope"></a>
 
 ### 1.1 Goals
