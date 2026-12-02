@@ -1,7 +1,7 @@
 ---
 title: "Plan: Reconcile the workstation sandbox design with the control plane and record its decisions"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/650
-status: draft
+status: active
 created: 2026-12-01
 updated: 2026-12-01
 documents:
@@ -41,7 +41,7 @@ Owner: David Noble. Participant (Designer): Claude Code. Independent Reviewer: C
 
 Revise `docs/architecture/workstation/2-sandbox.md` and `docs/architecture/workstation/2-sandbox.decisions.md` so that the sandbox design and the control-plane design agree on every interface they share, on the drafting basis the Owner set on 2026-12-01. Align the cross-references, and publish a candidate for Codex's recheck and the Owner's disposition of the sandbox decision records.
 
-Scope exclusions: formal acceptance of any record, which follows the Owner's review of the reconciled drafts; edits to the control-plane documents, which belong to [Design the workstation control plane and record its decisions (`NobleFactor/noblefactor-engprod#644`)](https://github.com/NobleFactor/noblefactor-engprod/issues/644); the fix to the shared PR script template, which its Designer delivers with that Task; qualification on a live sandbox, which is a gate for implementation; the roadmap (Step 3, `NobleFactor/noblefactor-engprod#651`); and any change to the kit, scripts, or DevLore. `kits/workstation/README.md` is on `feature/sandboxed-workstation` and absent from `develop`, so its cross-references wait for that branch.
+Scope exclusions: formal acceptance of any record, which follows the Owner's review of the reconciled drafts; edits to the control-plane documents, which belong to [Design the workstation control plane and record its decisions (`NobleFactor/noblefactor-engprod#644`)](https://github.com/NobleFactor/noblefactor-engprod/issues/644); the fix to the shared PR script template, which its Designer delivers with that Task; qualification on a live sandbox, which is a gate for implementation; the roadmap (Step 3, `NobleFactor/noblefactor-engprod#651`); and any change to the kit, scripts, or DevLore. The kit's README comes to `develop` with this Task, at the Owner's direction of 2026-12-01; the kit's other files stay on `feature/sandboxed-workstation`.
 
 ## Issue 650
 
@@ -106,7 +106,7 @@ Each item names the records and sections it changes and the acceptance case the 
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the revised RFC, decision records, and cross-references | Committed revision passing `make check` | Pending |
+| Implementation | Yes: the revised RFC, decision records, and cross-references | Committed revision passing `make check` | Revised and independently reviewed; the three shared files wait for pull request `#653` |
 | Merge | Yes: the reviewed design merged to `develop` | Owner squash-merge after the recheck | Pending |
 | Deployment | No: documentation only | N/A | N/A |
 | Verification | Yes: `make check`, CI on the pushed commit, Codex's recheck, and the Owner's disposition | Recorded on `#650` | Pending |
@@ -115,18 +115,18 @@ Each item names the records and sections it changes and the acceptance case the 
 
 ### 9.1 Phase 1: Revise the RFC and its decision records
 
-- [ ] Revise `docs/architecture/workstation/2-sandbox.md` for items 1 to 8.
-- [ ] Revise `docs/architecture/workstation/2-sandbox.decisions.md`: the records items 1 to 8 name, all still `proposed`.
-- [ ] Update this plan's phase boxes in the commit that completes Phase 1.
+- [x] Revise `docs/architecture/workstation/2-sandbox.md` for items 1 to 8.
+- [x] Revise `docs/architecture/workstation/2-sandbox.decisions.md`: the records items 1 to 8 name, all still `proposed`.
+- [x] Update this plan's phase boxes in the commit that completes Phase 1.
 
 ### 9.2 Phase 2: Align the records and cross-references
 
 - [ ] Carry out item 9: the mapping to the control-plane records, the indexes, and the parent design's cross-reference.
-- [ ] Mark `docs/plans/doc/649-draft-sandbox-rfc.md` complete with the merge evidence of pull request `#654`.
+- [x] Mark `docs/plans/doc/649-draft-sandbox-rfc.md` complete with the merge evidence of pull request `#654`.
 
 ### 9.3 Phase 3: Verify and publish for the recheck
 
-- [ ] Run `make check`, and verify links and anchors against the control-plane documents, one-line prose layout, and the YAML decision footers.
+- [x] Run `make check`, and verify links and anchors against the control-plane documents, one-line prose layout, and the YAML decision footers.
 - [ ] Publish the pull request through the Owner-run PR script, and verify CI on the pushed commit.
 
 ## 10. Files and related assets
@@ -135,6 +135,7 @@ Each item names the records and sections it changes and the acceptance case the 
 - Modify: `docs/architecture/workstation/2-sandbox.md`.
 - Modify: `docs/architecture/workstation/2-sandbox.decisions.md`.
 - Modify: `docs/plans/doc/649-draft-sandbox-rfc.md` (status and merge evidence).
+- Create on `develop`: `kits/workstation/README.md`, the kit's README, brought from `feature/sandboxed-workstation` and updated to the design.
 - Modify, once the control-plane revision is on `develop`: `docs/architecture/workstation/index.md`, `docs/index.md`, and `docs/architecture/agentic-developer-workstation.md`.
 
 ## 11. Dependencies, overlaps and blockers
@@ -145,6 +146,11 @@ Step 1 (`NobleFactor/noblefactor-engprod#649`) blocks this Task until pull reque
 
 - 2026-12-01: Codex published its reconciliation review of the Step 1 draft and its round 6 handoff for this Task.
 - 2026-12-01: The Owner accepted the control plane's answers on Git, draft files, publishing, and names as the basis for this revision ("Use all four as the basis for the #650 revision. This settles the direction for drafting. Formal approval of the WCP and WSB decision records comes after we review the reconciled drafts"), added the directions on removal, the gateway, and readiness recorded in section 3, and directed this plan ("Please draft the #650 plan now. Start the repo work from `develop` after #654 merges").
+- 2026-12-01: The Owner merged pull request `#654` and ran this worktree's first script, which committed this plan at `c1eaf40`. The Designer started the revision on the direction above.
+- 2026-12-01: The Owner directed that the kit's README, uncommitted in the main clone, be checked in and included in this revision ("check it in", then "we'll include it in the #650 revision"). The Designer committed it there as `c419d26` on `feature/sandboxed-workstation`. This revision brings the file to `develop` and updates it to the design; the kit's other files stay on that branch. That departs from this plan's first scope, which left the README for that branch.
+- 2026-12-01: Item 9 is done in part. The design's section 9 and each record name the control-plane records they meet, and the Step 1 plan is marked complete. The workstation folder's index, `docs/index.md`, and the parent design are untouched, because the control plane's revision in pull request `#653` had not merged.
+- 2026-12-01: Codex rechecked the revision in this worktree and found one mismatch with the control plane and two qualification edits. The revision now says that a sandbox paused for replacement stays paused after a failed verification or a cancel until the Owner explicitly resumes it; scenario Q11 has the two outcomes; scenario Q6 defers to the control plane's Q3 as the one statement of the recovery test; scenario Q5 adds a schedule read and a pull request write that must succeed as `noblefactor-agents`; and section 5.5 says that no credential of the Owner's for GitHub's repositories is stored for a sandbox. Start-up readiness, including a failed hook, is exercised by this design's scenario Q1.
+- 2026-12-01: Codex published its independent review of this revision: every earlier finding closed, the revision is ready to publish, and six corrections should land before the merge. All six are made: the kit's README tells the prototype from the design on the workspace file, native sessions, and sign-ins, and names the prototype's branch for its build; the control plane is said to verify and enforce the Owner's approval of a removal; section 11 gains the environment file's location, what `writ deploy` does with an existing file, and the two remaining prototype checks; the gateway is shown for either transport; "the Step 1 draft" is defined and WSB-005 names WCP-006; and scenario Q1 adds a delayed start-up hook.
 
 ## 13. Completion review
 

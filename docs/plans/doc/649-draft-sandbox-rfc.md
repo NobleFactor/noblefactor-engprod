@@ -1,7 +1,7 @@
 ---
 title: "Plan: Draft the workstation sandbox architecture RFC and decision companion"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/649
-status: active
+status: complete
 created: 2026-12-01
 updated: 2026-12-01
 documents:
@@ -116,10 +116,10 @@ The VS Code specifics in the Owner's elaboration, such as extension identifiers,
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the draft RFC and decision companion | Committed revision passing `make check` | Ready for PR |
-| Merge | Yes: the Task publishes the draft to `develop` | Owner squash-merge of the PR closing `#649` | Pending |
+| Implementation | Yes: the draft RFC and decision companion | Committed revision passing `make check` | Done: `25dec0b` and `60141c0` |
+| Merge | Yes: the Task publishes the draft to `develop` | Owner squash-merge of the PR closing `#649` | Done: pull request `#654` merged as `e60dae1` on 2026-12-02 (UTC) |
 | Deployment | No: documentation only, with no layer or binary change | N/A | N/A |
-| Verification | Yes: `make check` and CI on the merged revision | Local and CI results recorded on `#649` | Local checks passed; CI pending |
+| Verification | Yes: `make check` and CI on the merged revision | Local and CI results recorded on `#649` | Done: all four CI checks passed on the pull request head `60141c0` and on the landed commit `e60dae1` |
 
 ## 9. Implementation phases
 
@@ -132,7 +132,7 @@ The VS Code specifics in the Owner's elaboration, such as extension identifiers,
 ### 9.2 Phase 2: Verify and publish the PR to `develop`
 
 - [x] Run `make check` and verify frontmatter, spelling, one-line prose layout, links and anchors, and the YAML decision footers.
-- [ ] Publish the PR targeting `develop` (closing `#649`) through the Owner-run PR script, and verify CI passes on the published head.
+- [x] Publish the PR targeting `develop` (closing `#649`) through the Owner-run PR script, and verify CI passes on the published head.
 
 ## 10. Files and related assets
 
@@ -165,4 +165,4 @@ No upstream blockers. This Task is Step 1 of Schedule `#652` and unblocks Step 2
 
 ## 13. Completion review
 
-Pending: the merge of the draft to `develop`, and CI on the landed commit.
+Complete. The Owner merged pull request `#654` as `e60dae1` on 2026-12-02 (UTC); `#649` closed with it. CI passed on the pull request head `60141c0` and on the landed commit. The landed commit carries both trailers. Formal review and the reconciliation with the control plane continue in Step 2 (`NobleFactor/noblefactor-engprod#650`).
