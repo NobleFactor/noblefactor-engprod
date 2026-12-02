@@ -1,9 +1,9 @@
 ---
 title: "Plan: Draft the workstation control-plane architecture RFC and decision companion"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/646
-status: active
+status: complete
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-01
 documents:
   - kind: "Enabler feature"
     url: "https://github.com/NobleFactor/noblefactor-engprod/issues/643"
@@ -69,18 +69,18 @@ Author two documents conforming to `docs/standards/documentation.md` (US English
 | Criterion | Observable result | Evidence/method | Environment/artifact |
 | --- | --- | --- | --- |
 | Complete arc42 draft RFC | `docs/architecture/workstation/1-control-plane.md` covers all required resources, dual HTTP/2 broker facade, W1–W5, I1–I7, S8, and D6 interface | Direct review of committed file | `doc/646-draft-control-plane-rfc` branch |
-| Decision companion formatted to standard | `docs/architecture/workstation/1-control-plane.decisions.md` uses ordered 9-field YAML footers with unresolved choices `proposed` | Direct inspection and `make check` | `doc/646-draft-control-plane-rfc` branch |
-| Repository quality gate | `make check` passes (frontmatter, spelling, shell-lint, powershell, starlark, test) and CI `quality-gate` passes | Command output and GitHub Actions check | Local worktree and PR against `develop` |
-| Published to `develop` | PR squash-merged to `develop` with required `Signed-off-by:` and `Assisted-by:` trailers | Merged PR URL and `mergeCommit.oid` | `NobleFactor/noblefactor-engprod` `develop` |
+| Decision companion formatted to standard | `docs/architecture/workstation/1-control-plane.decisions.md` uses ordered 8-field YAML footers with unresolved choices `proposed` | Direct inspection and `make check` | `doc/646-draft-control-plane-rfc` branch |
+| Repository quality gate | `make check` passes (frontmatter, spelling, shell-lint, powershell, starlark, test) and CI `quality-gate` passes | Command output and GitHub Actions check | Local worktree and PR `#647` |
+| Published to `develop` | PR `#647` squash-merged to `develop` with required `Signed-off-by:` and `Assisted-by:` trailers | Merged PR `#647` and `9c301957029f197059434b3a71219b1d9c064a22` | `NobleFactor/noblefactor-engprod` `develop` |
 
 ## 8. Required completion milestones
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes (draft RFC and decision companion authored) | Committed revision passing `make check` | Ready for PR |
-| Merge | Yes (goal is to merge draft RFC to `develop`) | Owner squash-merge PR closing `#646` | Pending |
+| Implementation | Yes (draft RFC and decision companion authored) | Committed revision passing `make check` | Complete (`8ff67ae`) |
+| Merge | Yes (goal is to merge draft RFC to `develop`) | Owner squash-merge PR closing `#646` | Complete (PR `#647`, squash commit `9c30195`) |
 | Deployment | No (documentation-only draft; no layer or binary change) | N/A | N/A |
-| Verification | Yes (`make check` and CI `quality-gate` on exact merged revision) | Local and CI check results recorded on `#646` | Local checks passed; CI pending |
+| Verification | Yes (`make check` and CI `quality-gate` on exact merged revision) | Local and CI check results recorded on `#646` | Complete (`quality-gate`, `test-macos`, `test-windows` passed on `8ff67ae`; closed on `#646`) |
 
 ## 9. Implementation phases
 
@@ -93,7 +93,7 @@ Author two documents conforming to `docs/standards/documentation.md` (US English
 ### 9.2 Phase 2: Verify and publish PR to `develop`
 
 - [x] Run `make check` and verify frontmatter, spelling, one-line prose layout, links/anchors, and YAML decision footers.
-- [ ] Publish PR targeting `develop` (closing `#646`) via Owner-run PR script and verify `quality-gate` passes on the published head.
+- [x] Publish PR targeting `develop` (closing `#646`) via Owner-run PR script and verify `quality-gate` passes on the published head.
 
 ## 10. Files and related assets
 
@@ -103,13 +103,14 @@ Author two documents conforming to `docs/standards/documentation.md` (US English
 
 ## 11. Dependencies, overlaps and blockers
 
-No upstream blockers; this Task is Step 1 of Schedule `#642` and unblocks Step 2 (`NobleFactor/noblefactor-engprod#644`) and Step 3 (`NobleFactor/noblefactor-engprod#645`).
+No upstream blockers; this Task was Step 1 of Schedule `#642` and unblocked Step 2 (`NobleFactor/noblefactor-engprod#644`) upon merge at `9c30195`.
 
 ## 12. Approval and departures
 
 - 2026-11-29: Owner selected subfolder path `docs/architecture/workstation/1-control-plane.md`, dual gRPC + REST/SSE facade on DevLore's HTTP/2 broker listener, Option A enabler Feature `#643`, and adding Step 1 (`#646`) to draft and merge the initial RFC to `develop` ahead of formal review in Step 2 (`#644`).
 - 2026-11-29: Owner ran the first script and directed proceeding to draft the RFC and decision companion ("Script completed successfully. next.").
+- 2026-11-30: Owner squash-merged PR `#647` to `develop` as `9c301957029f197059434b3a71219b1d9c064a22` (`9c30195`) and authorized post-merge cleanup on `#646`.
 
 ## 13. Completion review
 
-Pending merge of the draft RFC to `develop` and verification of `quality-gate` on the landed commit.
+Complete. PR `#647` passed all CI checks (`quality-gate`, `test-macos`, `test-windows (windows-2025)`, `test-windows (windows-11-arm)`) at head `8ff67ae`, squash-merged into `develop` as `9c301957029f197059434b3a71219b1d9c064a22` (`9c30195`) with required `Signed-off-by:` and `Assisted-by:` trailers, closed `#646`, and unblocked Step 2 (`NobleFactor/noblefactor-engprod#644`). Formal design review and iteration proceed under [Plan: Revise workstation control-plane design for Codex review findings and align cross-references](644-design-control-plane.md).

@@ -2,12 +2,12 @@
 title: "Agentic developer workstation decisions"
 status: draft
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-01
 ---
 
 # Agentic developer workstation decisions
 
-[System design](agentic-developer-workstation.md) · [Roadmap](../roadmaps/agentic-developer-workstation.md)
+[System design](agentic-developer-workstation.md) · [Roadmap](../roadmaps/agentic-developer-workstation.md) · [Control-plane RFC](workstation/1-control-plane.md) · [Control-plane decisions](workstation/1-control-plane.decisions.md)
 
 These records use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record explicit Owner-approved boundaries from the source plan. The overall design remains Draft. W4/W5 are design proposals; D1–D6 remain unresolved. Metadata records approval of a choice separately from its implementation or qualification.
 
@@ -227,7 +227,7 @@ recorded_at: '2026-11-20T02:02:55Z'
 
 Identify the reviewed DevLore resource/control-plane interface and the product-side owners/dependencies for environments and shared services.
 
-The final lifecycle implementation belongs to DevLore. Prototypes consume existing host/SBX contracts and must preserve an adoption path rather than become a competing permanent manager. The exact product interface remains open.
+The final lifecycle implementation belongs to DevLore. Prototypes consume existing host/SBX contracts and must preserve an adoption path rather than become a competing permanent manager. The draft control-plane resource model, dual HTTP/2 wire facade, and shared-service lifecycle contracts are proposed in [Workstation control plane](workstation/1-control-plane.md) and [Workstation control plane decisions](workstation/1-control-plane.decisions.md) (`WCP-001`–`WCP-009`, all `proposed`), while the exact product interface remains open pending formal review and Owner disposition.
 
 The DevLore lifecycle owner with Developer control (#517) and Operations (#520) resolves the interface early. [Wave 5](../roadmaps/agentic-developer-workstation.md#5-delivery-waves-and-gates) owns the adoption work, including retained identity, pending operations, upgrades and recovery/rollback evidence.
 

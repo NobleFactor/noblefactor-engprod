@@ -3,14 +3,14 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-11-19
+updated: 2026-12-01
 ---
 
 # Agentic developer workstation
 
 The workstation gives a developer five persistent agent roles inside a schedule's SBX sandbox. Desktop and iPad editors open views of those roles through shell profiles. Work, conversation identity and evidence survive short PR cycles and device changes.
 
-This is a proposed system design. The [roadmap](../roadmaps/agentic-developer-workstation.md) defines delivery and qualification; the [decision companion](agentic-developer-workstation.decisions.md) records significant choices and open questions.
+This is a proposed system design. The [roadmap](../roadmaps/agentic-developer-workstation.md) defines delivery and qualification; the [decision companion](agentic-developer-workstation.decisions.md) records significant choices and open questions; and the [workstation control-plane RFC](workstation/1-control-plane.md) and its [decision companion](workstation/1-control-plane.decisions.md) specify the concrete control-plane resource schemas, wire facade, host recovery boundaries, and DevLore lifecycle interface under D6.
 
 <a id="1-problem"></a>
 
@@ -667,7 +667,7 @@ Views resolve the new binding; a returning old runtime does not regain authority
 
 ## 9. Significant decisions
 
-The [decision companion](agentic-developer-workstation.decisions.md) records the editor access boundary, native server ownership and approved session succession. It also records the proposed schedule/runtime and shared-archive choices and the unresolved D1–D6 decisions.
+The [decision companion](agentic-developer-workstation.decisions.md) records the editor access boundary, native server ownership and approved session succession. It also records the proposed schedule/runtime and shared-archive choices and the unresolved D1–D6 decisions. Detailed control-plane decisions elaborating D6 are proposed in [Workstation control plane decisions](workstation/1-control-plane.decisions.md) alongside [Workstation control plane](workstation/1-control-plane.md).
 
 Design explanations describe the intended system. The [delivery plan](../plans/doc/521-workstation-design.md) and current [rewrite plan](../plans/doc/581-schedule-command-consumers.md) retain implementation, transition and review history.
 
@@ -694,7 +694,7 @@ Architecture handoff acceptance establishes a buildable baseline and first actio
 | D3 | Exact host capabilities, shared-server configuration, and input/approval behavior | #459 with #517; qualify session separation, creation discovery, native session-switch handling, and versioned failure behavior |
 | D4 | Original-artifact layout, retention, and recovery acknowledgments | #490/#492/#496; scoped retrieval and a complete restore |
 | D5 | Initial placement and resource budgets | #518/#520; qualify the existing machines and shared-service contention |
-| D6 | DevLore lifecycle interface | DevLore lifecycle owner with #517/#520; reviewed resource and control-plane contracts |
+| D6 | DevLore lifecycle interface | DevLore lifecycle owner with #517/#520; reviewed resource and control-plane contracts (draft specification in [Workstation control plane](workstation/1-control-plane.md) and [decisions](workstation/1-control-plane.decisions.md)) |
 
 Unknown creation/write outcomes, missing binding state, stale views, capture gaps, shared-server failures and resource contention can compromise continuity. The runtime contracts retain identity and explicit blocked states rather than silently duplicate work. Each chosen host/editor path needs evidence; a documented API does not establish a deployed capability.
 
