@@ -3,14 +3,14 @@ title: "Agentic developer workstation roadmap"
 type: Roadmap
 status: Draft
 created: 2026-11-11
-updated: 2026-11-19
+updated: 2026-12-01
 ---
 
 <a id="agentic-developer-workstation--roadmap"></a>
 
 # Agentic developer workstation roadmap
 
-This roadmap takes the [workstation design](../architecture/agentic-developer-workstation.md) from hosted-role proofs in SBX to an accepted environment and development methodology. It gives the planner outcomes, owners, dependencies, qualification scenarios and unresolved choices. Plans define the changes; Owner-approved schedules order their issues.
+This roadmap takes the [workstation design](../architecture/agentic-developer-workstation.md) (and its draft [workstation control-plane RFC](../architecture/workstation/1-control-plane.md) and [control-plane decisions](../architecture/workstation/1-control-plane.decisions.md)) from hosted-role proofs in SBX to an accepted environment and development methodology. It gives the planner outcomes, owners, dependencies, qualification scenarios and unresolved choices. Plans define the changes; Owner-approved schedules order their issues.
 
 ## 1. Goal and success criteria
 
@@ -35,7 +35,7 @@ Measure accepted-change latency, human intervention, blocking intervals, correct
 
 Schedules can draw Tasks/Bugs from several Features while preserving native parents, dependencies and ownership. The [issue standard](../issue-standards.md) and [issue model](../architecture/issue-data-model/index.md) own classification and planning representation. Runtime bindings reference those records.
 
-DevLore owns the lifecycle product interface. Identify its reviewed contract and product-side work before scheduling adoption. Prototype integration consumes the existing host-driver and SBX contracts, with an explicit path to DevLore.
+DevLore owns the lifecycle product interface; the draft control-plane and shared-service contracts are proposed in [Workstation control plane](../architecture/workstation/1-control-plane.md#55-steady-state-devlore-lifecycle-interface-d6-for-environments-and-shared-services) and [Workstation control plane decisions](../architecture/workstation/1-control-plane.decisions.md). Identify its reviewed contract and product-side work before scheduling adoption. Prototype integration consumes the existing host-driver and SBX contracts, with an explicit path to DevLore.
 
 ## 3. Integration features
 
@@ -211,7 +211,7 @@ Use the [current planning commands](../architecture/issue-data-model/8-the-sched
 | D3 — Host capability and input/approval behavior | Wave 1, completed for each claimed capability before its gate | Evidence matrix; shared-server role configuration; supported lifecycle hooks; native session discovery and switch handling; creation/submission reconciliation; subscription policy; explicit failures and S8 succession enforcement |
 | D4 — Archive layout and recovery | Minimal durability in Wave 1; full contract before G3 | Original/catalog boundary, authorization, retention, capture acknowledgments, native restore versus evidence reconstruction, and S8 evidence/gap trace |
 | D5 — Placement and resource budgets | First deployment, rechecked at G6 | Existing-machine support, shared logging headroom, quotas, backup destination, and agreed acceptance thresholds |
-| D6 — DevLore interface and adoption | Interface discovery early; adoption before G5 | Reviewed lifecycle contract, product-side owners/dependencies, migration and recovery evidence |
+| D6 — DevLore interface and adoption | Interface discovery early; adoption before G5 | Reviewed lifecycle contract, product-side owners/dependencies, migration and recovery evidence (draft specification in [Workstation control plane](../architecture/workstation/1-control-plane.md) and [decisions](../architecture/workstation/1-control-plane.decisions.md)) |
 
 Inventory implemented, reusable, experimental and missing capabilities. Compare candidate issues' scope and dependencies with the hosted-model design, then propose necessary amendments for Owner review. Treat optional inference work and its acceptance separately. A written issue is not evidence that an installed command supports its operation.
 
