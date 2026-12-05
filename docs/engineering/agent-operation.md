@@ -2,7 +2,7 @@
 title: "Agent operation"
 status: draft
 created: 2026-10-28
-updated: 2026-11-20
+updated: 2026-12-02
 ---
 
 # Agent operation
@@ -121,9 +121,9 @@ The Owner can explicitly grant bounded authority to commit/push the assigned bra
 
 Without a grant covering an operation, name the exact Git command, obtain permission and run it once. That one-run approval is spent after execution. Operations outside a bounded grant require separate authority.
 
-Canonical-clone integration maintenance needs explicit authorization separate from own-worktree commit/push authority. It permits only the named maintenance, not clone development. A PR script must expose any clone update for approval.
+Canonical-clone integration maintenance needs explicit authorization separate from own-worktree commit/push authority. It permits only the named maintenance, not clone development. Any clone update during post-merge cleanup must be exposed for Owner approval.
 
-Verify sandbox enforcement before relying on it. PR-script execution authority is separate from commit/push authority: hand the reviewed script to the Owner unless an explicit exception authorizes agent execution.
+Verify sandbox enforcement before relying on it. Running `git deliver-pr` is separate from commit/push authority: hand the data-only delivery manifest and `git deliver-pr` command to the Owner unless an explicit exception authorizes agent execution.
 
 Read repository contribution terms and follow [PR disclosure](procedures/pull-request.md#review-boundary). Surface inconsistent terms rather than claim compliance with both. This policy applies across agent hosts, including retained personal instructions.
 

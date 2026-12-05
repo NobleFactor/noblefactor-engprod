@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "repository": "NobleFactor/noblefactor-engprod",
+  "default_target": "develop",
+  "schedule_project": "Schedule: engprod",
+  "workflow": ".github/workflows/ci.yaml",
+  "gate": {
+    "unix": [
+      "make",
+      "check"
+    ],
+    "windows": [
+      "pwsh",
+      "-NoProfile",
+      "-NonInteractive",
+      "-File",
+      "./bin/Test-Here.ps1"
+    ]
+  },
+  "required_checks": [
+    "quality-gate",
+    "test-macos",
+    "test-windows (windows-11-arm)",
+    "test-windows (windows-2025)"
+  ]
+}
