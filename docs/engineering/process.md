@@ -2,7 +2,7 @@
 title: "Engineering process"
 status: draft
 created: 2026-10-28
-updated: 2026-11-19
+updated: 2026-12-02
 ---
 
 # Engineering process
@@ -82,7 +82,7 @@ One worktree serves one PR and can resolve several approved issues. PR readiness
 
 The shared limit is one active PR per worktree. Independent workers can proceed in their own worktrees. During integration, only review/CI corrections belong there. Never change another worker's worktree. Apply any [effective host override](index.md#temporary-live-entrypoint-overrides) for the affected session.
 
-The [PR procedure](procedures/pull-request.md) defines script preparation, integration safeguards, disclosure and reporting. A prepared script does not grant permission to run it.
+The [PR procedure](procedures/pull-request.md) defines delivery manifests, `git deliver-pr` integration safeguards, disclosure and reporting. Preparing a delivery manifest does not grant permission to run `git deliver-pr`.
 
 <a id="completion-and-progression"></a>
 
@@ -104,4 +104,4 @@ Obtain completion approval before advancing unless an explicit grant permits una
 
 Preserve blocked work and its state. Abandonment or deletion requires an explicit decision.
 
-After approved merge or abandonment, promptly remove the worktree and sibling PR script and close the branch through the supported procedure. Identify lingering assets when found. Keep post-merge obligations and evidence outside a worktree before removing it; cleanup does not establish deployment or completion.
+After approved merge or abandonment, promptly finish delivery with `git deliver-pr finish --pr <number>` (or close an abandoned branch with `git close-branch`), removing the worktree and any lingering delivery files through the supported procedure. Identify lingering assets when found. Keep post-merge obligations and evidence outside a worktree before removing it; cleanup does not establish deployment or completion.

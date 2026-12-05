@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2207,SC2034 # COMPREPLY and standard completion variables
+
+# bash completion for git-deliver-pr
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+_git_deliver_pr() {
+    local cur prev sub="" i
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD - 1]}"
+
+    for ((i = 1; i < COMP_CWORD; i++)); do
+        case "${COMP_WORDS[i]}" in
+            publish | finish | version)
+                sub="${COMP_WORDS[i]}"
+                break
+                ;;
+        esac
+    done
+
+    case "${prev}" in
+        --manifest | --bootstrap-policy)
+            COMPREPLY=($(compgen -f -- "${cur}"))
+            return 0
+            ;;
+        -o | --output)
+            COMPREPLY=($(compgen -W "json yaml value" -- "${cur}"))
+            return 0
+            ;;
+        --pr | --filter | --jq)
+            return 0
+            ;;
+    esac
+
+    if [[ -z "${sub}" ]]; then
+        COMPREPLY=($(compgen -W "publish finish version -h --help" -- "${cur}"))
+        return 0
+    fi
+
+    case "${sub}" in
+        publish)
+            COMPREPLY=($(compgen -W "--manifest --pr --bootstrap-policy -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
+            ;;
+        finish)
+            COMPREPLY=($(compgen -W "--pr -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
+            ;;
+        version)
+            COMPREPLY=($(compgen -W "-o --output --filter --jq --silent -h --help" -- "${cur}"))
+            ;;
+    esac
+    return 0
+}
+
+complete -F _git_deliver_pr git-deliver-pr
