@@ -15,13 +15,13 @@
 }
 
 # shellcheck source=Declare-BashScript
-source "$(dirname "$0")/Declare-BashScript" "$0" "help,branch:,target:,merged,dry-run,force" "hb:t:mnf" "$@"
+source "$(dirname "$0")/Declare-BashScript" "$0" "help,branch:,target:,merged,dry-run,force,local-only" "hb:t:mnf" "$@"
 
 ###########
 # Arguments
 ###########
 
-synopsis="git-close-branch [-b <branch>] [-t <target>] [-m|--merged] [-n|--dry-run] [-f|--force]"
+synopsis="git-close-branch [-b <branch>] [-t <target>] [-m|--merged] [-n|--dry-run] [-f|--force] [--local-only]"
 declare -r synopsis="${synopsis} [<branch>...]"
 eval set -- "$script_arguments"
 
@@ -35,6 +35,7 @@ target_branch="${target_branch:-main}" # fallback when origin/HEAD is absent
 select_merged=""
 dry_run=""
 force=""
+local_only=""
 
 while :; do
     case $1 in
@@ -62,6 +63,10 @@ while :; do
             dry_run="yes"
             shift 1
             ;;
+        --local-only)
+            local_only="yes"
+            shift 1
+            ;;
         --)
             shift 1
             break
@@ -76,7 +81,7 @@ done
 
 branches+=("$@")
 
-readonly target_branch select_merged dry_run force
+readonly target_branch select_merged dry_run force local_only
 
 git rev-parse --git-dir >/dev/null 2>&1 || error $EX_DATAERR "Not in a git repository."
 
@@ -451,7 +456,7 @@ function survey_branch {
         rec["local_branch"]="yes"
     fi
 
-    if git ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
+    if [[ -z "${local_only}" ]] && git ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
         rec["remote_branch"]="yes"
     fi
 
@@ -472,6 +477,11 @@ function survey_branch {
     # two signals: GitHub reports its pull request merged, and the target carries its squash commit (#482).
     # Nothing else can vouch for a branch with no local copy, so without them it is refused, --force overriding.
     if [[ -z "${rec["local_branch"]}" ]]; then
+        if [[ -n "${local_only}" ]]; then
+            rec["refusal"]="no local branch (--local-only)"
+            return 0
+        fi
+
         if [[ -z "${rec["remote_branch"]}" ]]; then
             rec["refusal"]="no local branch and no branch on origin"
             return 0

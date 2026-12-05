@@ -2,7 +2,7 @@
 title: "Branch protection"
 description: "Protected branches, required checks and ruleset administration for NobleFactor repositories"
 status: draft
-updated: 2026-11-19
+updated: 2026-12-01
 ---
 
 <a id="github-branch-protection-rules"></a>
@@ -62,14 +62,14 @@ Ruleset 12426847, “Protection for default, main, develop, and release/*,” ta
 | required_linear_history | Keep protected history linear |
 | pull_request | Require a PR, squash merge and one approval; dismiss stale approvals and require code-owner review and approval for unattributed changes |
 | code_quality | Apply severity all |
-| required_status_checks | Require quality-gate; strict_required_status_checks_policy is false |
+| required_status_checks | Require quality-gate; strict_required_status_checks_policy is true (branches must be up to date with target before merge) |
 | code_scanning | Require CodeQL with alert threshold errors and security alerts all |
 
 The [dated develop read](#6-configuration-evidence) also records last-push approval and resolved review threads in the organization PR rule. These effective requirements compose with repository/classic protection; a lower review count in one layer does not cancel another layer's requirements.
 
 The recorded bypass actors are OrganizationAdmin and Integration 2791147, both in pull_request mode. That mode permits an override when merging a PR; it does not permit direct protected-branch pushes. It also grants no authority to an agent. Follow the [PR review boundary](engineering/procedures/pull-request.md#review-boundary); the Owner reviews and merges, and a check/review exception needs separate approval.
 
-Strict checks are disabled to avoid rerunning an entire platform matrix whenever the base advances. This setting does not waive the process requirement to integrate the target into the working branch through a merge before publication. Never rebase.
+Strict required status checks (`strict_required_status_checks_policy: true`) are enabled so GitHub enforces target-branch freshness on protected pull requests before squash merge. When a PR falls behind the target branch, GitHub marks it out of date until the working branch integrates the target through a merge (never rebase) and required checks pass on the updated head.
 
 <a id="12515090--restrict-branch-names"></a>
 
@@ -201,8 +201,10 @@ Prepare a reviewed change for the correct scope, preserve unrelated settings, an
 
 ## 6. Configuration evidence
 
+A live effective readback of `gh api repos/NobleFactor/noblefactor-engprod/rules/branches/develop` on 2026-12-01 verified organization ruleset `12426847` reports `required_status_checks` with `strict_required_status_checks_policy: true`, `do_not_enforce_on_create: false`, and required context `quality-gate`, alongside `deletion`, `non_fast_forward`, `required_linear_history`, `code_quality` (`severity: all`), `code_scanning` (`CodeQL`, `alerts_threshold: errors`, `security_alerts_threshold: all`), and `pull_request` (`allowed_merge_methods: ["squash"]`, `required_approving_review_count: 1`, `dismiss_stale_reviews_on_push: true`, `require_code_owner_review: true`, `require_last_push_approval: true`, `required_review_thread_resolution: true`, and `require_extra_approval_for_unattributed_changes: true`). Strict `quality-gate` enforces target-branch freshness on the protected PR merge path in GitHub; it does not itself validate a DevLore-specific verification receipt, and the repository's Owner-run publication script additionally checks `test-macos`, `test-windows (windows-11-arm)`, and `test-windows (windows-2025)` on the exact pushed commit before review and merge.
+
 The [source preserved for this rewrite](engineering/review/sources/rewrite-2026-11-19/branch-protection.md.txt) contains the original configuration reads, rule IDs, incidents and change history. Its observations span several dates and are not a fresh configuration read.
 
-The [adoption protection receipt](engineering/review/adoption-protection-2026-11-15.json), verified at 2026-11-16T00:03:35.225742+00:00, records effective develop rules and the classic protection response. It does not verify main/release signing or the current platform matrix. Configuration changes and unresolved enforcement gaps require their own approved work; this documentation rewrite changes no GitHub rules.
+The [adoption protection receipt](engineering/review/adoption-protection-2026-11-15.json), verified at 2026-11-16T00:03:35.225742+00:00, records earlier effective develop rules and the classic protection response. It does not verify main/release signing or the current platform matrix. Configuration changes and unresolved enforcement gaps require their own approved work; this documentation update records observed configuration without changing GitHub rules.
 
 See GitHub's [ruleset overview](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) and [available rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) for the platform's semantics.

@@ -388,5 +388,9 @@ Closed: feature/x" synced closed --force
 run_case "the local tip at its pull request's head, origin's branch gone: closed" origin-gone 0 "Closed: feature/x" \
     synced closed
 
+# --local-only removes local worktree, local branch, and script, syncs main, and leaves origin's branch untouched.
+run_case "--local-only removes local traces and leaves origin branch intact" on-main 0 "Closed: feature/x" \
+    synced remote --local-only
+
 ((failures == 0)) || error $EX_SOFTWARE "${failures} of the ${case_count} cases failed"
 success "every case passed"

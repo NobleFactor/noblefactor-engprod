@@ -2,7 +2,7 @@
 title: "Work assets"
 status: draft
 created: 2026-10-28
-updated: 2026-11-19
+updated: 2026-12-02
 ---
 
 # Work assets
@@ -32,9 +32,9 @@ Use plain language and define necessary terms. Every word should help the reader
 
 ## 2. Workspace locations
 
-Use one organization subtree at `~/Workspace/<org>/` for canonical clone entries, issue-named worktrees and sibling PR scripts. A layer clone lives at `~/.local/share/devlore/writ/repos/<clone>`; the workspace entry is its symlink. Keep one canonical clone per layer on the selected PR target, usually the default branch. Development belongs in worktrees.
+Use one organization subtree at `~/Workspace/<org>/` for canonical clone entries, issue-named worktrees and sibling delivery manifests (`<worktree>.delivery.json`). A layer clone lives at `~/.local/share/devlore/writ/repos/<clone>`; the workspace entry is its symlink. Keep one canonical clone per layer on the selected PR target, usually the default branch. Development belongs in worktrees.
 
-A worktree is `<clone>.<issue>-<name>`. Its sibling script is `<worktree>.bash` on macOS/Linux or `<worktree>.ps1` on Windows. Read an existing script before replacing it and confirm its target. Permission for one script does not authorize changes to another worker's script.
+A worktree is `<clone>.<issue>-<name>`. Its sibling delivery manifest is `<worktree>.delivery.json`, containing data only (never executable commands) for `git deliver-pr`. Publication records live outside the worktree under user state (`$XDG_STATE_HOME/noblefactor-engprod/git-deliver-pr/`, defaulting to `~/.local/state/noblefactor-engprod/git-deliver-pr/` on every platform). Permission for one manifest does not authorize changes to another worker's manifest or worktree.
 
 Branch types are `doc`, `feature`, `fix`, `hotfix`, `refactor` and `release`. Create the issue-bound branch from the selected target using the [open-branch procedure](procedures/worktrees.md) and [maintained manual](../../Home/common/.local/share/man/man1/git-open-branch.1). Its type follows the issue's type, or its type label for a user account; it adds no issue-hierarchy level.
 
@@ -74,7 +74,7 @@ Open issues link committed files on the default branch and stable issue anchors.
 
 Plans supply the document table through their `issue:` field and stable issue headings. Their `documents:` entries have `kind` and a repository-relative `path` or `url`, with optional display `text`.
 
-After pushing the first plan, its worktree script runs `star github plan link`. Inspect action, reason and dropped-row records. Report refused issues or dropped rows even if the command exits 0. Preserve the issue's filed table until a plan covers it.
+After pushing the first plan, run `star github plan link`. Inspect action, reason and dropped-row records. Report refused issues or dropped rows even if the command exits 0. Preserve the issue's filed table until a plan covers it.
 
 <a id="lifecycle-and-freshness"></a>
 
@@ -96,4 +96,4 @@ Before retirement, save recoverable unique work, identify transferred worktrees,
 
 Code contributing to or depending on a repository belongs in its named `Home/<repository>[.<selector>]` project. Self-contained code deployed everywhere belongs in `Home/common[.<selector>]`.
 
-The `git-*` commands live beside Declare-BashScript in engprod's common project. Repository-specific projects keep their scripts and source the base helper in place. [Bash standards](../standards/coding/bash.md) defines dependency declarations.
+The Bash `git-*` commands (`git-open-branch`, `git-close-branch`, `git-reset-branch`) live beside Declare-BashScript in engprod's `Home/common/.local/bin`, while compiled cross-platform binaries (`git-deliver-pr`) build into platform-qualified `Home/common.<OS>.<arch>/.local/bin` layers. Repository-specific projects keep their scripts and source the base helper in place. [Bash standards](../standards/coding/bash.md) defines dependency declarations.
