@@ -3,14 +3,14 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Agentic developer workstation
 
 The workstation gives a developer five persistent agent roles inside a schedule's SBX sandbox. Desktop and iPad editors open views of those roles through shell profiles. Work, conversation identity and evidence survive short PR cycles and device changes.
 
-This is a proposed system design. The [roadmap](../roadmaps/agentic-developer-workstation.md) defines delivery and qualification; the [decision companion](agentic-developer-workstation.decisions.md) records significant choices and open questions; and the [workstation control-plane RFC](workstation/1-control-plane.md) and its [decision companion](workstation/1-control-plane.decisions.md) specify the concrete control-plane resource schemas, wire facade, host recovery boundaries, and DevLore lifecycle interface under D6.
+This is a proposed system design. The [roadmap](../roadmaps/agentic-developer-workstation.md) defines delivery and qualification; the [decision companion](agentic-developer-workstation.decisions.md) records significant choices and open questions; and the [workstation control-plane RFC](workstation/1-control-plane.md) and its [decision companion](workstation/1-control-plane.decisions.md) specify the concrete control-plane resource schemas, wire facade, host recovery boundaries, and DevLore lifecycle interface under D6. The [workstation sandbox RFC](workstation/2-sandbox.md) and its [decision companion](workstation/2-sandbox.decisions.md) specify what a schedule's sandbox holds and the sandbox's side of those interfaces.
 
 <a id="1-problem"></a>
 
@@ -224,7 +224,7 @@ sequenceDiagram
     B->>Host: Local profile client forwards input
 ```
 
-[VS Code Remote Tunnels](https://code.visualstudio.com/docs/remote/tunnels/#can-multiple-users-or-clients-access-the-same-remote-instance-simultaneously) limits a server instance to one user/client at a time. Independent instances are the proposed topology for simultaneous devices. [Coder code-server's iPad support](https://coder.com/docs/code-server/ipad) is another candidate, with [different extension availability](https://coder.com/docs/code-server/FAQ). Product choice, coexistence, routing and separate runtime state remain [D2](agentic-developer-workstation.decisions.md#d2).
+[VS Code Remote Tunnels](https://code.visualstudio.com/docs/remote/tunnels/#_can-multiple-users-or-clients-access-the-same-remote-instance-simultaneously) limits a server instance to one user/client at a time. Independent instances are the proposed topology for simultaneous devices. [Coder code-server's iPad support](https://coder.com/docs/code-server/ipad) is another candidate, with [different extension availability](https://coder.com/docs/code-server/FAQ). Product choice, coexistence, routing and separate runtime state remain [D2](agentic-developer-workstation.decisions.md#d2).
 
 Publish authenticated editor endpoints. Keep native agent endpoints on guest-local interfaces or protected Unix sockets. Profiles receive only their authorized context and credential references. Qualify actual iPad keyboard shortcuts, interruption, clipboard, focus, resizing, suspension and reconnect behavior. Layouts and terminal dimensions remain client-local.
 
