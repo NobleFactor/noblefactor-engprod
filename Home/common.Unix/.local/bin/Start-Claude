@@ -924,9 +924,9 @@ function rename_running {
     # tmux runs without descriptor 9: a server it starts would hold the store's lock (question 53).
     viewer="$(tmux new-session -d -P -F '#{session_id}' -c "$startup_directory" -- \
         "$claude_binary" attach "$background_id" 9>&-)" || {
-        note "Background session ${background_id} keeps its name: tmux opened no viewer to rename it in."
-        return 0
-    }
+            note "Background session ${background_id} keeps its name: tmux opened no viewer to rename it in."
+            return 0
+        }
 
     if wait_for_input "$viewer"; then
         type_command "$viewer" "$rename" || true

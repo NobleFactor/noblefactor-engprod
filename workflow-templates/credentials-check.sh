@@ -408,9 +408,9 @@ check_azure() {
         >"${work}/azure-form")
     code="$(call -X POST -H "Content-Type: application/x-www-form-urlencoded" --data "@${work}/azure-form" \
         "${azure_login}/${tenant}/oauth2/v2.0/token")" || {
-        incomplete=1
-        return
-    }
+            incomplete=1
+            return
+        }
     if [[ "${code}" == 400 || "${code}" == 401 ]]; then
         said="$(jq -r '.error_description // .error // empty' "${work}/body" 2>/dev/null | head -n 1 | cut -c1-200)"
         raise azure-refused "Azure refused AZURE_CREDENTIALS: HTTP ${code}${said:+ (${said})}"
@@ -428,9 +428,9 @@ check_azure() {
     fi
     code="$(call -H "Authorization: Bearer ${access}" \
         "${azure_api}/subscriptions/${subscription}/providers/Microsoft.Web/staticSites?api-version=2022-09-01")" || {
-        incomplete=1
-        return
-    }
+            incomplete=1
+            return
+        }
     case "${code}" in
         200) ;;
         401 | 403)
@@ -449,9 +449,9 @@ check_azure() {
     fi
     code="$(call -X POST -H "Authorization: Bearer ${access}" -H "Content-Length: 0" \
         "${azure_api}${site}/listSecrets?api-version=2022-09-01")" || {
-        incomplete=1
-        return
-    }
+            incomplete=1
+            return
+        }
     case "${code}" in
         200) ;;
         401 | 403)
@@ -700,9 +700,9 @@ keep() {
         if [[ -z "${number}" ]]; then
             gh issue create --repo "${REPOSITORY}" --title "$(title_of "${condition}")" --label "${label}" \
                 --assignee "${assignee}" --body "$(opening "${condition}" "${today}")" >/dev/null || {
-                failed "${condition}" "opening its incident"
-                return
-            }
+                    failed "${condition}" "opening its incident"
+                    return
+                }
             incident_for "${condition}" >/dev/null || failed "${condition}" "closing a duplicate of its incident"
             return
         fi
@@ -734,9 +734,9 @@ keep() {
     fi
     last="$(gh issue view "${number}" --repo "${REPOSITORY}" --json createdAt,comments \
         --jq '([.createdAt] + [.comments[].createdAt]) | max | .[0:10]')" || {
-        failed "${condition}" "reading #${number}"
-        return
-    }
+            failed "${condition}" "reading #${number}"
+            return
+        }
     if [[ "${last}" != "${today}" ]]; then
         gh issue comment "${number}" --repo "${REPOSITORY}" --body "${still}" >/dev/null ||
             failed "${condition}" "commenting on #${number}"
