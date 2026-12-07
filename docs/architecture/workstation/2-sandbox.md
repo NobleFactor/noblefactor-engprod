@@ -141,7 +141,7 @@ The workstation kit is an `sbx` workload kit. Its image holds what is slow to in
 | `lifecycle@1` | Runs start-up inside the sandbox on every start. Docker runs these hooks alongside the agent and does not hold the agent's launch for them, so start-up reports readiness |
 | `long-running@1` | Keeps a local sandbox running after its last session disconnects. It does not replace the Owner's idle timeout, which the control plane applies |
 
-The kit is the sandbox's one workload, so its agent name is `workstation`. The four agent hosts are tools inside that workload. Anything added to a sandbox joins as a mixin.
+The kit is the sandbox's one workload, so its agent name is `workstation`. The four agent hosts are tools inside that workload. Anything added to a sandbox joins as a mixin. Each agent host is started with its permission prompts off, in a sandbox and nowhere else: the Owner ruled on 2026-12-06 that all tools in a sandbox operate without prompting ([WSB-009](2-sandbox.decisions.md#wsb-009)).
 
 The kit also supplies the two supported paths into the recovery service: a `git` shim, first on the path, and the VS Code setting `git.path`, which points the editor's source control at the same shim.
 
@@ -330,6 +330,8 @@ The Owner's requirement: once a stage, commit, stash, or push succeeds in a sche
 
 Only the Owner, outside the sandbox, can discard the last copy of anything in this table. The design of the capture is the control plane's (WCP-003 and WCP-009); the sandbox's part is the routing in [section 5.2](#52-repositories-and-files) and the acceptance case in [section 10](#10-quality-requirements).
 
+The table is the whole of what the host keeps. A change to an ordinary file that was never staged, committed, or stashed has no row in it: if an agent overwrites or deletes that file by any means other than a Git command, the change is gone. What an agent does on GitHub with the injected token, to an issue or a pull request, is outside it as well.
+
 ### 6.5 Stop, restart, removal, and replacement
 
 | Action | Effect inside the sandbox | What the design requires |
@@ -337,7 +339,7 @@ Only the Owner, outside the sandbox, can discard the last copy of anything in th
 | Stop, then start | Files and sign-ins are kept. Processes end | Start-up runs again and reports readiness; opening the workspace reattaches the roles |
 | Remove or replace the whole sandbox | Everything on the sandbox's own disk is gone: scratch files, the sign-ins, and each agent host's own state | The procedure below, and the Owner's approval for the whole sandbox |
 
-Protected work is not on the sandbox's disk, so removing a sandbox does not remove it. What a removal can lose is each agent host's own state: its conversations, and an approval it is waiting on. The control plane's procedure (WCP-002) protects that, and the kit takes part in it:
+Protected work is not on the sandbox's disk, so removing a sandbox does not remove it. That is the ground of the Owner's ruling of 2026-12-06 that all tools in a sandbox operate without prompting: a sandbox that its agents have damaged is replaced by another, and the new one attaches the same protected work. What a removal can lose is each agent host's own state: its conversations, and an approval it is waiting on. The control plane's procedure (WCP-002) protects that, and the kit takes part in it:
 
 1. The kit helps drain activity: it stops the editor backend, which is the tunnel and its VS Code Server, lets running turns and Git operations finish, and has each agent host stop writing before its state is secured on the host.
 2. The kit helps the control plane's driver on the host secure each agent host's state there. The driver stages an export that the host then verifies, or, for an agent host qualified to keep its state on durable storage mounted from the host, it flushes that storage. From the moment that starts, an agent host must not acknowledge a new write. A write attempted between then and the pause of the VM is refused before it is acknowledged, or is in what the host keeps, or stops the replacement with the original VM intact.
@@ -431,6 +433,8 @@ The Owner has set no numeric budget for disk, start-up time, or recovery time. E
 | Several clients at once on one tunnel is more than Microsoft documents | [WSB-001](2-sandbox.decisions.md#wsb-001), [WSB-007](2-sandbox.decisions.md#wsb-007) | A VS Code release could end it, and the design holds no second tunnel to fall back on | Scenario Q8 on each VS Code release. The live test of 2026-12-05 is its first pass, with every client on the Owner's Mac; a second machine and an iPad remain unverified |
 | The parent design proposes independent instances for devices connected at the same time | [WSB-007](2-sandbox.decisions.md#wsb-007), [D2](../agentic-developer-workstation.decisions.md#d2) | The parent design and this one disagree | The Owner's direction on the parent design |
 | The control plane's records do not yet carry three of these rulings: one tunnel, independent clones, and snapshots with read-only commands passed through | [WSB-001](2-sandbox.decisions.md#wsb-001), [WSB-007](2-sandbox.decisions.md#wsb-007), [WSB-008](2-sandbox.decisions.md#wsb-008), [WSB-009](2-sandbox.decisions.md#wsb-009); WCP-003, WCP-005, WCP-009 | The two designs describe different tunnels, clones, and captures | The control plane's Designer applying them under `NobleFactor/noblefactor-engprod#644` |
+| Each agent host needs a setting that turns its permission prompts off, and none has been named | [WSB-009](2-sandbox.decisions.md#wsb-009); WCP-008 | An agent host that still asks stops unattended work at every prompt. The control plane's separate qualification of native approval has no tool call left to carry | The setting for each of the four agent hosts, shown in a sandbox, and the control plane's Designer saying what remains of that qualification |
+| A change to an ordinary file that was never staged, committed, or stashed is not captured | [WSB-009](2-sandbox.decisions.md#wsb-009) | An agent running without prompts can destroy it with a plain file command, and no new sandbox brings it back | None for the ruling: the Owner had it recorded with this limit on 2026-12-06. Capturing every file at write time would close it, and that is the control plane's to design |
 | Four agent hosts in one workload; Docker documents one agent per sandbox | [WSB-002](2-sandbox.decisions.md#wsb-002), SB8 | Agent-specific kit features assume one agent | Qualification with the pinned `sbx` release |
 | A mount whose writes the host intercepts is not something Docker documents | [WSB-009](2-sandbox.decisions.md#wsb-009), SB8 | It depends on how `sbx` shares a host directory, which can change | Scenario Q6 on each `sbx` release |
 | `sbx` changes between releases: the host ran 0.54.1 on 2026-11-30 and has run 0.55.0 since 2026-12-01 | All | A fact verified on one release may not hold on the next | The trial's checks and the live test repeated on the pinned release |

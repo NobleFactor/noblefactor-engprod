@@ -106,6 +106,7 @@ Still to verify:
 - Two views of one role's session at once, for Claude Code, Codex and agy. The summary of the live test reports two windows on one tunnel, and does not report two views of one session. opencode's server is built for several clients.
 - Desktop VS Code on two machines at once, and an iPad as the device.
 - The design's checks V1 to V8 on each agent's VS Code extension.
+- The setting that turns off the permission prompts of each agent host: Claude Code, Codex, agy and opencode.
 
 To correct in the prototype:
 
@@ -122,6 +123,11 @@ Decided by the Owner on 2026-12-05, in the design's decision records:
 - How the schedule reaches the sandbox's startup: the control plane passes four values at launch, and the startup fetches the rest over the gateway (WSB-005).
 - Where the launch configuration lives: with the control plane on the host, so where the environment file lives is no longer a question (WSB-005).
 - GitHub for star and `gh`: a token that the sbx proxy injects and that cannot push (WSB-006).
+
+Decided by the Owner on 2026-12-06:
+
+- Every tool in a sandbox runs without prompting, so each agent host is started with its permission prompts off, in a sandbox and nowhere else. A sandbox that its agents have damaged is replaced by another, and protected work, which is on the host, is attached to the new one. What that does not cover is in the record (WSB-009).
+- The read-only base repository stays out of the workspace file. A schedule that works on noblefactor-engprod names it among the repositories of its run and gets its own clone (WSB-005, WSB-003).
 
 Still to decide:
 
