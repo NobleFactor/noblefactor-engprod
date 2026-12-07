@@ -149,7 +149,7 @@ For the revision that pull request `#655` delivered:
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the revised RFC, decision records, and cross-references | Committed revision passing `make check` | The reconciled design merged in pull request `#655` on 2026-12-05. The round of 2026-12-05 is pending |
+| Implementation | Yes: the revised RFC, decision records, and cross-references | Committed revision passing `make check` | The reconciled design merged in pull request `#655` on 2026-12-05. The round of 2026-12-05 is on `doc/650-sandbox-dispositions`, awaiting the recheck |
 | Merge | Yes: the reviewed design merged to `develop` | Owner squash-merge after the recheck | Pull request `#655` merged as `9b1ec2f` on 2026-12-05. The pull request for the round of 2026-12-05 is pending |
 | Deployment | No: documentation only | N/A | N/A |
 | Verification | Yes: `make check`, CI on the pushed commit, the recheck, and the Owner's disposition | Recorded on `#650` | CI run `47576462478` passed on `78f7a34`, the head of pull request `#655`, and Codex cleared the design. The Owner gave his dispositions on 2026-12-05. The Reviewer's recheck of the round that applies them, and its merge, are pending |
@@ -175,18 +175,18 @@ For the revision that pull request `#655` delivered:
 
 ### 9.4 Phase 4: Review this revision of the plan
 
-- [ ] The Owner reviews section 5.1 at its committed revision: his dispositions as the Designer recorded them from the Reviewer's summary, and the open points in sections 6 and 11.
+- [x] The Owner reviews section 5.1 at its committed revision: his dispositions as the Designer recorded them from the Reviewer's summary, and the open points in sections 6 and 11.
 
 ### 9.5 Phase 5: Apply the dispositions
 
-- [ ] Revise `docs/architecture/workstation/2-sandbox.decisions.md`: the ten records as section 5.1 gives them, and each footer accepted.
-- [ ] Revise `docs/architecture/workstation/2-sandbox.md` to match, section by section, with its frontmatter `Accepted`.
-- [ ] Revise `kits/workstation/README.md` and `docs/architecture/workstation/index.md`.
-- [ ] Update this plan's phase boxes in the commit that completes Phase 5.
+- [x] Revise `docs/architecture/workstation/2-sandbox.decisions.md`: the ten records as section 5.1 gives them, and each footer accepted.
+- [x] Revise `docs/architecture/workstation/2-sandbox.md` to match, section by section, with its frontmatter `Accepted`.
+- [x] Revise `kits/workstation/README.md` and `docs/architecture/workstation/index.md`.
+- [x] Update this plan's phase boxes in the commit that completes Phase 5.
 
 ### 9.6 Phase 6: Verify, publish, and recheck
 
-- [ ] Run `make check`, and verify links and anchors, one-line prose layout, the footers' fields and their order, and the terms the rulings removed.
+- [x] Run `make check`, and verify links and anchors, one-line prose layout, the footers' fields and their order, and the terms the rulings removed.
 - [ ] Merge `origin/develop`, add the links to the accepted control-plane text and to the proxy reference if `develop` holds them, stage each file by name, and write the delivery manifest. The Owner reviews the staged candidate and runs `git deliver-pr publish`, and CI's four jobs pass on the published head.
 - [ ] The Reviewer rechecks the pull request against section 7.1. Each finding is corrected, or dispositioned with the Owner, and rechecked.
 - [ ] The Owner merges and runs `git deliver-pr finish`, and `#650` closes with a completion comment.
@@ -231,7 +231,9 @@ The round of 2026-12-05 depends on the control plane's closing revision under `#
 - 2026-12-05: The Owner named the reviewer of the sandbox's architecture: "you have a new reviewer: agy is now Sandbox Architecture Reviewer." The Owner and Antigravity went through every open question and all ten records, and tested the VS Code tunnel on `NobleFactor.noblefactor-engprod.551`. The Owner then relayed Antigravity's written summary of his dispositions to the Designer and asked the Designer to "verify that agy's findings are recorded with the decisions". Section 5.1 records those dispositions. They are the approval for the round that applies them, and the Owner confirms the Designer's record of them in Phase 4. The summary holds Step 3 as well: "Do not close `#650` or start `#651` until the Independent Reviewer rechecks the revised PR and the Owner merges it."
 - 2026-12-05: On 2026-11-28 the Designer had told the Owner that a second device connects through the same tunnel to the same VS Code Server. That was reasoning, and nobody tested it. The revision of 2026-12-04 then proposed a backend of its own for a device that is on at the same time, on Microsoft's documented limit of one client. The test of 2026-12-05 showed two of the Owner's clients at once on one tunnel, and the design returns to one tunnel for each sandbox.
 - 2026-12-06: The Designer revised this plan for the round. Its branch is `doc/650-sandbox-dispositions`, with the worktree `noblefactor-engprod.650-sandbox-dispositions`. It takes a new name because `doc/650-design-sandbox` is the head of merged pull request `#655`. The plan keeps its path, since it is this Task's plan.
+- 2026-12-06: The Owner ran the round's first script. Its first run stopped at the lint gate. MacPorts had activated shfmt 3.15.0 on the Owner's Mac that day, CI pinned 3.14.0, and three scripts that `develop` holds failed the local gate under 3.15.0. The Owner ruled: "update the pin". The Designer set the pin in `.github/workflows/ci.yaml` to 3.15.0, with the digest computed from the release asset, and formatted the three scripts with it; the change to each is whitespace only. The second run committed that as `639755d` and this plan's revision as `6ab2d67`. The pin has no issue of its own.
+- 2026-12-06: The Owner replied "go" to the request to review section 5.1 at `6ab2d67`. The Designer applied the dispositions to the two design documents, the kit's README, and the index. An independent read of the drafts against the Reviewer's summary found every disposition carried and asked for 17 corrections of wording and consistency, all applied. The Designer asked the Reviewer for the recheck, with three questions: which device ran the `vscode.dev` client, what measured the two sizes in WSB-008, and whether the workspace file lists the base repository.
 
 ## 13. Completion review
 
-Done: the reconciled design, Codex's reviews and rechecks, the merge of pull request `#655` on 2026-12-05, and the Owner's dispositions of the ten records the same day. Pending: the Owner's review of this revision of the plan, the round that applies the dispositions, the Reviewer's recheck, the merge to `develop`, and the closing of `#650`.
+Done: the reconciled design, Codex's reviews and rechecks, the merge of pull request `#655` on 2026-12-05, the Owner's dispositions of the ten records the same day, his review of this revision of the plan on 2026-12-06, and the four documents revised to those dispositions. Pending: the Reviewer's recheck, the merge to `develop`, and the closing of `#650`.
