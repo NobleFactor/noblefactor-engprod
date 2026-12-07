@@ -12,6 +12,8 @@ The workstation gives a developer five persistent agent roles inside a schedule'
 
 This is a proposed system design. The [roadmap](../roadmaps/agentic-developer-workstation.md) defines delivery and qualification; the [decision companion](agentic-developer-workstation.decisions.md) records significant choices and open questions; and the [workstation control-plane RFC](workstation/1-control-plane.md) and its [decision companion](workstation/1-control-plane.decisions.md) specify the concrete control-plane resource schemas, wire facade, host recovery boundaries, and DevLore lifecycle interface under D6. The [workstation sandbox RFC](workstation/2-sandbox.md) and its [decision companion](workstation/2-sandbox.decisions.md) specify what a schedule's sandbox holds and the sandbox's side of those interfaces.
 
+The [control-plane implementation roadmap](../roadmaps/workstation-control-plane.md) identifies the increments and evidence needed to deliver the control-plane design.
+
 <a id="1-problem"></a>
 
 ## 1. Problem and goals
