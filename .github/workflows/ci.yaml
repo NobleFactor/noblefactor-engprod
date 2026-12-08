@@ -43,14 +43,14 @@ jobs:
 
       # Each tool is pinned: a gate whose tool changes under CI fails on someone else's commit. shfmt
       # and buildifier are pinned to a release and its digest; upstream publishes no checksum file for
-      # shfmt, so its digest was computed from the release asset on 2026-09-06. codespell is pinned to
+      # shfmt, so its digest was computed from the release asset on 2026-12-06. codespell is pinned to
       # a version through pipx. shellcheck comes from apt, as personal takes it, and so does tmux, for
       # Start-Claude's test (#312). No zsh: Ubuntu ships none, so Declare-BashScript's test runs its zsh
       # cases on the macOS job alone, and nothing here depends on Ubuntu's archive answering (#478).
       - name: Tools
         env:
-          SHFMT_VERSION: v3.14.0
-          SHFMT_SHA256: fe42021c7272ef2d67ea36cbc3031683c625d0badec733ef3a57b567246a0b66
+          SHFMT_VERSION: v3.15.0
+          SHFMT_SHA256: f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
           BUILDIFIER_VERSION: v8.5.1
           BUILDIFIER_SHA256: 887377fc64d23a850f4d18a077b5db05b19913f4b99b270d193f3c7334b5a9a7
           CODESPELL_VERSION: 2.4.3
