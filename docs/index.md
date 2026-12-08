@@ -2,7 +2,7 @@
 title: "Engineering documentation"
 status: draft
 created: 2026-10-29
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 <a id="engineering-handbook"></a>
@@ -38,6 +38,7 @@ Use the [engineering handbook](engineering/index.md) for NobleFactor's shared pr
 - [Developer workstation](architecture/agentic-developer-workstation.md): schedule environments, role sessions and multi-device editor access.
 - [Workstation control plane](architecture/workstation/index.md): control-plane resources, Protobuf wire contracts, host Git recovery, and DevLore lifecycle interface ([RFC](architecture/workstation/1-control-plane.md), [decisions](architecture/workstation/1-control-plane.decisions.md)).
 - [Workstation sandbox](architecture/workstation/2-sandbox.md): what a schedule's sandbox holds, how it starts, and how its work reaches the host that protects it ([decisions](architecture/workstation/2-sandbox.decisions.md), [kit](../kits/workstation/README.md)).
+- [Workstation sandbox roadmap](roadmaps/workstation-sandbox.md): how the sandbox gets built, in two Schedules, and what it needs from the control plane.
 - [Workstation roadmap](roadmaps/agentic-developer-workstation.md): delivery dependencies and planner handoff.
 
 <a id="3-decisions-and-preservation-evidence"></a>
