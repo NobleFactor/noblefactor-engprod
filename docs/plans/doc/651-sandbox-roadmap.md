@@ -61,13 +61,13 @@ Out of scope: implementation plans, a committed order of work, any choice the Ow
 
 ## 3. Current state
 
-The design and its ten decision records are accepted and on `develop` at `5fa65e9`. The prototype kit is on the branch `feature/sandboxed-workstation`. The control plane's roadmap is in pull request `#678`, still open, for its Schedules `#657` and `#659`; this roadmap was written against its head of 2026-12-07, `180697f`. No sandbox roadmap exists.
+The design and its ten decision records are accepted and on `develop` at `5fa65e9`. The prototype kit is on the branch `feature/sandboxed-workstation`. The control plane's roadmap is in pull request `#678`, still open at `4e0fcf1`, for its Schedules `#657` and `#659`. Its roadmap, design, and decision records there are the same as at `180697f`, against which this roadmap was written. No sandbox roadmap exists.
 
 <a id="design-impact"></a>
 
 ## 4. Design impact
 
-One change, by the Owner's direction of 2026-12-09: every agent host loads the shared rules and skills from `$HOME/.config/agents`. The workstation design gains section 5.5 and decision W6, and the sandbox design's base layer deploys the folder. Any other finding against the design goes to the Owner and is not fixed in the roadmap.
+One change, by the Owner's direction of 2026-12-09: every agent host loads the shared rules and skills from `$HOME/.config/agents`. The workstation design gains section 5.5 and decision W6, and the sandbox design's base layer and its decision WSB-004 deploy the folder. Any other finding against the design goes to the Owner and is not fixed in the roadmap.
 
 <a id="proposed-implementation"></a>
 
@@ -80,7 +80,7 @@ Write the roadmap directly in the worktree, in the order of the Owner's five que
 ## 6. Alternatives and challenges
 
 - Review comes before publication, by the Owner's ruling. The Reviewer and the Auditor read the roadmap in the worktree at a revision named by SHA-256, and one pull request follows.
-- The control plane's roadmap is not on `develop`. Its Task names are taken from pull request `#678` at `180697f`, and the roadmap is checked against it again if it changes before this Task publishes.
+- The control plane's roadmap is not on `develop`. Its Task names are taken from pull request `#678` at `180697f`, and are unchanged at its head of 2026-12-09, `4e0fcf1`. The roadmap is checked against it again if it changes before this Task publishes.
 - Step 2's plan was marked complete in this branch's first commit, because `git open-branch` opens no branch for a closed issue.
 
 <a id="acceptance-criteria-and-evidence"></a>
@@ -93,8 +93,8 @@ Write the roadmap directly in the worktree, in the order of the Owner's five que
 | Dependencies are explicit | Every piece states what it waits on, and the roadmap states that it waits on nothing else, so the Schedules and the parallel work follow from that table by the rule the roadmap states | The Reviewer derives them from the dependency table and compares | The roadmap |
 | Gates are observable | Each gate traces to the design's scenarios Q1 to Q11 and checks V1 to V8, with the five the issue names | Identifier coverage | The roadmap and the design |
 | Consistent with the design | Each goal, scenario, check, record, and row of section 11 is cited where it applies; nothing contradicts the design; no open choice is selected | The coverage table, and side-by-side reading | The roadmap, and the design at `5fa65e9` |
-| Each boundary has one owner on each side | Each interface names the sandbox's side and the other side, and each ruling the control plane's records do not carry | Direct review against `develop` and pull request `#678` at `180697f` | The roadmap |
-| Document integrity | `type: Roadmap`, `status: Draft`, the two link updates, no broken relative link or anchor, and one line for each paragraph | The Designer's checks, repeated by the Reviewer | The roadmap, the two files that link it, and this plan |
+| Each boundary has one owner on each side | Each interface names the sandbox's side and the other side, and each ruling the control plane's records do not carry | Direct review against `develop` and pull request `#678` at `4e0fcf1` | The roadmap |
+| Document integrity | `type: Roadmap`, `status: Draft`, the two link updates, no broken relative link or anchor, and one line for each paragraph | The Designer's checks, repeated by the Reviewer | Every file of section 10: the roadmap, the two files that link it, this plan, the handbook pages, the templates, the shared agent folder, and the designs |
 | Repository quality gate | `make check` passes, and CI's four jobs pass on the published head | The publication's output and GitHub Actions | The pull request |
 | Review, audit, and acceptance | The Reviewer's findings are closed, the Auditor has audited after each review, and the Owner accepts the roadmap as the Planner handoff | Their records, and a completion comment on `#651` | `NobleFactor/noblefactor-engprod#651` |
 
@@ -104,10 +104,10 @@ Write the roadmap directly in the worktree, in the order of the Owner's five que
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the roadmap and the two link updates, with the handbook files, templates, and skill of section 10 | A committed revision that passes `make check` | `8977334` holds the first roadmap, committed by the Owner's run after `make frontmatter spelling`. The Owner's run of 2026-12-09, after the same checks, commits the rest of section 10: the corrections for the first review and the first audit, the handbook files, templates, shared agent folder, and design changes. Neither of these two commits is pushed |
+| Implementation | Yes: the roadmap and the two link updates, with the handbook files, templates, and skill of section 10 | A committed revision that passes `make check` | `8977334` holds the first roadmap, committed by the Owner's run after `make frontmatter spelling`. Two runs by the Owner on 2026-12-09, after the same checks, commit the rest of section 10: `48339ea` the corrections for the first review and the first audit, the handbook files, templates, shared agent folder, and design changes, and the second the corrections for the Reviewer's findings of that day. None of the three commits is pushed |
 | Merge | Yes | The Owner's squash merge after the review and the audit | Pending |
 | Deployment | No: every file this Task changes is a document | N/A | N/A |
-| Verification | Yes: `make check`, CI, the review, the audit, and the Owner's acceptance | Recorded on `#651` | `48657ee` passed `make check` in the first script, and `8977334` passed `make frontmatter spelling`. The first review and audit cleared the roadmap and the two files that link it. The Reviewer's review of the whole Schedule on 2026-12-09 held on eight findings: the shared agent folder answers the first, the design changes answer part of the second, and the rest are open in the roadmap, this plan, and the sandbox decision WSB-004. The recheck and the Standards Auditor's audit come before publication. `make check` and CI on the published head, and the Owner's acceptance, will be recorded on `#651` and in the documentation-only follow-up that brings this plan to `complete` |
+| Verification | Yes: `make check`, CI, the review, the audit, and the Owner's acceptance | Recorded on `#651` | `48657ee` passed `make check` in the first script, and `8977334` passed `make frontmatter spelling`. The first review and audit cleared the roadmap and the two files that link it. The Reviewer's review of the whole Schedule on 2026-12-09 held on eight findings, and the Owner's two commits of 2026-12-09 carry the corrections for all eight. The Reviewer's recheck and the Standards Auditor's audit come before publication. `make check` and CI on the published head, and the Owner's acceptance, will be recorded on `#651` and in the documentation-only follow-up that brings this plan to `complete` |
 
 <a id="implementation-phases"></a>
 
@@ -158,8 +158,8 @@ Write the roadmap directly in the worktree, in the order of the Owner's five que
 - Modify, by the Owner's direction of 2026-12-09: `docs/templates/plan.md`, which drops its sections Approval and departures and Completion review, as this plan does.
 - Create, by the Owner's direction of 2026-12-09: `Home/common/.config/agents/`, the shared folder that writ deploys to `$HOME/.config/agents` for every agent host: Antigravity (`agy`), Claude Code, Codex, and OpenCode. It holds `AGENTS.md`, the shared rules, and `skills/report-findings/SKILL.md`, a skill that has every agent write each finding in plain English as its problem, impact, fix, and evidence. Links in each host's own folder lead to it: `Home/common/.claude/skills/report-findings`, `Home/common/.claude/rules/agents.md`, `Home/common/.codex/skills/report-findings`, `Home/common/.gemini/config/skills`, `Home/common/.gemini/AGENTS.md`, `Home/common/.config/opencode/skills`, and `Home/common/.config/opencode/AGENTS.md`.
 - Modify, by the Owner's direction of 2026-12-09: `docs/templates/review-comment.md`, which gives a finding that shape, and `docs/engineering/agents/reviewer.md`, `docs/engineering/agents/auditor.md`, and `docs/engineering/agent-operation.md`, which point to the skill.
-- Modify, by the Owner's direction of 2026-12-09: `docs/architecture/agentic-developer-workstation.md`, which gains section 5.5, Shared agent assets, and names Antigravity among its hosts; `docs/architecture/agentic-developer-workstation.decisions.md`, which records the decision as W6; and `docs/architecture/workstation/2-sandbox.md`, whose base layer now deploys the shared folder.
-- Read and not changed: `docs/architecture/workstation/2-sandbox.decisions.md`, the control plane's documents, and `kits/workstation/README.md`.
+- Modify, by the Owner's direction of 2026-12-09: `docs/architecture/agentic-developer-workstation.md`, which gains section 5.5, Shared agent assets, and names Antigravity among its hosts; `docs/architecture/agentic-developer-workstation.decisions.md`, which records the decision as W6; `docs/architecture/workstation/2-sandbox.md`, whose base layer now deploys the shared folder; and `docs/architecture/workstation/2-sandbox.decisions.md`, whose WSB-004 says the same.
+- Read and not changed: the control plane's documents and `kits/workstation/README.md`.
 
 <a id="dependencies-overlaps-and-blockers"></a>
 

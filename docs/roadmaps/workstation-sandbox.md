@@ -3,7 +3,7 @@ title: "Workstation sandbox implementation roadmap"
 type: Roadmap
 status: Draft
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-09
 ---
 
 <a id="workstation-sandbox-implementation-roadmap"></a>
@@ -24,7 +24,7 @@ The Owner accepted the design of the [workstation sandbox](../architecture/works
 
 This roadmap proposes the Schedules and commits none of them. The Planner writes the Schedule issues and their order, and the Owner approves them. It creates no implementation plan, selects no open choice, and claims no delivery. The [workstation roadmap](agentic-developer-workstation.md) owns the waves and their gates G0 to G6, and this roadmap places the sandbox's pieces against them. David Noble is the Owner. Claude Code, the Designer, wrote it under [Produce the workstation sandbox implementation roadmap (`NobleFactor/noblefactor-engprod#651`)](https://github.com/NobleFactor/noblefactor-engprod/issues/651).
 
-Task names such as A2g and B1 are the control plane's. They come from its roadmap, which pull request [`#678`](https://github.com/NobleFactor/noblefactor-engprod/pull/678) carries at `180697f` for its Schedules [A (`#657`)](https://github.com/NobleFactor/noblefactor-engprod/issues/657) and [B (`#659`)](https://github.com/NobleFactor/noblefactor-engprod/issues/659).
+Task names such as A2g and B1 are the control plane's. They come from its roadmap, which pull request [`#678`](https://github.com/NobleFactor/noblefactor-engprod/pull/678) carries at `4e0fcf1` for its Schedules [A (`#657`)](https://github.com/NobleFactor/noblefactor-engprod/issues/657) and [B (`#659`)](https://github.com/NobleFactor/noblefactor-engprod/issues/659). Its roadmap, design, and decision records are the same there as at `180697f`, where this roadmap was first written.
 
 ## 1. How we build it
 
@@ -113,7 +113,7 @@ Two of these hold only if a test goes one way. K10 is independent of K8 and K9 o
 
 ### 4.1 With the control plane
 
-Each row has one owner on each side. Five of the Owner's rulings are not yet in the control plane's records at `180697f`: one tunnel for a sandbox, independent clones, and snapshots with read-only commands passed through (O23), the read of a sandbox's configuration over the gateway (O15), and tools without prompts (O24). Where a row names one, this roadmap is written from the accepted sandbox design, and the other side waits on the control plane's revision under [`#644`](https://github.com/NobleFactor/noblefactor-engprod/issues/644), also if pull request `#678` merges before that revision.
+Each row has one owner on each side. Five of the Owner's rulings are not yet in the control plane's records at `4e0fcf1`: one tunnel for a sandbox, independent clones, and snapshots with read-only commands passed through (O23), the read of a sandbox's configuration over the gateway (O15), and tools without prompts (O24). Where a row names one, this roadmap is written from the accepted sandbox design, and the other side waits on the control plane's revision under [`#644`](https://github.com/NobleFactor/noblefactor-engprod/issues/644), also if pull request `#678` merges before that revision.
 
 | Interface | The sandbox hands over, or owns | The control plane hands over, or owns | Not settled |
 | --- | --- | --- | --- |
@@ -165,7 +165,7 @@ Today there is a prototype: the kit on the branch `feature/sandboxed-workstation
 
 | Goal | Today, with the prototype | When the design is built |
 | --- | --- | --- |
-| SB1: keep captured work recoverable | Work is in a clone inside the VM. Removing the sandbox loses every commit that was not fetched or pushed, and nothing keeps a dropped stash or an overwritten draft | Whatever was staged, committed, stashed, or pushed, every version of a designated draft, and the whole worktree before a destructive command can be restored from the host |
+| SB1: keep captured work recoverable | Work is in a clone inside the VM. Removing the sandbox loses every commit that was not fetched or pushed, and nothing keeps a dropped stash or an overwritten draft | Whatever was staged, committed, stashed, or pushed, every version of a designated draft, and the whole worktree before a destructive command or a worktree's removal can be restored from the host |
 | SB2: protect the host's repositories | Under clone mode the source is read-only at `/run/sandbox/source`. Whether a workspace mounted `:ro` refuses root is untested | No agent can change a host repository's files, refs, configuration, hooks, or recovery records |
 | SB3: come up with no manual steps | A person registers the tools, names the tunnel, and writes the workspace file, and the sandbox stops when idle | One command brings up the tools, the repositories, the tunnel, and the workspace file, and the sandbox reports that it is ready. Signing in is the one manual step |
 | SB4: take every name from the schedule | The sandbox's name is typed at launch. The tunnel's name is given by hand, because the hostname is not a valid one | Every name follows from the schedule key, and the control plane derives and reserves the tunnel's |
@@ -188,7 +188,7 @@ Each gate is a scenario of the design's [quality requirements](../architecture/w
 | **Recovery** (SB1) | The host's records alone restore dropped stashes, a staged index, an amended commit, draft versions, and the worktree before each destructive command. A replaced sandbox gets its roles' sessions and its draft back | Q6 and Q11. Both are joint: the control plane's scenarios Q3 and Q4 state the tests, and the sandbox design adds the cases of the ruling of 2026-12-05 to Q6 | K9, K10, K12 |
 | Names (SB4) | The local name repeats, the tunnel's name is at most 20 characters, the cloud name has no period, and a tunnel that something else registered is not adopted | Q7 | K2, with the control plane's names |
 | Devices and editor integration (SB7) | Several clients share the one tunnel, a second machine and an iPad included, and each agent pairs with its extension | Q8. V1 for the four extensions, V2 for the hosts on the allow list, V3, V4, V5, and V6 for the pairing of Claude Code, opencode, Codex, and agy, V7 for a session that outlives its window, and V8 for the sign-in after a restart | K2, K4; K11 for V8 |
-| Gateway (SB9) | A second sandbox and a retired VM are refused, and saving work completes on the host while everything beyond it is out of reach | Q10. It is joint with the control plane's Q1 and Q8: the sandbox design states it, and the control plane states the same cases from the host's side | K8, T4 |
+| Gateway (SB9) | A second sandbox and a retired VM are refused. While everything beyond the host is out of reach, staging, stashing, the snapshot before a destructive command, and saving a designated draft complete on the host, and a change to a role's binding is refused while a remote control plane is out of reach | Q10. It is joint with the control plane's Q1 and Q8: the sandbox design states it, and the control plane states the same cases from the host's side | K8, K9, K10, T4 |
 | Docker's documented use (SB8) | Every departure still holds on the pinned release | The open items O20, O21, O26, and O27, run again on each pin (O28) | K1, K2, K4, K10 |
 
 ## 8. Open items
@@ -210,7 +210,7 @@ These are the thirty rows of the design's [section 11](../architecture/workstati
 | O11 | State-changing commands on none of the shim's lists, `fetch` and `merge` among them | The control plane's list of operations, checked against the process's Git steps with T7 | K9's part (b) | An operation is added to the control plane's list under `#644`, with the Owner's approval of the record that changes, and to K9's lists |
 | O12 | An agent host may acknowledge a write after its state is secured | Q11, for each of the four agent hosts | K12 | A host that fails is not qualified, and replacing its sandbox needs the Owner to name the loss |
 | O13 | `writ deploy` under `stop` on a live start | A complete deployment in a sandbox built from the clean image, and a second start under `stop` with the first start's files in place | The acceptance of K1 | A file in the deployment's way is taken out of the image, or the layer is corrected |
-| O14 | Whether the layer's skills collide with the store that `sbx` links into `.claude/skills/` | A live start with the default `--skills readonly` | The acceptance of K1 | If they collide, the Designer proposes a correction to the Owner |
+| O14 | Whether the layer's links into each agent host's skills folder collide with the store that `sbx` links into the same folders, and whether all four hosts load the shared rules and skills | A live start with the default `--skills readonly`, then each of the four hosts asked in a fresh session | The acceptance of K1 | If they collide, or a host does not load them, the Designer proposes a correction to the Owner |
 | O15 | Whether start-up sees the four values passed at launch, and can read the rest over the gateway | T2 for the values. K8 and the control plane's records for the read | K2 and K8 | How the values are passed, and the read entering the control plane's contract |
 | O16 | DevLore pinned, and a start with its release host out of reach | The fifth case of Q1 | The acceptance of K1 | Nothing beyond K1 |
 | O17 | Sign-ins are manual and are lost when a sandbox is removed | WCP-006's choice on persistent kit volumes, for each agent host | SB3 across removals, and K12 | Until it is made, a person signs in again after every removal |
@@ -230,12 +230,14 @@ These are the thirty rows of the design's [section 11](../architecture/workstati
 
 ## 9. Planner handoff
 
-The Planner receives this roadmap, the design and its records at `5fa65e9`, and the kit's README. As the [workstation roadmap](agentic-developer-workstation.md#7-planner-handoff-and-cross-epic-contracts) has it, the Planner returns classified issues, dependencies, plans, the two Schedules with their exit criteria, and the decisions that need the Owner. The implementation Features under [Epic: Agentic workstation integration (`NobleFactor/noblefactor-engprod#514`)](https://github.com/NobleFactor/noblefactor-engprod/issues/514) own the sandbox's pieces, and the Planner assigns each to one of them. The cooperating work keeps its owners under [Epic: Agent-assisted engineering (`NobleFactor/noblefactor-engprod#456`)](https://github.com/NobleFactor/noblefactor-engprod/issues/456): the SBX requirements (`#458`) and the agent hosts (`#459`).
+The Planner receives this roadmap, the design and its records as this roadmap's pull request leaves them, and the kit's README. As the [workstation roadmap](agentic-developer-workstation.md#7-planner-handoff-and-cross-epic-contracts) has it, the Planner returns classified issues, dependencies, plans, the two Schedules with their exit criteria, and the decisions that need the Owner. The implementation Features under [Epic: Agentic workstation integration (`NobleFactor/noblefactor-engprod#514`)](https://github.com/NobleFactor/noblefactor-engprod/issues/514) own the sandbox's pieces, and the Planner assigns each to one of them. The cooperating work keeps its owners under [Epic: Agent-assisted engineering (`NobleFactor/noblefactor-engprod#456`)](https://github.com/NobleFactor/noblefactor-engprod/issues/456): the SBX requirements (`#458`) and the agent hosts (`#459`).
+
+One piece of work has no owner yet. The design puts `Start-AgentSession` in the kit's image ([5.1](../architecture/workstation/2-sandbox.md#51-the-kit)) and has a role's terminal get its session's binding from the host ([5.7](../architecture/workstation/2-sandbox.md#57-the-gateway)), while the prototype keeps each role's session in a local file ([kit README](../../kits/workstation/README.md)). The Planner assigns moving `Start-AgentSession` to the host's binding, to K8 or to the agent hosts' work (`#459`).
 
 Assumptions, each with what follows for planning if it fails:
 
 - The `sbx` release is pinned by the control plane's A1. Until then a test runs on the release the host has, which is 0.55.0 since 2026-12-01, and is run again on the pin.
-- The control plane's Tasks keep the names its roadmap gives them in pull request `#678` at `180697f`. If that roadmap changes before it merges, sections 2 to 5 are checked against it again.
+- The control plane's Tasks keep the names its roadmap gives them in pull request `#678` at `4e0fcf1`. If that roadmap changes before it merges, sections 2 to 5 are checked against it again.
 - The control plane's records take up the five rulings as the Owner gave them. If its revision differs, the Owner decides, and the piece that waits on it waits until he has.
 - Only the Owner can create `noblefactor-agents` and its credentials. K7 cannot be accepted before he does.
 - The kit's source reaches `develop` before or with K1. The control plane's A1 pins the kit's source for the installed build, so both need it there.
