@@ -270,7 +270,7 @@ func TestValidatePullRequestDescription_Recheck6Cases(t *testing.T) {
 
 	// Bare noun "AI tool catalog" + fenced trailers followed by prose must be refused on disclosure AND both trailers.
 	badBody := "## Summary\n\nUpdates the AI tool catalog.\n\n```text\nSigned-off-by: Test Owner <owner@example.com>\nAssisted-by: Antigravity\n```\n\nTrailing prose."
-	problems, err := ValidatePullRequestDescription(ctx, git, badBody, repo, nil, []int{644}, "PR #656", true, true, nil)
+	problems, err := ValidatePullRequestDescription(ctx, git, badBody, repo, IssueDisposition{Advanced: []int{644}}, "PR #656", true, true, nil)
 	if err != nil {
 		t.Fatalf("ValidatePullRequestDescription error: %v", err)
 	}
@@ -280,7 +280,7 @@ func TestValidatePullRequestDescription_Recheck6Cases(t *testing.T) {
 
 	// Missing Signed-off-by trailer (Assisted-by alone) must be refused!
 	assistedOnly := "## Summary\n\nDrafted with AI assistance for #644.\n\nAssisted-by: Antigravity"
-	problems, err = ValidatePullRequestDescription(ctx, git, assistedOnly, repo, nil, []int{644}, "PR #656", true, true, []ClosingIssueRef{})
+	problems, err = ValidatePullRequestDescription(ctx, git, assistedOnly, repo, IssueDisposition{Advanced: []int{644}}, "PR #656", true, true, []ClosingIssueRef{})
 	if err != nil {
 		t.Fatalf("ValidatePullRequestDescription error: %v", err)
 	}
@@ -290,7 +290,7 @@ func TestValidatePullRequestDescription_Recheck6Cases(t *testing.T) {
 
 	// Manually linked closingIssuesReferences (#768) when issues_closed is [] must be refused.
 	goodBody := "## Summary\n\nDrafted with AI assistance for #644.\n\nSigned-off-by: Test Owner <owner@example.com>\nAssisted-by: Antigravity"
-	problems, err = ValidatePullRequestDescription(ctx, git, goodBody, repo, nil, []int{644}, "PR #656", true, true,
+	problems, err = ValidatePullRequestDescription(ctx, git, goodBody, repo, IssueDisposition{Advanced: []int{644}}, "PR #656", true, true,
 		[]ClosingIssueRef{{Number: 768, Repository: repo}})
 	if err != nil {
 		t.Fatalf("ValidatePullRequestDescription error: %v", err)
@@ -300,7 +300,7 @@ func TestValidatePullRequestDescription_Recheck6Cases(t *testing.T) {
 	}
 
 	// Valid body with both trailers and empty closingIssuesReferences [] passes cleanly.
-	problems, err = ValidatePullRequestDescription(ctx, git, goodBody, repo, nil, []int{644}, "PR #656", true, true, []ClosingIssueRef{})
+	problems, err = ValidatePullRequestDescription(ctx, git, goodBody, repo, IssueDisposition{Advanced: []int{644}}, "PR #656", true, true, []ClosingIssueRef{})
 	if err != nil {
 		t.Fatalf("ValidatePullRequestDescription error: %v", err)
 	}
@@ -327,7 +327,7 @@ func TestValidatePullRequestDescription_Recheck6Cases(t *testing.T) {
 			t.Fatalf("expected rendered PR body to contain %q, got:\n%s", want, rendered)
 		}
 	}
-	problems, err = ValidatePullRequestDescription(ctx, git, rendered, repo, []int{651}, []int{644}, "Rendered PR", true, true,
+	problems, err = ValidatePullRequestDescription(ctx, git, rendered, repo, IssueDisposition{Closed: []int{651}, Advanced: []int{644}}, "Rendered PR", true, true,
 		[]ClosingIssueRef{{Number: 651, Repository: repo}})
 	if err != nil {
 		t.Fatalf("ValidatePullRequestDescription rendered error: %v", err)

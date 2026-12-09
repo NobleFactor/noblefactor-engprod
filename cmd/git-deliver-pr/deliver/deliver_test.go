@@ -270,7 +270,7 @@ case "${sub}" in
                 printf '%s\n' $((num + 1)) >"${state}/next_pr"
                 sha="$("${TEST_REAL_GIT}" --git-dir="${TEST_ORIGIN_BARE}" rev-parse "refs/heads/${head}")"
                 body="$(cat "${body_file}")"
-                closing_json="$( { printf '%s\n' "${body}" | grep -oE '(Closes|Fixes|Resolves)[[:space:]]+#[0-9]+' || true; } | { grep -oE '[0-9]+' || true; } | sort -nu | jq -R '{number: tonumber, repository: {nameWithOwner: "NobleFactor/noblefactor-engprod"}}' | jq -s '.')"
+                closing_json="$( { printf '%s\n' "${body}" | grep -oE '(Closes|Fixes|Resolves)[[:space:]]+([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+' || true; } | sed -E 's/^(Closes|Fixes|Resolves)[[:space:]]+//' | sort -u | jq -R 'capture("^(?<repo>[^#]*)#(?<n>[0-9]+)$") | {number: (.n | tonumber), repository: {nameWithOwner: (if .repo == "" then "NobleFactor/noblefactor-engprod" else .repo end)}}' | jq -s '.')"
                 jq -n \
                     --argjson number "${num}" \
                     --arg url "https://github.com/NobleFactor/noblefactor-engprod/pull/${num}" \
@@ -384,12 +384,15 @@ case "${sub}" in
                 inc issue_comment_count
                 num="${1:-}" ; shift || true
                 bf=""
+                repo=""
                 while (($# > 0)); do
                     case "$1" in
                         --body-file) bf="$2"; shift 2 ;;
+                        --repo) repo="$2"; shift 2 ;;
                         *) shift ;;
                     esac
                 done
+                printf 'comment %s#%s\n' "${repo}" "${num}" >>"${state}/issue_write_log"
                 cid=100
                 if [[ -f "${state}/next_cid" ]]; then read -r cid <"${state}/next_cid"; fi
                 printf '%s\n' $((cid + 1)) >"${state}/next_cid"
@@ -398,7 +401,15 @@ case "${sub}" in
             close)
                 inc gh_write_count
                 inc issue_close_count
-                num="${1:-}"
+                num="${1:-}" ; shift || true
+                repo=""
+                while (($# > 0)); do
+                    case "$1" in
+                        --repo) repo="$2"; shift 2 ;;
+                        *) shift ;;
+                    esac
+                done
+                printf 'close %s#%s\n' "${repo}" "${num}" >>"${state}/issue_write_log"
                 tmp="${state}/issue_${num}.json.tmp"
                 jq '.state = "CLOSED"' "${state}/issue_${num}.json" >"${tmp}"
                 mv "${tmp}" "${state}/issue_${num}.json"
@@ -436,6 +447,7 @@ case "${sub}" in
             fi
             if [[ "${query}" == *"projectItems"* ]]; then
                 num="$(jq -r '.variables.number' "${input}")"
+                jq -r '"\(.variables.owner)/\(.variables.name)#\(.variables.number)"' "${input}" >>"${state}/row_query_log"
                 cat "${state}/row_${num}.json"
                 exit 0
             fi
@@ -503,12 +515,15 @@ case "${sub}" in
             done
             run_id=1802
             if [[ -f "${state}/run_id" ]]; then read -r run_id <"${state}/run_id"; fi
-            jq -n --argjson rid "${run_id}" --arg sha "${sha}" --arg br "${br}" --arg base "${base}" --argjson pr "${pr_num}" '{
-                total_count: 1,
-                workflow_runs: [{
-                    id: $rid,
+            extra='[]'
+            if [[ -f "${state}/extra_workflow_runs" ]]; then
+                extra="$(jq -R 'split(" ") | {path: .[0], id: (.[1] | tonumber)}' "${state}/extra_workflow_runs" | jq -s '.')"
+            fi
+            jq -n --argjson rid "${run_id}" --arg sha "${sha}" --arg br "${br}" --arg base "${base}" --argjson pr "${pr_num}" --argjson extra "${extra}" '
+                def run($id; $path): {
+                    id: $id,
                     run_attempt: 1,
-                    path: ".github/workflows/ci.yaml",
+                    path: $path,
                     event: "pull_request",
                     head_branch: $br,
                     head_sha: $sha,
@@ -517,8 +532,9 @@ case "${sub}" in
                     run_started_at: "2026-12-03T12:05:00Z",
                     head_repository: {full_name: "NobleFactor/noblefactor-engprod"},
                     pull_requests: [{number: $pr, base: {ref: $base}, head: {ref: $br, sha: $sha}}]
-                }]
-            }'
+                };
+                ([run($rid; ".github/workflows/ci.yaml")] + [$extra[] | run(.id; .path)]) as $runs
+                | {total_count: ($runs | length), workflow_runs: $runs}'
             exit 0
         fi
 
@@ -536,6 +552,14 @@ case "${sub}" in
                 break
             done
             if [[ -f "${state}/jobs_head_sha" ]]; then sha="$(cat "${state}/jobs_head_sha")"; fi
+            if [[ -f "${state}/jobs_names_${rid}" ]]; then
+                conclusion="success"
+                if [[ -f "${state}/jobs_fail_${rid}" ]]; then conclusion="failure"; fi
+                jq -R --argjson rid "${rid}" --argjson att "${att}" --arg sha "${sha}" --arg c "${conclusion}" \
+                    '{run_id: $rid, run_attempt: $att, head_sha: $sha, name: ., status: "completed", conclusion: $c}' \
+                    "${state}/jobs_names_${rid}" | jq -s 'to_entries | map(.value + {id: (9100 + .key)}) | {total_count: length, jobs: .}'
+                exit 0
+            fi
             jq -n --argjson rid "${rid}" --argjson att "${att}" --arg sha "${sha}" '{
                 total_count: 4,
                 jobs: [
@@ -545,6 +569,15 @@ case "${sub}" in
                     {id: 9004, run_id: $rid, run_attempt: $att, head_sha: $sha, name: "test-windows (windows-2025)", status: "completed", conclusion: "success"}
                 ]
             }'
+            exit 0
+        fi
+
+        if [[ "${endpoint}" == *"/rules/branches/"* ]]; then
+            if [[ -f "${state}/branch_rules.json" ]]; then
+                cat "${state}/branch_rules.json"
+            else
+                echo '[[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"quality-gate"}]}}]]'
+            fi
             exit 0
         fi
 
@@ -707,6 +740,21 @@ done
 func (h *testHarness) seedIssueAndRow(num int, state, status, worktree string) {
 
 	h.t.Helper()
+	h.seedIssueAndRowOn(num, state, status, worktree, "PROJ_1", "Schedule: engprod")
+}
+
+// seedIssueAndRowOn seeds the mock gh with an issue and its one row, on the project given.
+//
+// Parameters:
+//   - num: the issue's number.
+//   - state: the issue's state, OPEN or CLOSED.
+//   - status: the row's Status.
+//   - worktree: the row's Worktree link.
+//   - projectID: the id of the project the row is on.
+//   - projectTitle: the title of the project the row is on.
+func (h *testHarness) seedIssueAndRowOn(num int, state, status, worktree, projectID, projectTitle string) {
+
+	h.t.Helper()
 	issueFile := filepath.Join(h.mockStateDir, fmt.Sprintf("issue_%d.json", num))
 	if err := os.WriteFile(issueFile, []byte(fmt.Sprintf(`{"number":%d,"state":%q}`, num, state)), 0o644); err != nil {
 		h.t.Fatalf("seed issue: %v", err)
@@ -720,8 +768,8 @@ func (h *testHarness) seedIssueAndRow(num int, state, status, worktree string) {
           "nodes": [{
             "id": "ITEM_%d",
             "project": {
-              "id": "PROJ_1",
-              "title": "Schedule: engprod",
+              "id": %q,
+              "title": %q,
               "fields": {
                 "nodes": [
                   {"id": "F_STATUS", "name": "Status", "options": [{"id": "OPT_INPROG", "name": "In progress"}, {"id": "OPT_CLOSED", "name": "Closed"}]},
@@ -740,7 +788,7 @@ func (h *testHarness) seedIssueAndRow(num int, state, status, worktree string) {
       }
     }
   }
-}`, num, status, worktree)
+}`, num, projectID, projectTitle, status, worktree)
 	if err := os.WriteFile(rowFile, []byte(rowJSON), 0o644); err != nil {
 		h.t.Fatalf("seed row: %v", err)
 	}

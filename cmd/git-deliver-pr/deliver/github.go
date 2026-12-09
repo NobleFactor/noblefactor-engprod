@@ -9,7 +9,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -57,6 +59,7 @@ type ReviewThreadSummary struct {
 // StepRow describes an issue's row on a GitHub Schedule project.
 type StepRow struct {
 	ProjectID     string            // ProjectV2 node ID
+	ProjectTitle  string            // ProjectV2 title the row was found on
 	ItemID        string            // ProjectV2Item node ID
 	StatusFieldID string            // Status single-select field ID
 	WorktreeField string            // Worktree text field ID
@@ -324,6 +327,28 @@ func (c *GitHubClient) GetIssueState(ctx context.Context, repo string, issue int
 	return payload.State, nil
 }
 
+// GetRequiredStatusChecks reads the status check contexts that the rulesets active on branch require.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - repo: canonical owner/repo slug.
+//   - branch: branch whose active rules are read.
+//
+// Returns:
+//   - []string: sorted unique required check contexts, empty when no active rule requires one.
+//   - error: non-nil on gh api failure or an invalid response.
+func (c *GitHubClient) GetRequiredStatusChecks(ctx context.Context, repo, branch string) ([]string, error) {
+
+	endpoint := fmt.Sprintf("repos/%s/rules/branches/%s?per_page=100", repo, url.PathEscape(branch))
+	res, err := runCommand(ctx, c.dir, fmt.Sprintf("Reading the rules active on %s:%s", repo, branch), false,
+		"gh", "api", "--paginate", "--slurp", endpoint)
+	if err != nil {
+		return nil, err
+	}
+
+	return parseRequiredStatusChecks(res.Stdout, repo, branch)
+}
+
 // GetReviewThreads queries GitHub GraphQL for review thread resolution state on PR number.
 //
 // Parameters:
@@ -399,17 +424,18 @@ func (c *GitHubClient) GetReviewThreads(ctx context.Context, repo string, number
 	return ReviewThreadSummary{HasNextPage: rt.PageInfo.HasNextPage, UnresolvedCount: unresolved}, nil
 }
 
-// GetStepRow queries GitHub GraphQL for an issue's row on scheduleProject.
+// GetStepRow queries GitHub GraphQL for an issue's row on scheduleProject or, when it has none there, its one row on a
+// project titled "Schedule: …". The row records the title of the project it was found on.
 //
 // Parameters:
 //   - ctx: context carrying optional deadline.
-//   - repo: canonical owner/repo slug.
-//   - scheduleProject: project title.
+//   - repo: owner/repo slug of the repository holding the issue.
+//   - scheduleProject: project title to look on first.
 //   - issue: issue number.
 //
 // Returns:
-//   - *StepRow: matched row, or nil if the issue is not on scheduleProject.
-//   - error: non-nil on GraphQL error.
+//   - *StepRow: matched row, or nil if the issue has no row on any Schedule project.
+//   - error: non-nil on GraphQL error, or a refusal when more than one row could record the issue.
 func (c *GitHubClient) GetStepRow(ctx context.Context, repo, scheduleProject string, issue int) (*StepRow, error) {
 
 	owner, name, ok := strings.Cut(repo, "/")
@@ -454,7 +480,7 @@ func (c *GitHubClient) GetStepRow(ctx context.Context, repo, scheduleProject str
     }
   }
 }`
-	raw, err := c.graphQL(ctx, fmt.Sprintf("Reading #%d schedule row", issue), query, map[string]any{
+	raw, err := c.graphQL(ctx, fmt.Sprintf("Reading %s#%d schedule row", repo, issue), query, map[string]any{
 		"owner":  owner,
 		"name":   name,
 		"number": issue,
@@ -509,13 +535,12 @@ func (c *GitHubClient) GetStepRow(ctx context.Context, repo, scheduleProject str
 		return nil, newRefusal("GitHubGraphQLError", fmt.Sprintf("GraphQL error reading schedule row for #%d.", issue))
 	}
 
-	for _, item := range resp.Data.Repository.Issue.ProjectItems.Nodes {
-		if item.Project.Title != scheduleProject {
-			continue
-		}
-
+	nodes := resp.Data.Repository.Issue.ProjectItems.Nodes
+	rows := make([]*StepRow, 0, len(nodes))
+	for _, item := range nodes {
 		row := &StepRow{
 			ProjectID:     item.Project.ID,
+			ProjectTitle:  item.Project.Title,
 			ItemID:        item.ID,
 			StatusOptions: make(map[string]string),
 		}
@@ -543,10 +568,10 @@ func (c *GitHubClient) GetStepRow(ctx context.Context, repo, scheduleProject str
 			}
 		}
 
-		return row, nil
+		rows = append(rows, row)
 	}
 
-	return nil, nil
+	return selectScheduleRow(rows, scheduleProject, fmt.Sprintf("%s#%d", repo, issue))
 }
 
 // GetWorkflowRuns fetches /actions/runs?head_sha=<sha>&per_page=100 raw bytes.
@@ -1148,6 +1173,100 @@ func parseCommentEntries(raw []byte) ([]CommentEntry, error) {
 	}
 
 	return out, nil
+}
+
+// parseRequiredStatusChecks reads the required status check contexts from a slurped `rules/branches` response.
+//
+// Parameters:
+//   - raw: `gh api --paginate --slurp` output, an array of pages of rule objects.
+//   - repo: owner/repo slug, for refusal text.
+//   - branch: branch name, for refusal text.
+//
+// Returns:
+//   - []string: sorted unique contexts from every required_status_checks rule.
+//   - error: refusal when the response is not an array of rule pages.
+func parseRequiredStatusChecks(raw []byte, repo, branch string) ([]string, error) {
+
+	var pages [][]struct {
+		Type       string `json:"type"`
+		Parameters struct {
+			RequiredStatusChecks []struct {
+				Context string `json:"context"`
+			} `json:"required_status_checks"`
+		} `json:"parameters"`
+	}
+
+	if err := json.Unmarshal(raw, &pages); err != nil {
+		return nil, newRefusal("GitHubInvalidResponse",
+			fmt.Sprintf("Invalid rules JSON for %s:%s: %v", repo, branch, err))
+	}
+
+	seen := make(map[string]struct{})
+	for _, page := range pages {
+		for _, rule := range page {
+			if rule.Type != "required_status_checks" {
+				continue
+			}
+
+			for _, check := range rule.Parameters.RequiredStatusChecks {
+				if check.Context != "" {
+					seen[check.Context] = struct{}{}
+				}
+			}
+		}
+	}
+
+	out := make([]string, 0, len(seen))
+	for check := range seen {
+		out = append(out, check)
+	}
+
+	sort.Strings(out)
+	return out, nil
+}
+
+// selectScheduleRow picks the row that records an issue: its row on scheduleProject when it has one, else its one row
+// on a project titled "Schedule: …".
+//
+// Parameters:
+//   - rows: the issue's rows on every project, each with its ProjectTitle.
+//   - scheduleProject: the delivery policy's Schedule project title.
+//   - issueLabel: the issue as owner/repo#number, for refusal text.
+//
+// Returns:
+//   - *StepRow: the selected row, or nil when the issue has no row on any Schedule project.
+//   - error: refusal when more than one row qualifies.
+func selectScheduleRow(rows []*StepRow, scheduleProject, issueLabel string) (*StepRow, error) {
+
+	var exact, fallback []*StepRow
+	for _, row := range rows {
+		switch {
+		case row.ProjectTitle == scheduleProject:
+			exact = append(exact, row)
+		case strings.HasPrefix(row.ProjectTitle, "Schedule: "):
+			fallback = append(fallback, row)
+		}
+	}
+
+	candidates := exact
+	if len(candidates) == 0 {
+		candidates = fallback
+	}
+
+	switch len(candidates) {
+	case 0:
+		return nil, nil
+	case 1:
+		return candidates[0], nil
+	}
+
+	titles := make([]string, 0, len(candidates))
+	for _, row := range candidates {
+		titles = append(titles, fmt.Sprintf("%q", row.ProjectTitle))
+	}
+
+	return nil, newRefusal("StepRowAmbiguous",
+		fmt.Sprintf("%s has %d rows that could record it (%s), not one; refusing.", issueLabel, len(candidates), strings.Join(titles, ", ")))
 }
 
 // verifyManagedTimeComment validates delimiter boundaries and SHA-256 integrity of an existing timing comment.
