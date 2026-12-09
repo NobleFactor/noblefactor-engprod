@@ -2,7 +2,7 @@
 title: "Plan template"
 status: draft
 created: 2026-10-28
-updated: 2026-11-15
+updated: 2026-12-09
 ---
 
 # Plan template
@@ -112,15 +112,3 @@ Apply the [completion and progression rules](../engineering/process.md#completio
 ## 11. Dependencies, overlaps and blockers
 
 [Dependency, current state, owner decision, preserved work location.]
-
-<a id="approval-and-departures"></a>
-
-## 12. Approval and departures
-
-[Owner approval of exact plan/design revision; proposed and approved departures with effects.]
-
-<a id="completion-review"></a>
-
-## 13. Completion review
-
-[Link to results/evidence, outstanding obligations and owner decision or unattended-progression authority. Do not imply that a future merge/deployment has happened.]

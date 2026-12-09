@@ -2,23 +2,33 @@
 title: "Review comment template"
 status: draft
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-09
 ---
 
 # Review comment template
 
 [Up: Work templates](index.md)
 
-Use this template for a review finding. Replace placeholders with the evidence and recommendation for the reviewed revision.
+Use this template for each finding of a review or an audit, and for a review comment on a pull request. The [report-findings skill](../../Home/common/.config/agents/skills/report-findings/SKILL.md) says what each part must say. Remove the bracketed instructions and the example before you post.
 
-## 1. Comment body
+## 1. Finding
 
-**[Severity] — [Finding title]**
+**[Severity]: [the problem in a few words]**
 
-[Identify the precise location and show the evidence for the defect.]
+- **Problem:** [One plain sentence: what is wrong.]
+- **Impact:** [What goes wrong if it stays, and for whom.]
+- **Fix:** [The smallest change that removes the problem.]
+- **Evidence:** [Where it is and what shows it: files, lines, quotes, and identifiers. An audit also names the rule the problem breaks.]
 
-[Explain the consequence and a useful correction. Distinguish a requirement from a preference and an observed result from uncertainty.]
+Example only:
+
+**High: a failed restore deletes the only backup**
+
+- **Problem:** The restore command deletes the backup before it checks that the restore worked.
+- **Impact:** When a restore fails partway, the user loses the damaged copy and the backup together.
+- **Fix:** Delete the backup only after the restored files are verified.
+- **Evidence:** `restore.sh` line 42 deletes `$backup`; the check that the restore worked is at line 57.
 
 ## 2. Origin record
 
-For Codex, finish the posted comment with the [handbook's review-comment origin block](../engineering/agent-operation.md#codex-review-comments), using the actual originating assignment. Remove template instructions before posting.
+For Codex, finish the posted comment with the [handbook's review-comment origin block](../engineering/agent-operation.md#codex-review-comments), using the actual originating assignment.

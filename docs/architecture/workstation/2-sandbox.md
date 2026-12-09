@@ -3,7 +3,7 @@ title: "Workstation sandbox"
 type: RFC
 status: Accepted
 created: 2026-12-01
-updated: 2026-12-06
+updated: 2026-12-09
 ---
 
 <a id="workstation-sandbox"></a>
@@ -173,12 +173,12 @@ noblefactor-engprod is the base repository of every sandbox, and start-up regist
 
 - The layer's commands, man pages, and completions, from its `Home` directories. On a Debian-lineage image, writ's [selectors](https://github.com/NobleFactor/devlore-cli/blob/develop/docs/guides/selectors.md) `Unix`, `Linux`, and `Debian` apply.
 - The packages a layer directory names in its `packages-manifest.yaml`.
-- The layer's skills, under `.claude/skills/`.
+- The shared agent folder, `$HOME/.config/agents`, with the rules file and the skills that every host loads, and the links to it from each host's own folders ([Shared agent assets](../agentic-developer-workstation.md#shared-agent-assets)).
 - star's GitHub extension, `com.noblefactor.ops.GitHub`, which the role terminals need to read their schedule.
 
 The engineering handbook is in the repository's `docs` directory, so every role reads it at the base mount. The mount is read-only in every sandbox, whatever the schedule works on, so no agent can change the tools or the handbook that every role reads. A schedule that changes noblefactor-engprod does so in its own protected copy, and a change made there reaches a sandbox's tools only when the host's base clone is moved to a revision that holds it. Start-up reports the commit it deployed from, so the sandbox's tools can be traced to a revision.
 
-The kit's image holds no file from the layer's `Home` directories, so a clean image and the layer never supply the same file. Start-up runs `writ deploy` under writ's default conflict policy, `stop`: when a file that the deployment did not put there is already where it would put one, the deployment fails and names it, and start-up reports the failed step. It never skips the file and never replaces it. One place needs a live check. By default `sbx` links a shared skills store, read-only, into each agent's skills directory, and the layer deploys skills under `.claude/skills/` ([WSB-004](2-sandbox.decisions.md#wsb-004)).
+The kit's image holds no file from the layer's `Home` directories, so a clean image and the layer never supply the same file. Start-up runs `writ deploy` under writ's default conflict policy, `stop`: when a file that the deployment did not put there is already where it would put one, the deployment fails and names it, and start-up reports the failed step. It never skips the file and never replaces it. One place needs a live check. By default `sbx` links a shared skills store, read-only, into each agent's skills directory, and the layer deploys links into the same directories ([WSB-004](2-sandbox.decisions.md#wsb-004)).
 
 ### 5.4 Names
 
