@@ -1,6 +1,6 @@
 .\" SPDX-License-Identifier: Apache-2.0
 .\" Copyright (c) 2026 Noble Factor. All rights reserved.
-.TH GIT-DELIVER-PR 1 2026-12-03 "Noble Factor" "User Commands"
+.TH GIT-DELIVER-PR 1 2026-12-10 "Noble Factor" "User Commands"
 .SH NAME
 git-deliver-pr \- publish a pull request from a prepared staged candidate and data manifest, and finish post-merge delivery
 .SH SYNOPSIS
@@ -9,8 +9,6 @@ git-deliver-pr \- publish a pull request from a prepared staged candidate and da
 .I delivery.json
 .RB [ \-\-pr
 .IR number ]
-.RB [ \-\-bootstrap-policy
-.IR policy.json ]
 .RB [ \-o | \-\-output
 .IR format ]
 .RB [ \-\-filter
@@ -23,6 +21,8 @@ git-deliver-pr \- publish a pull request from a prepared staged candidate and da
 .B git deliver-pr finish
 .B \-\-pr
 .I number
+.RB [ \-\-schedule-project
+.IR title ]
 .RB [ \-o | \-\-output
 .IR format ]
 .RB [ \-\-filter
@@ -46,56 +46,50 @@ Built statically for macOS (arm64), Linux (amd64, arm64), and Windows (amd64, ar
 .B finish
 delegates local branch and worktree cleanup to the sibling Bash helper
 .BR git-close-branch (1)
-(requiring Bash, or Git Bash on Windows), and repository policy gates run the command configured in
-.I .github/delivery-policy.json
-(such as
-.B pwsh
-for this repository's Windows gate).
+(requiring Bash, or Git Bash on Windows).
 .PP
 During preparation, the topic branch is integrated with
 .I origin/<target>
-(by merge, never rebase), all intended file changes and deletions are staged in the Git index, and a data-only JSON manifest is written outside every worktree describing the issue, target branch, exact SHA-256 digests or deletion markers, commit message, pull request title and body, and issues advanced or closed. The manifest contains no executable commands. The active pre-commit repository gate, GitHub Actions workflow path, and required CI job names come from the Owner-approved
-.I .github/delivery-policy.json
-on
-.I origin/<target>
-(or an external
-.B \-\-bootstrap-policy
-file only when
-.I origin/<target>
-has no policy yet). Only the Owner merges in GitHub.
+(by merge, never rebase), all intended file changes and deletions are staged in the Git index, and a data-only JSON manifest is written outside every worktree describing the issue, target branch, exact SHA-256 digests or deletion markers, commit message, pull request title and body, and issues advanced or closed. The manifest contains no executable commands. A manifest that names no target delivers to the repository's default branch on GitHub. The tool keeps no settings of its own: the checks that must pass are the ones GitHub reports on the pull request's commit and the ones the target's branch rules require, and
+.B git commit
+runs the repository's own hooks. Only the Owner merges in GitHub.
 .SH SUBCOMMANDS
 .TP
-.B publish \-\-manifest \fIdelivery.json\fR [\-\-pr \fInumber\fR] [\-\-bootstrap-policy \fIpolicy.json\fR]
+.B publish \-\-manifest \fIdelivery.json\fR [\-\-pr \fInumber\fR]
 Resolves caller-supplied relative paths first, changes to the verified worktree root, and validates the manifest, branch, every effective
 .I origin
-fetch and push URL, non-identical source and target refs, physical external state destinations (outside every registered worktree and the common Git directory, checking symlinks and case aliases), and the Owner-approved policy from
-.IR origin/<target> .
+fetch and push URL, non-identical source and target refs, and physical external state destinations (outside every registered worktree and the common Git directory, checking symlinks and case aliases).
 Reconciles any pending publication journal (identically with or without
 .BR \-\-pr )
-and acquires pull request receipt bindings atomically before gating, committing, or pushing. Never runs
+and acquires pull request receipt bindings atomically before committing or pushing. Never runs
 .B git add
 and never auto-merges
 .IR origin/<target> :
 requires the complete delivery to already be staged matching the manifest using literal NUL-delimited Git paths with rename detection disabled and blob OIDs (preserving staged-only work on refusal), zero unstaged or unexpected untracked files, and for new deliveries requires the topic branch to already contain freshly fetched
 .IR origin/<target> .
-Runs the approved policy gate unless durable evidence proves that exact tree already passed, re-verifies the index after the gate, commits, validates every newly outgoing commit's path scope and commit message (excluding history already reachable from the pinned PR head or target, and permitting clean unchanged upstream inheritance at target-integration merges) as well as the final tree, and pushes only the intended branch OID with
+A declared symbolic link is published as a link: its SHA-256 is the digest of the path it points to, which is what Git stores, checked on disk, in the index, and in the final commit. Where Git checked a link out as a plain file holding that path, as it does when
+.B core.symlinks
+is false, the file is accepted and a warning names it.
+Commits with
+.BR "git commit" ,
+which runs the repository's hooks; refuses if a hook changed the committed tree; validates every newly outgoing commit's path scope and commit message (excluding history already reachable from the pinned PR head or target, and permitting clean unchanged upstream inheritance at target-integration merges) as well as the final tree; and pushes only the intended branch OID with
 .BR \-\-no-follow-tags .
-Enforces one hard 30-minute deadline (<= 1800s) across CI polling, final reads, and receipt persistence, certifies one GitHub Actions workflow run and attempt bound to the PR, workflow, and exact pushed SHA (withholding Ready if any matching run is unfinished, and preserving successful failed-jobs-only reruns), checks the live pull request description (requiring both Git-parsed
+Enforces one hard 30-minute deadline (<= 1800s) across CI polling, final reads, and receipt persistence, waits until every check GitHub reports on the exact pushed SHA, check runs and commit statuses alike, has finished and passed, and every check the target's branch rules require is among them (withholding Ready while no check has reported), checks the live pull request description (requiring both Git-parsed
 .B Signed-off-by:
 and
 .B Assisted-by:
 trailers) and
 .I closingIssuesReferences
-read-only, reconfirms the certified run/attempt and PR head right before Ready, preserves prior successful CI verification across failed refreshes, and stops for Owner review and merge in GitHub.
+read-only, reads the checks and the PR head again right before Ready and refuses if they changed, preserves prior successful CI verification across failed refreshes, and stops for Owner review and merge in GitHub.
 .TP
-.B finish \-\-pr \fInumber\fR
+.B finish \-\-pr \fInumber\fR [\-\-schedule-project \fItitle\fR]
 Requires an external publication record for that exact pull request number outside every registered worktree and the common Git directory, matching repository, every effective
 .I origin
 URL, worktree root, branch, a successful empty
 .B git status \-\-porcelain=v1 \-\-untracked-files=all
 read, and equality of local HEAD, recorded published SHA, and GitHub's merged
 .IR headRefOid .
-Establishes authoritative CI directly from GitHub for the exact recorded merged head when interrupted during publication or after a failed CI refresh, verifies that
+Establishes from GitHub that every check on the exact recorded merged head passed when interrupted during publication or after a failed CI refresh, verifies that
 .I mergeCommit.oid
 landed on
 .I origin/<target>
@@ -106,7 +100,11 @@ and
 trailers parsed by Git BEFORE the first GitHub write or cleanup, stopping with zero writes if any check fails.
 Writes
 .B ## Time
-to a single command-owned delimited pull request comment (never modifying the pull request description body and issuing zero writes on identical retries), records delivery on each advanced or closed issue and its Schedule project row, persists verified merge evidence before removing the topic worktree, rechecks the checkout before cleanup, persists write-ahead delete intent before sending a single leased remote delete with
+to a single command-owned delimited pull request comment (never modifying the pull request description body and issuing zero writes on identical retries), records delivery on each advanced or closed issue and its Schedule row (its row on the project
+.B \-\-schedule-project
+names when it has one there, or else its one row on a project titled
+.IR "Schedule: \&..." ),
+persists verified merge evidence before removing the topic worktree, rechecks the checkout before cleanup, persists write-ahead delete intent before sending a single leased remote delete with
 .B \-\-force-with-lease
 and
 .B \-\-no-follow-tags
@@ -123,13 +121,8 @@ If canonical sync exits 75 or canonical
 is ahead or diverged, retrying from the surviving main worktree after reconciliation completes without repeating GitHub writes or deleting recreated remote branches.
 .SH FILES
 .TP
-.I .github/delivery-policy.json
-Owner-approved repository policy on
-.I origin/<target>
-defining the GitHub Actions workflow path, pre-commit gate command, and required CI job names.
-.TP
 .I $XDG_STATE_HOME/noblefactor-engprod/git-deliver-pr/
-Publication records, durable gate-pass receipts, and in-flight journals stored physically outside every registered worktree and the common Git directory (defaults to
+Publication records and in-flight journals stored physically outside every registered worktree and the common Git directory (defaults to
 .I ~/.local/state/noblefactor-engprod/git-deliver-pr/
 on every platform via devlore-cli's XDG layout; overridable with
 .B GIT_DELIVER_PR_STATE_DIR

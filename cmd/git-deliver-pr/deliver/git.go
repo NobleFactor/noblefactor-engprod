@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	reStageEntry = regexp.MustCompile(`^(100644|100755) ([0-9a-f]{40}) 0$`)
+	reStageEntry = regexp.MustCompile(`^(100644|100755|120000) ([0-9a-f]{40}) 0$`)
 	reTreeEntry  = regexp.MustCompile(`^([0-9]+) (blob|tree|commit) ([0-9a-f]{40})$`)
 )
 
@@ -39,8 +39,9 @@ type TreeEntry struct {
 
 // IndexCheckResult reports the result of verifying the staged index against a manifest.
 type IndexCheckResult struct {
-	HasStaged   bool     // true when staged index differs from HEAD
-	StagedPaths []string // literal staged paths differing from HEAD
+	HasStaged      bool     // true when staged index differs from HEAD
+	StagedPaths    []string // literal staged paths differing from HEAD
+	PlainFileLinks []string // declared paths the index holds as links and the worktree as plain files (core.symlinks off)
 }
 
 // GitClient executes literal, shell-free Git operations anchored to a working directory.
@@ -195,7 +196,7 @@ func (g *GitClient) ConfirmFinalDeliveryCommit(
 		}
 
 		diskPath := filepath.Join(worktreeRoot, filepath.FromSlash(entry.Path))
-		diskSha, err := sha256File(diskPath)
+		diskSha, _, err := sha256AsGitStores(diskPath)
 		if err != nil || diskSha != entry.Sha256 {
 			return newRefusal("FinalDeliveryMismatch",
 				fmt.Sprintf("Working file %q no longer matches manifest after commit; refusing with zero pushes.", entry.Path))
@@ -362,6 +363,7 @@ func (g *GitClient) ConfirmIndexMatchesManifest(
 ) (IndexCheckResult, error) {
 
 	allowed := manifest.AllowedPaths()
+	var plainFileLinks []string
 
 	for _, entry := range manifest.Files {
 		diskPath := filepath.Join(worktreeRoot, filepath.FromSlash(entry.Path))
@@ -390,16 +392,10 @@ func (g *GitClient) ConfirmIndexMatchesManifest(
 			continue
 		}
 
-		info, err := os.Lstat(diskPath)
-		if err != nil || !info.Mode().IsRegular() {
-			return IndexCheckResult{}, newRefusal("ManifestContentMismatch",
-				fmt.Sprintf("Manifest declares %q, but it does not exist as a regular file in the worktree.", entry.Path))
-		}
-
-		actualSha, err := sha256File(diskPath)
+		actualSha, diskIsLink, err := sha256AsGitStores(diskPath)
 		if err != nil {
 			return IndexCheckResult{}, newRefusal("ManifestContentMismatch",
-				fmt.Sprintf("Cannot hash %q: %v", entry.Path, err))
+				fmt.Sprintf("Manifest declares %q, but it cannot be read as a file or link in the worktree: %v", entry.Path, err))
 		}
 
 		if actualSha != entry.Sha256 {
@@ -414,12 +410,12 @@ func (g *GitClient) ConfirmIndexMatchesManifest(
 			return IndexCheckResult{}, err
 		}
 
-		blobOID := ""
+		blobOID, blobMode := "", ""
 		for _, rec := range splitGitNulRecords(lsRes.Stdout) {
 			tab := strings.IndexByte(rec, '\t')
 			if tab > 0 && rec[tab+1:] == entry.Path {
 				if m := reStageEntry.FindStringSubmatch(rec[:tab]); m != nil {
-					blobOID = m[2]
+					blobMode, blobOID = m[1], m[2]
 					break
 				}
 			}
@@ -427,8 +423,12 @@ func (g *GitClient) ConfirmIndexMatchesManifest(
 
 		if blobOID == "" {
 			return IndexCheckResult{}, newRefusal("StagedContentMismatch",
-				fmt.Sprintf("Declared path %q is not staged as a regular file in the Git index; stage and review the complete candidate (git add -- %s) before publishing (index left unchanged).",
+				fmt.Sprintf("Declared path %q is not staged as a file or link in the Git index; stage and review the complete candidate (git add -- %s) before publishing (index left unchanged).",
 					entry.Path, entry.Path))
+		}
+
+		if blobMode == "120000" && !diskIsLink {
+			plainFileLinks = append(plainFileLinks, entry.Path)
 		}
 
 		blobBytes, err := g.CatFileBlob(ctx, blobOID)
@@ -514,10 +514,10 @@ func (g *GitClient) ConfirmIndexMatchesManifest(
 
 	if requireStaged && !hasStaged {
 		return IndexCheckResult{}, newRefusal("StagedDiffLost",
-			"Expected staged manifest changes after running the policy gate, but the index diff is empty; refusing.")
+			"Expected staged manifest changes, but the index diff is empty; refusing.")
 	}
 
-	return IndexCheckResult{HasStaged: hasStaged, StagedPaths: stagedPaths}, nil
+	return IndexCheckResult{HasStaged: hasStaged, StagedPaths: stagedPaths, PlainFileLinks: plainFileLinks}, nil
 }
 
 // ConfirmLandedCommitTrailers verifies that mergeCommit carries actual trailing Signed-off-by and Assisted-by trailers
@@ -637,8 +637,8 @@ func (g *GitClient) ConfirmOriginDestination(ctx context.Context, expectedRepo s
 	return checkURLs(pushRes.Stdout, "push")
 }
 
-// ForbiddenStateDirs enumerates every registered worktree root and the common .git directory so external state,
-// manifests, and bootstrap policies can never resolve inside the repository.
+// ForbiddenStateDirs enumerates every registered worktree root and the common .git directory so external state and
+// manifests can never resolve inside the repository.
 //
 // Parameters:
 //   - ctx: context carrying optional deadline.

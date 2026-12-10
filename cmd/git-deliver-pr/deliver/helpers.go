@@ -565,6 +565,46 @@ func runCommand(ctx context.Context, dir, operation string, allowFailure bool, n
 	return res, nil
 }
 
+// sha256AsGitStores returns the SHA-256 digest of a worktree path as Git stores it: a symbolic link's target, read
+// without following the link, or a regular file's bytes. On Windows a link's `\` separators become `/`, as Git reads a
+// link back there. A link that Git checked out as a plain file, as it does when core.symlinks is false, holds its
+// target as its bytes, so both forms give the same digest.
+//
+// Parameters:
+//   - path: worktree path to hash.
+//
+// Returns:
+//   - string: lowercase hex SHA-256 digest.
+//   - bool: true when path is a symbolic link.
+//   - error: non-nil when path cannot be read or is neither a regular file nor a symbolic link.
+func sha256AsGitStores(path string) (string, bool, error) {
+
+	info, err := os.Lstat(path)
+	if err != nil {
+		return "", false, err
+	}
+
+	if info.Mode()&os.ModeSymlink != 0 {
+		target, err := os.Readlink(path)
+		if err != nil {
+			return "", true, err
+		}
+
+		if runtime.GOOS == "windows" {
+			target = strings.ReplaceAll(target, `\`, "/")
+		}
+
+		return sha256Text(target), true, nil
+	}
+
+	if !info.Mode().IsRegular() {
+		return "", false, errors.New("it is neither a regular file nor a symbolic link")
+	}
+
+	digest, err := sha256File(path)
+	return digest, false, err
+}
+
 // sha256Bytes returns the lowercase 64-character hex SHA-256 digest of data.
 //
 // Parameters:

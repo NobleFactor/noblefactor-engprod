@@ -2,7 +2,7 @@
 title: "Worktree procedure"
 status: draft
 created: 2026-11-15
-updated: 2026-12-02
+updated: 2026-12-10
 ---
 
 # Worktree procedure
@@ -25,7 +25,7 @@ Work inside the assigned worktree. Follow approved phases, update affected docum
 
 ## 4. Deliver the change
 
-Follow the [PR procedure](pull-request.md) using `git deliver-pr publish --manifest <delivery.json>`. Integrate the target by merge, preserve required policy gates, verify CI on the exact published head, and distinguish implementation readiness from completion. Leave issues open while required post-merge obligations remain.
+Follow the [PR procedure](pull-request.md) using `git deliver-pr publish --manifest <delivery.json>`. Integrate the target by merge, never bypass the repository's hooks, verify CI on the exact published head, and distinguish implementation readiness from completion. Leave issues open while required post-merge obligations remain.
 
 ## 5. Verify and clean up
 

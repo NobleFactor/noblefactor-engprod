@@ -249,27 +249,76 @@ func (c *GitHubClient) CreatePullRequest(ctx context.Context, repo, target, bran
 	return num, nil
 }
 
-// GetAttemptJobs fetches /actions/runs/{runID}/attempts/{attempt}/jobs?per_page=100 raw bytes.
+// GetCommitCheckRuns reads the check runs GitHub reports on a commit, the latest run of each check, every page.
 //
 // Parameters:
 //   - ctx: context carrying optional deadline.
 //   - repo: canonical owner/repo slug.
-//   - runID: workflow run ID.
-//   - attempt: workflow run attempt number.
+//   - sha: 40-char commit SHA.
 //
 // Returns:
-//   - []byte: raw JSON response bytes.
+//   - []byte: the pages as one JSON array, as `gh api --paginate --slurp` writes them.
 //   - error: non-nil on gh api failure.
-func (c *GitHubClient) GetAttemptJobs(ctx context.Context, repo string, runID int64, attempt int) ([]byte, error) {
+func (c *GitHubClient) GetCommitCheckRuns(ctx context.Context, repo, sha string) ([]byte, error) {
 
-	endpoint := fmt.Sprintf("repos/%s/actions/runs/%d/attempts/%d/jobs?per_page=100", repo, runID, attempt)
-	res, err := runCommand(ctx, c.dir, fmt.Sprintf("Reading attempt %d jobs for run #%d", attempt, runID), false,
-		"gh", "api", endpoint)
+	endpoint := fmt.Sprintf("repos/%s/commits/%s/check-runs?filter=latest&per_page=100", repo, sha)
+	res, err := runCommand(ctx, c.dir, fmt.Sprintf("Reading the check runs on %s@%s", repo, sha), false,
+		"gh", "api", "--paginate", "--slurp", endpoint)
 	if err != nil {
 		return nil, err
 	}
 
 	return res.Stdout, nil
+}
+
+// GetCommitStatuses reads the commit statuses GitHub reports on a commit, the latest status of each context, every
+// page.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - repo: canonical owner/repo slug.
+//   - sha: 40-char commit SHA.
+//
+// Returns:
+//   - []byte: the pages as one JSON array, as `gh api --paginate --slurp` writes them.
+//   - error: non-nil on gh api failure.
+func (c *GitHubClient) GetCommitStatuses(ctx context.Context, repo, sha string) ([]byte, error) {
+
+	endpoint := fmt.Sprintf("repos/%s/commits/%s/status?per_page=100", repo, sha)
+	res, err := runCommand(ctx, c.dir, fmt.Sprintf("Reading the commit statuses on %s@%s", repo, sha), false,
+		"gh", "api", "--paginate", "--slurp", endpoint)
+	if err != nil {
+		return nil, err
+	}
+
+	return res.Stdout, nil
+}
+
+// GetDefaultBranch reads the name of the repository's default branch on GitHub.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - repo: canonical owner/repo slug.
+//
+// Returns:
+//   - string: the default branch name.
+//   - error: non-nil on gh api failure or a response without a default branch.
+func (c *GitHubClient) GetDefaultBranch(ctx context.Context, repo string) (string, error) {
+
+	res, err := runCommand(ctx, c.dir, fmt.Sprintf("Reading the default branch of %s", repo), false,
+		"gh", "api", "repos/"+repo)
+	if err != nil {
+		return "", err
+	}
+
+	var payload struct {
+		DefaultBranch string `json:"default_branch"`
+	}
+	if err := json.Unmarshal(res.Stdout, &payload); err != nil || strings.TrimSpace(payload.DefaultBranch) == "" {
+		return "", newRefusal("GitHubInvalidResponse", fmt.Sprintf("GitHub did not report a default branch for %s.", repo))
+	}
+
+	return payload.DefaultBranch, nil
 }
 
 // GetIssueComments reads all comments (ID and body) for an issue or PR from paginated REST output.
@@ -572,28 +621,6 @@ func (c *GitHubClient) GetStepRow(ctx context.Context, repo, scheduleProject str
 	}
 
 	return selectScheduleRow(rows, scheduleProject, fmt.Sprintf("%s#%d", repo, issue))
-}
-
-// GetWorkflowRuns fetches /actions/runs?head_sha=<sha>&per_page=100 raw bytes.
-//
-// Parameters:
-//   - ctx: context carrying optional deadline.
-//   - repo: canonical owner/repo slug.
-//   - headSha: 40-char commit SHA.
-//
-// Returns:
-//   - []byte: raw JSON bytes.
-//   - error: non-nil on gh api failure.
-func (c *GitHubClient) GetWorkflowRuns(ctx context.Context, repo, headSha string) ([]byte, error) {
-
-	endpoint := fmt.Sprintf("repos/%s/actions/runs?head_sha=%s&per_page=100", repo, headSha)
-	res, err := runCommand(ctx, c.dir, fmt.Sprintf("Reading workflow runs for %s@%s", repo, headSha), false,
-		"gh", "api", endpoint)
-	if err != nil {
-		return nil, err
-	}
-
-	return res.Stdout, nil
 }
 
 // ListPullRequests lists all PRs (any state) for branch in repo.
@@ -1230,7 +1257,7 @@ func parseRequiredStatusChecks(raw []byte, repo, branch string) ([]string, error
 //
 // Parameters:
 //   - rows: the issue's rows on every project, each with its ProjectTitle.
-//   - scheduleProject: the delivery policy's Schedule project title.
+//   - scheduleProject: the Schedule project title `finish --schedule-project` names, or empty.
 //   - issueLabel: the issue as owner/repo#number, for refusal text.
 //
 // Returns:

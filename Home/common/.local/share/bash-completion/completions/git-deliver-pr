@@ -21,7 +21,7 @@ _git_deliver_pr() {
     done
 
     case "${prev}" in
-        --manifest | --bootstrap-policy)
+        --manifest)
             COMPREPLY=($(compgen -f -- "${cur}"))
             return 0
             ;;
@@ -29,7 +29,7 @@ _git_deliver_pr() {
             COMPREPLY=($(compgen -W "json yaml value" -- "${cur}"))
             return 0
             ;;
-        --pr | --filter | --jq)
+        --pr | --schedule-project | --filter | --jq)
             return 0
             ;;
     esac
@@ -41,10 +41,10 @@ _git_deliver_pr() {
 
     case "${sub}" in
         publish)
-            COMPREPLY=($(compgen -W "--manifest --pr --bootstrap-policy -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
+            COMPREPLY=($(compgen -W "--manifest --pr -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
             ;;
         finish)
-            COMPREPLY=($(compgen -W "--pr -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
+            COMPREPLY=($(compgen -W "--pr --schedule-project -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
             ;;
         version)
             COMPREPLY=($(compgen -W "-o --output --filter --jq --silent -h --help" -- "${cur}"))

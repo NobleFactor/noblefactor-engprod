@@ -40,7 +40,7 @@ type Manifest struct {
 	Issue           int            // primary issue number in Repository, or 0 when ForeignIssue names it
 	ForeignIssue    *IssueRef      // primary issue when it is in another repository, or nil
 	Branch          string         // topic branch name
-	Target          string         // target branch name
+	Target          string         // target branch name; empty in the file means the repository's default branch
 	PrNumber        *int           // optional pinned PR number
 	AssistingAgent  string         // non-empty agent identifier for Assisted-by trailer
 	SignOff         string         // Owner sign-off identity ("Name <email>") from git config
@@ -238,7 +238,7 @@ func CheckIssueDisposition(
 //
 // Returns:
 //   - Manifest: validated manifest value.
-//   - error: refusal on missing file, invalid schema, or policy violation.
+//   - error: refusal on missing file, invalid schema, or a value the manifest rules refuse.
 func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbiddenDirs []string) (Manifest, error) {
 
 	canon, err := confirmExternalPath(rawPath, forbiddenDirs, "Delivery manifest", true)
@@ -276,8 +276,13 @@ func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbidden
 		return Manifest{}, err
 	}
 
-	if strings.TrimSpace(doc.Branch) == "" || strings.TrimSpace(doc.Target) == "" {
-		return Manifest{}, newRefusal("InvalidManifest", "Manifest branch and target must be non-empty.")
+	if strings.TrimSpace(doc.Branch) == "" {
+		return Manifest{}, newRefusal("InvalidManifest", "Manifest branch must be non-empty.")
+	}
+
+	if doc.Target != strings.TrimSpace(doc.Target) {
+		return Manifest{}, newRefusal("InvalidManifest",
+			fmt.Sprintf("Manifest target %q must be a branch name, or empty for the repository's default branch.", doc.Target))
 	}
 
 	if doc.PrNumber != nil && *doc.PrNumber <= 0 {
