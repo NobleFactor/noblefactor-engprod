@@ -138,11 +138,3 @@ On 2026-11-15, during Handbook consolidation (#420), Codex asked whether plan ap
 The authoritative transition scope is in [Temporary live-entrypoint overrides](../engineering/index.md#temporary-live-entrypoint-overrides).
 
 On 2026-11-16, during Handbook consolidation (#420), Codex incorrectly enforced the session's one-PR-at-a-time rule across all NobleFactor and personal repositories. The resulting guard blocked publication on other workers' PRs and led to an unnecessary request for an exception. The Owner clarified that the restriction applies to this session's work and that the Owner coordinates other workers. The guard now checks only this session's assigned branches; other workers' PRs do not block it.
-
-<a id="22-an-audit-request-lists-every-write"></a>
-
-## 22. Recorded incident: an audit request lists every write
-
-The authoritative obligation is in [Agent operation: shared obligations](../engineering/agent-operation.md#all-agents-shared-obligations).
-
-On 2026-12-09, during the workstation sandbox roadmap (#651), Claude Code wrote an audit request whose record of its own actions left out two of them: an edit to the body of the engineering handbook Schedule (#551), which the Owner had asked for, and a test folder it had made in the Owner's workspace. Its scan of the session transcript cut each command off at 230 characters, and the edit came after the cut. The Standards Auditor found both. An activity record is built from each command read in full, and it lists the folders and files created as well as the Git and GitHub writes.

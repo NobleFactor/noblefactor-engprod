@@ -2,7 +2,7 @@
 title: "Engineering process"
 status: draft
 created: 2026-10-28
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # Engineering process
@@ -26,13 +26,14 @@ Changes to scope, design and implementation are expected. Explain the change and
 | Role | RACI responsibility | Work |
 | --- | --- | --- |
 | Owner | Accountable | Owns the outcome and retains final decision authority |
-| Reviewer | Consulted | Challenges proposals and evaluates results, progress, risks and adherence to the plan |
+| Reviewer | Consulted | Challenges proposals and evaluates the substance of results, progress and risks |
+| Standards Auditor | Consulted | Audits adherence to the plan, to our standards and to the authority granted |
 | Participant | Responsible | Performs the work and provides evidence of its quality and completion |
 | Observer | Informed | Receives updates as a stakeholder affected by the outcome |
 
-The engineer is the Owner. Agents can be Reviewers, Participants or Observers. Monitoring and evaluating Participants is review work. Observer assignments are optional; the Owner already receives updates through accountability.
+The engineer is the Owner. Agents can be Reviewers, Standards Auditors, Participants or Observers. Evaluating the substance of Participants' work is review work; checking it against the plan, our standards and their authority is audit work. Observer assignments are optional; the Owner already receives updates through accountability.
 
-Controllers can support the Owner as Reviewers, with design, planning or code review assigned separately. Persistent workers are Participants with schedules. These execution arrangements do not transfer the Owner's authority.
+Controllers can support the Owner as Reviewers or Standards Auditors, with design, planning, code review or audit assigned separately. Persistent workers are Participants with schedules. These execution arrangements do not transfer the Owner's authority.
 
 Participants exercise judgment, challenge proposals from the Owner or other agents, identify risks and propose alternatives. They develop review judgment while working; review authority is explicitly assigned.
 
