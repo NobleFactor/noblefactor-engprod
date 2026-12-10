@@ -21,6 +21,7 @@ _git-deliver-pr() {
                 '(-h --help)'{-h,--help}'[Show usage information and exit]' \
                 '--manifest[Path to delivery.json manifest]:manifest:_files -g "*.json"' \
                 '--pr[Existing open pull request number to update]:number:' \
+                '--schedule-project[Title of the Schedule project that records the issues]:title:' \
                 '(-o --output)'{-o,--output}'[Output format]:format:(json yaml value)' \
                 '--filter[Filter structured output]:expr:' \
                 '--jq[Project structured output using a jq expression]:expr:' \

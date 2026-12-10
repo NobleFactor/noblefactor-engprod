@@ -9,6 +9,8 @@ git-deliver-pr \- publish a pull request from a prepared staged candidate and da
 .I delivery.json
 .RB [ \-\-pr
 .IR number ]
+.RB [ \-\-schedule-project
+.IR title ]
 .RB [ \-o | \-\-output
 .IR format ]
 .RB [ \-\-filter
@@ -55,13 +57,21 @@ During preparation, the topic branch is integrated with
 runs the repository's own hooks. Only the Owner merges in GitHub.
 .SH SUBCOMMANDS
 .TP
-.B publish \-\-manifest \fIdelivery.json\fR [\-\-pr \fInumber\fR]
+.B publish \-\-manifest \fIdelivery.json\fR [\-\-pr \fInumber\fR] [\-\-schedule-project \fItitle\fR]
 Resolves caller-supplied relative paths first, changes to the verified worktree root, and validates the manifest, branch, every effective
 .I origin
 fetch and push URL, non-identical source and target refs, and physical external state destinations (outside every registered worktree and the common Git directory, checking symlinks and case aliases).
 Reconciles any pending publication journal (identically with or without
 .BR \-\-pr )
-and acquires pull request receipt bindings atomically before committing or pushing. Never runs
+and acquires pull request receipt bindings atomically before committing or pushing.
+Before committing or pushing, it also checks what needs nothing from the push: every issue the manifest records has the Schedule row
+.B finish
+will update (on the project
+.B \-\-schedule-project
+names, or the issue's one project titled
+.IR "Schedule: \&..." ),
+linking the branch or the pull request, with each advanced issue still open; and an open pull request being updated has a ready description and linked issues and no unresolved review thread.
+Never runs
 .B git add
 and never auto-merges
 .IR origin/<target> :
@@ -74,7 +84,7 @@ Commits with
 .BR "git commit" ,
 which runs the repository's hooks; refuses if a hook changed the committed tree; validates every newly outgoing commit's path scope and commit message (excluding history already reachable from the pinned PR head or target, and permitting clean unchanged upstream inheritance at target-integration merges) as well as the final tree; and pushes only the intended branch OID with
 .BR \-\-no-follow-tags .
-Enforces one hard 30-minute deadline (<= 1800s) across CI polling, final reads, and receipt persistence, waits until every check GitHub reports on the exact pushed SHA, check runs and commit statuses alike, has finished and passed, and every check the target's branch rules require is among them (withholding Ready while no check has reported), checks the live pull request description (requiring both Git-parsed
+Enforces one hard 30-minute deadline (<= 1800s) across CI polling, final reads, and receipt persistence. Before it waits for CI, checks the live pull request description, linked issues, and review threads, and refuses at once when the pull request conflicts with the target. It then waits until every check GitHub reports on the exact pushed SHA, check runs and commit statuses alike, has finished and passed, and every check the target's branch rules require is among them (withholding Ready while no check has reported), checks the live pull request description (requiring both Git-parsed
 .B Signed-off-by:
 and
 .B Assisted-by:
@@ -98,6 +108,7 @@ and carries actual trailing
 and
 .B Assisted-by:
 trailers parsed by Git BEFORE the first GitHub write or cleanup, stopping with zero writes if any check fails.
+The two sign-off lines are added to the commit message when the merge is completed, whatever the merge type.
 Writes
 .B ## Time
 to a single command-owned delimited pull request comment (never modifying the pull request description body and issuing zero writes on identical retries), records delivery on each advanced or closed issue and its Schedule row (its row on the project

@@ -41,7 +41,7 @@ _git_deliver_pr() {
 
     case "${sub}" in
         publish)
-            COMPREPLY=($(compgen -W "--manifest --pr -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
+            COMPREPLY=($(compgen -W "--manifest --pr --schedule-project -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
             ;;
         finish)
             COMPREPLY=($(compgen -W "--pr --schedule-project -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))

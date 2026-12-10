@@ -520,18 +520,19 @@ func (g *GitClient) ConfirmIndexMatchesManifest(
 	return IndexCheckResult{HasStaged: hasStaged, StagedPaths: stagedPaths, PlainFileLinks: plainFileLinks}, nil
 }
 
-// ConfirmLandedCommitTrailers verifies that mergeCommit carries actual trailing Signed-off-by and Assisted-by trailers
-// parsed via Git (rejecting fenced pseudo-trailers followed by prose).
+// ConfirmLandedCommitTrailers verifies that the commit the merge put on the target ends with the sign-off lines,
+// Signed-off-by and Assisted-by, parsed via Git (rejecting fenced pseudo-trailers followed by prose). The Owner adds
+// them when completing the merge, whatever the merge type.
 //
 // Parameters:
 //   - ctx: context carrying optional deadline.
-//   - mergeCommit: 40-char squash commit OID.
+//   - mergeCommit: 40-char OID of the commit the merge put on the target.
 //
 // Returns:
 //   - error: refusal if either required trailer is absent.
 func (g *GitClient) ConfirmLandedCommitTrailers(ctx context.Context, mergeCommit string) error {
 
-	msgRes, err := runCommand(ctx, g.dir, fmt.Sprintf("Reading landed squash commit %s message", mergeCommit), false,
+	msgRes, err := runCommand(ctx, g.dir, fmt.Sprintf("Reading merged commit %s message", mergeCommit), false,
 		"git", "log", "--max-count=1", "--format=%B", mergeCommit, "--")
 	if err != nil {
 		return err
@@ -575,7 +576,7 @@ func (g *GitClient) ConfirmLandedCommitTrailers(ctx context.Context, mergeCommit
 
 	if !hasSigned || !hasAssisted || !fmtSigned || !fmtAssisted {
 		return newRefusal("TrailersMissing",
-			fmt.Sprintf("Landed squash commit %s lacks actual trailing Signed-off-by or Assisted-by trailers (parsed via Git).", mergeCommit))
+			fmt.Sprintf("Merged commit %s does not end with both sign-off lines, Signed-off-by and Assisted-by (parsed via Git); they are added when the merge is completed, whatever the merge type.", mergeCommit))
 	}
 
 	return nil

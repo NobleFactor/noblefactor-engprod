@@ -18,6 +18,7 @@ import (
 type PublishOptions struct {
 	ManifestPath           string // resolved manifest path
 	ExplicitPrNumber       *int   // optional CLI --pr override
+	ScheduleProject        string // optional Schedule project title (--schedule-project)
 	StateDirectoryOverride string // optional resolved GIT_DELIVER_PR_STATE_DIR override
 	InitialWorkDir         string // caller's initial working directory
 }
@@ -250,7 +251,8 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 			persisted.PrURL = delivery.URL
 		}
 
-		// 1. Verify landed squash commit on origin/<target> and its trailing trailers BEFORE the first GitHub write.
+		// 1. Verify the merged commit is on origin/<target> and ends with the sign-off lines, added when the merge was
+		// completed whatever the merge type, BEFORE the first GitHub write.
 		onTarget, err := d.git.IsAncestor(ctx, persisted.MergeCommitOID, targetTip)
 		if err != nil {
 			return FinishSummary{}, err
@@ -265,49 +267,17 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 			return FinishSummary{}, err
 		}
 
-		// 2. Find and check every issue's Schedule row before the first GitHub write.
+		// 2. Find and check every issue's Schedule row before the first GitHub write. publish made the same checks before
+		// its push; they run again because a row can change while the pull request waits for review.
 		steps, err := finishSteps(initialFacts.Repository, persisted)
 		if err != nil {
 			return FinishSummary{}, err
 		}
 
 		branchLink := fmt.Sprintf("https://github.com/%s/tree/%s", initialFacts.Repository, rec.Branch)
-		rows := make([]*StepRow, len(steps))
-		for i, step := range steps {
-			row, err := d.gh.GetStepRow(ctx, step.Repository, opts.ScheduleProject, step.Number)
-			if err != nil {
-				return FinishSummary{}, err
-			}
-
-			if row == nil {
-				where := "any project titled \"Schedule: …\""
-				if opts.ScheduleProject != "" {
-					where = fmt.Sprintf("%q nor on %s", opts.ScheduleProject, where)
-				}
-
-				return FinishSummary{}, newRefusal("StepHasNoRow",
-					fmt.Sprintf("%s has no row on %s; refusing before the first GitHub write.", step.label(), where))
-			}
-
-			if row.Worktree != branchLink && row.Worktree != persisted.PrURL {
-				return FinishSummary{}, newRefusal("StepMoved",
-					fmt.Sprintf("%s row on %s links %q, not %s or %s: the step has moved; refusing before the first GitHub write.",
-						step.label(), row.ProjectTitle, row.Worktree, branchLink, persisted.PrURL))
-			}
-
-			if !step.Close {
-				issueState, err := d.gh.GetIssueState(ctx, step.Repository, step.Number)
-				if err != nil {
-					return FinishSummary{}, err
-				}
-
-				if issueState != "OPEN" {
-					return FinishSummary{}, newRefusal("ClosureNotEstablished",
-						fmt.Sprintf("%s is already closed; inspect its completion disposition before changing its row.", step.label()))
-				}
-			}
-
-			rows[i] = row
+		rows, err := d.confirmStepRows(ctx, steps, opts.ScheduleProject, branchLink, persisted.PrURL)
+		if err != nil {
+			return FinishSummary{}, err
 		}
 
 		// 3. Write ## Time in a command-owned delimited PR comment (never touching the PR body).
@@ -690,7 +660,7 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 
 	if !hasLanded {
 		return FinishSummary{}, newRefusal("MergeCommitMissing",
-			fmt.Sprintf("Main worktree %q (%s) does not contain landed squash commit %s.", mainWorktree, mainHead, persisted.MergeCommitOID))
+			fmt.Sprintf("Main worktree %q (%s) does not contain merged commit %s.", mainWorktree, mainHead, persisted.MergeCommitOID))
 	}
 
 	if err := d.git.ConfirmLandedCommitTrailers(ctx, persisted.MergeCommitOID); err != nil {
@@ -881,6 +851,11 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 						manifest.Branch, manifest.Repository, strings.Join(conflicts, ", ")))
 			}
 		}
+	}
+
+	// Fail fast: before any commit or push, check what needs nothing the push or the merge makes.
+	if err := d.confirmBeforePush(ctx, manifest, pinnedPr, opts.ScheduleProject); err != nil {
+		return PublishSummary{}, err
 	}
 
 	baselineOID := targetTipOID
@@ -1633,8 +1608,155 @@ func (d *Deliverer) validateBranchRefs(ctx context.Context, branch, target strin
 	return nil
 }
 
-// verifyReadiness waits for the checks on the pushed head, verifies the live PR description, closingIssuesReferences,
-// mergeability, and review threads, then reads the checks and the head again before Ready, under one shared deadline.
+// confirmBeforePush makes the checks that need nothing the push or the merge makes, so a problem stops publish before
+// its first commit or push rather than after the CI wait or the merge: every recorded issue has the Schedule row finish
+// will update, and an open pull request being updated has a ready description and no unresolved review threads.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - manifest: validated manifest, its target resolved.
+//   - pinnedPr: the open pull request being updated, or nil for a first publication.
+//   - scheduleProject: the Schedule project title --schedule-project names, or empty.
+//
+// Returns:
+//   - error: StepHasNoRow, StepRowAmbiguous, StepMoved, ClosureNotEstablished, PullRequestBodyNotReady, or
+//     ThreadsNotEstablished refusal, or non-nil when GitHub cannot be read.
+func (d *Deliverer) confirmBeforePush(ctx context.Context, manifest Manifest, pinnedPr *int, scheduleProject string) error {
+
+	prURL := ""
+	if pinnedPr != nil {
+		prURL = fmt.Sprintf("https://github.com/%s/pull/%d", manifest.Repository, *pinnedPr)
+	}
+
+	branchLink := fmt.Sprintf("https://github.com/%s/tree/%s", manifest.Repository, manifest.Branch)
+	if _, err := d.confirmStepRows(ctx, manifestSteps(manifest), scheduleProject, branchLink, prURL); err != nil {
+		return err
+	}
+
+	if pinnedPr != nil {
+		if _, err := d.confirmDescriptionAndThreads(ctx, manifest, *pinnedPr); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// confirmDescriptionAndThreads reads an open pull request and refuses when its description, or the issues GitHub says it
+// closes, are not ready, or when a review thread is unresolved. None of these depends on CI, so publish checks them
+// before it pushes to a pull request that exists, again before it waits for the checks, and once more after.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - manifest: validated manifest.
+//   - prNumber: pull request number.
+//
+// Returns:
+//   - PullRequestView: the pull request's state, head, mergeability, merge state, review decision, and description.
+//   - error: PullRequestBodyNotReady or ThreadsNotEstablished refusal, or non-nil when GitHub cannot be read.
+func (d *Deliverer) confirmDescriptionAndThreads(ctx context.Context, manifest Manifest, prNumber int) (PullRequestView, error) {
+
+	view, err := d.gh.ViewPullRequest(ctx, manifest.Repository, prNumber,
+		"state,headRefOid,mergeable,mergeStateStatus,reviewDecision,body,closingIssuesReferences")
+	if err != nil {
+		return PullRequestView{}, err
+	}
+
+	bodyProblems, err := ValidatePullRequestDescription(
+		ctx, d.git, view.Body, manifest.Repository, manifest.Disposition(),
+		fmt.Sprintf("Live PR #%d description", prNumber), true,
+		view.ClosingReferencesPresent, view.ClosingReferences,
+	)
+	if err != nil {
+		return PullRequestView{}, err
+	}
+
+	if len(bodyProblems) > 0 {
+		return PullRequestView{}, newRefusal("PullRequestBodyNotReady",
+			fmt.Sprintf("PR #%d description or linked issues in GitHub are not ready for merge (left untouched / read-only):\n- %s",
+				prNumber, strings.Join(bodyProblems, "\n- ")))
+	}
+
+	threads, err := d.gh.GetReviewThreads(ctx, manifest.Repository, prNumber)
+	if err != nil {
+		return PullRequestView{}, err
+	}
+
+	if threads.HasNextPage || threads.UnresolvedCount != 0 {
+		return PullRequestView{}, newRefusal("ThreadsNotEstablished",
+			fmt.Sprintf("#%d review threads are unresolved (%d) or incomplete.", prNumber, threads.UnresolvedCount))
+	}
+
+	return view, nil
+}
+
+// confirmStepRows finds and checks the Schedule row of every issue a delivery records: the row exists, it links the
+// branch or the pull request, and an advanced issue is still open. publish runs it before its push and finish before
+// its first GitHub write.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - steps: the issues the delivery records.
+//   - scheduleProject: the Schedule project title --schedule-project names, or empty.
+//   - branchLink: the branch's link on GitHub.
+//   - prURL: the pull request's link, or empty before the pull request exists.
+//
+// Returns:
+//   - []*StepRow: each issue's row, in the order of steps.
+//   - error: StepHasNoRow, StepRowAmbiguous, StepMoved, or ClosureNotEstablished refusal, or non-nil when GitHub
+//     cannot be read.
+func (d *Deliverer) confirmStepRows(ctx context.Context, steps []finishStep, scheduleProject, branchLink, prURL string) ([]*StepRow, error) {
+
+	rows := make([]*StepRow, len(steps))
+	for i, step := range steps {
+		row, err := d.gh.GetStepRow(ctx, step.Repository, scheduleProject, step.Number)
+		if err != nil {
+			return nil, err
+		}
+
+		if row == nil {
+			where := "any project titled \"Schedule: …\""
+			if scheduleProject != "" {
+				where = fmt.Sprintf("%q nor on %s", scheduleProject, where)
+			}
+
+			return nil, newRefusal("StepHasNoRow",
+				fmt.Sprintf("%s has no row on %s; refusing before the first GitHub write.", step.label(), where))
+		}
+
+		if row.Worktree != branchLink && (prURL == "" || row.Worktree != prURL) {
+			expected := branchLink
+			if prURL != "" {
+				expected = branchLink + " or " + prURL
+			}
+
+			return nil, newRefusal("StepMoved",
+				fmt.Sprintf("%s row on %s links %q, not %s: the step has moved; refusing before the first GitHub write.",
+					step.label(), row.ProjectTitle, row.Worktree, expected))
+		}
+
+		if !step.Close {
+			issueState, err := d.gh.GetIssueState(ctx, step.Repository, step.Number)
+			if err != nil {
+				return nil, err
+			}
+
+			if issueState != "OPEN" {
+				return nil, newRefusal("ClosureNotEstablished",
+					fmt.Sprintf("%s is already closed; inspect its completion disposition before changing its row.", step.label()))
+			}
+		}
+
+		rows[i] = row
+	}
+
+	return rows, nil
+}
+
+// verifyReadiness checks what does not depend on CI first (the live PR description, closingIssuesReferences, review
+// threads, and a conflict with the target), then waits for the checks on the pushed head, checks the description and
+// threads again with mergeability, merge state, and review decision, and reads the checks and the head again before
+// Ready, under one shared deadline.
 //
 // Parameters:
 //   - ctx: context carrying the single hard deadline.
@@ -1655,6 +1777,17 @@ func (d *Deliverer) verifyReadiness(
 	discoveryNap, pollNap time.Duration,
 ) ([]CertifiedCheck, error) {
 
+	// Fail fast: what does not depend on CI is checked before the wait, so a problem stops the run in seconds.
+	earlyPR, err := d.confirmDescriptionAndThreads(ctx, manifest, prNumber)
+	if err != nil {
+		return nil, err
+	}
+
+	if earlyPR.Mergeable == "CONFLICTING" {
+		return nil, newRefusal("NotMergeable",
+			fmt.Sprintf("#%d conflicts with %s; merge origin/%s into the branch and publish again.", prNumber, manifest.Target, manifest.Target))
+	}
+
 	required, err := d.gh.GetRequiredStatusChecks(ctx, manifest.Repository, manifest.Target)
 	if err != nil {
 		return nil, err
@@ -1665,25 +1798,10 @@ func (d *Deliverer) verifyReadiness(
 		return nil, err
 	}
 
-	gatePR, err := d.gh.ViewPullRequest(ctx, manifest.Repository, prNumber,
-		"state,headRefOid,mergeable,mergeStateStatus,reviewDecision,body,closingIssuesReferences")
+	// After the wait, the same again, since the description and threads can change while CI runs, then what CI decides.
+	gatePR, err := d.confirmDescriptionAndThreads(ctx, manifest, prNumber)
 	if err != nil {
 		return nil, err
-	}
-
-	bodyProblems, err := ValidatePullRequestDescription(
-		ctx, d.git, gatePR.Body, manifest.Repository, manifest.Disposition(),
-		fmt.Sprintf("Live PR #%d description", prNumber), true,
-		gatePR.ClosingReferencesPresent, gatePR.ClosingReferences,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	if len(bodyProblems) > 0 {
-		return nil, newRefusal("PullRequestBodyNotReady",
-			fmt.Sprintf("PR #%d description or linked issues in GitHub are not ready for merge (left untouched / read-only):\n- %s",
-				prNumber, strings.Join(bodyProblems, "\n- ")))
 	}
 
 	headReady := gatePR.State == "OPEN" && gatePR.HeadRefOID == pushedHead && gatePR.Mergeable == "MERGEABLE"
@@ -1694,16 +1812,6 @@ func (d *Deliverer) verifyReadiness(
 		return nil, newRefusal("NotMergeable",
 			fmt.Sprintf("#%d head, merge state (%s), or review decision (%s) is not ready.",
 				prNumber, gatePR.MergeStateStatus, gatePR.ReviewDecision))
-	}
-
-	threads, err := d.gh.GetReviewThreads(ctx, manifest.Repository, prNumber)
-	if err != nil {
-		return nil, err
-	}
-
-	if threads.HasNextPage || threads.UnresolvedCount != 0 {
-		return nil, newRefusal("ThreadsNotEstablished",
-			fmt.Sprintf("#%d review threads are unresolved (%d) or incomplete.", prNumber, threads.UnresolvedCount))
 	}
 
 	if _, err := d.ci.ConfirmCommitChecks(ctx, manifest.Repository, prNumber, pushedHead, required, certified); err != nil {
@@ -1881,6 +1989,38 @@ func dirExists(path string) bool {
 
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
+}
+
+// manifestSteps lists the issues a manifest records, in the order finish records them: the pull request repository's
+// advanced and closed issues, then the advanced and closed issues in other repositories.
+//
+// Parameters:
+//   - manifest: validated manifest.
+//
+// Returns:
+//   - []finishStep: the issues in recording order.
+func manifestSteps(manifest Manifest) []finishStep {
+
+	steps := make([]finishStep, 0, len(manifest.IssuesAdvanced)+len(manifest.IssuesClosed)+
+		len(manifest.ForeignAdvanced)+len(manifest.ForeignClosed))
+
+	for _, num := range manifest.IssuesAdvanced {
+		steps = append(steps, finishStep{Repository: manifest.Repository, Number: num})
+	}
+
+	for _, num := range manifest.IssuesClosed {
+		steps = append(steps, finishStep{Repository: manifest.Repository, Number: num, Close: true})
+	}
+
+	for _, ref := range manifest.ForeignAdvanced {
+		steps = append(steps, finishStep{Repository: ref.Repository, Number: ref.Number, Foreign: true})
+	}
+
+	for _, ref := range manifest.ForeignClosed {
+		steps = append(steps, finishStep{Repository: ref.Repository, Number: ref.Number, Foreign: true, Close: true})
+	}
+
+	return steps
 }
 
 // finishSteps lists the issues that finish records, from a receipt: the pull request repository's advanced and closed

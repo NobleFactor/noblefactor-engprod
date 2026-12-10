@@ -354,7 +354,7 @@ func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbidden
 
 	if hasDisallowedTrailers(ctx, git, commitMsg) {
 		return Manifest{}, newRefusal("InvalidManifest",
-			"Manifest commit_message must not contain Signed-off-by: or Assisted-by: trailers; trailers belong on the PR description and squash merge commit.")
+			"Manifest commit_message must not contain Signed-off-by: or Assisted-by: trailers; the sign-off lines belong on the PR description and are added to the merged commit when the merge is completed, whatever the merge type.")
 	}
 
 	if problems := CheckIssueDisposition(doc.PrTitle, doc.Repository, disposition, "Manifest pr_title", false); len(problems) > 0 {

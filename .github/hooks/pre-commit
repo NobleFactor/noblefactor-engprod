@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+# This repository's pre-commit hook. It runs the quick gates CI runs (frontmatter, spelling, shell-lint), so a commit
+# that would fail them stops here, before anything is pushed. The tests stay in CI. A clone's .git/hooks/pre-commit
+# runs it; docs/guides/pr-script-template.md says how.
+
+set -o errexit -o nounset -o pipefail
+
+exec make frontmatter spelling shell-lint

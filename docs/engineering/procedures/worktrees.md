@@ -29,6 +29,6 @@ Follow the [PR procedure](pull-request.md) using `git deliver-pr publish --manif
 
 ## 5. Verify and clean up
 
-After the Owner merges in GitHub, `git deliver-pr finish --pr <number>` records the merge on each served issue and Schedule row, verifies the landed squash commit trailers, and calls the supported [close-branch command](../../../Home/common/.local/share/man/man1/git-close-branch.1) with explicit `--branch` and `--target` from the main clone. Preserve outstanding records before removing their worktree.
+After the Owner merges in GitHub, `git deliver-pr finish --pr <number>` records the merge on each served issue and Schedule row, verifies that the merged commit ends with the sign-off lines, which we add when we complete the merge, whatever the merge type, and calls the supported [close-branch command](../../../Home/common/.local/share/man/man1/git-close-branch.1) with explicit `--branch` and `--target` from the main clone. Preserve outstanding records before removing their worktree.
 
 Canonical-clone maintenance needs its separate authorization. On Windows, leave the worktree directory before cleanup; after cleanup on every platform, run subsequent commands from a directory that still exists. Verify the cleanup and the actual deployed entrypoints when the change affects a layer.

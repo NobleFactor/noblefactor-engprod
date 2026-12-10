@@ -314,8 +314,9 @@ func newFinishCmd(rootOpts *rootOptions) *cobra.Command {
 func newPublishCmd(rootOpts *rootOptions) *cobra.Command {
 
 	var (
-		manifestPath string
-		prRaw        string
+		manifestPath    string
+		prRaw           string
+		scheduleProject string
 	)
 
 	cmd := &cobra.Command{
@@ -358,6 +359,7 @@ func newPublishCmd(rootOpts *rootOptions) *cobra.Command {
 			summary, err := deliverer.Publish(context.Background(), PublishOptions{
 				ManifestPath:           resolveCallerPath(manifestPath, origDir),
 				ExplicitPrNumber:       explicitPr,
+				ScheduleProject:        strings.TrimSpace(scheduleProject),
 				StateDirectoryOverride: resolveCallerPath(os.Getenv("GIT_DELIVER_PR_STATE_DIR"), origDir),
 				InitialWorkDir:         origDir,
 			})
@@ -377,6 +379,8 @@ func newPublishCmd(rootOpts *rootOptions) *cobra.Command {
 
 	cmd.Flags().StringVar(&manifestPath, "manifest", "", "Path to external data-only delivery manifest (required)")
 	cmd.Flags().StringVar(&prRaw, "pr", "", "Explicit open pull request number to update or retry")
+	cmd.Flags().StringVar(&scheduleProject, "schedule-project", "",
+		"Title of the Schedule project that records the issues (default: each issue's one project titled \"Schedule: …\")")
 	return cmd
 }
 
