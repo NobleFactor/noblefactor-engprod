@@ -8,6 +8,9 @@ documents:
   - kind: Standard
     path: docs/standards/documentation.md
     text: "Documentation standards"
+  - kind: Skill
+    path: Home/common/.config/agents/skills/write-engineering-document/SKILL.md
+    text: "write-engineering-document skill"
   - kind: Template
     path: docs/templates/design.md
     text: "Design template"
@@ -113,7 +116,7 @@ No design changes. The documentation standard and the design template change.
 
 ### 9.1 Phase 1: The skill
 
-- [ ] The skill, its two links, the line in section 1.3, and the quoted description of `show-inspection-report`, in one commit with this plan.
+- [x] The skill, its two links, the line in section 1.3, and the quoted description of `show-inspection-report`, in one commit with this plan.
 
 <a id="phase-2-the-small-design-rule"></a>
 

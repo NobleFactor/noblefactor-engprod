@@ -2,7 +2,7 @@
 title: "Documentation standards"
 status: draft
 created: 2026-10-28
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # Documentation standards
@@ -49,6 +49,8 @@ List exemptions individually as tracked repository-relative paths in `.github/fr
 Use US English in prose/comments, including domain names under our control. Ignore-list entries correct checker mistakes rather than select another spelling. Preserve reviewed scoped exceptions for historical quotations or subjects requiring both spellings.
 
 Use [Google's guidance](https://developers.google.com/style) for clear, direct writing and [arc42](https://arc42.org/overview/) for architecture content. Describe the intended system coherently. Plans own transitions and execution history; decision records explain significant choices. Define necessary terms and omit words that do not aid understanding.
+
+The [write-engineering-document skill](../../Home/common/.config/agents/skills/write-engineering-document/SKILL.md) applies this guidance when you write, revise, or review a document.
 
 <a id="ownership-and-maintenance"></a>
 
