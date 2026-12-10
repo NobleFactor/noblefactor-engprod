@@ -2,7 +2,7 @@
 title: "Documentation standards"
 status: draft
 created: 2026-10-28
-updated: 2026-11-19
+updated: 2026-12-09
 ---
 
 # Documentation standards
@@ -116,6 +116,6 @@ Keep approval time distinct from recording time. For new timestamped events, use
 
 Preserve the substance and approval evidence of accepted records. Record a changed outcome in a new decision and link its predecessor; describe partial replacement and its scope in the explanation rather than marking the entire earlier decision superseded. Editorial changes preserve meaning and attribution. Keep historical evidence available and stable links working.
 
-The handbook's [decision log](../engineering/review/decisions.md) records handbook choices. Architecture companions record their owning design's choices; plans retain transition work and scoped execution approvals. Link these records instead of creating competing definitions. Current instructions belong in their authoritative handbook pages.
+The handbook's [decision log](../engineering/review/decisions.md) records handbook choices. Architecture companions record their owning design's choices; plans retain transition work. Link these records instead of creating competing definitions. Current instructions belong in their authoritative handbook pages.
 
 A YAML fence makes the data visible, but recognizing and validating a decision footer requires an explicit reader or check; file-frontmatter validation alone does not validate it. This format does not alter the separate [Codex review-comment convention](../engineering/agent-operation.md#codex-review-comments) or [PR sign-off and assistance disclosure](../engineering/procedures/pull-request.md#review-boundary).

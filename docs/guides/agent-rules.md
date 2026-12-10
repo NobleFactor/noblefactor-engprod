@@ -2,14 +2,14 @@
 title: "Agent Rules \u2014 retained entry point"
 type: Reference
 status: "Superseded by docs/engineering/agent-operation.md"
-updated: 2026-11-16
+updated: 2026-12-09
 ---
 
 # Agent Rules
 
 [Up: Engineering handbook](../index.md)
 
-The current requirements are in [Agent operation](../engineering/agent-operation.md). This retained entry point preserves earlier links; it does not define a competing process or standard. On 2026-11-16, the Owner replaced mandatory breach reporting with [compliance auditing](../engineering/agent-operation.md#compliance-auditing) and withdrew breach-cost estimates. The retained headings and cases below are history, not a requirement to produce breach reports.
+The current requirements are in [Agent operation](../engineering/agent-operation.md). This retained entry point preserves earlier links; it does not define a competing process or standard. On 2026-11-16, the Owner replaced mandatory breach reporting with compliance auditing, called [standards auditing](../engineering/agent-operation.md#standards-auditing) since 2026-12-08, and withdrew breach-cost estimates. The retained headings and cases below are history, not a requirement to produce breach reports.
 
 The [source captured before cutover](../engineering/review/sources/adoption-2026-11-15/agent-rules.txt) preserves the prior text, including its examples and incident history. [The handbook transition](../engineering/index.md#temporary-live-entrypoint-overrides) records the Owner-approved temporary overrides in live host instructions.
 
@@ -65,7 +65,7 @@ See [Agent operation](../engineering/process.md#preserve-and-clean-up).
 
 ## 9. Earlier section: 9. A violation is disclosed as a violation
 
-The former breach-reporting requirement was withdrawn on 2026-11-16. See [Compliance auditing](../engineering/agent-operation.md#compliance-auditing) for the replacement.
+The former breach-reporting requirement was withdrawn on 2026-11-16. See [Standards auditing](../engineering/agent-operation.md#standards-auditing) for the replacement.
 
 <a id="10-a-finding-is-consulted-the-moment-it-is-found"></a>
 
@@ -138,3 +138,11 @@ On 2026-11-15, during Handbook consolidation (#420), Codex asked whether plan ap
 The authoritative transition scope is in [Temporary live-entrypoint overrides](../engineering/index.md#temporary-live-entrypoint-overrides).
 
 On 2026-11-16, during Handbook consolidation (#420), Codex incorrectly enforced the session's one-PR-at-a-time rule across all NobleFactor and personal repositories. The resulting guard blocked publication on other workers' PRs and led to an unnecessary request for an exception. The Owner clarified that the restriction applies to this session's work and that the Owner coordinates other workers. The guard now checks only this session's assigned branches; other workers' PRs do not block it.
+
+<a id="22-an-audit-request-lists-every-write"></a>
+
+## 22. Recorded incident: an audit request lists every write
+
+The authoritative obligation is in [Agent operation: shared obligations](../engineering/agent-operation.md#all-agents-shared-obligations).
+
+On 2026-12-09, during the workstation sandbox roadmap (#651), Claude Code wrote an audit request whose record of its own actions left out two of them: an edit to the body of the engineering handbook Schedule (#551), which the Owner had asked for, and a test folder it had made in the Owner's workspace. Its scan of the session transcript cut each command off at 230 characters, and the edit came after the cut. The Standards Auditor found both. An activity record is built from each command read in full, and it lists the folders and files created as well as the Git and GitHub writes.

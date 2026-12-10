@@ -61,26 +61,26 @@ Out of scope: implementation plans, a committed order of work, any choice the Ow
 
 ## 3. Current state
 
-The design and its ten decision records are accepted and on `develop` at `5fa65e9`. The prototype kit is on the branch `feature/sandboxed-workstation`. The control plane's roadmap is in pull request `#678`, still open at `4e0fcf1`, for its Schedules `#657` and `#659`. Its roadmap, design, and decision records there are the same as at `180697f`, against which this roadmap was written. No sandbox roadmap exists.
+The design and its ten decision records are accepted and on `develop`. The prototype kit is on the branch `feature/sandboxed-workstation`. Pull request `#678` merged the roadmap, design, and decision records of the control plane on 2026-12-09 as `c700b07` and closed `#644`. All three are the same as at `180697f`, against which this roadmap was written. No sandbox roadmap exists.
 
 <a id="design-impact"></a>
 
 ## 4. Design impact
 
-One change, by the Owner's direction of 2026-12-09: every agent host loads the shared rules and skills from `$HOME/.config/agents`. The workstation design gains section 5.5 and decision W6, and the sandbox design's base layer and its decision WSB-004 deploy the folder. The Reviewer's recheck of that day completes the same change: how writ deploys the links, what Windows needs, Antigravity as the fourth host in the requirement R3, the glossary, and W6, and the checks WSB-004 leaves open. Any other finding against the design goes to the Owner and is not fixed in the roadmap.
+One change, by the direction of the Owner on 2026-12-09: every agent host loads the shared rules and skills from `$HOME/.config/agents`. The workstation design gains section 5.5 and decision W6. The sandbox design deploys the folder through its base layer, recorded as the new decision WSB-011, and WSB-004 stays as the Owner accepted it. The Reviewer's recheck of that day completes the same change: how writ deploys the links, what Windows needs, Antigravity as the fourth host in the requirement R3, the glossary, and W6, and the checks WSB-011 leaves open. The open item of the design on `sbx` releases no longer names a release; a release is named only by the evidence that ran on it. Any other finding against the design goes to the Owner and is not fixed in the roadmap.
 
 <a id="proposed-implementation"></a>
 
 ## 5. Proposed implementation
 
-Write the roadmap directly in the worktree, in the order of the Owner's five questions, then the outcomes, the gates, and the open items. It cites the design by identifier and does not restate it. Coverage is checked by identifier: SB1 to SB9, Q1 to Q11, V1 to V8, WSB-001 to WSB-010, and the thirty rows of the design's section 11. The result of that check goes to the Reviewer with the roadmap.
+Write the roadmap directly in the worktree, in the order of the Owner's five questions, then the outcomes, the gates, and the open items. It cites the design by identifier and does not restate it. Coverage is checked by identifier: SB1 to SB9, Q1 to Q11, V1 to V8, WSB-001 to WSB-011, and the thirty rows of the design's section 11. The result of that check goes to the Reviewer with the roadmap.
 
 <a id="alternatives-and-challenges"></a>
 
 ## 6. Alternatives and challenges
 
 - Review comes before publication, by the Owner's ruling. The Reviewer and the Auditor read the roadmap in the worktree at a revision named by SHA-256, and one pull request follows.
-- The control plane's roadmap is not on `develop`. Its Task names are taken from pull request `#678` at `180697f`, and are unchanged at its head of 2026-12-09, `4e0fcf1`. The roadmap is checked against it again if it changes before this Task publishes.
+- The Task names of the control plane are taken from pull request `#678` at `180697f`. It merged on 2026-12-09 as `c700b07`, with the roadmap, design, and decision records of the control plane unchanged from `180697f`. The roadmap is checked against them again if they change before this Task publishes.
 - Step 2's plan was marked complete in this branch's first commit, because `git open-branch` opens no branch for a closed issue.
 
 <a id="acceptance-criteria-and-evidence"></a>
@@ -93,7 +93,7 @@ Write the roadmap directly in the worktree, in the order of the Owner's five que
 | Dependencies are explicit | Every piece states what it waits on, and the roadmap states that it waits on nothing else, so the Schedules and the parallel work follow from that table by the rule the roadmap states | The Reviewer derives them from the dependency table and compares | The roadmap |
 | Gates are observable | Each gate traces to the design's scenarios Q1 to Q11 and checks V1 to V8, with the five the issue names | Identifier coverage | The roadmap and the design |
 | Consistent with the design | Each goal, scenario, check, record, and row of section 11 is cited where it applies; nothing contradicts the design; no open choice is selected | The coverage table, and side-by-side reading | The roadmap, and the design as this pull request leaves it |
-| Each boundary has one owner on each side | Each interface names the sandbox's side and the other side, and each ruling the control plane's records do not carry | Direct review against `develop` and pull request `#678` at `4e0fcf1` | The roadmap |
+| Each boundary has one owner on each side | Each interface names the sandbox's side and the other side, and each ruling the control plane's records do not carry | Direct review against `develop` at `c700b07` | The roadmap |
 | Document integrity | `type: Roadmap`, `status: Draft`, the two link updates, no broken relative link or anchor, and one line for each paragraph | The Designer's checks, repeated by the Reviewer | Every file of section 10: the roadmap, the two files that link it, this plan, the handbook pages, the templates, the shared agent folder, and the designs |
 | Repository quality gate | `make check` passes, and CI's four jobs pass on the published head | The publication's output and GitHub Actions | The pull request |
 | Review, audit, and acceptance | The Reviewer's findings are closed, the Auditor has audited after each review, and the Owner accepts the roadmap as the Planner handoff | Their records, and a completion comment on `#651` | `NobleFactor/noblefactor-engprod#651` |
@@ -104,10 +104,10 @@ Write the roadmap directly in the worktree, in the order of the Owner's five que
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the roadmap and the two link updates, with the handbook files, templates, and skills of section 10 | A committed revision that passes `make check` | `8977334` holds the first roadmap, committed by the Owner's run after `make frontmatter spelling`. Five runs on 2026-12-09, after the same checks, commit the rest of section 10: `48339ea` the corrections for the first review and the first audit, the handbook files, templates, shared agent folder, and design changes; `b65dc2c` the corrections for the Reviewer's findings of that day; `fbed20c` the renamed skills and the corrections for the Reviewer's recheck; `fef3256` what the moved schedule skills still need; and the fifth the two notes of the Reviewer's second recheck. None of the six commits is pushed |
+| Implementation | Yes: the roadmap and the two link updates, with the handbook files, templates, and skills of section 10 | A committed revision that passes `make check` | `8977334` holds the first roadmap. Six runs on 2026-12-09, each after `make frontmatter spelling`, commit the rest of section 10 and the corrections for each review and audit: `48339ea`, `b65dc2c`, `fbed20c`, `fef3256`, `a378df1`, and the sixth, for the audit of the Standards Auditor. Only `48657ee` is pushed |
 | Merge | Yes | The Owner's squash merge after the review and the audit | Pending |
-| Deployment | Yes: the shared agent folder, its three skills, and the eleven host links are files of the layer | After the merge, the hand-built copies on the Owner's Mac removed, `writ deploy` run by the Owner, and each of the four hosts asked in a fresh session | Pending |
-| Verification | Yes: `make check`, CI, the review, the audit, and the Owner's acceptance | Recorded on `#651` | `48657ee` passed `make check` in the first script, and `8977334` passed `make frontmatter spelling`. The first review and audit cleared the roadmap and the two files that link it. The Reviewer's review of the whole Schedule on 2026-12-09 held on eight findings, and `48339ea` and `b65dc2c` carry the corrections for all eight. Its recheck that day held on nine, and `fbed20c` carries their corrections. Its second recheck, of `fef3256`, cleared the Schedule with two notes, which the fifth run takes up. The Standards Auditor's audit comes before publication. `make check` and CI on the published head, and the Owner's acceptance, will be recorded on `#651` and in the documentation-only follow-up that brings this plan to `complete` |
+| Deployment | Yes: the shared agent folder, its three skills, and the eleven host links are files of the layer | After the merge: the hand-built copies on the Mac of the Owner removed, with the folders `$HOME/.claude/skills/star-github-schedule-assignment` and `$HOME/.claude/skills/star-github-schedule-progress` if `writ deploy` leaves them; `writ deploy` run by the Owner; and each of the four hosts asked in a fresh session | Pending |
+| Verification | Yes: `make check`, CI, the review, the audit, and the Owner's acceptance | Recorded on `#651` | `48657ee` passed `make check` in the first script. The Reviewer cleared the Schedule on 2026-12-09. The Standards Auditor held its audit of `a378df1` that day, and the sixth run carries the corrections; its recheck comes before publication. `make check` and CI on the published head, and the acceptance of the Owner, are recorded on `#651` and in the documentation-only follow-up that brings this plan to `complete` |
 
 <a id="implementation-phases"></a>
 
@@ -133,19 +133,21 @@ Write the roadmap directly in the worktree, in the order of the Owner's five que
 
 - [x] The Reviewer reviews the roadmap in the worktree, at a revision named by SHA-256, with the coverage table. Each finding is corrected, or taken to the Owner, and rechecked.
 - [x] The Standards Auditor audits after each review of the roadmap.
-- [ ] The Reviewer reviews the whole Schedule `#652` again with every file of section 10, and rechecks its findings once they are corrected. The Standards Auditor audits after that review.
+- [x] The Reviewer reviews the whole Schedule `#652` again with every file of section 10 as `fef3256` left them, and rechecks its findings once they are corrected.
+- [ ] The Standards Auditor audits after that review, and rechecks the corrections of its findings.
 
 <a id="phase-4-publish-once"></a>
 
 ### 9.4 Phase 4: Publish once
 
+- [ ] The branch merges `develop`. `docs/architecture/workstation/1-control-plane.md` then takes 2026-12-09 in `updated`, for its rename; the branch leaves that line alone so that the merge is clean.
 - [ ] When the Owner, the Reviewer, and the Auditor are satisfied, the Owner publishes one pull request with `git deliver-pr publish`, whose manifest declares every path that differs from `develop`, all named in section 10. It closes `#651` and no other issue. `make check` and CI pass. `star github plan link` gives `#651` its row for the roadmap, and the Designer reads the issue's table back.
 
 <a id="phase-5-merge-and-acceptance"></a>
 
 ### 9.5 Phase 5: Merge and acceptance
 
-- [ ] The Owner merges and runs `git deliver-pr finish`. A completion comment on `#651` links the roadmap and the design revision it was written against. Progress comments on `#558`, `#599`, `#600`, and `#628` report the three handbook files, one on `#560` reports the two schedule skills moved into the shared folder and renamed, and a comment on draft pull request `#616` flags its overlap with them and with the two templates.
+- [ ] The Owner merges and runs `git deliver-pr finish`. A completion comment on `#651` links the roadmap and the design revision it was written against. Progress comments on `#558`, `#599`, `#600`, and `#628` report `auditor.md`, `reviewer.md`, and `agent-operation.md`, and the one on `#558` also reports that the Reviewer row and the sentence on controllers in section 2 of `docs/engineering/process.md` still give the Reviewer the check against the plan. One on `#560` reports the two schedule skills moved into the shared folder and renamed. A comment on draft pull request `#616` lists the eighteen files of section 10 that it also changes, and decision 67, which follows its decisions 63 to 66.
 
 <a id="files-and-related-assets"></a>
 
@@ -153,17 +155,19 @@ Write the roadmap directly in the worktree, in the order of the Owner's five que
 
 - Create: `docs/plans/doc/651-sandbox-roadmap.md` (this plan) and `docs/roadmaps/workstation-sandbox.md`.
 - Modify: `docs/roadmaps/agentic-developer-workstation.md` and `docs/index.md`, for the roadmap's links.
-- Modify, in this plan's first commit: `docs/plans/doc/650-design-sandbox.md`, to mark Step 2 complete.
+- Modify, in this plan's first commit: `docs/plans/doc/650-design-sandbox.md`, to mark Step 2 complete. Its entry on the audit of 2026-12-07 is shortened for the Standards Auditor's audit of 2026-12-09.
 - Modify, by the Owner's direction of 2026-12-08: `docs/engineering/agents/auditor.md`, `docs/engineering/agents/reviewer.md`, and `docs/engineering/agent-operation.md`. The Reviewer judges technical substance: completeness, correctness, consistency, and verification. The Standards Auditor, formerly the Compliance Auditor, enforces engineering standards: required content, content placement, structure, style, and process boundaries. `auditor.md` lists the standards it enforces. The three files advance Steps 2, 5, 6, and 17 of Schedule `#551`, which are `#558`, `#599`, `#600`, and `#628`, and close none of them.
 - Modify, by the Owner's direction of 2026-12-09: `docs/templates/plan.md`, which drops its sections Approval and departures and Completion review, as this plan does.
 - Create, by the Owner's direction of 2026-12-09: `Home/common/.config/agents/`, the shared folder that writ deploys to `$HOME/.config/agents` for every agent host: Antigravity (`agy`), Claude Code, Codex, and OpenCode. It holds `AGENTS.md`, the shared rules, and three skills, each named by the Owner's rulings of that day with a PowerShell verb, a domain, and a noun: `skills/show-inspection-report/SKILL.md`, which has every agent report a review, an audit, or a recheck in plain English, as a verdict and then each finding with its problem, impact, fix, and evidence, and `skills/get-schedule-assignment/` and `skills/get-schedule-status/`, moved from `Home/common/.claude/skills/star-github-schedule-assignment/` and `Home/common/.claude/skills/star-github-schedule-progress/`. Eleven links in the hosts' own folders lead to it: `Home/common/.claude/skills/<skill>` and `Home/common/.codex/skills/<skill>` for each of the three skills, `Home/common/.claude/rules/agents.md`, `Home/common/.gemini/config/skills`, `Home/common/.gemini/AGENTS.md`, `Home/common/.config/opencode/skills`, and `Home/common/.config/opencode/AGENTS.md`.
 - Modify, by the Owner's direction of 2026-12-09: `docs/templates/review-comment.md`, which gives a finding that shape, and `docs/engineering/agents/reviewer.md`, `docs/engineering/agents/auditor.md`, and `docs/engineering/agent-operation.md`, which point to the skill.
 - Modify, by the same direction: `docs/issue-standards.md`, `docs/plans/doc/581-schedule-command-consumers.md`, and `docs/engineering/review/rewrite-review.md`, whose links follow `get-schedule-status` to its new place.
-- Modify, by the Owner's direction of 2026-12-09: `docs/architecture/agentic-developer-workstation.md`, which gains section 5.5, Shared agent assets, and names Antigravity among its hosts; `docs/architecture/agentic-developer-workstation.decisions.md`, which records the decision as W6; `docs/architecture/workstation/2-sandbox.md`, whose base layer now deploys the shared folder; and `docs/architecture/workstation/2-sandbox.decisions.md`, whose WSB-004 says the same.
-- Read and not changed: the control plane's documents and `kits/workstation/README.md`.
+- Modify, by the Owner's direction of 2026-12-09: `docs/architecture/agentic-developer-workstation.md`, which gains section 5.5, Shared agent assets, and names Antigravity among its hosts; `docs/architecture/agentic-developer-workstation.decisions.md`, which records the decision as W6; `docs/architecture/workstation/2-sandbox.md`, whose base layer deploys the shared folder; and `docs/architecture/workstation/2-sandbox.decisions.md`, which keeps WSB-004 as accepted and adds WSB-011 for the shared folder.
+- Modify, by the ruling of the Owner on 2026-12-09 that his approval of each pull request is the record: `docs/engineering/process.md`, `docs/engineering/work-assets.md`, `docs/engineering/index.md`, `docs/standards/documentation.md`, `docs/engineering/agents/planner.md`, and `docs/templates/completion-review.md`, which no longer ask for approvals in the plan, and `docs/engineering/review/decisions.md`, which records the ruling as decision 67.
+- Modify, for the new name of the Standards Auditor: `docs/engineering/agents/commandments.md`, `docs/engineering/index.md`, `docs/guides/agent-rules.md`, `docs/architecture/agentic-developer-workstation.md`, and section 1 of `docs/architecture/workstation/1-control-plane.md`. `docs/guides/agent-rules.md` also records incident 22.
+- Read and not changed: the roadmap and decision records of the control plane, and `kits/workstation/README.md`.
 
 <a id="dependencies-overlaps-and-blockers"></a>
 
 ## 11. Dependencies, overlaps and blockers
 
-Publication waits on `#681`, Step 4 of Schedule `#652`, which lets `git deliver-pr` publish links: the installed version publishes only regular files, and this Task adds eleven links. Pull request `#678`, at `4e0fcf1`, changes four of this Task's files, in other lines: `docs/roadmaps/agentic-developer-workstation.md`, `docs/index.md`, `docs/architecture/agentic-developer-workstation.md`, and `docs/architecture/agentic-developer-workstation.decisions.md`. Whichever pull request lands second merges the other's lines. Draft pull request `#616`, on `doc/558-role-context`, changes the three handbook files of section 10, so it must be reconciled with them before it merges. It also changes the plan template, where only the `updated` line overlaps, and rewrites the finding section of the review comment template as six technical fields, which this pull request replaces with problem, impact, fix, and evidence.
+Publication waits on `#681`, Step 4 of Schedule `#652`, which lets `git deliver-pr` publish links: the installed version publishes only regular files, and this Task adds eleven links. Pull request `#678`, which merged on 2026-12-09 as `c700b07`, changed five files of this Task in other lines: `docs/roadmaps/agentic-developer-workstation.md`, `docs/index.md`, `docs/architecture/agentic-developer-workstation.md`, `docs/architecture/agentic-developer-workstation.decisions.md`, and `docs/architecture/workstation/1-control-plane.md`. A three-way merge of each with this branch is clean. Draft pull request `#616`, on `doc/558-role-context` at `ad37e0eef1`, changes eighteen of the thirty-one files of section 10, so it must be reconciled with them before it merges: `docs/engineering/agents/auditor.md`, `docs/engineering/agents/reviewer.md`, `docs/engineering/agent-operation.md`, `docs/engineering/agents/commandments.md`, `docs/engineering/agents/planner.md`, `docs/engineering/index.md`, `docs/engineering/process.md`, `docs/engineering/work-assets.md`, `docs/engineering/review/decisions.md`, `docs/standards/documentation.md`, both templates, `docs/index.md`, `docs/issue-standards.md`, `docs/plans/doc/581-schedule-command-consumers.md`, the workstation roadmap, and the workstation design and its decisions. It adds decisions 63 to 66 to `docs/engineering/review/decisions.md`, so this Task records its decision as 67, and it rewrites the finding section of the review comment template as six technical fields, which this pull request replaces with problem, impact, fix, and evidence.

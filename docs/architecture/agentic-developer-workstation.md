@@ -32,7 +32,7 @@ The workstation is for an engineer directing several coding agents across work t
 | --- | --- | --- |
 | R1 | Preserve human direction | Assignments, approvals, amendments and consequential actions retain their authority and source |
 | R2 | Keep continuity across a schedule | PR cycles preserve its environment, role identities, unfinished work and useful sessions |
-| R3 | Support five roles on four hosts | Designer, planner, coder, compliance auditor and reviewer have separate contexts on Antigravity, Claude, Codex or OpenCode inside SBX |
+| R3 | Support five roles on four hosts | Designer, planner, coder, standards auditor and reviewer have separate contexts on Antigravity, Claude, Codex or OpenCode inside SBX |
 | R4 | Work across devices | Desktop and iPad editors open profiles onto the same running roles |
 | R5 | Use original evidence while working | Scoped retrieval returns exact sources, citations, surrounding context and visible gaps |
 | R6 | Load governing instructions | Roles load the approved common and role reading sets at startup and after compaction |
@@ -168,7 +168,7 @@ The role-session group represents five contexts distributed among selected hosts
 | Designer | Problem, goals, architecture, interfaces, workflow, and roadmap | Proposes design; edits authorized design assets |
 | Planner | Issue decomposition, dependencies, proposed schedules, and amendments | Proposes commitments; applies only authorized tracker changes |
 | Coder | Implementation, debugging, tests, and correction of findings | Writes the assigned workspace within current authorization |
-| Compliance auditor | Standards checks, early findings, and final compliance evidence | Reads identified source/policy and records findings; does not rewrite the implementation it audits |
+| Standards auditor | Standards checks, early findings, and final compliance evidence | Reads identified source/policy and records findings; does not rewrite the implementation it audits |
 | Reviewer | Correctness, regression risk, design fit, and verification | Reviews identified inputs independently and participates in closing review |
 
 Roles remain available for iterative work. A designer can revisit an interface during coding, and a planner can amend proposed work after a test exposes a dependency. [Roles (#460)](https://github.com/NobleFactor/noblefactor-engprod/issues/460) and the closing-review contract define authority and independence.

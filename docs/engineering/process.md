@@ -2,7 +2,7 @@
 title: "Engineering process"
 status: draft
 created: 2026-10-28
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # Engineering process
@@ -50,7 +50,7 @@ Before implementation, the Owner must understand the design and implementation t
 
 Follow this order: issue → issue-bound branch/worktree → committed plan → Owner review → explicit direction to implement.
 
-Prepare the [required assets](work-assets.md). Review the committed proposal, resolve the Owner's questions one at a time, explain alternatives and disagreements, and record dated approvals and their scope in the plan. Obtain the Owner's direction to begin after approval. Approval of a structure alone does not approve unspecified implementation choices.
+Prepare the [required assets](work-assets.md). Review the committed proposal, resolve the Owner's questions one at a time, and explain alternatives and disagreements. Obtain the Owner's direction to begin after approval. Approval of a structure alone does not approve unspecified implementation choices. The Owner approves every pull request, and that approval is the record; a plan records no approvals.
 
 Follow [Git authority](agent-operation.md#owner-supervised-agents-authority-and-progression) for the plan commit and subsequent commands. Planning or reviewing a proposal does not grant command authority.
 
@@ -62,7 +62,7 @@ Follow [Git authority](agent-operation.md#owner-supervised-agents-authority-and-
 
 Make routine choices within the approved behavior, architecture, scope and verification commitments without seeking approval for each choice.
 
-When a finding requires departure, pause affected work. Explain the discrepancy, alternatives, proposed change and effect on the promised result. Obtain approval and update the records before taking that departure.
+When a finding requires departure, pause affected work. Explain the discrepancy, alternatives, proposed change and effect on the promised result. Obtain approval and revise the plan before taking that departure.
 
 Develop in worktrees; canonical clones remain read-only for development. Follow [coding standards](../standards/coding/index.md), check changes as made, correct failures and update affected plans, designs/status records and user documentation in the commit that changes their facts.
 
@@ -92,7 +92,7 @@ Completion requires the agreed milestones and Owner approval, or an explicit una
 
 A PR uses closing keywords for the issues it completes. GitHub links the PR and closes those issues when the Owner merges it. A PR that only advances an issue references it without a closing keyword. If deployment or verification then fails, reopen the issue with `star github issue reopen` and record the reason.
 
-Record post-merge results immediately on the issue, then incorporate them into the plan through a documentation-only follow-up PR. Validate documentation-only scope, formatting, metadata and links rather than repeat builds, code linting or functional tests. Keep that obligation visible until incorporated. The lightweight CI path remains separately deferred; existing checks still apply.
+Record post-merge results immediately on the issue, then tick the remaining phase boxes of the plan and set its status to `complete` through a documentation-only follow-up PR. Validate documentation-only scope, formatting, metadata and links rather than repeat builds, code linting or functional tests. Keep that obligation visible until the follow-up merges. The lightweight CI path remains separately deferred; existing checks still apply.
 
 A completion-only follow-up records established results and creates no further delivery milestone or recursive follow-up. It still requires documentation validation, review and merge authority. Changes to behavior, scope or outcome remain substantive work.
 

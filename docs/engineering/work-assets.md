@@ -2,7 +2,7 @@
 title: "Work assets"
 status: draft
 created: 2026-10-28
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # Work assets
@@ -58,7 +58,7 @@ Designs belong under `docs/architecture/` in their owning repository. Leave othe
 
 A plan starts with what exists and explains how to reach the design. Record changes, approach, phases, transition decisions, migration steps, completion checks and results. Link the design rather than repeat its system description.
 
-Record each Owner approval with its date, approved proposal/revision, authorized work and source exchange. Preserve exact words when material. Approval applies only to the named scope.
+The Owner approves every pull request, and that approval is the record: a plan records no approvals and keeps no log of reviews or audits. Approval applies only to the named scope.
 
 <a id="33-document-formats-and-links"></a>
 
