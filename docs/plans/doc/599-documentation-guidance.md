@@ -122,7 +122,7 @@ No design changes. The documentation standard and the design template change.
 
 ### 9.2 Phase 2: The small-design rule
 
-- [ ] The rule in the documentation standard and the design template's pointer to it, written with the skill and reviewed against it, after the Owner reviews the draft.
+- [x] The rule in the documentation standard and the design template's pointer to it, written with the skill and reviewed against it, after the Owner reviews the draft.
 
 <a id="phase-3-delivery"></a>
 

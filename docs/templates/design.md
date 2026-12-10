@@ -2,14 +2,14 @@
 title: "Design template"
 status: draft
 created: 2026-10-28
-updated: 2026-11-19
+updated: 2026-12-10
 ---
 
 # Design template
 
 [Up: Work templates](index.md)
 
-Describe the intended system using the [documentation standard](../standards/documentation.md), [Google's writing guidance](https://developers.google.com/style) and [arc42's content model](https://arc42.org/overview/). Cover these concerns across the architecture set; detail chapters can link the overview instead of repeating it.
+Describe the intended system using the [documentation standard](../standards/documentation.md), [Google's writing guidance](https://developers.google.com/style) and [arc42's content model](https://arc42.org/overview/). Keep only the sections that apply to your system; [section 1.3 of the documentation standard](../standards/documentation.md#language) says how.
 
 <a id="2-purpose-and-resulting-system"></a>
 

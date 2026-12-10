@@ -50,6 +50,8 @@ Use US English in prose/comments, including domain names under our control. Igno
 
 Use [Google's guidance](https://developers.google.com/style) for clear, direct writing and [arc42](https://arc42.org/overview/) for architecture content. Describe the intended system coherently. Plans own transitions and execution history; decision records explain significant choices. Define necessary terms and omit words that do not aid understanding.
 
+A design covers the arc42 concerns that apply to its system and leaves out the rest, so no section stays empty. A small design can combine related concerns under one heading. A set of architecture documents covers each concern once, and a detail chapter links its overview instead of repeating it.
+
 The [write-engineering-document skill](../../Home/common/.config/agents/skills/write-engineering-document/SKILL.md) applies this guidance when you write, revise, or review a document.
 
 <a id="ownership-and-maintenance"></a>
