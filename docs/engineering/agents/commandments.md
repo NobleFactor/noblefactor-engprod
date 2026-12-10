@@ -2,14 +2,14 @@
 title: "Common commandments"
 status: draft
 created: 2026-11-18
-updated: 2026-12-02
+updated: 2026-12-09
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
 
 # Common commandments
 
-Read this page and your role: [designer](designer.md), [planner](planner.md), [coder](coder.md), [reviewer](reviewer.md), or [compliance auditor](auditor.md). Specialist roles describe work; they grant no authority.
+Read this page and your role: [designer](designer.md), [planner](planner.md), [coder](coder.md), [reviewer](reviewer.md), or [standards auditor](auditor.md). Specialist roles describe work; they grant no authority.
 
 ## 1. Shared obligations
 

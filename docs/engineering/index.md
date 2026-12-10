@@ -2,7 +2,7 @@
 title: "Engineering handbook"
 status: draft
 created: 2026-10-28
-updated: 2026-11-19
+updated: 2026-12-09
 ---
 
 <a id="engineering-documentation"></a>
@@ -49,7 +49,7 @@ Agents begin with the [common commandments](agents/commandments.md), their assig
 
 | Resource | Owns |
 | --- | --- |
-| [Agent entry points](agents/commandments.md) | Common context and the designer, planner, coder, reviewer and compliance-auditor entry points |
+| [Agent entry points](agents/commandments.md) | Common context and the designer, planner, coder, reviewer and standards-auditor entry points |
 | [Process](process.md) | Work transitions, approvals and completion |
 | [Work organization](work-organization.md) | Issues, schedules, scope, ordering and dependencies |
 | [Work assets](work-assets.md) | Designs, plans, approvals, locations, links and lifecycle |
@@ -71,7 +71,7 @@ Process defines when work proceeds; standards define required content and condit
 
 Owner-supervised sessions still using retained personal entrypoints permit one PR in flight for that session and restrict its other repository writes during delivery. Other workers' PRs do not block the session; the Owner coordinates them. This scoped override remains until its approved host cutover is delivered and verified or the Owner explicitly disposes of it.
 
-The shared default remains [one active PR per worktree](process.md#pull-request-and-integration). [PR assistance disclosure](procedures/pull-request.md#review-boundary) and [compliance auditing without breach-cost estimates](agent-operation.md#compliance-auditing) are permanent policy, including for sessions using retained instructions.
+The shared default remains [one active PR per worktree](process.md#pull-request-and-integration). [PR assistance disclosure](procedures/pull-request.md#review-boundary) and [standards auditing without breach-cost estimates](agent-operation.md#standards-auditing) are permanent policy, including for sessions using retained instructions.
 
 [Claude consumption (#562)](https://github.com/NobleFactor/noblefactor-engprod/issues/562) and [Codex consumption (#563)](https://github.com/NobleFactor/noblefactor-engprod/issues/563) own live entrypoint migration and qualification. They coordinate any shared personal-layer source through that repository's issue, plan and PR process, replace duplicated shared policy with references, and verify installed paths and effective instructions. Keep each host's outstanding obligation visible.
 
@@ -79,6 +79,6 @@ Publishing the handbook, editing an entrypoint and loading it in a running sessi
 
 ## 6. Revisions
 
-Handbook revisions follow the [engineering process](process.md#prepare-and-review). Update the authoritative requirement and its affected references in the same change. Record approved choices using the [decision-record standard](../standards/documentation.md#decision-records); keep transition work and execution approvals in the plan.
+Handbook revisions follow the [engineering process](process.md#prepare-and-review). Update the authoritative requirement and its affected references in the same change. Record approved choices using the [decision-record standard](../standards/documentation.md#decision-records); keep transition work in the plan.
 
 Use stable links, preserve superseded evidence and distinguish publication from effective host loading. [Agent operation](agent-operation.md#all-agents-shared-obligations) defines startup and post-compaction reading. Apply approved scope and existing loading requirements when a document changes; do not infer new permissions from its publication.

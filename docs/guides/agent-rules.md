@@ -2,14 +2,14 @@
 title: "Agent Rules \u2014 retained entry point"
 type: Reference
 status: "Superseded by docs/engineering/agent-operation.md"
-updated: 2026-11-16
+updated: 2026-12-09
 ---
 
 # Agent Rules
 
 [Up: Engineering handbook](../index.md)
 
-The current requirements are in [Agent operation](../engineering/agent-operation.md). This retained entry point preserves earlier links; it does not define a competing process or standard. On 2026-11-16, the Owner replaced mandatory breach reporting with [compliance auditing](../engineering/agent-operation.md#compliance-auditing) and withdrew breach-cost estimates. The retained headings and cases below are history, not a requirement to produce breach reports.
+The current requirements are in [Agent operation](../engineering/agent-operation.md). This retained entry point preserves earlier links; it does not define a competing process or standard. On 2026-11-16, the Owner replaced mandatory breach reporting with compliance auditing, called [standards auditing](../engineering/agent-operation.md#standards-auditing) since 2026-12-08, and withdrew breach-cost estimates. The retained headings and cases below are history, not a requirement to produce breach reports.
 
 The [source captured before cutover](../engineering/review/sources/adoption-2026-11-15/agent-rules.txt) preserves the prior text, including its examples and incident history. [The handbook transition](../engineering/index.md#temporary-live-entrypoint-overrides) records the Owner-approved temporary overrides in live host instructions.
 
@@ -65,7 +65,7 @@ See [Agent operation](../engineering/process.md#preserve-and-clean-up).
 
 ## 9. Earlier section: 9. A violation is disclosed as a violation
 
-The former breach-reporting requirement was withdrawn on 2026-11-16. See [Compliance auditing](../engineering/agent-operation.md#compliance-auditing) for the replacement.
+The former breach-reporting requirement was withdrawn on 2026-11-16. See [Standards auditing](../engineering/agent-operation.md#standards-auditing) for the replacement.
 
 <a id="10-a-finding-is-consulted-the-moment-it-is-found"></a>
 

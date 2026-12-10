@@ -3,7 +3,7 @@ title: "Workstation sandbox"
 type: RFC
 status: Accepted
 created: 2026-12-01
-updated: 2026-12-06
+updated: 2026-12-10
 ---
 
 <a id="workstation-sandbox"></a>
@@ -14,7 +14,7 @@ updated: 2026-12-06
 
 This RFC describes the sandbox that a schedule's agents work in: what it holds, how it comes up when it runs, how its files and Git work reach the host that protects them, and how it is reached from the Owner's machines. It elaborates the [agentic developer workstation](../agentic-developer-workstation.md) beside the [workstation control plane](1-control-plane.md), which manages the sandbox's lifecycle and owns the services on the host that the sandbox calls.
 
-The Owner accepted this design's ten decisions on 2026-12-05, most of them with revisions, in a walkthrough with the Sandbox Architecture Reviewer under [Schedule: workstation sandbox architecture (`NobleFactor/noblefactor-engprod#652`)](https://github.com/NobleFactor/noblefactor-engprod/issues/652). The [decision companion](2-sandbox.decisions.md) holds the records, and this revision applies the rulings that came with the acceptance. What is still to be verified on a live sandbox is listed in [section 11](#11-risks-and-open-choices).
+The Owner accepted this design's ten decisions on 2026-12-05, most of them with revisions, in a walkthrough with the Sandbox Architecture Reviewer under [Schedule: workstation sandbox architecture (`NobleFactor/noblefactor-engprod#652`)](https://github.com/NobleFactor/noblefactor-engprod/issues/652). The [decision companion](2-sandbox.decisions.md) holds the records, and this revision applies the rulings that came with the acceptance. An eleventh record, WSB-011, applies to a sandbox his ruling of 2026-12-09 on shared agent files. What is still to be verified on a live sandbox is listed in [section 11](#11-risks-and-open-choices).
 
 ## 1. Problem and goals
 
@@ -116,7 +116,7 @@ flowchart LR
 
 ## 4. Solution strategy
 
-Ten decisions, which the Owner accepted on 2026-12-05, define the sandbox:
+Eleven decisions define the sandbox. The Owner accepted the first ten on 2026-12-05, and the eleventh applies his ruling of 2026-12-09 on shared agent files:
 
 1. **Give each schedule one sandbox and take its names from the schedule.** The sandbox keeps the dotted name locally and has one tunnel, which every device shares. The control plane derives and reserves the tunnel's name, and the run command uses the name it returns ([WSB-001](2-sandbox.decisions.md#wsb-001)).
 2. **Make the workstation kit the sandbox's one workload and keep the sandbox running.** The kit names the agent, runs start-up, and keeps the sandbox up after the last session ends; the control plane decides when an idle sandbox stops ([WSB-002](2-sandbox.decisions.md#wsb-002)).
@@ -128,6 +128,7 @@ Ten decisions, which the Owner accepted on 2026-12-05, define the sandbox:
 8. **Give each schedule independent clones on the host, made with hardlinks or copy-on-write.** A clone shares disk with its source when it is made and depends on it for nothing afterwards ([WSB-008](2-sandbox.decisions.md#wsb-008)).
 9. **Route every protected change through the host before it reports success.** The shim and the editor send Git operations to the recovery service. The host snapshots the whole worktree before a destructive command, passes read-only commands through, and captures designated drafts as they are written. A client outside those paths cannot report a successful protected change ([WSB-009](2-sandbox.decisions.md#wsb-009)).
 10. **Give each sandbox one gateway to the control plane, on its own host.** Saving work completes on that host, also when the control plane and everything else beyond it are out of reach ([WSB-010](2-sandbox.decisions.md#wsb-010)).
+11. **Deploy the shared agent folder, and link each agent host to it.** The rules file and the skills that every agent host loads reach a sandbox in one folder, with a link to it from the own locations of each of the four hosts ([WSB-011](2-sandbox.decisions.md#wsb-011)).
 
 ## 5. Components and interfaces
 
@@ -173,12 +174,12 @@ noblefactor-engprod is the base repository of every sandbox, and start-up regist
 
 - The layer's commands, man pages, and completions, from its `Home` directories. On a Debian-lineage image, writ's [selectors](https://github.com/NobleFactor/devlore-cli/blob/develop/docs/guides/selectors.md) `Unix`, `Linux`, and `Debian` apply.
 - The packages a layer directory names in its `packages-manifest.yaml`.
-- The layer's skills, under `.claude/skills/`.
+- The shared agent folder, `$HOME/.config/agents`, with the rules file and the skills that every host loads, and the links to it from each host's own folders ([Shared agent assets](../agentic-developer-workstation.md#shared-agent-assets), [WSB-011](2-sandbox.decisions.md#wsb-011)).
 - star's GitHub extension, `com.noblefactor.ops.GitHub`, which the role terminals need to read their schedule.
 
 The engineering handbook is in the repository's `docs` directory, so every role reads it at the base mount. The mount is read-only in every sandbox, whatever the schedule works on, so no agent can change the tools or the handbook that every role reads. A schedule that changes noblefactor-engprod does so in its own protected copy, and a change made there reaches a sandbox's tools only when the host's base clone is moved to a revision that holds it. Start-up reports the commit it deployed from, so the sandbox's tools can be traced to a revision.
 
-The kit's image holds no file from the layer's `Home` directories, so a clean image and the layer never supply the same file. Start-up runs `writ deploy` under writ's default conflict policy, `stop`: when a file that the deployment did not put there is already where it would put one, the deployment fails and names it, and start-up reports the failed step. It never skips the file and never replaces it. One place needs a live check. By default `sbx` links a shared skills store, read-only, into each agent's skills directory, and the layer deploys skills under `.claude/skills/` ([WSB-004](2-sandbox.decisions.md#wsb-004)).
+The kit's image holds no file from the layer's `Home` directories, so a clean image and the layer never supply the same file. Start-up runs `writ deploy` under writ's default conflict policy, `stop`: when a file that the deployment did not put there is already where it would put one, the deployment fails and names it, and start-up reports the failed step. It never skips the file and never replaces it. One place needs a live check. By default `sbx` links a shared skills store, read-only, into each agent's skills directory, and the layer deploys links into the same directories ([WSB-004](2-sandbox.decisions.md#wsb-004), [WSB-011](2-sandbox.decisions.md#wsb-011)).
 
 ### 5.4 Names
 
@@ -373,7 +374,7 @@ A sandbox or a tunnel created again under the same name carries no authority to 
 
 ## 9. Significant decisions
 
-Every choice this RFC introduces is recorded in [Workstation sandbox decisions](2-sandbox.decisions.md). The Owner accepted all ten records on 2026-12-05, most of them with revisions, in the walkthrough under [Design the workstation sandbox and record its decisions (`NobleFactor/noblefactor-engprod#650`)](https://github.com/NobleFactor/noblefactor-engprod/issues/650). The last column names the [control-plane records](1-control-plane.decisions.md) that own the other side of each interface.
+Every choice this RFC introduces is recorded in [Workstation sandbox decisions](2-sandbox.decisions.md). The Owner accepted all ten records on 2026-12-05, most of them with revisions, in the walkthrough under [Design the workstation sandbox and record its decisions (`NobleFactor/noblefactor-engprod#650`)](https://github.com/NobleFactor/noblefactor-engprod/issues/650). WSB-011 applies his ruling of 2026-12-09 on shared agent files ([W6](../agentic-developer-workstation.decisions.md#w6)). The last column names the [control-plane records](1-control-plane.decisions.md) that own the other side of each interface.
 
 | ID | Decision | Control-plane records |
 | --- | --- | --- |
@@ -387,6 +388,7 @@ Every choice this RFC introduces is recorded in [Workstation sandbox decisions](
 | [WSB-008](2-sandbox.decisions.md#wsb-008) | Give each schedule independent clones on the host, made with hardlinks or copy-on-write | WCP-003, WCP-009 |
 | [WSB-009](2-sandbox.decisions.md#wsb-009) | Route every protected change through the host before it reports success | WCP-002, WCP-003, WCP-009 |
 | [WSB-010](2-sandbox.decisions.md#wsb-010) | Give each sandbox one gateway to the control plane, on its own host | WCP-007, WCP-008 |
+| [WSB-011](2-sandbox.decisions.md#wsb-011) | Deploy the shared agent folder, and link each agent host to it | None |
 
 ## 10. Quality requirements
 
@@ -423,7 +425,7 @@ The Owner has set no numeric budget for disk, start-up time, or recovery time. E
 | State-changing commands on none of the shim's lists, `fetch` and `merge` among them | [WSB-009](2-sandbox.decisions.md#wsb-009), WCP-009 | A step of the engineering process, such as merging the target branch, is refused | The control plane's list of operations, checked against the process's own Git steps |
 | An agent host may acknowledge a write after its state is secured on the host | [WSB-009](2-sandbox.decisions.md#wsb-009) | A replacement could lose that write | Scenario Q11 for each of the four agent hosts |
 | `writ deploy` under its `stop` policy on a live start | [WSB-004](2-sandbox.decisions.md#wsb-004) | A file that the image should not hold stops every start | A complete `writ deploy` in a sandbox built from the clean image |
-| Whether the layer's skills collide with the store that `sbx` links into `.claude/skills/` | [WSB-004](2-sandbox.decisions.md#wsb-004) | `writ deploy` stops on the conflict, and the sandbox does not become ready | A live start with the default `--skills readonly`; if they collide, a correction proposed by the Designer |
+| Whether the layer's links into each agent host's skills folder collide with the store that `sbx` links into the same folders, and whether all four hosts load the shared rules and skills | [WSB-011](2-sandbox.decisions.md#wsb-011) | `writ deploy` stops on the conflict, and the sandbox does not become ready | A live start with the default `--skills readonly`, then each of the four hosts asked in a fresh session; if they collide, a correction proposed by the Designer |
 | Whether start-up sees the four values passed at launch, and can read the rest over the gateway | [WSB-005](2-sandbox.decisions.md#wsb-005), [WSB-010](2-sandbox.decisions.md#wsb-010) | Start-up misses its gateway, its schedule, or its tunnel name. The control plane's records do not yet list the read of a sandbox's configuration | A start on the pinned `sbx` release that reports what it received, the token excepted |
 | DevLore pinned, and a start with its release host out of reach | [WSB-005](2-sandbox.decisions.md#wsb-005) | A start fails offline, or two starts of one sandbox run different tools | The fifth case of scenario Q1 |
 | Sign-ins are manual and are lost when a sandbox is removed | [WSB-005](2-sandbox.decisions.md#wsb-005), WCP-006 | SB3 holds only between removals | WCP-006's choice on persistent kit volumes, for each agent host |
@@ -437,7 +439,7 @@ The Owner has set no numeric budget for disk, start-up time, or recovery time. E
 | A change to an ordinary file that was never staged, committed, or stashed is not captured | [WSB-009](2-sandbox.decisions.md#wsb-009) | An agent running without prompts can destroy it with a plain file command, and no new sandbox brings it back | None for the ruling: the Owner had it recorded with this limit on 2026-12-06. Capturing every file at write time would close it, and that is the control plane's to design |
 | Four agent hosts in one workload; Docker documents one agent per sandbox | [WSB-002](2-sandbox.decisions.md#wsb-002), SB8 | Agent-specific kit features assume one agent | Qualification with the pinned `sbx` release |
 | A mount whose writes the host intercepts is not something Docker documents | [WSB-009](2-sandbox.decisions.md#wsb-009), SB8 | It depends on how `sbx` shares a host directory, which can change | Scenario Q6 on each `sbx` release |
-| `sbx` changes between releases: the host ran 0.54.1 on 2026-11-30 and has run 0.55.0 since 2026-12-01 | All | A fact verified on one release may not hold on the next | The trial's checks and the live test repeated on the pinned release |
+| `sbx` changes between releases | All | A fact verified on one release may not hold on the next | The trial's checks and the live test repeated on the pinned release |
 | The prototype names the kit by `:latest` and sets `agent: shell` beside the workload kit | [WSB-002](2-sandbox.decisions.md#wsb-002) | A moved tag changes every new sandbox, and the launch names the wrong agent | A versioned kit reference in the control plane's launch configuration, and the agent set to the kit's name |
 | The kit's image lacks the `en_US.UTF-8` locale | [WSB-007](2-sandbox.decisions.md#wsb-007) | `bash` warns from `setlocale` whenever a terminal starts | The locale generated in the kit's Dockerfile |
 

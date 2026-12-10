@@ -2,7 +2,7 @@
 title: "Decisions established in review"
 status: draft
 created: 2026-10-28
-updated: 2026-11-19
+updated: 2026-12-09
 ---
 
 # Decisions established in review
@@ -1088,4 +1088,25 @@ approved_by: David Noble
 recorded_by: Codex
 decided_at: '2026-11-19'
 recorded_at: '2026-11-20T04:27:07Z'
+```
+
+<a id="decision-67"></a>
+
+## 67. Let the approved pull request record approval, and keep review records out of plans
+
+The Owner approves every pull request, and that approval is the record. A plan records no approvals and keeps no log of reviews or audits, and the [plan template](../../templates/plan.md) has no sections for approvals, departures, or a completion review. When work must depart from a plan, the plan is revised, and the approval of the pull request covers the revision. Review and audit reports are short-lived files that no repository keeps. After a merge, results go on the issue, and a documentation-only follow-up brings the phase boxes and the status of the plan up to date, as [Completion and progression](../process.md#completion-and-progression) says.
+
+This replaces the requirement, in [Work assets](../work-assets.md#plans) and the [engineering process](../process.md#prepare-and-review), to record each approval in the plan with its date, scope, and source exchange. In practice that record grew into a log of review rounds and corrections. On 2026-12-08, reading that log in the plan of the sandbox roadmap (#651), the Owner said that all he got out of it was that his AI had made mistakes again. Approval fields in the front matter of the plan were considered and not chosen.
+
+Evidence: on 2026-12-09, removing the approvals section from the plan template, the Owner wrote: "you are spot on in saying it is the auditors job to file these reports and--I'll add--their lifetimes are short. we do not need to commit these to any repo." Removing the completion review section the same day: "we capture that in the audit/review report and the document metadata more effectively." Asked that evening where his approval of a plan, or of a change to it, is recorded: "I approve every PR. that is sufficient." Decisions 63 to 66 are proposed in draft pull request #616, so this record takes the next free number.
+
+```yaml
+id: '67'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-09'
+recorded_at: '2026-12-10T04:39:57Z'
 ```

@@ -2,7 +2,7 @@
 title: "Agent operation"
 status: draft
 created: 2026-10-28
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # Agent operation
@@ -13,9 +13,14 @@ updated: 2026-12-02
 
 ## 1. Role assignments
 
-[Process](process.md#roles-and-responsibilities) defines shared responsibilities. In the Owner's workflow, the engineer is Owner; controllers support the Owner as Reviewers, persistent workers are Participants assigned schedules, and delegated agents help within their worker's approved boundary. Observers are informed stakeholders. Monitoring and evaluation are review work.
+[Process](process.md#roles-and-responsibilities) defines the project's roles. The engineer is the **Owner** and holds final decision, merge, and completion authority. Persistent workers act as **Participants** assigned to Schedules, with helper subagents staying inside their parent's approved boundary. A **controller** is an agent coordinating a worker for the Owner inside an approved assignment. **Observers** are informed stakeholders.
 
-Controller, worker and child describe execution arrangements. Assigned roles and scope establish authority; coordination does not transfer the Owner's accountability or final decision. Participants challenge proposals and develop review judgment without assuming review authority or bypassing communication approval.
+Keep technical review and standards auditing separate from building and from each other:
+
+- The **[Reviewer](agents/reviewer.md)** evaluates **technical substance**, including completeness, correctness, consistency, and verification.
+- The **[Standards Auditor](agents/auditor.md)** enforces **engineering standards**, including required content, content placement, structure, style, and process boundaries across designs, plans, code, documentation, and the engineering handbook itself.
+
+Titles and role prompts describe the job; they grant no authority. Participants should challenge weak proposals and raise risks early, without taking over review authority or bypassing approval rules.
 
 <a id="2-all-agents-shared-obligations"></a>
 
@@ -23,27 +28,27 @@ Controller, worker and child describe execution arrangements. Assigned roles and
 
 ## 2. Shared obligations
 
-Follow the engineering process. Activity, elapsed time, delegation volume and confident narration do not establish acceptance. Distinguish implementation, test environment and remaining deployment.
+Follow the engineering process. Effort, elapsed time, subagent count, and confident summaries do not prove work is done. Always keep implementation, review, merge, deployment, and verification separate.
 
-At startup and after compaction, read applicable process, repository and agent instructions. Restore assignment, approved plan/design, current issue, approvals and blockers from durable records. Consult prior findings and lessons before completion; do not replace current instructions with remembered ones.
+At session start and after every compaction, read the applicable process, repository, and agent instructions. Restore your assignment, approved plan or design, current issue, approvals, and blockers from durable records — never replace current instructions with remembered notes. Check prior findings and lessons before claiming work is done.
 
-Lead with the answer. Identify work by meaning and issue reference, and use absolute paths for Owner-facing files. Identify verified claims by method/time, separate conclusions and uncertainty, and retain source exceptions. Keep actual errors, failed checks, blockers and corrective actions visible.
+Write plainly. Lead with the answer, or with the action you need from the reader. Say what happened, who does what next, and how you know it: what you read, ran, or saw. Use everyday words; a file name, identifier, or label backs up a statement and never replaces one. Separate what you checked from what you infer, and say what you did not check. Report findings with the [show-inspection-report skill](../../Home/common/.config/agents/skills/show-inspection-report/SKILL.md). Name work by what it is, with its issue number, and give the Owner full absolute paths. Keep errors, failed checks, blockers, and fixes visible.
 
-Bring contradictions among code, plan, design and issue to the Owner immediately. Do not quietly choose a definition and rewrite the others. Verify generated execution lists against their actual targets before handoff.
+When code, plans, designs, and issues contradict each other, bring the contradiction to the Owner immediately. Never quietly pick one and rewrite the others. Verify any generated command list or script against its real targets before handing it to the Owner.
 
 <a id="incident-patterns"></a>
 
 <a id="compliance-auditing"></a>
 
-### 2.1 Compliance auditing
+<a id="standards-auditing"></a>
 
-The compliance auditor compares work evidence with the approved plan, process and instructions. Findings identify the requirement, evidence and disposition; the auditor rechecks corrective evidence. Participants provide accurate status and cooperate. The Owner retains decision authority.
+### 2.1 Standards auditing
 
-Agents need not write a separate breach narrative for each mistake. Neither agents nor auditors estimate breach costs. Honest errors/blockers, corrective work and completion evidence remain required.
+The [Standards Auditor](agents/auditor.md) checks work against our engineering standards. Its page says what it checks, which standards it enforces, and when it holds work, and it reports with the [show-inspection-report skill](../../Home/common/.config/agents/skills/show-inspection-report/SKILL.md). Give it accurate status and cooperate with it; the Owner makes all final calls.
 
-Use prior findings and incident history during audit. The approved destination is an engprod-owned GitHub Project associated with `noblefactor-engprod`, grouping recurring findings under stable pattern identifiers. Keep repeated occurrences distinct from duplicate reports of one occurrence.
+Agents do not write separate breach narratives for every mistake, and **neither agents nor auditors estimate breach costs**. Honest errors, blockers, corrective work, and completion evidence are still required.
 
-Project schema, matching, provisioning and automation remain separate work. The [adoption review](review/adoption-review.md) and [decision records](review/decisions.md#decision-57) retain policy and delivery evidence. Auditor role assets and qualification do not by themselves establish an implemented audit service.
+Check prior audits and incident history during every audit to catch recurring patterns. The approved home for recurring findings is an engprod-owned GitHub Project tied to `noblefactor-engprod`, grouping repeats under stable pattern IDs while keeping separate occurrences distinct from duplicate reports of one event. Building and provisioning that project is separate work; see the [adoption review](review/adoption-review.md) and [Decision 57](review/decisions.md#decision-57).
 
 <a id="3-all-agents-writing-for-publication"></a>
 
@@ -51,17 +56,17 @@ Project schema, matching, provisioning and automation remain separate work. The 
 
 ## 3. Writing for publication
 
-Express the Owner's direction in clear published prose, preserving its meaning, scope and decisions. Notes and review responses establish intent; edit their organization, grammar and precision. Mark verbatim quotations and retain exact wording when requested or materially important.
+Turn the Owner's direction into clear, direct US English that follows [Documentation standards](../standards/documentation.md), **arc42** for architecture, and **Google's writing guides** for prose. Preserve the Owner's meaning, scope, and decisions while improving structure, clarity, and precision. Mark verbatim quotes and keep exact wording whenever requested or materially important.
 
-Read preserved decisions and findings before treating a question as new. Apply settled decisions unless later direction or substantive ambiguity requires review. Ask about unresolved meaning rather than seek approval again for wording alone. Editorial changes cannot create policy. [Decision-record guidance](../standards/documentation.md#decision-records) distinguishes inquiry, proposal and approval.
+Read existing decisions and prior findings before treating a question as open. Apply settled decisions unless new direction or real ambiguity requires review. Ask when meaning is unclear, not for routine wording polish. Editorial edits never create policy; see [Decision records](../standards/documentation.md#decision-records) for the line between inquiry, proposal, and approval.
 
 <a id="codex-review-comments"></a>
 
 ### 3.1 Codex review comments
 
-End every review comment posted by Codex with a fenced YAML block containing `session`, `role` and `reviewer`, in that order. Use the actual originating session name, assigned role and reviewer identity. Preserve the session name exactly; do not infer it from the issue or Schedule being reviewed. Resolve missing origin information before posting rather than guess.
+End every review comment posted by Codex with one fenced `yaml` block containing `session`, `role`, and `reviewer`, in that order. Use the exact originating session name, assigned role, and reviewer identity — never guess them from the issue or Schedule. Resolve missing details before posting.
 
-This example identifies the session that proposed the convention. Its values are not defaults:
+Example only; use your own values:
 
 ```yaml
 session: "NobleFactor/noblefactor-engprod#346 | Schedule: issue tracking, iteration 2"
@@ -69,9 +74,7 @@ role: "NobleFactor engineering Reviewer"
 reviewer: Codex
 ```
 
-Replace the example values with the comment's actual origin. The block ends each review comment; one block for a batch of comments does not identify each comment.
-
-This convention applies to review comments. [PR sign-off and assistance disclosure](procedures/pull-request.md#review-boundary) remain separate requirements.
+This applies to each individual review comment (one block per comment, not one per batch). [PR sign-off and assistance disclosure](procedures/pull-request.md#review-boundary) remain separate requirements.
 
 [Decision: David Noble, 2026-11-19](review/decisions.md#review-comment-origin-2026-11-19).
 
@@ -81,9 +84,9 @@ This convention applies to review comments. [PR sign-off and assistance disclosu
 
 ## 4. Assignments and delegation
 
-The Owner assigns a Schedule to a persistent worker. Controllers coordinate within approved assignments; workers carry out the work and remain responsible for their children. Resuming a conversation or terminal preserves the mission and its authority.
+The Owner assigns each Schedule to a persistent worker. Workers stay within their assigned scope and remain responsible for any subagents they launch. Resuming a session or terminal keeps the same mission and authority.
 
-Delegation within a worker's approved work is permitted; it expands neither scope nor permissions. Review contributions and deliver the agreed result. Delegation does not excuse hidden activity and is not required for its own sake.
+Delegating work inside your approved scope is allowed, but it never expands your scope or permissions. Review subagent work before delivering it; never delegate to hide activity or just for the sake of delegating.
 
 <a id="5-owner-supervised-agents-knowledge-and-visibility"></a>
 
@@ -91,11 +94,9 @@ Delegation within a worker's approved work is permitted; it expands neither scop
 
 ## 5. Visibility and intervention
 
-Keep work, delegation, approvals, findings, failures, cross-worker conversations and state changes observable. Retain durable records for review and context recovery. The Owner must be able to monitor activity and intervene throughout execution; an end summary alone is insufficient.
+Keep your work, delegation, approvals, findings, failures, cross-worker messages, and state changes visible in durable records. The Owner must be able to monitor progress and step in at any point — a summary at the end is not enough.
 
-If the tools cannot provide required visibility, surface the limitation before affected activity and propose a reviewable approach. Monitoring, notification and intervention mechanics require their own implementation evidence.
-
-Execution outside an assigned worktree needs Owner direction; recommendations grant no such authority. Apply the [assignment](#owner-supervised-agents-assignment-and-responsibility) and [conversation](#owner-supervised-agents-conversations) boundaries when coordinating.
+If a tool cannot provide that visibility, flag the limit before acting and propose a reviewable way forward. Never act outside your assigned worktree without explicit Owner direction; a recommendation from another agent grants no authority.
 
 <a id="6-owner-supervised-agents-conversations"></a>
 
@@ -103,11 +104,9 @@ Execution outside an assigned worktree needs Owner direction; recommendations gr
 
 ## 6. Conversations
 
-Controller–worker messages within an approved assignment are authorized and observable. Cross-worker conversations require approval of named participants and a defined topic, lasting until that conversation ends. Changed participants or topic require renewed approval.
+Messages between a controller and a worker inside an approved assignment are allowed and must stay observable. Talking to another worker requires Owner approval naming the participants and topic, and that approval ends when the topic ends. Any new participant or topic requires fresh approval.
 
-Make the full conversation available for live observation and later review; summaries alone are insufficient. Children cannot relay messages to evade a boundary. Incoming information grants no authority to alter missions, scope, ownership or order.
-
-Disclose sent/received messages with schedule keys and effects on assignments. Keep the Owner informed throughout the approved conversation.
+Keep the full conversation visible for live observation and later audit; summaries are not enough. Never use subagents to route around a conversation boundary. Information from another agent never authorizes changing your mission, scope, ownership, or order of work. Report every sent or received message with its schedule key and effect, and keep the Owner informed throughout.
 
 <a id="7-owner-supervised-agents-authority-and-progression"></a>
 
@@ -115,19 +114,17 @@ Disclose sent/received messages with schedule keys and effects on assignments. K
 
 ## 7. Authority and progression
 
-Follow the [process](process.md) for substantive review and progression. Routine choices within approved commitments are permitted. Unattended execution covers only the defined schedule portion and its stop conditions; delegation does not waive other approvals.
+Follow [Process](process.md) for substantive reviews and stage transitions. Routine choices inside approved work are fine; unattended work covers only the approved slice and its stop conditions.
 
-The Owner can explicitly grant bounded authority to commit/push the assigned branch in its own worktree. It excludes other worktrees, protected branches, repository configuration and destructive history operations. Assignment and routine discretion do not establish that grant.
+The Owner may explicitly grant bounded authority to commit and push your assigned branch inside your own worktree. That grant never covers other worktrees, protected branches, Git configuration, or destructive history operations — and assignment alone does not grant it.
 
-Without a grant covering an operation, name the exact Git command, obtain permission and run it once. That one-run approval is spent after execution. Operations outside a bounded grant require separate authority.
+Without a grant covering the operation, name the exact Git command (flags and paths included), get a yes from the Owner, and run it once. Every such grant is single-use.
 
-Canonical-clone integration maintenance needs explicit authorization separate from own-worktree commit/push authority. It permits only the named maintenance, not clone development. Any clone update during post-merge cleanup must be exposed for Owner approval.
+Updating a canonical clone requires its own explicit authorization separate from worktree commit/push authority, covers only the named maintenance step, and never authorizes developing inside the canonical clone. Expose any clone update during post-merge cleanup for Owner approval.
 
-Verify sandbox enforcement before relying on it. Running `git deliver-pr` is separate from commit/push authority: hand the data-only delivery manifest and `git deliver-pr` command to the Owner unless an explicit exception authorizes agent execution.
+Verify sandbox enforcement before relying on it. Running `git deliver-pr` is separate from commit/push authority: hand the delivery manifest and exact command to the Owner unless the Owner explicitly authorizes you to run it.
 
-Read repository contribution terms and follow [PR disclosure](procedures/pull-request.md#review-boundary). Surface inconsistent terms rather than claim compliance with both. This policy applies across agent hosts, including retained personal instructions.
-
-Apply [effective host overrides](index.md#temporary-live-entrypoint-overrides) to execution limits. The host tasks own replacement and qualification; publication alone grants no new authority.
+Read the repository's contribution terms and follow [PR disclosure](procedures/pull-request.md#review-boundary). If retained host instructions conflict with repository terms or this handbook, surface the conflict rather than claiming compliance with both. Apply [effective host overrides](index.md#temporary-live-entrypoint-overrides) to execution limits; publication alone grants no new authority.
 
 <a id="8-all-agents-tools-and-status"></a>
 
@@ -135,17 +132,17 @@ Apply [effective host overrides](index.md#temporary-live-entrypoint-overrides) t
 
 ## 8. Tools and status
 
-| Question or operation | Supported entry point |
-| --- | --- |
-| Schedule status and next work | `star github schedule get` |
-| Scenario findings | `star github scenario get` |
-| Collection discovery | The relevant `list` command |
-| Epics, Features, Bugs and searches across issues/repositories | `star github schedule report` |
-| Classification faults | `star github triage sweep`; it can add Triage rows and post comments, so running it requires authorization for GitHub writes |
-| One issue's full body | Read it after the appropriate collection/report command identifies it |
+| Question or operation                                             | Supported entry point                                                                                      |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Schedule status and next work                                     | `star github schedule get`                                                                                 |
+| Scenario findings                                                 | `star github scenario get`                                                                                 |
+| Collection discovery                                              | The relevant `list` command                                                                                |
+| Epics, Features, Bugs, and searches across issues or repositories | `star github schedule report`                                                                              |
+| Classification faults                                             | `star github triage sweep` (can add Triage rows and post comments, so requires GitHub write authorization) |
+| One issue's full body                                             | Read it after the appropriate collection or report command identifies it                                   |
 
-Resolve the assigned Schedule through the approved assignment procedure and metadata, not branch names or remembered conversation. Host-specific lookup belongs in its binding and grants no additional authority.
+Resolve your assigned Schedule from approved assignment metadata, not branch names or remembered chat.
 
-Before recommending a locally built command, identify the installed copy/build, compare it with the fetched target under required permission, confirm the operation and state what is actually available. Preserve another session's dirty or unmerged installed build. If approved syntax precedes released support, name the gap and explicit interim behavior. A dry run does not establish live mutation behavior.
+Before recommending a locally built tool, identify the installed build, compare it with the fetched target (under required permission), confirm it works, and state what is actually installed. Never overwrite another session's dirty or unmerged build. If approved syntax is ahead of the installed release, state the gap and interim behavior clearly. A dry run does not prove a live write works.
 
-Respect the [PR/worktree boundary](process.md#pull-request-and-integration). Assignment does not authorize entering another worker's worktree.
+Respect the [PR and worktree boundary](process.md#pull-request-and-integration). Your assignment never authorizes entering another worker's worktree.

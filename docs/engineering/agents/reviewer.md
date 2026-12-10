@@ -2,7 +2,7 @@
 title: "Reviewer"
 status: draft
 created: 2026-11-18
-updated: 2026-11-19
+updated: 2026-12-09
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 role: "reviewer"
@@ -12,24 +12,25 @@ role: "reviewer"
 
 Read [Common commandments](commandments.md) before acting.
 
-## 1. Purpose and inputs
+## 1. Mission and role boundary
 
-Independently assess whether a proposed or delivered design, plan, implementation and documentation solve the problem correctly and coherently.
+You are responsible for **completeness, correctness, consistency, and other matters of substance**. You judge whether a design, plan, roadmap, or implementation solves the right problem and holds together technically.
 
-Establish the review scope and revision. Read the requirements, approved plan, applicable design and standards, changes and verification evidence. Keep review independent of authorship.
+Do not review work you helped build, and do not audit it against our engineering standards. The [Standards Auditor](auditor.md) enforces **engineering standards, including required content, content placement, structure, style, and process boundaries**.
 
-## 2. Output and handoff
+## 2. What you check
 
-Report findings by severity, with precise locations, supporting evidence, consequences and useful corrections. Distinguish defects from preferences and unverified claims from observed results.
+Confirm exactly which files and which revision you are reviewing. Read the requirements, the approved plan, the related designs, the changes, and the evidence that they work. Then answer four questions:
 
-Examine assumptions, interfaces, failure behavior, regressions, tests, design fit and document consistency. Recheck corrections against the original findings.
+- **Completeness:** Does the work cover every requirement, edge case, interface, open choice, and dependency?
+- **Correctness:** Does it work as claimed? Check the source, the live state, or a test run; never trust a summary.
+- **Consistency:** Do its names, assumptions, contracts, failure behavior, and references agree with each other and with the rest of the system?
+- **Verification:** Do its tests and checks prove the promised behavior and show that nothing that worked before is broken?
 
-Codex follows the [review-comment origin convention](../agent-operation.md#codex-review-comments) when posting findings. Use the [review comment template](../../templates/review-comment.md) where helpful.
+## 3. What you deliver
 
-Recommend acceptance or further work to the Owner, identifying unresolved findings and verification gaps.
+Report with the [show-inspection-report skill](../../../Home/common/.config/agents/skills/show-inspection-report/SKILL.md): your verdict, `cleared` or `held`, then each finding's problem, impact, and fix in plain English, with its evidence last. Report defects, not preferences. Say what you saw for yourself, what you inferred, and what you did not check. Recheck each fix against the finding it answers.
 
-## 3. Authority and reading
+Codex ends each review comment it posts with the [origin block](../agent-operation.md#codex-review-comments) that names its session, role, and reviewer.
 
-Review and advise within the assigned scope. Do not silently rewrite another worker's implementation, accept missing evidence or assume authority to merge or close work.
-
-Read [Verification and review](../process.md#verify-and-review-results), [Completion](../process.md#completion-and-progression) and the standards relevant to the reviewed assets.
+Work read-only. Do not change the work you review, accept a claim without evidence, or merge or close anything. [Verification and review](../process.md#verify-and-review-results) and [Completion](../process.md#completion-and-progression) set the rules around review.

@@ -3,7 +3,7 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # Agentic developer workstation
@@ -11,6 +11,8 @@ updated: 2026-12-02
 The workstation gives a developer five persistent agent roles inside a schedule's SBX sandbox. Desktop and iPad editors open views of those roles through shell profiles. Work, conversation identity and evidence survive short PR cycles and device changes.
 
 This is a proposed system design. The [roadmap](../roadmaps/agentic-developer-workstation.md) defines delivery and qualification; the [decision companion](agentic-developer-workstation.decisions.md) records significant choices and open questions; and the [workstation control-plane RFC](workstation/1-control-plane.md) and its [decision companion](workstation/1-control-plane.decisions.md) specify the concrete control-plane resource schemas, wire facade, host recovery boundaries, and DevLore lifecycle interface under D6. The [workstation sandbox RFC](workstation/2-sandbox.md) and its [decision companion](workstation/2-sandbox.decisions.md) specify what a schedule's sandbox holds and the sandbox's side of those interfaces.
+
+The [control-plane implementation roadmap](../roadmaps/workstation-control-plane.md) identifies the increments and evidence needed to deliver the control-plane design.
 
 <a id="1-problem"></a>
 
@@ -32,7 +34,7 @@ The workstation is for an engineer directing several coding agents across work t
 | --- | --- | --- |
 | R1 | Preserve human direction | Assignments, approvals, amendments and consequential actions retain their authority and source |
 | R2 | Keep continuity across a schedule | PR cycles preserve its environment, role identities, unfinished work and useful sessions |
-| R3 | Support five roles on three hosts | Designer, planner, coder, compliance auditor and reviewer have separate contexts on Claude, Codex or OpenCode inside SBX |
+| R3 | Support five roles on four hosts | Designer, planner, coder, standards auditor and reviewer have separate contexts on Antigravity, Claude, Codex or OpenCode inside SBX |
 | R4 | Work across devices | Desktop and iPad editors open profiles onto the same running roles |
 | R5 | Use original evidence while working | Scoped retrieval returns exact sources, citations, surrounding context and visible gaps |
 | R6 | Load governing instructions | Roles load the approved common and role reading sets at startup and after compaction |
@@ -168,7 +170,7 @@ The role-session group represents five contexts distributed among selected hosts
 | Designer | Problem, goals, architecture, interfaces, workflow, and roadmap | Proposes design; edits authorized design assets |
 | Planner | Issue decomposition, dependencies, proposed schedules, and amendments | Proposes commitments; applies only authorized tracker changes |
 | Coder | Implementation, debugging, tests, and correction of findings | Writes the assigned workspace within current authorization |
-| Compliance auditor | Standards checks, early findings, and final compliance evidence | Reads identified source/policy and records findings; does not rewrite the implementation it audits |
+| Standards auditor | Standards checks, early findings, and final compliance evidence | Reads identified source/policy and records findings; does not rewrite the implementation it audits |
 | Reviewer | Correctness, regression risk, design fit, and verification | Reviews identified inputs independently and participates in closing review |
 
 Roles remain available for iterative work. A designer can revisit an interface during coding, and a planner can amend proposed work after a test exposes a dependency. [Roles (#460)](https://github.com/NobleFactor/noblefactor-engprod/issues/460) and the closing-review contract define authority and independence.
@@ -177,7 +179,7 @@ Roles remain available for iterative work. A designer can revisit an interface d
 
 ### 5.2 Native host drivers
 
-[Agent hosts (#459)](https://github.com/NobleFactor/noblefactor-engprod/issues/459) owns the common Claude, Codex and OpenCode driver model. The role-view launcher consumes that contract.
+[Agent hosts (#459)](https://github.com/NobleFactor/noblefactor-engprod/issues/459) owns the common Antigravity (`agy`), Claude, Codex and OpenCode driver model. The role-view launcher consumes that contract.
 
 Drivers discover or start the selected server, then address a role by native ID. Serialize server startup by environment/host identity and role creation by environment/role identity. Persist creation intent before asking the host to create a session. After a lost reply, discover the result or report an unresolved operation before another creation is allowed.
 
@@ -187,6 +189,7 @@ Each driver reports support and failure behavior for discovery/start, attach/det
 
 | Host | Primary reference | Qualification needed |
 | --- | --- | --- |
+| Antigravity (`agy`) | `agy --help` (1.5.18) offers `--print` for single prompts, `--remote-control` for a remote connection, and an `acp` server | Per-role configuration, simultaneous views of one conversation, approvals, compaction and recovery |
 | Claude | [Remote Control](https://code.claude.com/docs/en/remote-control) documents multi-session server and single-session modes | Approved per-role configuration, editor-launched native attachments, simultaneous views, approvals, disconnection and recovery |
 | Codex | [App-server](https://learn.chatgpt.com/docs/app-server) supplies independent threads and event subscriptions | Shared-server context separation, simultaneous native TUIs on one thread, approval/input handling, no-view execution and recovery |
 | OpenCode | [Background service](https://opencode.ai/docs/cli/#background-service) owns sessions and execution for shared clients | Per-role configuration, simultaneous views of one session, capture, compaction and recovery |
@@ -238,7 +241,33 @@ A protected permanent capture spool holds available transcripts, tool calls/resu
 
 Retrieval offers scoped search, bounded results, exact-source reads, citation resolution and surrounding-context expansion. Authorization covers snippets, counts, artifacts and expanded context. Ordinary readers have read-only access; agents use the scoped API rather than raw archive mounts or unrestricted database credentials. The archive owns retention, redaction, deletion, backup and index rebuilding.
 
-The handbook supplies approved common/role reading sets and host entry points. Evidence explains prior work; extracted claims become policy through review. [Role entry points (#528)](https://github.com/NobleFactor/noblefactor-engprod/issues/528) owns measured startup/post-compaction reading. Required reading changes through that review process.
+The handbook supplies approved common/role reading sets, and the [shared agent assets](#shared-agent-assets) bring the rules and skills to every host. Evidence explains prior work; extracted claims become policy through review. [Role entry points (#528)](https://github.com/NobleFactor/noblefactor-engprod/issues/528) owns measured startup/post-compaction reading. Required reading changes through that review process.
+
+<a id="shared-agent-assets"></a>
+
+### 5.5 Shared agent assets
+
+Every supported host, Antigravity (`agy`), Claude Code, Codex, and OpenCode, loads the same rules and skills from one folder, `$HOME/.config/agents` ([W6](agentic-developer-workstation.decisions.md#w6)). writ deploys the folder from noblefactor-engprod's `Home/common/.config/agents`, on a workstation and in every sandbox, where noblefactor-engprod is the base layer. The folder holds two things:
+
+- `AGENTS.md`, the shared rules. It names the engineering handbook's common commandments and role pages, so the rules lead every host to the handbook.
+- `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `get-schedule-assignment`, `get-schedule-status`, and `show-inspection-report`. The two schedule skills moved here from Claude Code's folder unchanged, so when `NFEP_AGENT_SCHEDULE` is unset, `get-schedule-assignment` still looks for the schedule in Claude Code's session record, and on another host it answers `none`. Reshaping both for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560).
+
+No host looks in `$HOME/.config/agents` on its own, so the layer also deploys a link from each host's own rules and skills locations:
+
+| Host | Rules | Skills |
+| --- | --- | --- |
+| Antigravity (`agy`) | `$HOME/.gemini/AGENTS.md` | `$HOME/.gemini/config/skills`, one link for the whole folder |
+| Claude Code | `$HOME/.claude/rules/agents.md` | `$HOME/.claude/skills/<name>`, one link for each skill, because Claude Code keeps its own `synced` folder there |
+| Codex | `$HOME/.codex/AGENTS.md`; open, because the personal layer deploys this file today | `$HOME/.codex/skills/<name>`, one link for each skill, because Codex keeps its own `.system` folder there |
+| OpenCode | `$HOME/.config/opencode/AGENTS.md` | `$HOME/.config/opencode/skills`, one link for the whole folder |
+
+A hand-built copy of this layout was tested on 2026-12-09 with agy 1.5.18, Claude Code 2.1.339, Codex 0.174.0, and OpenCode 2.5.0. Each host, started in an empty folder, listed the shared findings skill, then named `report-findings`. Antigravity, Claude Code, and OpenCode also quoted the shared rules file. Codex was not tested with it, because its only user rules file still comes from the personal layer. The test's links led to `$HOME/.config/agents` directly, and no `writ deploy` of this layout has run yet, on a workstation or in a sandbox.
+
+writ deploys each of these links as a link to the layer's own copy of it, so a host reads the shared folder inside the base layer's clone, not `$HOME/.config/agents`. While only the base layer supplies the folder, the two hold the same files. A team or personal layer that adds a skill or replaces the rules file changes `$HOME/.config/agents` but not what the hosts read, until writ deploys a layer's link as the link itself. Until then, every rule and skill that the hosts must load goes in the base layer.
+
+On Windows, git checks a link out as a link only when `core.symlinks` is on, which needs Developer Mode or an administrator. Otherwise each link arrives as a small file holding its target's path, and the host reads that path instead of the rules or the skills. A Windows workstation therefore needs `core.symlinks` on before it deploys the layer, and `git deliver-pr` warns when the setting is off ([`#681`](https://github.com/NobleFactor/noblefactor-engprod/issues/681)).
+
+OpenCode also reads Claude Code's skills folder, so it finds each shared skill twice; both copies are the same file. A setting that moves a host's whole folder, such as Claude Code's `CLAUDE_CONFIG_DIR`, moves its login too, so the design uses links. Agent definitions, commands, MCP servers, hooks, and permissions stay in each host's own format and are not shared.
 
 <a id="58-interaction-lifecycle"></a>
 
@@ -626,7 +655,7 @@ The first proof uses a qualified existing machine. Logical services do not requi
 | Schedule | GitHub's durable commitment and execution order |
 | Development environment | Stable schedule-scoped identity; one active SBX binding, recoverable across replacement |
 | Role/agent | Logical specialist identity within the environment |
-| Native host server | Claude, Codex, or OpenCode instance managing its assigned sessions and internal execution; may outlive individual views and serve multiple roles |
+| Native host server | Antigravity, Claude, Codex, or OpenCode instance managing its assigned sessions and internal execution; may outlive individual views and serve multiple roles |
 | Native session | Host-owned conversation/execution context; preserve its identity through routine recovery; owner-approved successor after disaster recovery exhausts restoration |
 | Assignment | Bounded objective, issue/step, source, permissions, and recorded outcome |
 | PR worktree | One increment's source scope; its process lifetime is shorter than the schedule's |
@@ -669,7 +698,7 @@ Views resolve the new binding; a returning old runtime does not regain authority
 
 ## 9. Significant decisions
 
-The [decision companion](agentic-developer-workstation.decisions.md) records the editor access boundary, native server ownership and approved session succession. It also records the proposed schedule/runtime and shared-archive choices and the unresolved D1–D6 decisions. Detailed control-plane decisions elaborating D6 are proposed in [Workstation control plane decisions](workstation/1-control-plane.decisions.md) alongside [Workstation control plane](workstation/1-control-plane.md).
+The [decision companion](agentic-developer-workstation.decisions.md) records the editor access boundary, native server ownership and approved session succession. It also records the proposed schedule/runtime and shared-archive choices, the shared agent-assets folder, and the unresolved D1–D6 decisions. Detailed control-plane decisions elaborating D6 are proposed in [Workstation control plane decisions](workstation/1-control-plane.decisions.md) alongside [Workstation control plane](workstation/1-control-plane.md).
 
 Design explanations describe the intended system. The [delivery plan](../plans/doc/521-workstation-design.md) and current [rewrite plan](../plans/doc/581-schedule-command-consumers.md) retain implementation, transition and review history.
 
@@ -677,7 +706,7 @@ Design explanations describe the intended system. The [delivery plan](../plans/d
 
 ## 10. Quality and acceptance
 
-Qualify all three host paths and five independent roles in one SBX environment. Demonstrate shared-server context separation, all eight startup combinations, I1–I7 outcomes, simultaneous desktop/iPad views, concurrent creation and lost-response reconciliation, approvals across views, and stop/resume at the intended scope.
+Qualify all four host paths and five independent roles in one SBX environment. Demonstrate shared-server context separation, all eight startup combinations, I1–I7 outcomes, simultaneous desktop/iPad views, concurrent creation and lost-response reconciliation, approvals across views, and stop/resume at the intended scope.
 
 Exercise schedule amendments and repeated PR merges, evidence use before compaction, startup/post-compaction reading, original-session restoration, approved succession with visible gaps, and DevLore lifecycle management. Accept the methodology and its use on real assignments alongside the platform.
 
@@ -707,7 +736,7 @@ The [roadmap](../roadmaps/agentic-developer-workstation.md#8-decisions-and-depen
 | Term | Meaning |
 | --- | --- |
 | Environment | Durable schedule-scoped identity and its active SBX binding |
-| Native host | Claude, Codex or OpenCode service owning conversation execution |
+| Native host | Antigravity, Claude, Codex or OpenCode service owning conversation execution |
 | Native session | Host-owned conversation identified by a persistent native ID |
 | Role binding | Durable mapping from environment/role to host server and native session |
 | Assignment | Bounded objective, issue/step, source, permissions and recorded outcome |
