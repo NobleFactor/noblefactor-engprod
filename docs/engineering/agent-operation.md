@@ -32,7 +32,7 @@ Follow the engineering process. Effort, elapsed time, subagent count, and confid
 
 At session start and after every compaction, read the applicable process, repository, and agent instructions. Restore your assignment, approved plan or design, current issue, approvals, and blockers from durable records — never replace current instructions with remembered notes. Check prior findings and lessons before claiming work is done.
 
-Write plainly. Lead with the answer, or with the action you need from the reader. Say what happened, who does what next, and how you know it: what you read, ran, or saw. Use everyday words; a file name, identifier, or label backs up a statement and never replaces one. Separate what you checked from what you infer, and say what you did not check. Report findings with the [report-findings skill](../../Home/common/.config/agents/skills/report-findings/SKILL.md). Name work by what it is, with its issue number, and give the Owner full absolute paths. Keep errors, failed checks, blockers, and fixes visible.
+Write plainly. Lead with the answer, or with the action you need from the reader. Say what happened, who does what next, and how you know it: what you read, ran, or saw. Use everyday words; a file name, identifier, or label backs up a statement and never replaces one. Separate what you checked from what you infer, and say what you did not check. Report findings with the [show-inspection-report skill](../../Home/common/.config/agents/skills/show-inspection-report/SKILL.md). Name work by what it is, with its issue number, and give the Owner full absolute paths. Keep errors, failed checks, blockers, and fixes visible.
 
 When code, plans, designs, and issues contradict each other, bring the contradiction to the Owner immediately. Never quietly pick one and rewrite the others. Verify any generated command list or script against its real targets before handing it to the Owner.
 
@@ -44,7 +44,7 @@ When code, plans, designs, and issues contradict each other, bring the contradic
 
 ### 2.1 Standards auditing
 
-The [Standards Auditor](agents/auditor.md) checks work against our engineering standards. Its page says what it checks, which standards it enforces, and when it holds work, and it reports with the [report-findings skill](../../Home/common/.config/agents/skills/report-findings/SKILL.md). Give it accurate status and cooperate with it; the Owner makes all final calls.
+The [Standards Auditor](agents/auditor.md) checks work against our engineering standards. Its page says what it checks, which standards it enforces, and when it holds work, and it reports with the [show-inspection-report skill](../../Home/common/.config/agents/skills/show-inspection-report/SKILL.md). Give it accurate status and cooperate with it; the Owner makes all final calls.
 
 Agents do not write separate breach narratives for every mistake, and **neither agents nor auditors estimate breach costs**. Honest errors, blockers, corrective work, and completion evidence are still required.
 

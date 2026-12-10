@@ -3,7 +3,7 @@ title: "Align schedule and scenario command consumers"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/581
 status: active
 created: 2026-11-16
-updated: 2026-11-20
+updated: 2026-12-09
 documents:
   - kind: "Design: the schedule commands"
     path: docs/architecture/issue-data-model/8-the-schedule-commands.md
@@ -178,7 +178,7 @@ The refreshed inventory has 51 documents after bringing in the Issue verbs archi
 
 | Document | Required work |
 | --- | --- |
-| [Home/common/.claude/skills/star-github-schedule-progress/SKILL.md](../../../Home/common/.claude/skills/star-github-schedule-progress/SKILL.md) | Rewrite for its audience and purpose; review Google writing and consistency |
+| [Home/common/.config/agents/skills/get-schedule-status/SKILL.md](../../../Home/common/.config/agents/skills/get-schedule-status/SKILL.md) | Rewrite for its audience and purpose; review Google writing and consistency |
 | [README.md](../../../README.md) | Rewrite for its audience and purpose; review Google writing and consistency |
 | [docs/architecture/agent-schedule/1-session-model.md](../../architecture/agent-schedule/1-session-model.md) | Rewrite as part of its architecture set; review Google writing and arc42 coverage |
 | [docs/architecture/agent-schedule/1-session-model.status.md](../../architecture/agent-schedule/1-session-model.status.md) | Preserve decisions in a decision companion and progress in the applicable plan; retain incoming references |

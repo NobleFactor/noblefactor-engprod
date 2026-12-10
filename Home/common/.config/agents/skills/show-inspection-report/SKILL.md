@@ -1,7 +1,7 @@
 ---
-name: report-findings
-title: "Report findings"
-description: Write review and audit findings the Owner can act on, in plain English, each with its problem, impact, fix, and evidence. Use whenever you report the findings of a review, an audit, a recheck, or a cross-check, or relay another agent's findings to the Owner.
+name: show-inspection-report
+title: "Show inspection report"
+description: Show the Owner the report of an inspection, whether a review, an audit, a recheck, or a cross-check, in plain English he can act on: its verdict, then each finding with its problem, impact, fix, and evidence. Use whenever you report an inspection's findings, or relay another agent's findings to the Owner.
 ---
 
 # Report findings
@@ -10,7 +10,7 @@ A finding tells the Owner what is wrong, why it matters, and what fixes it. Writ
 
 ## Shape
 
-Open the report with its verdict, `cleared` or `held`, and one sentence saying why. Then give each finding in the shape the [review comment template](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/templates/review-comment.md) sets, most severe first:
+Open the report with its verdict, `cleared` or `held`, and one sentence saying why. Then give each finding in the shape the review comment template sets, most severe first. Read the template on disk, at `docs/templates/review-comment.md` in the noblefactor-engprod layer, or [on GitHub](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/templates/review-comment.md) when the layer is not on disk:
 
 1. **Title:** the severity and the problem in a few words.
 2. **Problem:** one plain sentence saying what is wrong.

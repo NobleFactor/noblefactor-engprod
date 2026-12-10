@@ -12,7 +12,7 @@ updated: 2026-12-09
 
 [Up: Agentic developer workstation roadmap](agentic-developer-workstation.md) · [Accepted design](../architecture/workstation/2-sandbox.md) · [Accepted decisions](../architecture/workstation/2-sandbox.decisions.md) · [Kit](../../kits/workstation/README.md)
 
-The Owner accepted the design of the [workstation sandbox](../architecture/workstation/2-sandbox.md) and its ten decision records, which are on `develop` at `5fa65e9`. This roadmap says how it gets built:
+The Owner accepted the design of the [workstation sandbox](../architecture/workstation/2-sandbox.md) and its ten decision records, as this roadmap's pull request leaves them. This roadmap says how it gets built:
 
 - **How.** In twelve pieces, K1 to K12, each of which can be shown working, and eight tests, T1 to T8, that settle open points early ([section 1](#1-how-we-build-it)).
 - **Schedules.** Two. Schedule 1 is the sandbox on its own: it needs nothing from the control plane to be built and accepted, and it can start now. Schedule 2 is protected work: the pieces that can be accepted only with the control plane's services in place ([section 2](#2-two-schedules)).

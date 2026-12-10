@@ -9,7 +9,7 @@ updated: 2026-12-09
 
 [Up: Work templates](index.md)
 
-Use this template for each finding of a review or an audit, and for a review comment on a pull request. The [report-findings skill](../../Home/common/.config/agents/skills/report-findings/SKILL.md) says what each part must say. Remove the bracketed instructions and the example before you post.
+Use this template for each finding of a review or an audit, and for a review comment on a pull request. The [show-inspection-report skill](../../Home/common/.config/agents/skills/show-inspection-report/SKILL.md) says what each part must say. Remove the bracketed instructions and the example before you post.
 
 ## 1. Finding
 

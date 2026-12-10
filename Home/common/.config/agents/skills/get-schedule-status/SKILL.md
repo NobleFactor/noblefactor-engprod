@@ -1,14 +1,14 @@
 ---
-name: star-github-schedule-progress
+name: get-schedule-status
 description: Report schedule or scenario status, identify next scheduled work, discover collections, and answer epic, feature, bug or issue-search questions with star GitHub commands.
-title: "star github schedule progress"
+title: "Get schedule status"
 ---
 
 <a id="answering-a-question-about-issues"></a>
 
 # Report GitHub work status
 
-Follow [Agent operation's tool routing](../../../../../docs/engineering/agent-operation.md#all-agents-tools-and-status). Use collection reads for Schedules/Scenarios and the broad report for questions across issues or repositories. Read an identified issue's full body only after the appropriate star command identifies it.
+Follow [Agent operation's tool routing](../../../../../../docs/engineering/agent-operation.md#all-agents-tools-and-status). Use collection reads for Schedules/Scenarios and the broad report for questions across issues or repositories. Read an identified issue's full body only after the appropriate star command identifies it.
 
 <a id="the-invocations"></a>
 
@@ -23,13 +23,13 @@ Follow [Agent operation's tool routing](../../../../../docs/engineering/agent-op
 | Epic, Feature, Bugs, symptoms or issue searches | `star github schedule report` |
 | Classification faults | `star github triage sweep`, which requires mutation authority |
 
-Collection keys are `<owner>/<repository>#<number>`. Lists take an account; `--team <slug>` restricts an organization's results and is refused for a user account. [Schedule](../../../../../docs/architecture/issue-data-model/8-the-schedule-commands.md) and [Scenario](../../../../../docs/architecture/issue-data-model/9-the-scenario-commands.md) references own the contracts.
+Collection keys are `<owner>/<repository>#<number>`. Lists take an account; `--team <slug>` restricts an organization's results and is refused for a user account. [Schedule](../../../../../../docs/architecture/issue-data-model/8-the-schedule-commands.md) and [Scenario](../../../../../../docs/architecture/issue-data-model/9-the-scenario-commands.md) references own the contracts.
 
 <a id="status"></a>
 
 ## Report the assigned schedule
 
-When no collection is named, resolve the assignment through `star-github-schedule-assignment`. Preserve its issue key; branch names, directories and similar titles do not establish an assignment.
+When no collection is named, resolve the assignment through `get-schedule-assignment`. Preserve its issue key; branch names, directories and similar titles do not establish an assignment.
 
 Use one `schedule get` call:
 

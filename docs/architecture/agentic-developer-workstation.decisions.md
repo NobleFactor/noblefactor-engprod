@@ -248,7 +248,7 @@ recorded_at: '2026-11-20T02:02:55Z'
 
 Every supported host, Antigravity (`agy`), Claude Code, Codex, and OpenCode, loads the shared rules and skills from `$HOME/.config/agents`, which writ deploys from noblefactor-engprod's `Home/common/.config/agents`. Links from each host's own rules and skills locations lead to it, as [Shared agent assets](agentic-developer-workstation.md#shared-agent-assets) lists.
 
-The four hosts look for rules and skills in different folders, and no single folder is read by all four. Before this decision, the layer put its skills only in Claude Code's skills folder, which OpenCode also reads, and gave no host a rules file. Claude Code and Codex got their rules from the personal layer, and OpenCode borrowed Claude Code's. Antigravity, where the Reviewer and the Auditor run, got neither rules nor skills.
+The four hosts look for rules and skills in different folders, and no single folder is read by all four. Before this decision, the layer put its skills only in Claude Code's skills folder, which OpenCode also reads, and gave no host a rules file. Claude Code and Codex got their rules from the personal layer, and OpenCode borrowed Claude Code's. Antigravity, where the Reviewer and the Auditor run, got neither rules nor skills. The Owner named the four supported hosts on 2026-12-09: Antigravity (`agy`), Claude Code, Codex, and OpenCode. That adds Antigravity to the hosts that [W2](#w2) and the design's requirement R3 name.
 
 The alternatives and why they were not chosen:
 
@@ -257,7 +257,7 @@ The alternatives and why they were not chosen:
 - A setting that moves a host's whole folder, such as `CLAUDE_CONFIG_DIR` or `OPENCODE_CONFIG_DIR`. It moves the host's login and settings with it.
 - A setting that adds a folder, such as Antigravity's `skills.json` or OpenCode's `skills` setting. Each host has a different setting, or none we confirmed, while links work for all four.
 
-The layer carries one link for each host location, and each new skill adds a link in Claude Code's and Codex's skills folders. A hand-built test on 2026-12-09 showed all four hosts loading the shared skill, and three of them loading the shared rules. Codex's user rules file, `$HOME/.codex/AGENTS.md`, comes from the personal layer today, so Codex gets the shared rules only once one layer owns that file.
+The layer carries one link for each host location, and each new skill adds a link in Claude Code's and Codex's skills folders. A hand-built test on 2026-12-09 showed all four hosts loading the shared skill, and three of them loading the shared rules. Codex's user rules file, `$HOME/.codex/AGENTS.md`, comes from the personal layer today, so Codex gets the shared rules only once one layer owns that file. writ deploys each link as a link to the layer's own copy, so the hosts read the base layer's folder: a rule or skill that another layer adds reaches `$HOME/.config/agents` but not the hosts, until writ deploys a layer's link as the link itself. On Windows the links work only in a checkout with `core.symlinks` on. No `writ deploy` of this layout has run yet; the test's links led to `$HOME/.config/agents` directly.
 
 ```yaml
 id: W6
@@ -267,5 +267,5 @@ proposed_by: David Noble
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-09'
-recorded_at: '2026-12-09T21:21:38Z'
+recorded_at: '2026-12-10T00:40:08Z'
 ```
