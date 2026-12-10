@@ -15,6 +15,9 @@ documents:
     path: docs/templates/design.md
     text: "Design template"
   - kind: Handbook
+    path: docs/engineering/agents/context.md
+    text: "Shared agent context contract"
+  - kind: Handbook
     path: docs/engineering/agents/commandments.md
     text: "Common commandments"
   - kind: Definition
@@ -141,7 +144,7 @@ No design changes. The documentation standard, the design template, and the hand
 
 ### 9.3 Phase 3: The context contract
 
-- [ ] The contract, the pointers to it from the common commandments and the handbook index, and the first delivery's plan marked complete.
+- [x] The contract, the pointers to it from the common commandments and the handbook index, and the first delivery's plan marked complete.
 
 <a id="phase-4-delivery"></a>
 

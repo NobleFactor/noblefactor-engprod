@@ -1,9 +1,9 @@
 ---
 title: "Common commandments and five role entry points"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/558
-status: active
+status: complete
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-10
 documents:
   - kind: Design
     path: docs/architecture/agentic-developer-workstation.md
@@ -107,8 +107,8 @@ Implementation, review, merge, source/reference verification and Owner completio
 - [x] Commit and publish this plan at b323440fbbcbbecdda52243dbd2dbdb95e805b15; the Owner reviewed it and directed implementation on 2026-11-18.
 - [x] Write the six resources and handbook navigation entry, with ownership and change-process metadata.
 - [x] Record word counts, source coverage, link checks and an author role-by-role content read-through against devlore-cli's dry-run provider issue (#1170).
-- [ ] Run make check, publish the resource commit and inspect final-head CI.
-- [ ] Obtain review, merge authorization, post-merge verification and completion approval; clean up through the Owner-run process.
+- [x] Run make check, publish the resource commit and inspect final-head CI: published as #601.
+- [x] Obtain review, merge authorization, post-merge verification and completion approval; clean up through the Owner-run process: #601 merged on 2026-11-18 as `967764a`.
 
 ## 10. Files and related assets
 
@@ -130,4 +130,4 @@ On 2026-11-18, the Owner reviewed the committed plan at b323440fbbcbbecdda52243d
 
 ## 13. Completion review
 
-The six resources and handbook navigation are implemented locally. Targeted document checks, spelling, source coverage and the devlore-cli role read-through passed; their evidence is cited in section 7.1. The Owner-run make check, publication, final-head CI, review, merge, post-merge verification and completion approval remain pending.
+The six resources and the handbook navigation entry merged in #601 on 2026-11-18 as `967764a`; the evidence of their checks is cited in section 7.1. The rest of #558, the shared context contract, is delivered under [the plan for the writing-and-review skill, the small-design rule, and the context contract](599-documentation-guidance.md).

@@ -26,7 +26,7 @@ Read this page and your role: [designer](designer.md), [planner](planner.md), [c
 
 ## 2. Assignment and reading
 
-Establish repository, role, Owner, schedule, issue, plan, worktree, host, conversation identity where applicable, and resource revision. Report missing information; do not infer permission.
+Establish your assignment and record what you read, as the [context contract](context.md) sets out. Report missing information; do not infer permission.
 
 Read linked handbook details and applicable skills as needed, alongside mandatory repository and host instructions. Restore assignment and reread these entry points after compaction. [Live-entrypoint overrides](../index.md#temporary-live-entrypoint-overrides) remain applicable.
 
