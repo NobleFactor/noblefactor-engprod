@@ -22,7 +22,7 @@ Start with the [handbook](docs/engineering/index.md). Agents use the [common com
 | [Documentation standard](docs/standards/documentation.md) | Writing, metadata, source layout and structured decisions |
 | [Coding standards](docs/standards/coding/index.md) | Shared and language-specific code requirements |
 | [Templates](docs/templates/index.md) | Reusable structures for work records |
-| [PR delivery (`git deliver-pr`)](docs/guides/pr-script-template.md) | Installed `git deliver-pr` command, delivery manifest, and repository policy |
+| [Pull request scripts and `git deliver-pr`](docs/guides/pr-script-template.md) | What a pull request script does with git and gh, and what `git deliver-pr finish` records after the merge |
 | [Branch protection](docs/github-branch-protection.md) | Required checks and protected-branch policy |
 
 Repository instructions reference shared requirements and record approved local variations. The [documentation index](docs/index.md) also links designs, roadmaps and preserved review evidence.

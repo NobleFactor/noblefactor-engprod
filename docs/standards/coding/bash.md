@@ -2,7 +2,7 @@
 title: "Bash standards"
 status: draft
 created: 2026-10-28
-updated: 2026-12-02
+updated: 2026-12-10
 ---
 
 # Bash standards
@@ -15,7 +15,7 @@ updated: 2026-12-02
 
 Bash scripting standards apply to maintained tooling, whether it supports the product or engineering productivity. Their further development is tracked by the existing Bash-standards issue; this consolidation does not replace that work.
 
-Temporary scripts an agent writes solely to carry out its assigned work need not follow the maintained-tooling conventions. Pull request delivery no longer uses generated per-PR scripts; it uses the installed `git deliver-pr` command defined in the [PR delivery procedure](../../engineering/procedures/pull-request.md).
+Temporary scripts an agent writes solely to carry out its assigned work need not follow the maintained-tooling conventions. A worktree's pull request script follows the [pull request script guide](../../guides/pr-script-template.md).
 
 Product-distributed scripts may ship Declare-BashScript or embed its source, in whole or in part. Embedding the relevant source is encouraged where appropriate, as in devlore-cli’s install.sh. Product installation must not depend on the user already having an engineering-environment helper installed.
 
@@ -33,4 +33,4 @@ Declare the helper with `# shellcheck source=Declare-BashScript` directly above 
 
 Retain shfmt's four-space indentation and switch-case indentation, and ShellCheck following sourced files. Preserve argument boundaries and native failure results. Run repository-provided checks rather than an approximation of CI. Formatting validity does not prove intended behavior.
 
-The current lint tool versions, flags and platform prerequisites are implementation details to inventory in the later tooling discussion. Pull request delivery uses the installed `git deliver-pr` command rather than generated per-PR shell templates.
+The current lint tool versions, flags and platform prerequisites are implementation details to inventory in the later tooling discussion.

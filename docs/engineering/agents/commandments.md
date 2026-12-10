@@ -2,7 +2,7 @@
 title: "Common commandments"
 status: draft
 created: 2026-11-18
-updated: 2026-12-09
+updated: 2026-12-10
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -17,7 +17,7 @@ Read this page and your role: [designer](designer.md), [planner](planner.md), [c
 2. [Plan before implementation](../process.md#prepare-and-review): issue, worktree, committed plan, Owner review and direction to start. Pause affected work when the agreed outcome must change.
 3. [Designs](../work-assets.md#plans-and-designs) explain the wanted system and significant choices; plans explain how to reach it; schedules order the issues.
 4. Keep [assignment and progress](../work-organization.md#schedule-commitment) current. Use `star github schedule get` for schedule status and [supported issue tools](../agent-operation.md#all-agents-tools-and-status) for other questions.
-5. Use [Git](../agent-operation.md#owner-supervised-agents-authority-and-progression) only under an applicable explicit grant. Work in your own worktree, never rebase, and hand a data-only delivery manifest to the Owner rather than generating or running PR delivery scripts unless specifically authorized.
+5. Use [Git](../agent-operation.md#owner-supervised-agents-authority-and-progression) only under an applicable explicit grant. Work in your own worktree, never rebase, and hand the pull request script to the Owner to run rather than running it yourself unless specifically authorized.
 6. Keep the Owner informed. Obtain required [coordination approval](../agent-operation.md#owner-supervised-agents-conversations) before contacting another worker or changing its work. Preserve context to resume.
 7. [Verify claims](../process.md#verify-and-review-results) against the actual revision and environment. Report failures and uncertainty. Never skip hooks or edit generated files.
 8. Write plainly using [Google's guidance](https://developers.google.com/style) and [arc42](https://arc42.org/overview/) for architecture. Follow the [documentation standard](../../standards/documentation.md), including one physical source line per prose paragraph.

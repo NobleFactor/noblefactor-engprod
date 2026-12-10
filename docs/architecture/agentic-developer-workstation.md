@@ -3,7 +3,7 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # Agentic developer workstation
@@ -265,7 +265,7 @@ A hand-built copy of this layout was tested on 2026-12-09 with agy 1.5.18, Claud
 
 writ deploys each of these links as a link to the layer's own copy of it, so a host reads the shared folder inside the base layer's clone, not `$HOME/.config/agents`. While only the base layer supplies the folder, the two hold the same files. A team or personal layer that adds a skill or replaces the rules file changes `$HOME/.config/agents` but not what the hosts read, until writ deploys a layer's link as the link itself. Until then, every rule and skill that the hosts must load goes in the base layer.
 
-On Windows, git checks a link out as a link only when `core.symlinks` is on, which needs Developer Mode or an administrator. Otherwise each link arrives as a small file holding its target's path, and the host reads that path instead of the rules or the skills. A Windows workstation therefore needs `core.symlinks` on before it deploys the layer, and `git deliver-pr` warns when the setting is off ([`#681`](https://github.com/NobleFactor/noblefactor-engprod/issues/681)).
+On Windows, git checks a link out as a link only when `core.symlinks` is on, which needs Developer Mode or an administrator. Otherwise each link arrives as a small file holding its target's path, and the host reads that path instead of the rules or the skills. A Windows workstation therefore needs `core.symlinks` on before it deploys the layer ([`#681`](https://github.com/NobleFactor/noblefactor-engprod/issues/681)).
 
 OpenCode also reads Claude Code's skills folder, so it finds each shared skill twice; both copies are the same file. A setting that moves a host's whole folder, such as Claude Code's `CLAUDE_CONFIG_DIR`, moves its login too, so the design uses links. Agent definitions, commands, MCP servers, hooks, and permissions stay in each host's own format and are not shared.
 

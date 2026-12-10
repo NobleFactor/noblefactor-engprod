@@ -2,7 +2,7 @@
 title: "Agent operation"
 status: draft
 created: 2026-10-28
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # Agent operation
@@ -122,7 +122,7 @@ Without a grant covering the operation, name the exact Git command (flags and pa
 
 Updating a canonical clone requires its own explicit authorization separate from worktree commit/push authority, covers only the named maintenance step, and never authorizes developing inside the canonical clone. Expose any clone update during post-merge cleanup for Owner approval.
 
-Verify sandbox enforcement before relying on it. Running `git deliver-pr` is separate from commit/push authority: hand the delivery manifest and exact command to the Owner unless the Owner explicitly authorizes you to run it.
+Verify sandbox enforcement before relying on it. Running a pull request script or `git deliver-pr` is separate from commit/push authority: hand the script and the exact command to the Owner unless the Owner explicitly authorizes you to run it.
 
 Read the repository's contribution terms and follow [PR disclosure](procedures/pull-request.md#review-boundary). If retained host instructions conflict with repository terms or this handbook, surface the conflict rather than claiming compliance with both. Apply [effective host overrides](index.md#temporary-live-entrypoint-overrides) to execution limits; publication alone grants no new authority.
 

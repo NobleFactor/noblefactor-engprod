@@ -83,7 +83,7 @@ One worktree serves one PR and can resolve several approved issues. PR readiness
 
 The shared limit is one active PR per worktree. Independent workers can proceed in their own worktrees. During integration, only review/CI corrections belong there. Never change another worker's worktree. Apply any [effective host override](index.md#temporary-live-entrypoint-overrides) for the affected session.
 
-The [PR procedure](procedures/pull-request.md) defines delivery manifests, `git deliver-pr` integration safeguards, disclosure and reporting. Preparing a delivery manifest does not grant permission to run `git deliver-pr`.
+The [PR procedure](procedures/pull-request.md) defines the pull request script, `git deliver-pr finish`, disclosure and reporting. Writing a pull request script does not grant permission to run it.
 
 <a id="completion-and-progression"></a>
 

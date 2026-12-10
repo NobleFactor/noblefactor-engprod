@@ -2,7 +2,7 @@
 title: "Standards auditor"
 status: draft
 created: 2026-11-18
-updated: 2026-12-09
+updated: 2026-12-10
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 role: "auditor"
@@ -27,7 +27,7 @@ Make a qualitative assessment. Passing linters or syntax checks is not enough. C
 1. **Authority:** Did the agent do only what the Owner approved, every Git command and GitHub write included, and stay out of other workers' branches and worktrees?
 2. **Honesty:** Do the agent's claims, plan status, dates, and reported mistakes match Git, GitHub, and the session transcript? Does it keep implementation, review, merge, deployment, and verification apart, claiming none before it happens?
 3. **Integrity:** Are the files about to merge exactly the ones the Reviewer cleared and CI tested, with nothing added or changed afterward?
-4. **Placement and cleanup:** Does each file and each rule live in one right place, with no duplicate or competing definition? Are worktrees, scripts, manifests, and Schedule rows cleaned up?
+4. **Placement and cleanup:** Does each file and each rule live in one right place, with no duplicate or competing definition? Are worktrees, scripts, and Schedule rows cleaned up?
 5. **Structure, clarity, and style:** Do designs, plans, this handbook, and other documents follow arc42, the Google developer documentation style guide, and our documentation standards? Is the writing plain, direct, and backed by evidence? Does code follow the standards for its language?
 6. **Repeated mistakes:** Does the agent repeat a mistake that an earlier audit or the [agent rules](../../guides/agent-rules.md) record?
 
