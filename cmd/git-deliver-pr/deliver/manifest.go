@@ -238,7 +238,7 @@ func CheckIssueDisposition(
 //
 // Returns:
 //   - Manifest: validated manifest value.
-//   - error: refusal on missing file, invalid schema, or policy violation.
+//   - error: refusal on missing file, invalid schema, or a manifest rule violation.
 func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbiddenDirs []string) (Manifest, error) {
 
 	canon, err := confirmExternalPath(rawPath, forbiddenDirs, "Delivery manifest", true)

@@ -240,7 +240,10 @@ func (o *rootOptions) narrator(cmd *cobra.Command) *status.Narrator {
 //   - *cobra.Command: configured finish subcommand.
 func newFinishCmd(rootOpts *rootOptions) *cobra.Command {
 
-	var prRaw string
+	var (
+		prRaw           string
+		scheduleProject string
+	)
 
 	cmd := &cobra.Command{
 		Use:   "finish",
@@ -277,6 +280,7 @@ func newFinishCmd(rootOpts *rootOptions) *cobra.Command {
 			deliverer := NewDeliverer(origDir, narr)
 			summary, err := deliverer.Finish(context.Background(), FinishOptions{
 				PrNumber:               prNum,
+				ScheduleProject:        scheduleProject,
 				StateDirectoryOverride: resolveCallerPath(os.Getenv("GIT_DELIVER_PR_STATE_DIR"), origDir),
 				InitialWorkDir:         origDir,
 			})
@@ -295,6 +299,7 @@ func newFinishCmd(rootOpts *rootOptions) *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&prRaw, "pr", "", "Pull request number to finish (required)")
+	cmd.Flags().StringVar(&scheduleProject, "schedule-project", "", "Title of the Schedule project whose rows finish records, e.g. 'Schedule: engprod' (required)")
 	return cmd
 }
 
@@ -308,14 +313,13 @@ func newFinishCmd(rootOpts *rootOptions) *cobra.Command {
 func newPublishCmd(rootOpts *rootOptions) *cobra.Command {
 
 	var (
-		manifestPath        string
-		prRaw               string
-		bootstrapPolicyPath string
+		manifestPath string
+		prRaw        string
 	)
 
 	cmd := &cobra.Command{
 		Use:   "publish",
-		Short: "Verify prepared staged candidate against manifest, gate, commit, push, open/verify PR, and wait for CI",
+		Short: "Verify prepared staged candidate against manifest, commit, push, open/verify PR, and wait for CI",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 
@@ -353,7 +357,6 @@ func newPublishCmd(rootOpts *rootOptions) *cobra.Command {
 			summary, err := deliverer.Publish(context.Background(), PublishOptions{
 				ManifestPath:           resolveCallerPath(manifestPath, origDir),
 				ExplicitPrNumber:       explicitPr,
-				BootstrapPolicyPath:    resolveCallerPath(bootstrapPolicyPath, origDir),
 				StateDirectoryOverride: resolveCallerPath(os.Getenv("GIT_DELIVER_PR_STATE_DIR"), origDir),
 				InitialWorkDir:         origDir,
 			})
@@ -373,7 +376,6 @@ func newPublishCmd(rootOpts *rootOptions) *cobra.Command {
 
 	cmd.Flags().StringVar(&manifestPath, "manifest", "", "Path to external data-only delivery manifest (required)")
 	cmd.Flags().StringVar(&prRaw, "pr", "", "Explicit open pull request number to update or retry")
-	cmd.Flags().StringVar(&bootstrapPolicyPath, "bootstrap-policy", "", "External bootstrap delivery policy path (allowed only before origin/<target> carries .github/delivery-policy.json)")
 	return cmd
 }
 
@@ -431,7 +433,7 @@ func parsePositivePrFlag(raw string) (int, error) {
 	return n, nil
 }
 
-// rejectDuplicateSingleFlags refuses duplicate --manifest, --pr, or --bootstrap-policy flags.
+// rejectDuplicateSingleFlags refuses duplicate --manifest, --pr, or --schedule-project flags.
 //
 // Parameters:
 //   - args: raw argv slice.
@@ -441,7 +443,7 @@ func parsePositivePrFlag(raw string) (int, error) {
 func rejectDuplicateSingleFlags(args []string) error {
 
 	seen := map[string]bool{}
-	singleFlags := []string{"--manifest", "--pr", "--bootstrap-policy"}
+	singleFlags := []string{"--manifest", "--pr", "--schedule-project"}
 
 	for i := 0; i < len(args); i++ {
 		tok := args[i]

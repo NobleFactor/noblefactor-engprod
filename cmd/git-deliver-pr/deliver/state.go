@@ -31,8 +31,6 @@ type DeliveryReceipt struct {
 	PublishedHeadSha            string                 `json:"published_head_sha"`
 	RemoteHeadSha               string                 `json:"remote_head_sha"`
 	ManifestSha256              string                 `json:"manifest_sha256"`
-	PolicySha256                string                 `json:"policy_sha256"`
-	PolicySource                string                 `json:"policy_source"`
 	Issue                       int                    `json:"issue"`
 	ForeignIssue                *IssueRef              `json:"foreign_issue,omitempty"`
 	IssuesAdvanced              []int                  `json:"issues_advanced"`
@@ -43,7 +41,6 @@ type DeliveryReceipt struct {
 	PublishedAt                 string                 `json:"published_at"`
 	CiVerified                  bool                   `json:"ci_verified"`
 	CiVerifiedHeadSha           string                 `json:"ci_verified_head_sha"`
-	CiVerifiedPolicySha256      string                 `json:"ci_verified_policy_sha256"`
 	CiWorkflow                  string                 `json:"ci_workflow"`
 	CiRunID                     int64                  `json:"ci_run_id"`
 	CiRunAttempt                int                    `json:"ci_run_attempt"`
@@ -86,22 +83,11 @@ type PendingJournal struct {
 	TargetTipSha     string `json:"target_tip_sha"`
 	PublishedHeadSha string `json:"published_head_sha"`
 	ManifestSha256   string `json:"manifest_sha256"`
-	PolicySha256     string `json:"policy_sha256"`
 	KnownPrNumbers   []int  `json:"known_pr_numbers"`
 	StartedAt        string `json:"started_at"`
 }
 
-// GatePassReceipt records durable external proof that an exact tree passed an exact approved policy gate.
-type GatePassReceipt struct {
-	SchemaVersion int    `json:"schema_version"`
-	Repository    string `json:"repository"`
-	WorktreeRoot  string `json:"worktree_root"`
-	TreeOID       string `json:"tree_oid"`
-	PolicySha256  string `json:"policy_sha256"`
-	PassedAt      string `json:"passed_at"`
-}
-
-// StateStore manages external publication receipts, pending journals, and gate-pass receipts outside all worktrees.
+// StateStore manages external publication receipts and pending journals outside all worktrees.
 type StateStore struct {
 	root          string   // canonical external state root directory
 	forbiddenDirs []string // forbidden repository/worktree directories
@@ -383,69 +369,6 @@ func (s *StateStore) RemovePendingJournal(repo, branch string) error {
 	return nil
 }
 
-// TestGatePassReceipt reports whether durable external evidence proves treeOID already passed policy in worktreeRoot.
-//
-// Parameters:
-//   - repo: canonical owner/repo slug.
-//   - worktreeRoot: canonical worktree root.
-//   - treeOID: 40-char Git tree OID.
-//   - policy: active approved delivery policy.
-//
-// Returns:
-//   - bool: true when a valid matching gate-pass receipt exists.
-//   - error: refusal if the receipt path resolves inside a forbidden directory.
-func (s *StateStore) TestGatePassReceipt(repo, worktreeRoot, treeOID string, policy Policy) (bool, error) {
-
-	p := s.GatePassPath(repo, treeOID, policy.PolicySha256)
-	if _, err := confirmExternalPath(p, s.forbiddenDirs, "Gate-pass receipt", true); err != nil {
-		return false, err
-	}
-
-	raw, err := os.ReadFile(p)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return false, nil
-		}
-		return false, nil
-	}
-
-	var rec GatePassReceipt
-	if err := json.Unmarshal(raw, &rec); err != nil {
-		return false, nil
-	}
-
-	return rec.SchemaVersion == 1 &&
-		rec.Repository == repo &&
-		rec.TreeOID == treeOID &&
-		rec.PolicySha256 == policy.PolicySha256 &&
-		canonicalPathsEqual(rec.WorktreeRoot, worktreeRoot), nil
-}
-
-// WriteGatePassReceipt atomically persists a durable gate-pass receipt for treeOID under policy.
-//
-// Parameters:
-//   - repo: canonical owner/repo slug.
-//   - worktreeRoot: canonical worktree root.
-//   - treeOID: 40-char Git tree OID.
-//   - policy: active approved delivery policy.
-//
-// Returns:
-//   - error: non-nil if writing fails or violates external-path rules.
-func (s *StateStore) WriteGatePassReceipt(repo, worktreeRoot, treeOID string, policy Policy) error {
-
-	p := s.GatePassPath(repo, treeOID, policy.PolicySha256)
-	rec := GatePassReceipt{
-		SchemaVersion: 1,
-		Repository:    repo,
-		WorktreeRoot:  worktreeRoot,
-		TreeOID:       treeOID,
-		PolicySha256:  policy.PolicySha256,
-		PassedAt:      formatUTCISO(time.Now()),
-	}
-
-	return s.writeJSONAtomic(p, rec, "Gate-pass receipt")
-}
-
 // WritePendingJournal atomically persists a pending publication journal before gh pr create.
 //
 // Parameters:
@@ -619,21 +542,6 @@ func (s *StateStore) WriteReceiptAtomic(ctx context.Context, rec DeliveryReceipt
 }
 
 // Actions
-
-// GatePassPath returns the external file path for a gate-pass receipt.
-//
-// Parameters:
-//   - repo: canonical owner/repo slug.
-//   - treeOID: 40-char Git tree OID.
-//   - policySha: 64-char policy SHA-256 hex digest.
-//
-// Returns:
-//   - string: gate-pass receipt path.
-func (s *StateStore) GatePassPath(repo, treeOID, policySha string) string {
-
-	key := sha256Text(treeOID + ":" + policySha)
-	return filepath.Join(s.root, repoSlugDir(repo), fmt.Sprintf("gate-%s.json", key[:24]))
-}
 
 // PendingPath returns the external file path for a branch's pending publication journal.
 //

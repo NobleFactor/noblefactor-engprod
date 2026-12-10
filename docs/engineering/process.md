@@ -2,7 +2,7 @@
 title: "Engineering process"
 status: draft
 created: 2026-10-28
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # Engineering process
@@ -104,4 +104,4 @@ Obtain completion approval before advancing unless an explicit grant permits una
 
 Preserve blocked work and its state. Abandonment or deletion requires an explicit decision.
 
-After approved merge or abandonment, promptly finish delivery with `git deliver-pr finish --pr <number>` (or close an abandoned branch with `git close-branch`), removing the worktree and any lingering delivery files through the supported procedure. Identify lingering assets when found. Keep post-merge obligations and evidence outside a worktree before removing it; cleanup does not establish deployment or completion.
+After approved merge or abandonment, promptly finish delivery with `git deliver-pr finish --pr <number> --schedule-project <title>` (or close an abandoned branch with `git close-branch`), removing the worktree and any lingering delivery files through the supported procedure. Identify lingering assets when found. Keep post-merge obligations and evidence outside a worktree before removing it; cleanup does not establish deployment or completion.

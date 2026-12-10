@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"runtime"
 	"strconv"
@@ -22,8 +21,8 @@ import (
 	"time"
 )
 
-// TestMain dispatches self-reexec pure-Go mock binaries (gh, mock-ssh, make, pwsh, git-close-branch, pipe-child)
-// so native end-to-end Publish and Finish tests run identically on Windows, macOS, and Linux with zero Bash mocks.
+// TestMain dispatches self-reexec pure-Go mock binaries (gh, mock-ssh, git-close-branch, pipe-parent, pipe-child) so
+// native end-to-end Publish and Finish tests run identically on Windows, macOS, and Linux with zero Bash mocks.
 func TestMain(m *testing.M) {
 
 	if os.Getenv("GIT_DELIVER_PR_SELF_MOCK") == "1" {
@@ -33,8 +32,6 @@ func TestMain(m *testing.M) {
 			os.Exit(runNativeMockGH(os.Args[1:]))
 		case "mock-ssh":
 			os.Exit(runNativeMockSSH(os.Args[1:]))
-		case "make", "pwsh":
-			os.Exit(runNativeMockGate(base, os.Args[1:]))
 		case "git-close-branch":
 			os.Exit(runNativeMockCloseBranch(os.Args[1:]))
 		case "pipe-parent":
@@ -66,20 +63,6 @@ func runGitNative(t *testing.T, dir string, args ...string) string {
 		t.Fatalf("git %v in %s failed: %v\n%s", args, dir, err, string(out))
 	}
 	return strings.TrimSpace(string(out))
-}
-
-func actualRepoPolicyPath(t *testing.T) string {
-
-	t.Helper()
-	cwd, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("getwd: %v", err)
-	}
-	p := filepath.Clean(filepath.Join(cwd, "..", "..", "..", ".github", "delivery-policy.json"))
-	if _, err := os.Stat(p); err != nil {
-		t.Fatalf("expected actual repository policy at %s: %v", p, err)
-	}
-	return p
 }
 
 func installSelfMockBinary(t *testing.T, binDir, name string) string {
@@ -115,141 +98,6 @@ func installSelfMockBinary(t *testing.T, binDir, name string) string {
 		t.Fatalf("close mock executable %s: %v", dst, err)
 	}
 	return dst
-}
-
-// --- Actual Shipped Policy Loading & Unknown-Field Rejection (Cross-Platform) ---
-
-func TestCrossPlatform_ActualShippedPolicyBootstrapAndPostMerge(t *testing.T) {
-
-	policyPath := actualRepoPolicyPath(t)
-	raw, err := os.ReadFile(policyPath)
-	if err != nil {
-		t.Fatalf("read actual policy: %v", err)
-	}
-
-	wantChecks := []string{
-		"quality-gate",
-		"test-macos",
-		"test-windows (windows-11-arm)",
-		"test-windows (windows-2025)",
-	}
-
-	// Verify Unix platform gate selection against actual repo policy.
-	unixPol, err := parseDeliveryPolicyBytesForOS(raw, "NobleFactor/noblefactor-engprod", "repo", "darwin")
-	if err != nil {
-		t.Fatalf("actual policy failed Unix parse: %v", err)
-	}
-	if unixPol.DefaultTarget != "develop" ||
-		unixPol.ScheduleProject != "Schedule: engprod" ||
-		unixPol.Workflow != ".github/workflows/ci.yaml" ||
-		!reflect.DeepEqual(unixPol.RequiredChecks, wantChecks) ||
-		!reflect.DeepEqual(unixPol.GateCommand, []string{"make", "check"}) {
-		t.Fatalf("unexpected Unix policy parse: %+v", unixPol)
-	}
-
-	// Verify Windows platform gate selection against actual repo policy.
-	winPol, err := parseDeliveryPolicyBytesForOS(raw, "NobleFactor/noblefactor-engprod", "repo", "windows")
-	if err != nil {
-		t.Fatalf("actual policy failed Windows parse: %v", err)
-	}
-	wantWinGate := []string{"pwsh", "-NoProfile", "-NonInteractive", "-File", "./bin/Test-Here.ps1"}
-	if !reflect.DeepEqual(winPol.GateCommand, wantWinGate) || !reflect.DeepEqual(winPol.RequiredChecks, wantChecks) {
-		t.Fatalf("unexpected Windows policy parse: %+v", winPol)
-	}
-
-	// Strict rejection of unknown top-level fields and unknown nested gate keys must still work!
-	for name, badJSON := range map[string]string{
-		"unknown top-level field": `{
-			"schema_version": 1, "repository": "NobleFactor/noblefactor-engprod",
-			"default_target": "develop", "schedule_project": "Schedule: engprod",
-			"workflow": ".github/workflows/ci.yaml", "gate": ["make", "check"],
-			"required_checks": ["quality-gate"], "unexpected_key": true
-		}`,
-		"legacy gate_command field": `{
-			"schema_version": 1, "repository": "NobleFactor/noblefactor-engprod",
-			"schedule_project": "Schedule: engprod", "workflow": ".github/workflows/ci.yaml",
-			"gate_command": ["make", "check"], "required_checks": ["quality-gate"]
-		}`,
-		"unknown nested gate key": `{
-			"schema_version": 1, "repository": "NobleFactor/noblefactor-engprod",
-			"default_target": "develop", "schedule_project": "Schedule: engprod",
-			"workflow": ".github/workflows/ci.yaml",
-			"gate": {"unix": ["make", "check"], "windows": ["pwsh", "-File", "./bin/Test-Here.ps1"], "linux": ["make"]},
-			"required_checks": ["quality-gate"]
-		}`,
-	} {
-		if _, err := parseDeliveryPolicyBytesForOS([]byte(badJSON), "NobleFactor/noblefactor-engprod", name, "darwin"); err == nil ||
-			!strings.Contains(err.Error(), "InvalidDeliveryPolicy") {
-			t.Fatalf("%s: expected InvalidDeliveryPolicy refusal, got %v", name, err)
-		}
-	}
-
-	// Exercise bootstrap (when origin/develop lacks .github/delivery-policy.json) and post-merge loading in a real Git repo.
-	root := t.TempDir()
-	repoDir := filepath.Join(root, "repo")
-	if err := os.MkdirAll(repoDir, 0o750); err != nil {
-		t.Fatalf("mkdir repo: %v", err)
-	}
-	runGitNative(t, repoDir, "init", "-b", "develop")
-	runGitNative(t, repoDir, "config", "user.name", "Test Owner")
-	runGitNative(t, repoDir, "config", "user.email", "owner@example.com")
-	if err := os.WriteFile(filepath.Join(repoDir, "README.md"), []byte("baseline\n"), 0o644); err != nil {
-		t.Fatalf("write README: %v", err)
-	}
-	runGitNative(t, repoDir, "add", "README.md")
-	runGitNative(t, repoDir, "commit", "-m", "chore: baseline")
-	preTip := runGitNative(t, repoDir, "rev-parse", "HEAD")
-
-	extBootstrap := filepath.Join(root, "external-delivery-policy.json")
-	if err := os.WriteFile(extBootstrap, raw, 0o644); err != nil {
-		t.Fatalf("write bootstrap copy: %v", err)
-	}
-
-	g := &GitClient{dir: repoDir}
-	ctx := context.Background()
-	forbidden := []string{repoDir, filepath.Join(repoDir, ".git")}
-
-	bootPol, err := LoadApprovedPolicy(ctx, g, "NobleFactor/noblefactor-engprod", "develop", preTip, forbidden, extBootstrap)
-	if err != nil {
-		t.Fatalf("bootstrap load of actual shipped policy failed: %v", err)
-	}
-	if !reflect.DeepEqual(bootPol.RequiredChecks, wantChecks) || bootPol.DefaultTarget != "develop" {
-		t.Fatalf("unexpected bootstrapped policy: %+v", bootPol)
-	}
-	if runtime.GOOS == "windows" {
-		if !reflect.DeepEqual(bootPol.GateCommand, wantWinGate) {
-			t.Fatalf("expected Windows gate on Windows, got %v", bootPol.GateCommand)
-		}
-	} else {
-		if !reflect.DeepEqual(bootPol.GateCommand, []string{"make", "check"}) {
-			t.Fatalf("expected Unix gate on Unix, got %v", bootPol.GateCommand)
-		}
-	}
-
-	// Land actual policy onto develop -> post-merge load succeeds without bootstrap, and refuses --bootstrap-policy.
-	ghDir := filepath.Join(repoDir, ".github")
-	if err := os.MkdirAll(ghDir, 0o750); err != nil {
-		t.Fatalf("mkdir .github: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(ghDir, "delivery-policy.json"), raw, 0o644); err != nil {
-		t.Fatalf("write repo policy: %v", err)
-	}
-	runGitNative(t, repoDir, "add", ".github/delivery-policy.json")
-	runGitNative(t, repoDir, "commit", "-m", "chore: add delivery policy")
-	postTip := runGitNative(t, repoDir, "rev-parse", "HEAD")
-
-	landedPol, err := LoadApprovedPolicy(ctx, g, "NobleFactor/noblefactor-engprod", "develop", postTip, forbidden, "")
-	if err != nil {
-		t.Fatalf("post-merge load of actual shipped policy failed: %v", err)
-	}
-	if !reflect.DeepEqual(landedPol.RequiredChecks, wantChecks) || landedPol.PolicySha256 != bootPol.PolicySha256 {
-		t.Fatalf("post-merge policy mismatch: %+v", landedPol)
-	}
-
-	if _, err := LoadApprovedPolicy(ctx, g, "NobleFactor/noblefactor-engprod", "develop", postTip, forbidden, extBootstrap); err == nil ||
-		!strings.Contains(err.Error(), "BootstrapPolicyNotAllowed") {
-		t.Fatalf("expected BootstrapPolicyNotAllowed once policy landed, got %v", err)
-	}
 }
 
 // --- Native Git Rename, Target Inheritance, & Landed Trailers (Cross-Platform) ---
@@ -670,8 +518,6 @@ func TestCrossPlatform_NativePublishAndFinishWithMockGitHub(t *testing.T) {
 
 	installSelfMockBinary(t, binDir, "gh")
 	mockSSH := installSelfMockBinary(t, binDir, "mock-ssh")
-	installSelfMockBinary(t, binDir, "make")
-	installSelfMockBinary(t, binDir, "pwsh")
 	installSelfMockBinary(t, binDir, "git-close-branch")
 
 	t.Setenv("GIT_DELIVER_PR_SELF_MOCK", "1")
@@ -692,23 +538,13 @@ func TestCrossPlatform_NativePublishAndFinishWithMockGitHub(t *testing.T) {
 		target = "develop"
 	)
 
-	// Initialize bare origin, main clone with actual repo .github/delivery-policy.json, and topic worktree.
+	// Initialize bare origin, main clone, and topic worktree.
 	runGitNative(t, root, "init", "--bare", "-b", target, originBare)
 	runGitNative(t, root, "clone", originBare, mainClone)
 	runGitNative(t, mainClone, "config", "user.name", "Test Owner")
 	runGitNative(t, mainClone, "config", "user.email", "owner@example.com")
 	runGitNative(t, mainClone, "remote", "set-url", "origin", "git@github.com:NobleFactor/noblefactor-engprod.git")
 
-	actualPolicy, err := os.ReadFile(actualRepoPolicyPath(t))
-	if err != nil {
-		t.Fatalf("read actual policy: %v", err)
-	}
-	if err := os.MkdirAll(filepath.Join(mainClone, ".github"), 0o750); err != nil {
-		t.Fatalf("mkdir .github: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(mainClone, ".github", "delivery-policy.json"), actualPolicy, 0o644); err != nil {
-		t.Fatalf("write policy: %v", err)
-	}
 	if err := os.MkdirAll(filepath.Join(mainClone, "docs"), 0o750); err != nil {
 		t.Fatalf("mkdir docs: %v", err)
 	}
@@ -764,19 +600,6 @@ func TestCrossPlatform_NativePublishAndFinishWithMockGitHub(t *testing.T) {
 		t.Fatalf("expected PR #656, got %+v", pub)
 	}
 
-	// Verify platform gate ran with the expected executable (pwsh on Windows, make on Unix).
-	gateLog, err := os.ReadFile(filepath.Join(mockDir, "gate.log"))
-	if err != nil {
-		t.Fatalf("expected gate.log to be recorded: %v", err)
-	}
-	expectedGate := "make"
-	if runtime.GOOS == "windows" {
-		expectedGate = "pwsh"
-	}
-	if !strings.Contains(string(gateLog), expectedGate) {
-		t.Fatalf("expected %q gate on %s, got %q", expectedGate, runtime.GOOS, string(gateLog))
-	}
-
 	// Verify rendered PR description carries Closes #651., Signed-off-by:, and Assisted-by:.
 	prRaw, err := os.ReadFile(filepath.Join(mockDir, "pr_656.json"))
 	if err != nil {
@@ -821,6 +644,7 @@ func TestCrossPlatform_NativePublishAndFinishWithMockGitHub(t *testing.T) {
 	// 3. Run native Finish end-to-end!
 	fin, err := NewDeliverer(topicWT, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               656,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: stateDir,
 		InitialWorkDir:         topicWT,
 	})
@@ -916,17 +740,6 @@ func runNativePipeParent() int {
 	cmd.Stderr = os.Stderr
 	_ = cmd.Start()
 	time.Sleep(2 * time.Second)
-	return 0
-}
-
-func runNativeMockGate(name string, args []string) int {
-
-	mockDir := os.Getenv("NATIVE_MOCK_DIR")
-	f, err := os.OpenFile(filepath.Join(mockDir, "gate.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-	if err == nil {
-		_, _ = fmt.Fprintf(f, "%s %s\n", name, strings.Join(args, " "))
-		_ = f.Close()
-	}
 	return 0
 }
 
@@ -1238,6 +1051,10 @@ func runNativeMockGHAPI(mockDir string, args []string) int {
 	}
 
 	if strings.Contains(endpoint, "/actions/runs?head_sha=") {
+		if raw, err := os.ReadFile(filepath.Join(mockDir, "workflow_runs.json")); err == nil {
+			_, _ = os.Stdout.Write(raw)
+			return 0
+		}
 		prRaw, _ := os.ReadFile(filepath.Join(mockDir, "pr_656.json"))
 		var pr nativeMockPR
 		_ = json.Unmarshal(prRaw, &pr)
@@ -1262,6 +1079,11 @@ func runNativeMockGHAPI(mockDir string, args []string) int {
 	}
 
 	if strings.Contains(endpoint, "/attempts/") && strings.Contains(endpoint, "/jobs") {
+		runID := strings.SplitN(strings.SplitN(endpoint, "/actions/runs/", 2)[1], "/", 2)[0]
+		if raw, err := os.ReadFile(filepath.Join(mockDir, "jobs_"+runID+".json")); err == nil {
+			_, _ = os.Stdout.Write(raw)
+			return 0
+		}
 		prRaw, _ := os.ReadFile(filepath.Join(mockDir, "pr_656.json"))
 		var pr nativeMockPR
 		_ = json.Unmarshal(prRaw, &pr)

@@ -18,7 +18,6 @@ import (
 type PublishOptions struct {
 	ManifestPath           string // resolved manifest path
 	ExplicitPrNumber       *int   // optional CLI --pr override
-	BootstrapPolicyPath    string // optional external bootstrap policy path
 	StateDirectoryOverride string // optional resolved GIT_DELIVER_PR_STATE_DIR override
 	InitialWorkDir         string // caller's initial working directory
 }
@@ -40,6 +39,7 @@ type PublishSummary struct {
 // FinishOptions holds resolved parameters for `git deliver-pr finish`.
 type FinishOptions struct {
 	PrNumber               int    // required PR number
+	ScheduleProject        string // required title of the Schedule project whose rows finish records, from --schedule-project
 	StateDirectoryOverride string // optional resolved GIT_DELIVER_PR_STATE_DIR override
 	InitialWorkDir         string // caller's initial working directory
 }
@@ -109,17 +109,24 @@ func NewDeliverer(initialDir string, narr *status.Narrator) *Deliverer {
 
 // Fallible actions
 
-// Finish executes `git deliver-pr finish --pr <number>` with CI recovery, Option A PR-comment timing, issue/Schedule
-// bookkeeping, SHA-guarded remote branch deletion, local-only close-branch cleanup, and canonical main sync.
+// Finish executes `git deliver-pr finish --pr <number> --schedule-project <title>` with CI certification of the merged
+// head, Option A PR-comment timing, issue/Schedule bookkeeping, SHA-guarded remote branch deletion, local-only
+// close-branch cleanup, and canonical main sync.
 //
 // Parameters:
 //   - ctx: parent context.
-//   - opts: validated finish options.
+//   - opts: finish options; PrNumber is positive and ScheduleProject is a title without surrounding space.
 //
 // Returns:
 //   - FinishSummary: structured completion result.
-//   - error: fail-closed refusal on any unmet invariant.
+//   - error: a UsageError when ScheduleProject is empty or padded; otherwise a fail-closed refusal on any unmet
+//     invariant.
 func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSummary, error) {
+
+	if opts.ScheduleProject == "" || strings.TrimSpace(opts.ScheduleProject) != opts.ScheduleProject {
+		return FinishSummary{}, newUsageError(
+			"finish requires --schedule-project <title>, the Schedule project whose rows it records, for example 'Schedule: engprod'.")
+	}
 
 	initialFacts, err := d.git.InspectCheckout(ctx, true)
 	if err != nil {
@@ -221,45 +228,30 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 			return FinishSummary{}, err
 		}
 
-		approvedPolicy, err := LoadApprovedPolicy(ctx, d.git, initialFacts.Repository, rec.Target, targetTip, forbiddenWithTopic, "")
+		persisted.ScheduleProject = opts.ScheduleProject
+
+		// The merged head is certified here whatever publish recorded: every workflow run on it passed, and its jobs
+		// include every check the target's rules require now.
+		required, err := d.gh.GetRequiredStatusChecks(ctx, initialFacts.Repository, rec.Target)
 		if err != nil {
 			return FinishSummary{}, err
 		}
 
-		if strings.TrimSpace(persisted.ScheduleProject) == "" {
-			persisted.ScheduleProject = approvedPolicy.ScheduleProject
+		d.narr.Note(fmt.Sprintf("Establishing passing CI for merged #%d at %s", opts.PrNumber, rec.PublishedHeadSha[:7]))
+		established, err := d.ci.ConfirmAuthoritativeWorkflowRuns(
+			ctx, initialFacts.Repository, opts.PrNumber, rec.Branch, rec.Target, rec.PublishedHeadSha, required,
+		)
+		if err != nil {
+			return FinishSummary{}, err
 		}
 
-		hasBoundCI := rec.CiVerified &&
-			rec.CiRefreshStatus != "failed" &&
-			rec.CiVerifiedHeadSha == rec.PublishedHeadSha &&
-			rec.CiVerifiedPolicySha256 == approvedPolicy.PolicySha256 &&
-			ciRunsCoverPolicy(receiptCiRuns(rec), approvedPolicy)
-
-		if !hasBoundCI {
-			d.narr.Note(fmt.Sprintf("Establishing authoritative passing CI for merged #%d at %s", opts.PrNumber, rec.PublishedHeadSha[:7]))
-			established := make([]CertifiedWorkflowRun, 0, len(approvedPolicy.Workflows))
-			for _, wf := range approvedPolicy.Workflows {
-				run, err := d.ci.ConfirmAuthoritativeWorkflowRun(
-					ctx, initialFacts.Repository, opts.PrNumber, rec.Branch, rec.Target,
-					wf.Path, rec.PublishedHeadSha, wf.RequiredChecks,
-				)
-				if err != nil {
-					return FinishSummary{}, err
-				}
-
-				established = append(established, run)
-			}
-
-			persisted.CiVerified = true
-			persisted.CiVerifiedHeadSha = rec.PublishedHeadSha
-			persisted.CiVerifiedPolicySha256 = approvedPolicy.PolicySha256
-			setReceiptCiRuns(&persisted, established)
-			persisted.CiVerifiedAt = formatUTCISO(time.Now())
-			persisted.CiRefreshStatus = ""
-			persisted.CiRefreshError = ""
-			persisted.CiRefreshAt = ""
-		}
+		persisted.CiVerified = true
+		persisted.CiVerifiedHeadSha = rec.PublishedHeadSha
+		setReceiptCiRuns(&persisted, established)
+		persisted.CiVerifiedAt = formatUTCISO(time.Now())
+		persisted.CiRefreshStatus = ""
+		persisted.CiRefreshError = ""
+		persisted.CiRefreshAt = ""
 
 		persisted.MergeCommitOID = delivery.MergeCommitOID
 		persisted.MergedAt = delivery.MergedAt
@@ -799,12 +791,10 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 		return PublishSummary{}, err
 	}
 
-	policy, err := LoadApprovedPolicy(ctx, d.git, manifest.Repository, manifest.Target, targetTipOID, forbiddenDirs, opts.BootstrapPolicyPath)
+	// The checks the target's rules require are read before anything is committed or pushed, so that rules GitHub
+	// cannot report stop the run with nothing written.
+	requiredChecks, err := d.gh.GetRequiredStatusChecks(ctx, manifest.Repository, manifest.Target)
 	if err != nil {
-		return PublishSummary{}, err
-	}
-
-	if err := d.confirmPolicyCoversBranchRules(ctx, manifest.Repository, manifest.Target, policy); err != nil {
 		return PublishSummary{}, err
 	}
 
@@ -822,7 +812,7 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 	pendingSavedTargetTip := ""
 
 	if pendingJournal != nil {
-		recov, err := d.reconcilePendingJournal(ctx, store, checkout, manifest, policy, targetTipOID, pendingJournal, pinnedPr)
+		recov, err := d.reconcilePendingJournal(ctx, store, checkout, manifest, targetTipOID, pendingJournal, pinnedPr)
 		if err != nil {
 			return PublishSummary{}, err
 		}
@@ -910,40 +900,6 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 			return PublishSummary{}, err
 		}
 
-		savedTree, err := d.revParseTree(ctx, pendingSavedSha)
-		if err != nil {
-			return PublishSummary{}, err
-		}
-
-		passed, err := store.TestGatePassReceipt(manifest.Repository, checkout.WorktreeRoot, savedTree, policy)
-		if err != nil {
-			return PublishSummary{}, err
-		}
-
-		if !passed {
-			if err := d.runPolicyGate(ctx, policy); err != nil {
-				return PublishSummary{}, err
-			}
-
-			postHead, err := d.revParseHead(ctx)
-			if err != nil {
-				return PublishSummary{}, err
-			}
-
-			if postHead != pendingSavedSha {
-				return PublishSummary{}, newRefusal("FinalDeliveryMismatch",
-					fmt.Sprintf("Policy gate moved recovered HEAD from %s to %s; refusing.", pendingSavedSha, postHead))
-			}
-
-			if _, err := d.git.ConfirmIndexMatchesManifest(ctx, checkout.WorktreeRoot, manifest, false); err != nil {
-				return PublishSummary{}, err
-			}
-
-			if err := store.WriteGatePassReceipt(manifest.Repository, checkout.WorktreeRoot, savedTree, policy); err != nil {
-				return PublishSummary{}, err
-			}
-		}
-
 		baselineOID = pendingSavedBaseline
 		recordedTargetTip = pendingSavedTargetTip
 		pushedHead = pendingSavedSha
@@ -1007,10 +963,6 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 
 		if staging.HasStaged {
 			preCommitHead = checkout.HeadOID
-			if err := d.runPolicyGate(ctx, policy); err != nil {
-				return PublishSummary{}, err
-			}
-
 			if _, err := d.git.ConfirmIndexMatchesManifest(ctx, checkout.WorktreeRoot, manifest, true); err != nil {
 				return PublishSummary{}, err
 			}
@@ -1022,10 +974,8 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 			}
 			stagedTree := strings.TrimSpace(string(stagedTreeRes.Stdout))
 
-			if err := store.WriteGatePassReceipt(manifest.Repository, checkout.WorktreeRoot, stagedTree, policy); err != nil {
-				return PublishSummary{}, err
-			}
-
+			// git commit runs the repository's pre-commit hooks, which are its checks before a commit; publish runs no
+			// command of its own and never passes --no-verify. A hook that changes the staged tree is refused below.
 			msgFile, cleanupMsg, err := writeTempFile("git-deliver-pr-commit", ".txt", []byte(manifest.CommitMessage))
 			if err != nil {
 				return PublishSummary{}, newRefusal("TempFileError", fmt.Sprintf("Cannot write commit message temp file: %v", err))
@@ -1050,51 +1000,7 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 
 			if committedTree != stagedTree {
 				return PublishSummary{}, newRefusal("FinalDeliveryMismatch",
-					fmt.Sprintf("Committed tree %s differs from post-gate verified tree %s; refusing with zero pushes.", committedTree, stagedTree))
-			}
-		} else {
-			headTree, err := d.revParseTree(ctx, committedHead)
-			if err != nil {
-				return PublishSummary{}, err
-			}
-
-			alreadyPassed, err := store.TestGatePassReceipt(manifest.Repository, checkout.WorktreeRoot, headTree, policy)
-			if err != nil {
-				return PublishSummary{}, err
-			}
-
-			if !alreadyPassed {
-				if err := d.runPolicyGate(ctx, policy); err != nil {
-					return PublishSummary{}, err
-				}
-
-				postHead, err := d.revParseHead(ctx)
-				if err != nil {
-					return PublishSummary{}, err
-				}
-
-				if postHead != committedHead {
-					return PublishSummary{}, newRefusal("FinalDeliveryMismatch",
-						fmt.Sprintf("Policy gate moved HEAD from %s to %s; refusing with zero pushes.", committedHead, postHead))
-				}
-
-				if _, err := d.git.ConfirmIndexMatchesManifest(ctx, checkout.WorktreeRoot, manifest, false); err != nil {
-					return PublishSummary{}, err
-				}
-
-				postTree, err := d.revParseTree(ctx, committedHead)
-				if err != nil {
-					return PublishSummary{}, err
-				}
-
-				if postTree != headTree {
-					return PublishSummary{}, newRefusal("FinalDeliveryMismatch",
-						fmt.Sprintf("Tree changed from %s to %s after gate; refusing with zero pushes.", headTree, postTree))
-				}
-
-				if err := store.WriteGatePassReceipt(manifest.Repository, checkout.WorktreeRoot, headTree, policy); err != nil {
-					return PublishSummary{}, err
-				}
+					fmt.Sprintf("Committed tree %s differs from verified staged tree %s; a commit hook changed it; refusing with zero pushes.", committedTree, stagedTree))
 			}
 		}
 
@@ -1109,15 +1015,6 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 
 		if latestTargetTip != targetTipOID {
 			targetTipOID = latestTargetTip
-			policy, err = LoadApprovedPolicy(ctx, d.git, manifest.Repository, manifest.Target, targetTipOID, forbiddenDirs, opts.BootstrapPolicyPath)
-			if err != nil {
-				return PublishSummary{}, err
-			}
-
-			if err := d.confirmPolicyCoversBranchRules(ctx, manifest.Repository, manifest.Target, policy); err != nil {
-				return PublishSummary{}, err
-			}
-
 			if pinnedPr == nil {
 				baselineOID = targetTipOID
 			}
@@ -1142,43 +1039,11 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 			}
 		}
 
+		// Before any push, the commit to publish, whether made just now or by an earlier run, must hold the manifest's
+		// files byte for byte and nothing else; that is the evidence that lets a retry push an unpublished commit.
 		finalHead := committedHead
 		if err := d.git.ConfirmFinalDeliveryCommit(ctx, checkout.WorktreeRoot, manifest, finalHead, preCommitHead, baselineOID, recordedTargetTip); err != nil {
 			return PublishSummary{}, err
-		}
-
-		finalTree, err := d.revParseTree(ctx, finalHead)
-		if err != nil {
-			return PublishSummary{}, err
-		}
-
-		finalGatePassed, err := store.TestGatePassReceipt(manifest.Repository, checkout.WorktreeRoot, finalTree, policy)
-		if err != nil {
-			return PublishSummary{}, err
-		}
-
-		if !finalGatePassed {
-			if err := d.runPolicyGate(ctx, policy); err != nil {
-				return PublishSummary{}, err
-			}
-
-			postHead, err := d.revParseHead(ctx)
-			if err != nil {
-				return PublishSummary{}, err
-			}
-
-			if postHead != finalHead {
-				return PublishSummary{}, newRefusal("FinalDeliveryMismatch",
-					fmt.Sprintf("Policy gate moved final HEAD from %s to %s; refusing with zero pushes.", finalHead, postHead))
-			}
-
-			if err := d.git.ConfirmFinalDeliveryCommit(ctx, checkout.WorktreeRoot, manifest, finalHead, preCommitHead, baselineOID, recordedTargetTip); err != nil {
-				return PublishSummary{}, err
-			}
-
-			if err := store.WriteGatePassReceipt(manifest.Repository, checkout.WorktreeRoot, finalTree, policy); err != nil {
-				return PublishSummary{}, err
-			}
 		}
 
 		if err := d.git.ConfirmOriginDestination(ctx, manifest.Repository); err != nil {
@@ -1258,7 +1123,6 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 			TargetTipSha:     targetTipOID,
 			PublishedHeadSha: pushedHead,
 			ManifestSha256:   manifest.ManifestSha256,
-			PolicySha256:     policy.PolicySha256,
 			KnownPrNumbers:   []int{},
 			StartedAt:        formatUTCISO(time.Now()),
 		}
@@ -1297,29 +1161,25 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 		PublishedHeadSha:      pushedHead,
 		RemoteHeadSha:         remoteHead,
 		ManifestSha256:        manifest.ManifestSha256,
-		PolicySha256:          policy.PolicySha256,
-		PolicySource:          policy.Source,
 		Issue:                 manifest.Issue,
 		ForeignIssue:          manifest.ForeignIssue,
 		IssuesAdvanced:        manifest.IssuesAdvanced,
 		IssuesClosed:          manifest.IssuesClosed,
 		ForeignIssuesAdvanced: manifest.ForeignAdvanced,
 		ForeignIssuesClosed:   manifest.ForeignClosed,
-		ScheduleProject:       policy.ScheduleProject,
 		PublishedAt:           formatUTCISO(time.Now()),
-		CiWorkflow:            policy.Workflow,
 	}
 
-	if existingRecord != nil &&
-		existingRecord.CiVerified &&
-		existingRecord.CiVerifiedHeadSha == pushedHead &&
-		existingRecord.CiVerifiedPolicySha256 == policy.PolicySha256 &&
-		ciRunsCoverPolicy(receiptCiRuns(*existingRecord), policy) {
-		rec.CiVerified = true
-		rec.CiVerifiedHeadSha = existingRecord.CiVerifiedHeadSha
-		rec.CiVerifiedPolicySha256 = existingRecord.CiVerifiedPolicySha256
-		setReceiptCiRuns(&rec, receiptCiRuns(*existingRecord))
-		rec.CiVerifiedAt = existingRecord.CiVerifiedAt
+	// A retry keeps the evidence that this head already passed CI, so a refresh that fails below leaves the receipt
+	// saying when and by which runs the head was certified, beside the refresh's failure. Publish still waits for CI
+	// before reporting Ready, and finish certifies the merged head itself.
+	if existingRecord != nil && existingRecord.CiVerified && existingRecord.CiVerifiedHeadSha == pushedHead {
+		if runs := receiptCiRuns(*existingRecord); len(runs) > 0 {
+			rec.CiVerified = true
+			rec.CiVerifiedHeadSha = existingRecord.CiVerifiedHeadSha
+			setReceiptCiRuns(&rec, runs)
+			rec.CiVerifiedAt = existingRecord.CiVerifiedAt
+		}
 	}
 
 	// Acquire/verify receipt binding atomically BEFORE CI polling so racing checkouts cannot overwrite each other.
@@ -1352,13 +1212,8 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 	readyCtx, cancel := context.WithTimeout(ctx, time.Duration(ciBudget)*time.Second)
 	defer cancel()
 
-	workflowPaths := make([]string, 0, len(policy.Workflows))
-	for _, wf := range policy.Workflows {
-		workflowPaths = append(workflowPaths, wf.Path)
-	}
-
-	d.narr.Note(fmt.Sprintf("Waiting for %s CI checks on PR #%d (%s)", strings.Join(workflowPaths, ", "), prNumber, pushedHead[:7]))
-	certified, verifyErr := d.verifyReadiness(readyCtx, manifest, policy, prNumber, pushedHead,
+	d.narr.Note(fmt.Sprintf("Waiting for every CI workflow run on PR #%d (%s)", prNumber, pushedHead[:7]))
+	certified, verifyErr := d.verifyReadiness(readyCtx, manifest, requiredChecks, prNumber, pushedHead,
 		time.Duration(discoveryNapSec)*time.Second, time.Duration(pollNapSec)*time.Second)
 	if verifyErr != nil {
 		rec.CiRefreshStatus = "failed"
@@ -1372,7 +1227,6 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 
 	rec.CiVerified = true
 	rec.CiVerifiedHeadSha = pushedHead
-	rec.CiVerifiedPolicySha256 = policy.PolicySha256
 	setReceiptCiRuns(&rec, certified)
 	rec.CiVerifiedAt = formatUTCISO(time.Now())
 	rec.CiRefreshStatus = ""
@@ -1419,7 +1273,6 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 //   - store: external state store.
 //   - checkout: verified checkout facts.
 //   - manifest: validated manifest.
-//   - policy: active approved policy.
 //   - pr: matched open PR at savedSha.
 //   - savedSha: journaled commit SHA.
 //   - savedBaseline: journaled baseline SHA.
@@ -1433,7 +1286,6 @@ func (d *Deliverer) adoptRecoveredPR(
 	store *StateStore,
 	checkout CheckoutFacts,
 	manifest Manifest,
-	policy Policy,
 	pr PullRequestView,
 	savedSha, savedBaseline, savedTargetTip string,
 ) (pendingRecovery, error) {
@@ -1459,17 +1311,13 @@ func (d *Deliverer) adoptRecoveredPR(
 		PublishedHeadSha:      savedSha,
 		RemoteHeadSha:         savedSha,
 		ManifestSha256:        manifest.ManifestSha256,
-		PolicySha256:          policy.PolicySha256,
-		PolicySource:          policy.Source,
 		Issue:                 manifest.Issue,
 		ForeignIssue:          manifest.ForeignIssue,
 		IssuesAdvanced:        manifest.IssuesAdvanced,
 		IssuesClosed:          manifest.IssuesClosed,
 		ForeignIssuesAdvanced: manifest.ForeignAdvanced,
 		ForeignIssuesClosed:   manifest.ForeignClosed,
-		ScheduleProject:       policy.ScheduleProject,
 		PublishedAt:           formatUTCISO(time.Now()),
-		CiWorkflow:            policy.Workflow,
 	}
 
 	if err := store.WriteReceiptAtomic(ctx, rec, true); err != nil {
@@ -1502,33 +1350,6 @@ func (d *Deliverer) commitExistsLocally(ctx context.Context, commitOID string) b
 	res, err := runCommand(ctx, d.git.WorkDir(), fmt.Sprintf("Checking local commit %s", commitOID), true,
 		"git", "cat-file", "-e", commitOID+"^{commit}")
 	return err == nil && res.ExitCode == 0
-}
-
-// confirmPolicyCoversBranchRules refuses a policy that does not name every check the rules on target require, so that
-// publish never reports Ready while a required check it did not certify is still running or has failed.
-//
-// Parameters:
-//   - ctx: context carrying optional deadline.
-//   - repo: canonical owner/repo slug.
-//   - target: target branch name.
-//   - policy: approved delivery policy.
-//
-// Returns:
-//   - error: PolicyBehindBranchRules when the policy lacks a required check, or non-nil when the rules cannot be read.
-func (d *Deliverer) confirmPolicyCoversBranchRules(ctx context.Context, repo, target string, policy Policy) error {
-
-	required, err := d.gh.GetRequiredStatusChecks(ctx, repo, target)
-	if err != nil {
-		return err
-	}
-
-	if missing := missingRequiredChecks(policy, required); len(missing) > 0 {
-		return newRefusal("PolicyBehindBranchRules",
-			fmt.Sprintf("Delivery policy (%s) names %d required checks; the rules on %s require %d, and the policy lacks: %s. Refusing.",
-				policy.Source, len(policy.RequiredChecks), target, len(required), strings.Join(missing, ", ")))
-	}
-
-	return nil
 }
 
 // ensureLocalCommitPresent verifies that commitOID exists locally, fetching origin/<branch> once if needed.
@@ -1625,7 +1446,6 @@ func (d *Deliverer) fetchOriginBranchIntoRemoteRef(ctx context.Context, branch s
 //   - store: external state store.
 //   - checkout: verified checkout facts.
 //   - manifest: validated manifest.
-//   - policy: active approved policy.
 //   - targetTipOID: freshly fetched origin/<target> tip.
 //   - journal: pending publication journal.
 //   - pinnedPr: optional explicit CLI/manifest PR number.
@@ -1638,7 +1458,6 @@ func (d *Deliverer) reconcilePendingJournal(
 	store *StateStore,
 	checkout CheckoutFacts,
 	manifest Manifest,
-	policy Policy,
 	targetTipOID string,
 	journal *PendingJournal,
 	pinnedPr *int,
@@ -1716,11 +1535,11 @@ func (d *Deliverer) reconcilePendingJournal(
 				fmt.Sprintf("Pending publication journal at %s does not uniquely match explicit --pr #%d.", savedSha, *pinnedPr))
 		}
 
-		return d.adoptRecoveredPR(ctx, store, checkout, manifest, policy, candidates[0], savedSha, savedBaseline, savedTargetTip)
+		return d.adoptRecoveredPR(ctx, store, checkout, manifest, candidates[0], savedSha, savedBaseline, savedTargetTip)
 	}
 
 	if len(candidates) == 1 && len(unknownPRs) == 1 {
-		return d.adoptRecoveredPR(ctx, store, checkout, manifest, policy, candidates[0], savedSha, savedBaseline, savedTargetTip)
+		return d.adoptRecoveredPR(ctx, store, checkout, manifest, candidates[0], savedSha, savedBaseline, savedTargetTip)
 	}
 
 	if len(candidates) == 0 && len(unknownPRs) == 0 {
@@ -1784,26 +1603,6 @@ func (d *Deliverer) revParseTree(ctx context.Context, commitOID string) (string,
 	return oid, nil
 }
 
-// runPolicyGate runs policy.GateCommand directly (no shell) in the worktree root.
-//
-// Parameters:
-//   - ctx: context carrying optional deadline.
-//   - policy: active approved policy.
-//
-// Returns:
-//   - error: refusal if the gate exits non-zero.
-func (d *Deliverer) runPolicyGate(ctx context.Context, policy Policy) error {
-
-	d.narr.Note(fmt.Sprintf("Running approved policy gate: %s", strings.Join(policy.GateCommand, " ")))
-	_, err := runCommand(ctx, d.git.WorkDir(), fmt.Sprintf("Running approved policy gate (%s)", strings.Join(policy.GateCommand, " ")),
-		false, policy.GateCommand[0], policy.GateCommand[1:]...)
-	if err != nil {
-		return newRefusal("PolicyGateFailed", err.Error())
-	}
-
-	return nil
-}
-
 // validateBranchRefs verifies branch and target ref formats and refuses identical source and target branches.
 //
 // Parameters:
@@ -1847,46 +1646,40 @@ func (d *Deliverer) validateBranchRefs(ctx context.Context, branch, target strin
 // Parameters:
 //   - ctx: context carrying the single hard deadline.
 //   - manifest: validated manifest.
-//   - policy: active approved policy.
+//   - requiredChecks: check names the target branch's rules require.
 //   - prNumber: pull request number.
 //   - pushedHead: exact 40-char published head SHA.
 //   - discoveryNap: initial CI discovery sleep.
 //   - pollNap: CI polling interval.
 //
 // Returns:
-//   - []CertifiedWorkflowRun: one certified run/attempt per policy workflow, in policy order.
+//   - []CertifiedWorkflowRun: one certified run/attempt per workflow that ran on pushedHead, in workflow path order.
 //   - error: refusal on any failed readiness check or deadline expiry.
 func (d *Deliverer) verifyReadiness(
 	ctx context.Context,
 	manifest Manifest,
-	policy Policy,
+	requiredChecks []string,
 	prNumber int,
 	pushedHead string,
 	discoveryNap, pollNap time.Duration,
 ) ([]CertifiedWorkflowRun, error) {
 
-	certified := make([]CertifiedWorkflowRun, 0, len(policy.Workflows))
-	for _, wf := range policy.Workflows {
-		run, err := d.ci.WaitPullRequestChecks(ctx, manifest.Repository, prNumber,
-			manifest.Branch, manifest.Target, wf.Path, pushedHead, wf.RequiredChecks,
-			discoveryNap, pollNap)
-		if err != nil {
-			return nil, err
-		}
-
-		certified = append(certified, run)
+	certified, err := d.ci.WaitPullRequestChecks(ctx, manifest.Repository, prNumber,
+		manifest.Branch, manifest.Target, pushedHead, requiredChecks, discoveryNap, pollNap)
+	if err != nil {
+		return nil, err
 	}
 
-	gatePR, err := d.gh.ViewPullRequest(ctx, manifest.Repository, prNumber,
+	readyPR, err := d.gh.ViewPullRequest(ctx, manifest.Repository, prNumber,
 		"state,headRefOid,mergeable,mergeStateStatus,reviewDecision,body,closingIssuesReferences")
 	if err != nil {
 		return nil, err
 	}
 
 	bodyProblems, err := ValidatePullRequestDescription(
-		ctx, d.git, gatePR.Body, manifest.Repository, manifest.Disposition(),
+		ctx, d.git, readyPR.Body, manifest.Repository, manifest.Disposition(),
 		fmt.Sprintf("Live PR #%d description", prNumber), true,
-		gatePR.ClosingReferencesPresent, gatePR.ClosingReferences,
+		readyPR.ClosingReferencesPresent, readyPR.ClosingReferences,
 	)
 	if err != nil {
 		return nil, err
@@ -1898,14 +1691,14 @@ func (d *Deliverer) verifyReadiness(
 				prNumber, strings.Join(bodyProblems, "\n- ")))
 	}
 
-	headReady := gatePR.State == "OPEN" && gatePR.HeadRefOID == pushedHead && gatePR.Mergeable == "MERGEABLE"
-	cleanState := gatePR.MergeStateStatus == "CLEAN" && (gatePR.ReviewDecision == "" || gatePR.ReviewDecision == "APPROVED")
-	awaitingOwner := gatePR.MergeStateStatus == "BLOCKED" && gatePR.ReviewDecision == "REVIEW_REQUIRED"
+	headReady := readyPR.State == "OPEN" && readyPR.HeadRefOID == pushedHead && readyPR.Mergeable == "MERGEABLE"
+	cleanState := readyPR.MergeStateStatus == "CLEAN" && (readyPR.ReviewDecision == "" || readyPR.ReviewDecision == "APPROVED")
+	awaitingOwner := readyPR.MergeStateStatus == "BLOCKED" && readyPR.ReviewDecision == "REVIEW_REQUIRED"
 
 	if !headReady || (!cleanState && !awaitingOwner) {
 		return nil, newRefusal("NotMergeable",
 			fmt.Sprintf("#%d head, merge state (%s), or review decision (%s) is not ready.",
-				prNumber, gatePR.MergeStateStatus, gatePR.ReviewDecision))
+				prNumber, readyPR.MergeStateStatus, readyPR.ReviewDecision))
 	}
 
 	threads, err := d.gh.GetReviewThreads(ctx, manifest.Repository, prNumber)
@@ -1918,12 +1711,9 @@ func (d *Deliverer) verifyReadiness(
 			fmt.Sprintf("#%d review threads are unresolved (%d) or incomplete.", prNumber, threads.UnresolvedCount))
 	}
 
-	for i, wf := range policy.Workflows {
-		if err := d.ci.ConfirmCertifiedWorkflowRun(ctx, manifest.Repository, prNumber,
-			manifest.Branch, manifest.Target, wf.Path, pushedHead, wf.RequiredChecks,
-			certified[i].RunID, certified[i].RunAttempt); err != nil {
-			return nil, err
-		}
+	if err := d.ci.ConfirmCertifiedWorkflowRuns(ctx, manifest.Repository, prNumber,
+		manifest.Branch, manifest.Target, pushedHead, requiredChecks, certified); err != nil {
+		return nil, err
 	}
 
 	finalPR, err := d.gh.ViewPullRequest(ctx, manifest.Repository, prNumber,
@@ -2035,30 +1825,6 @@ type pendingRecovery struct {
 // endregion
 
 // region HELPER FUNCTIONS
-
-// ciRunsCoverPolicy reports whether runs hold one positive run and attempt for each of the policy's workflows, in
-// policy order.
-//
-// Parameters:
-//   - runs: certified runs, as receiptCiRuns returns them.
-//   - policy: approved delivery policy.
-//
-// Returns:
-//   - bool: true when every policy workflow has its run and no other run is present.
-func ciRunsCoverPolicy(runs []CertifiedWorkflowRun, policy Policy) bool {
-
-	if len(runs) != len(policy.Workflows) {
-		return false
-	}
-
-	for i, wf := range policy.Workflows {
-		if runs[i].Workflow != wf.Path || runs[i].RunID <= 0 || runs[i].RunAttempt <= 0 {
-			return false
-		}
-	}
-
-	return true
-}
 
 // containsCommentBody reports whether any comment entry carries exact body text.
 //
@@ -2172,31 +1938,6 @@ func finishSteps(repo string, rec DeliveryReceipt) ([]finishStep, error) {
 	return steps, nil
 }
 
-// missingRequiredChecks returns the checks that a branch's rules require and a policy does not name.
-//
-// Parameters:
-//   - policy: approved delivery policy.
-//   - required: check contexts the branch's rules require.
-//
-// Returns:
-//   - []string: required contexts absent from every policy workflow, in the order given.
-func missingRequiredChecks(policy Policy, required []string) []string {
-
-	named := make(map[string]struct{}, len(policy.RequiredChecks))
-	for _, check := range policy.RequiredChecks {
-		named[check] = struct{}{}
-	}
-
-	var missing []string
-	for _, check := range required {
-		if _, ok := named[check]; !ok {
-			missing = append(missing, check)
-		}
-	}
-
-	return missing
-}
-
 // receiptCiRuns returns the workflow runs a receipt certifies: its ci_runs, or, for a receipt written before ci_runs
 // existed, its one ci_workflow run.
 //
@@ -2204,18 +1945,22 @@ func missingRequiredChecks(policy Policy, required []string) []string {
 //   - rec: the delivery receipt.
 //
 // Returns:
-//   - []CertifiedWorkflowRun: certified runs, or nil when the receipt records none.
+//   - []CertifiedWorkflowRun: certified runs, or nil when the receipt records none or any recorded run lacks its
+//     workflow, run ID or attempt.
 func receiptCiRuns(rec DeliveryReceipt) []CertifiedWorkflowRun {
 
-	if len(rec.CiRuns) > 0 {
-		return rec.CiRuns
+	runs := rec.CiRuns
+	if len(runs) == 0 {
+		runs = []CertifiedWorkflowRun{{RunID: rec.CiRunID, RunAttempt: rec.CiRunAttempt, Workflow: rec.CiWorkflow}}
 	}
 
-	if rec.CiWorkflow == "" || rec.CiRunID <= 0 || rec.CiRunAttempt <= 0 {
-		return nil
+	for _, run := range runs {
+		if run.Workflow == "" || run.RunID <= 0 || run.RunAttempt <= 0 {
+			return nil
+		}
 	}
 
-	return []CertifiedWorkflowRun{{RunID: rec.CiRunID, RunAttempt: rec.CiRunAttempt, Workflow: rec.CiWorkflow}}
+	return runs
 }
 
 // setReceiptCiRuns records certified runs on a receipt: all of them in ci_runs, and the first in ci_workflow,
@@ -2223,7 +1968,7 @@ func receiptCiRuns(rec DeliveryReceipt) []CertifiedWorkflowRun {
 //
 // Parameters:
 //   - rec: the receipt to update.
-//   - runs: certified runs in policy order.
+//   - runs: certified runs in workflow path order.
 func setReceiptCiRuns(rec *DeliveryReceipt, runs []CertifiedWorkflowRun) {
 
 	rec.CiRuns = append([]CertifiedWorkflowRun(nil), runs...)

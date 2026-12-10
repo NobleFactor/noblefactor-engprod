@@ -159,7 +159,7 @@ func (g *GitClient) ConfirmFinalDeliveryCommit(
 
 	if len(statusRes.Stdout) > 0 {
 		return newRefusal("WorktreeDirtyAfterCommit",
-			"Worktree is not clean after commit/gate (hooks or external edits modified tracked or untracked files); refusing with zero pushes.")
+			"Worktree is not clean after commit (hooks or external edits modified tracked or untracked files); refusing with zero pushes.")
 	}
 
 	allowed := manifest.AllowedPaths()
@@ -514,7 +514,7 @@ func (g *GitClient) ConfirmIndexMatchesManifest(
 
 	if requireStaged && !hasStaged {
 		return IndexCheckResult{}, newRefusal("StagedDiffLost",
-			"Expected staged manifest changes after running the policy gate, but the index diff is empty; refusing.")
+			"Expected staged manifest changes before the commit, but the index diff is empty; refusing.")
 	}
 
 	return IndexCheckResult{HasStaged: hasStaged, StagedPaths: stagedPaths}, nil
@@ -637,8 +637,8 @@ func (g *GitClient) ConfirmOriginDestination(ctx context.Context, expectedRepo s
 	return checkURLs(pushRes.Stdout, "push")
 }
 
-// ForbiddenStateDirs enumerates every registered worktree root and the common .git directory so external state,
-// manifests, and bootstrap policies can never resolve inside the repository.
+// ForbiddenStateDirs enumerates every registered worktree root and the common .git directory so external state and
+// manifests can never resolve inside the repository.
 //
 // Parameters:
 //   - ctx: context carrying optional deadline.

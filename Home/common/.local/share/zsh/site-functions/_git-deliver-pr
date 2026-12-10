@@ -21,7 +21,6 @@ _git-deliver-pr() {
                 '(-h --help)'{-h,--help}'[Show usage information and exit]' \
                 '--manifest[Path to delivery.json manifest]:manifest:_files -g "*.json"' \
                 '--pr[Existing open pull request number to update]:number:' \
-                '--bootstrap-policy[External Owner-approved policy file when origin/target has none yet]:policy:_files -g "*.json"' \
                 '(-o --output)'{-o,--output}'[Output format]:format:(json yaml value)' \
                 '--filter[Filter structured output]:expr:' \
                 '--jq[Project structured output using a jq expression]:expr:' \
@@ -32,6 +31,7 @@ _git-deliver-pr() {
             _arguments -s -S \
                 '(-h --help)'{-h,--help}'[Show usage information and exit]' \
                 '--pr[Merged pull request number to record and clean up]:number:' \
+                '--schedule-project[Title of the Schedule project whose rows finish records]:title:' \
                 '(-o --output)'{-o,--output}'[Output format]:format:(json yaml value)' \
                 '--filter[Filter structured output]:expr:' \
                 '--jq[Project structured output using a jq expression]:expr:' \

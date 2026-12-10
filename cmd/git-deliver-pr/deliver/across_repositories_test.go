@@ -84,64 +84,6 @@ func (h *testHarness) writeMockFile(name, content string) {
 	}
 }
 
-// --- Policy workflows ---
-
-func TestParsePolicyWorkflows_ListFormLegacyFormAndRefusals(t *testing.T) {
-
-	policyJSON := func(rest string) []byte {
-		return []byte(`{"schema_version": 1, "repository": "NobleFactor/devlore-cli", "default_target": "develop",
-			"schedule_project": "Schedule: devlore", "gate": ["make", "check"]` + rest + `}`)
-	}
-
-	pol, err := parseDeliveryPolicyBytesForOS(policyJSON(`, "workflows": [
-		{"workflow": ".github/workflows/ci.yaml", "required_checks": ["quality-gate", "test (linux-amd64)"]},
-		{"workflow": ".github/workflows/installers.yaml", "required_checks": ["install.sh (darwin-arm64)"]}
-	]`), "NobleFactor/devlore-cli", "list form", "darwin")
-	if err != nil {
-		t.Fatalf("workflows form refused: %v", err)
-	}
-
-	wantWorkflows := []PolicyWorkflow{
-		{Path: ".github/workflows/ci.yaml", RequiredChecks: []string{"quality-gate", "test (linux-amd64)"}},
-		{Path: ".github/workflows/installers.yaml", RequiredChecks: []string{"install.sh (darwin-arm64)"}},
-	}
-	if !reflect.DeepEqual(pol.Workflows, wantWorkflows) || pol.Workflow != ".github/workflows/ci.yaml" ||
-		!reflect.DeepEqual(pol.RequiredChecks, []string{"quality-gate", "test (linux-amd64)", "install.sh (darwin-arm64)"}) {
-		t.Fatalf("unexpected workflows policy: %+v", pol)
-	}
-
-	legacy, err := parseDeliveryPolicyBytesForOS(policyJSON(`, "workflow": ".github/workflows/ci.yaml", "required_checks": ["quality-gate"]`),
-		"NobleFactor/devlore-cli", "legacy form", "darwin")
-	if err != nil {
-		t.Fatalf("legacy form refused: %v", err)
-	}
-	if !reflect.DeepEqual(legacy.Workflows, []PolicyWorkflow{{Path: ".github/workflows/ci.yaml", RequiredChecks: []string{"quality-gate"}}}) ||
-		!reflect.DeepEqual(legacy.RequiredChecks, []string{"quality-gate"}) {
-		t.Fatalf("legacy form did not become one workflow: %+v", legacy)
-	}
-
-	for name, rest := range map[string]string{
-		"both forms": `, "workflow": ".github/workflows/ci.yaml", "required_checks": ["quality-gate"],
-			"workflows": [{"workflow": ".github/workflows/installers.yaml", "required_checks": ["install.sh (darwin-arm64)"]}]`,
-		"empty workflows list": `, "workflows": []`,
-		"no workflow at all":   ``,
-		"duplicate workflow": `, "workflows": [{"workflow": ".github/workflows/ci.yaml", "required_checks": ["a"]},
-			{"workflow": ".github/workflows/ci.yaml", "required_checks": ["b"]}]`,
-		"check named by two workflows": `, "workflows": [{"workflow": ".github/workflows/ci.yaml", "required_checks": ["quality-gate"]},
-			{"workflow": ".github/workflows/installers.yaml", "required_checks": ["quality-gate"]}]`,
-		"workflow without checks":        `, "workflows": [{"workflow": ".github/workflows/ci.yaml", "required_checks": []}]`,
-		"unknown key in a workflow":      `, "workflows": [{"workflow": ".github/workflows/ci.yaml", "required_checks": ["a"], "jobs": 3}]`,
-		"workflow outside its folder":    `, "workflows": [{"workflow": "ci.yaml", "required_checks": ["a"]}]`,
-		"padded check in a workflow":     `, "workflows": [{"workflow": ".github/workflows/ci.yaml", "required_checks": [" a"]}]`,
-		"legacy checks without workflow": `, "required_checks": ["quality-gate"]`,
-	} {
-		if _, err := parseDeliveryPolicyBytesForOS(policyJSON(rest), "NobleFactor/devlore-cli", name, "darwin"); err == nil ||
-			!strings.Contains(err.Error(), "InvalidDeliveryPolicy") {
-			t.Fatalf("%s: expected InvalidDeliveryPolicy, got %v", name, err)
-		}
-	}
-}
-
 // --- Manifest issue entries ---
 
 func TestParseIssueList_BothFormsAndRefusals(t *testing.T) {
@@ -389,10 +331,10 @@ func TestCheckEffectiveClosingProblems_IssuesInAnotherRepository(t *testing.T) {
 
 // --- Schedule rows ---
 
-func TestSelectScheduleRow_PolicyProjectThenOneSchedule(t *testing.T) {
+func TestSelectScheduleRow_GivenProjectThenOneSchedule(t *testing.T) {
 
-	const policyProject = "Schedule: engprod"
-	policyRow := &StepRow{ProjectID: "P1", ProjectTitle: policyProject}
+	const givenProject = "Schedule: engprod"
+	givenRow := &StepRow{ProjectID: "P1", ProjectTitle: givenProject}
 	devlore := &StepRow{ProjectID: "P2", ProjectTitle: "Schedule: devlore"}
 	scenario := &StepRow{ProjectID: "P3", ProjectTitle: "Scenario: onboarding"}
 	workstation := &StepRow{ProjectID: "P4", ProjectTitle: "Schedule: workstation"}
@@ -401,23 +343,23 @@ func TestSelectScheduleRow_PolicyProjectThenOneSchedule(t *testing.T) {
 		rows []*StepRow
 		want *StepRow
 	}{
-		"policy project first":         {rows: []*StepRow{devlore, policyRow, scenario}, want: policyRow},
-		"one other Schedule":           {rows: []*StepRow{scenario, devlore}, want: devlore},
-		"no Schedule project":          {rows: []*StepRow{scenario}, want: nil},
-		"no project at all":            {rows: nil, want: nil},
-		"policy project beats several": {rows: []*StepRow{devlore, workstation, policyRow}, want: policyRow},
+		"given project first":         {rows: []*StepRow{devlore, givenRow, scenario}, want: givenRow},
+		"one other Schedule":          {rows: []*StepRow{scenario, devlore}, want: devlore},
+		"no Schedule project":         {rows: []*StepRow{scenario}, want: nil},
+		"no project at all":           {rows: nil, want: nil},
+		"given project beats several": {rows: []*StepRow{devlore, workstation, givenRow}, want: givenRow},
 	} {
-		got, err := selectScheduleRow(tc.rows, policyProject, "NobleFactor/devlore-cli#1246")
+		got, err := selectScheduleRow(tc.rows, givenProject, "NobleFactor/devlore-cli#1246")
 		if err != nil || got != tc.want {
 			t.Fatalf("%s: expected %+v, got %+v (%v)", name, tc.want, got, err)
 		}
 	}
 
 	for name, rows := range map[string][]*StepRow{
-		"two other Schedules":        {devlore, scenario, workstation},
-		"policy project title twice": {policyRow, {ProjectID: "P5", ProjectTitle: policyProject}},
+		"two other Schedules":       {devlore, scenario, workstation},
+		"given project title twice": {givenRow, {ProjectID: "P5", ProjectTitle: givenProject}},
 	} {
-		if _, err := selectScheduleRow(rows, policyProject, "NobleFactor/devlore-cli#1246"); err == nil ||
+		if _, err := selectScheduleRow(rows, givenProject, "NobleFactor/devlore-cli#1246"); err == nil ||
 			!strings.Contains(err.Error(), "StepRowAmbiguous") || !strings.Contains(err.Error(), "NobleFactor/devlore-cli#1246") {
 			t.Fatalf("%s: expected StepRowAmbiguous, got %v", name, err)
 		}
@@ -426,34 +368,46 @@ func TestSelectScheduleRow_PolicyProjectThenOneSchedule(t *testing.T) {
 
 // --- Receipts ---
 
-func TestReceipts_LegacyFormStillLoadsAndNewFormRecordsEveryRun(t *testing.T) {
+func TestReceipts_EarlierFormsStillLoadAndNewFormRecordsEveryRun(t *testing.T) {
 
 	const repo = "NobleFactor/noblefactor-engprod"
-	legacy := `{"schema_version": 1, "repository": "NobleFactor/noblefactor-engprod", "pr_number": 678, "issue": 645,
+
+	// A receipt the build before #682 wrote: one ci_workflow run, and the delivery policy's fields, which this build
+	// neither writes nor reads.
+	earlier := `{"schema_version": 1, "repository": "NobleFactor/noblefactor-engprod", "pr_number": 678, "issue": 645,
 		"issues_advanced": [645], "issues_closed": [644], "schedule_project": "Schedule: engprod", "ci_verified": true,
+		"policy_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+		"policy_source": "origin/develop:.github/delivery-policy.json",
+		"ci_verified_policy_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
 		"ci_workflow": ".github/workflows/ci.yaml", "ci_run_id": 1802, "ci_run_attempt": 1}`
 
 	var rec DeliveryReceipt
-	if err := json.Unmarshal([]byte(legacy), &rec); err != nil {
-		t.Fatalf("legacy receipt does not load: %v", err)
+	if err := json.Unmarshal([]byte(earlier), &rec); err != nil {
+		t.Fatalf("a receipt carrying the policy's fields does not load: %v", err)
 	}
-
-	ciOnly := Policy{Workflows: []PolicyWorkflow{{Path: ".github/workflows/ci.yaml", RequiredChecks: []string{"quality-gate"}}}}
-	twoWorkflows := Policy{Workflows: append(append([]PolicyWorkflow{}, ciOnly.Workflows...),
-		PolicyWorkflow{Path: ".github/workflows/installers.yaml", RequiredChecks: []string{"install.sh (darwin-arm64)"}})}
-
-	runs := receiptCiRuns(rec)
-	if !reflect.DeepEqual(runs, []CertifiedWorkflowRun{{RunID: 1802, RunAttempt: 1, Workflow: ".github/workflows/ci.yaml"}}) {
-		t.Fatalf("legacy receipt run not recovered: %+v", runs)
+	if rec.CiWorkflow != ".github/workflows/ci.yaml" || rec.CiRunID != 1802 || rec.CiRunAttempt != 1 || !rec.CiVerified {
+		t.Fatalf("the earlier receipt's run is not recovered: %+v", rec)
 	}
-	if !ciRunsCoverPolicy(runs, ciOnly) || ciRunsCoverPolicy(runs, twoWorkflows) {
-		t.Fatalf("legacy run must cover the one-workflow policy and only it")
+	if runs := receiptCiRuns(rec); !reflect.DeepEqual(runs, []CertifiedWorkflowRun{{RunID: 1802, RunAttempt: 1, Workflow: ".github/workflows/ci.yaml"}}) {
+		t.Fatalf("the earlier receipt's one run is not what it certifies: %+v", runs)
+	}
+	if runs := receiptCiRuns(DeliveryReceipt{}); runs != nil {
+		t.Fatalf("a receipt with no run certifies %+v", runs)
 	}
 
 	steps, err := finishSteps(repo, rec)
 	want := []finishStep{{Repository: repo, Number: 645}, {Repository: repo, Number: 644, Close: true}}
 	if err != nil || !reflect.DeepEqual(steps, want) {
-		t.Fatalf("legacy receipt steps: expected %+v, got %+v (%v)", want, steps, err)
+		t.Fatalf("earlier receipt steps: expected %+v, got %+v (%v)", want, steps, err)
+	}
+
+	// A pending journal the build before #682 wrote, with its policy digest, loads too.
+	var journal PendingJournal
+	if err := json.Unmarshal([]byte(`{"schema_version": 1, "repository": "NobleFactor/noblefactor-engprod",
+		"branch": "fix/682-deliver-pr-no-policy", "target": "develop", "known_pr_numbers": [682],
+		"policy_sha256": "0000000000000000000000000000000000000000000000000000000000000000"}`), &journal); err != nil ||
+		journal.Branch != "fix/682-deliver-pr-no-policy" || !reflect.DeepEqual(journal.KnownPrNumbers, []int{682}) {
+		t.Fatalf("a journal carrying the policy's digest does not load: %+v (%v)", journal, err)
 	}
 
 	certified := []CertifiedWorkflowRun{
@@ -468,13 +422,22 @@ func TestReceipts_LegacyFormStillLoadsAndNewFormRecordsEveryRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal receipt: %v", err)
 	}
+	if strings.Contains(string(raw), "policy") {
+		t.Fatalf("a receipt this build writes names the policy: %s", raw)
+	}
 	var back DeliveryReceipt
 	if err := json.Unmarshal(raw, &back); err != nil {
 		t.Fatalf("new receipt does not load: %v", err)
 	}
 	if back.CiWorkflow != ".github/workflows/ci.yaml" || back.CiRunID != 1802 || back.CiRunAttempt != 1 ||
-		!ciRunsCoverPolicy(receiptCiRuns(back), twoWorkflows) || ciRunsCoverPolicy(receiptCiRuns(back), ciOnly) {
+		!reflect.DeepEqual(back.CiRuns, certified) || !reflect.DeepEqual(receiptCiRuns(back), certified) {
 		t.Fatalf("new receipt runs: %+v", back)
+	}
+	malformed := back
+	malformed.CiRuns = append([]CertifiedWorkflowRun{}, certified...)
+	malformed.CiRuns[1].RunAttempt = 0
+	if runs := receiptCiRuns(malformed); runs != nil {
+		t.Fatalf("a receipt with a run lacking its attempt certifies %+v", runs)
 	}
 
 	steps, err = finishSteps(repo, back)
@@ -498,7 +461,7 @@ func TestReceipts_LegacyFormStillLoadsAndNewFormRecordsEveryRun(t *testing.T) {
 
 // --- Branch rules ---
 
-func TestParseRequiredStatusChecks_AndMissingRequiredChecks(t *testing.T) {
+func TestParseRequiredStatusChecks_UnionOfEveryRule(t *testing.T) {
 
 	raw := `[[{"type": "deletion"}, {"type": "required_status_checks", "parameters": {"required_status_checks": [
 			{"context": "quality-gate"}, {"context": "install.sh (darwin-arm64)"}]}}],
@@ -516,16 +479,6 @@ func TestParseRequiredStatusChecks_AndMissingRequiredChecks(t *testing.T) {
 	if _, err := parseRequiredStatusChecks([]byte(`{"message": "Not Found"}`), "NobleFactor/devlore-cli", "develop"); err == nil ||
 		!strings.Contains(err.Error(), "GitHubInvalidResponse") {
 		t.Fatalf("expected GitHubInvalidResponse, got %v", err)
-	}
-
-	policy := Policy{RequiredChecks: []string{"quality-gate"}}
-	if missing := missingRequiredChecks(policy, got); !reflect.DeepEqual(missing, []string{"install.sh (darwin-arm64)"}) {
-		t.Fatalf("expected the installer check to be missing, got %v", missing)
-	}
-
-	policy.RequiredChecks = append(policy.RequiredChecks, "install.sh (darwin-arm64)", "test-macos")
-	if missing := missingRequiredChecks(policy, got); missing != nil {
-		t.Fatalf("expected no missing checks, got %v", missing)
 	}
 }
 
@@ -593,6 +546,7 @@ func TestDeliver_IssuesInAnotherRepositoryAreRecordedOnTheirOwnSchedule(t *testi
 
 	fin, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               656,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	})
@@ -673,6 +627,7 @@ func TestFinish_RefusesBeforeAnyWriteWhenARowIsMissingOrAmbiguous(t *testing.T) 
 	finish := func() (FinishSummary, error) {
 		return NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 			PrNumber:               656,
+			ScheduleProject:        "Schedule: engprod",
 			StateDirectoryOverride: h.stateDir,
 			InitialWorkDir:         h.topicWT,
 		})
@@ -717,13 +672,15 @@ func TestFinish_RefusesBeforeAnyWriteWhenARowIsMissingOrAmbiguous(t *testing.T) 
 	}
 }
 
-func TestPublish_RefusesAPolicyBehindTheBranchRules(t *testing.T) {
+func TestPublish_RefusesWhileNoRunReportsARequiredCheck(t *testing.T) {
 
 	h := newTestHarness(t, true)
+	t.Setenv("GIT_DELIVER_PR_BUDGET_SECONDS", "3")
+	t.Setenv("GIT_DELIVER_PR_POLL_NAP_SECONDS", "60")
 	h.writeMockFile("branch_rules.json", `[[{"type": "required_status_checks", "parameters": {"required_status_checks": [
 		{"context": "quality-gate"}, {"context": "install.sh (darwin-arm64)"}]}}]]`)
 
-	newBytes := []byte("policy behind the rules\n")
+	newBytes := []byte("a required check no workflow run reports\n")
 	if err := os.WriteFile(filepath.Join(h.topicWT, "docs", "design.md"), newBytes, 0o644); err != nil {
 		t.Fatalf("write design.md: %v", err)
 	}
@@ -736,41 +693,32 @@ func TestPublish_RefusesAPolicyBehindTheBranchRules(t *testing.T) {
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	})
-	if err == nil || !strings.Contains(err.Error(), "PolicyBehindBranchRules") || !strings.Contains(err.Error(), "install.sh (darwin-arm64)") {
-		t.Fatalf("expected PolicyBehindBranchRules naming the missing check, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "ChecksNotEstablished") ||
+		!strings.Contains(err.Error(), "no workflow run has reported the required check(s) install.sh (darwin-arm64)") {
+		t.Fatalf("expected ChecksNotEstablished naming the unreported check, got %v", err)
 	}
-	if h.count("push_count") != 0 || h.count("gh_write_count") != 0 || h.count("gate_count") != 0 {
-		t.Fatalf("expected zero pushes, gate runs and GitHub writes, got push=%d gate=%d gh=%d",
-			h.count("push_count"), h.count("gate_count"), h.count("gh_write_count"))
+
+	store, err := NewStateStore(h.stateDir, nil)
+	if err != nil {
+		t.Fatalf("open state store: %v", err)
+	}
+	recRaw, err := os.ReadFile(store.ReceiptPath("NobleFactor/noblefactor-engprod", 656))
+	if err != nil {
+		t.Fatalf("read receipt: %v", err)
+	}
+	var rec DeliveryReceipt
+	if err := json.Unmarshal(recRaw, &rec); err != nil {
+		t.Fatalf("receipt does not load: %v", err)
+	}
+	if rec.CiVerified || rec.CiRefreshStatus != "failed" || !strings.Contains(rec.CiRefreshError, "install.sh (darwin-arm64)") {
+		t.Fatalf("expected the receipt to record CI as not established, got %s", recRaw)
 	}
 }
 
-func TestPublish_ReadyOnlyAfterEveryPolicyWorkflowPasses(t *testing.T) {
+func TestPublish_ReadyOnlyAfterEveryWorkflowRunPasses(t *testing.T) {
 
 	h := newTestHarness(t, true)
 	t.Setenv("GIT_DELIVER_PR_BUDGET_SECONDS", "10")
-
-	policyRaw, err := os.ReadFile(filepath.Join(h.repoRoot, ".github", "delivery-policy.json"))
-	if err != nil {
-		t.Fatalf("read policy: %v", err)
-	}
-	var policyDoc map[string]any
-	if err := json.Unmarshal(policyRaw, &policyDoc); err != nil {
-		t.Fatalf("unmarshal policy: %v", err)
-	}
-	policyDoc["workflows"] = []map[string]any{
-		{"workflow": policyDoc["workflow"], "required_checks": policyDoc["required_checks"]},
-		{"workflow": ".github/workflows/installers.yaml", "required_checks": []string{"install.sh (darwin-arm64)"}},
-	}
-	delete(policyDoc, "workflow")
-	delete(policyDoc, "required_checks")
-	twoWorkflows, err := json.MarshalIndent(policyDoc, "", "  ")
-	if err != nil {
-		t.Fatalf("marshal policy: %v", err)
-	}
-	h.advanceOriginTarget(".github/delivery-policy.json", string(twoWorkflows)+"\n")
-	h.runGit(h.topicWT, "fetch", "origin", h.target)
-	h.runGit(h.topicWT, "merge", "--no-edit", "origin/"+h.target)
 
 	h.writeMockFile("branch_rules.json", `[[{"type": "required_status_checks", "parameters": {"required_status_checks": [
 		{"context": "quality-gate"}, {"context": "install.sh (darwin-arm64)"}]}}]]`)
@@ -795,9 +743,10 @@ func TestPublish_ReadyOnlyAfterEveryPolicyWorkflowPasses(t *testing.T) {
 		})
 	}
 
-	// ci.yaml passes and installers.yaml fails: not Ready.
-	if pub, err := publish(nil); err == nil || !strings.Contains(err.Error(), "ChecksFailed") {
-		t.Fatalf("expected ChecksFailed while installers.yaml fails, got %+v (%v)", pub, err)
+	// ci.yaml passes and installers.yaml, which nothing names, fails: not Ready.
+	if pub, err := publish(nil); err == nil || !strings.Contains(err.Error(), "ChecksFailed") ||
+		!strings.Contains(err.Error(), ".github/workflows/installers.yaml") {
+		t.Fatalf("expected ChecksFailed naming installers.yaml, got %+v (%v)", pub, err)
 	}
 
 	if err := os.Remove(filepath.Join(h.mockStateDir, "jobs_fail_1803")); err != nil {

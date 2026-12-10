@@ -1230,7 +1230,7 @@ func parseRequiredStatusChecks(raw []byte, repo, branch string) ([]string, error
 //
 // Parameters:
 //   - rows: the issue's rows on every project, each with its ProjectTitle.
-//   - scheduleProject: the delivery policy's Schedule project title.
+//   - scheduleProject: the Schedule project title given to finish with --schedule-project.
 //   - issueLabel: the issue as owner/repo#number, for refusal text.
 //
 // Returns:

@@ -187,19 +187,6 @@ case "${verb}" in
 esac
 `)
 
-	h.writeExec("make", `#!/usr/bin/env bash
-set -euo pipefail
-[[ "$*" == "check" ]] || { echo "unexpected make args: $*" >&2; exit 98; }
-gc=0
-if [[ -f "${TEST_MOCK_STATE}/gate_count" ]]; then read -r gc <"${TEST_MOCK_STATE}/gate_count"; fi
-printf '%s\n' $((gc + 1)) >"${TEST_MOCK_STATE}/gate_count"
-if [[ -f "${TEST_MOCK_STATE}/fail_gate" ]]; then
-    echo "simulated gate failure" >&2
-    exit 1
-fi
-exit 0
-`)
-
 	if !useRealCloseBranch {
 		h.writeExec("git-close-branch", `#!/usr/bin/env bash
 set -euo pipefail
@@ -698,18 +685,6 @@ done
 	h.runGit(h.mainClone, "config", "user.email", "owner@example.com")
 	h.runGit(h.mainClone, "remote", "set-url", "origin", "git@github.com:NobleFactor/noblefactor-engprod.git")
 
-	policyPath := filepath.Join(h.mainClone, ".github", "delivery-policy.json")
-	if err := os.MkdirAll(filepath.Dir(policyPath), 0o750); err != nil {
-		h.t.Fatalf("mkdir .github: %v", err)
-	}
-	actualPolicyBytes, err := os.ReadFile(filepath.Join(h.repoRoot, ".github", "delivery-policy.json"))
-	if err != nil {
-		h.t.Fatalf("read actual repository .github/delivery-policy.json: %v", err)
-	}
-	if err := os.WriteFile(policyPath, actualPolicyBytes, 0o644); err != nil {
-		h.t.Fatalf("write policy: %v", err)
-	}
-
 	docDir := filepath.Join(h.mainClone, "docs")
 	if err := os.MkdirAll(docDir, 0o750); err != nil {
 		h.t.Fatalf("mkdir docs: %v", err)
@@ -839,7 +814,7 @@ func (h *testHarness) count(name string) int {
 func (h *testHarness) resetCounters() {
 
 	for _, name := range []string{
-		"push_count", "gate_count", "gh_write_count", "create_count", "pr_body_patch_count",
+		"push_count", "gh_write_count", "create_count", "pr_body_patch_count",
 		"comment_post_count", "comment_patch_count", "issue_comment_count", "issue_close_count",
 		"project_write_count", "close_branch_count",
 	} {
@@ -932,12 +907,11 @@ func TestDeliver_HappyPathAndOptionATimingCommentAndConcurrentOwnerFooter(t *tes
 	if pub.PullRequest != 656 || pub.WorkflowRunID != 1802 || pub.WorkflowAttempt != 1 {
 		t.Fatalf("unexpected PublishSummary: %+v", pub)
 	}
-	if h.count("push_count") != 1 || h.count("gate_count") != 1 || h.count("create_count") != 1 {
-		t.Fatalf("unexpected counts after publish: push=%d gate=%d create=%d",
-			h.count("push_count"), h.count("gate_count"), h.count("create_count"))
+	if h.count("push_count") != 1 || h.count("create_count") != 1 {
+		t.Fatalf("unexpected counts after publish: push=%d create=%d", h.count("push_count"), h.count("create_count"))
 	}
 
-	// Clean retry after origin/develop advances stays bound to pushed SHA with 0 gate runs and 0 pushes.
+	// Clean retry after origin/develop advances stays bound to pushed SHA with 0 pushes.
 	h.advanceOriginTarget("docs/unrelated.md", "upstream advance\n")
 	h.resetCounters()
 	dRetry := NewDeliverer(h.topicWT, nil)
@@ -949,9 +923,8 @@ func TestDeliver_HappyPathAndOptionATimingCommentAndConcurrentOwnerFooter(t *tes
 	if err != nil {
 		t.Fatalf("clean retry Publish failed: %v", err)
 	}
-	if pub2.PublishedHeadSha != pub.PublishedHeadSha || h.count("push_count") != 0 || h.count("gate_count") != 0 {
-		t.Fatalf("clean retry should stay bound with 0 pushes/gates: sha=%s push=%d gate=%d",
-			pub2.PublishedHeadSha, h.count("push_count"), h.count("gate_count"))
+	if pub2.PublishedHeadSha != pub.PublishedHeadSha || h.count("push_count") != 0 {
+		t.Fatalf("clean retry should stay bound with 0 pushes: sha=%s push=%d", pub2.PublishedHeadSha, h.count("push_count"))
 	}
 
 	// Owner merges with valid Signed-off-by + Assisted-by trailers.
@@ -967,6 +940,7 @@ func TestDeliver_HappyPathAndOptionATimingCommentAndConcurrentOwnerFooter(t *tes
 	h.resetCounters()
 	fin, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               656,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	})
@@ -1060,8 +1034,8 @@ func TestPublish_PreservesStagedOnlyWorkAndRefusesBehindTarget(t *testing.T) {
 	if got, _ := os.ReadFile(designFile); !bytes.Equal(got, workingBytes) {
 		t.Fatalf("working copy changed on refusal")
 	}
-	if h.count("gate_count") != 0 || h.count("push_count") != 0 || h.count("gh_write_count") != 0 {
-		t.Fatalf("expected 0 gate/push/gh writes on refusal")
+	if h.count("push_count") != 0 || h.count("gh_write_count") != 0 {
+		t.Fatalf("expected 0 pushes and 0 GitHub writes on refusal")
 	}
 
 	// Stage the working copy cleanly, then advance origin/develop -> must refuse without auto-merging!
@@ -1395,6 +1369,7 @@ func TestFinish_RecoversAfterInterruptedCIAndPreservesPriorCiVerified(t *testing
 
 	if _, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               656,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	}); err == nil {
@@ -1408,6 +1383,7 @@ func TestFinish_RecoversAfterInterruptedCIAndPreservesPriorCiVerified(t *testing
 	_ = os.Remove(failCIPath)
 	if _, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               656,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	}); err != nil {
@@ -1477,6 +1453,7 @@ func TestFinish_PreservesRecreatedRemoteBranchAndHandlesExit75AndForbiddenState(
 
 	_, err = NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               656,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	})
@@ -1506,6 +1483,7 @@ func TestFinish_PreservesRecreatedRemoteBranchAndHandlesExit75AndForbiddenState(
 	h.resetCounters()
 	_, err = NewDeliverer(h.mainClone, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               656,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.mainClone,
 	})
@@ -1526,6 +1504,7 @@ func TestFinish_PreservesRecreatedRemoteBranchAndHandlesExit75AndForbiddenState(
 	h.resetCounters()
 	if _, err := NewDeliverer(h.mainClone, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               656,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.mainClone,
 	}); err != nil {
@@ -1558,6 +1537,7 @@ func TestFinish_PreservesRecreatedRemoteBranchAndHandlesExit75AndForbiddenState(
 	h.resetCounters()
 	if _, err := NewDeliverer(h.mainClone, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               656,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.mainClone,
 	}); err != nil {
@@ -1681,6 +1661,7 @@ func TestDeliver_LostPushAckAndRealStashSurvivalAndHookControls(t *testing.T) {
 	// and real git-close-branch --local-only: first finish cleanly, verifying stash survives removal!
 	if _, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               pub.PullRequest,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	}); err != nil {
@@ -1695,26 +1676,37 @@ func TestDeliver_LostPushAckAndRealStashSurvivalAndHookControls(t *testing.T) {
 		t.Fatalf("expected stashed side work to survive worktree removal, got %q", string(gotStash))
 	}
 
-	// 2. Hook controls: pre-commit mutating reviewed bytes, pre-commit staging extra file, post-commit untracked file.
+	// 2. Hook controls: a failing pre-commit check, pre-commit mutating reviewed bytes, pre-commit staging extra file,
+	//    post-commit untracked file.
 	for _, tc := range []struct {
 		name     string
 		hookName string
 		script   string
+		want     []string
 	}{
+		{
+			name:     "pre-commit check fails",
+			hookName: "pre-commit",
+			script:   "#!/usr/bin/env bash\necho 'simulated make check failure' >&2\nexit 1\n",
+			want:     []string{"CommandFailed", "simulated make check failure"},
+		},
 		{
 			name:     "pre-commit mutates bytes",
 			hookName: "pre-commit",
 			script:   "#!/usr/bin/env bash\nprintf 'mutated by hook\\n' > docs/design.md\ngit add -- docs/design.md\n",
+			want:     []string{"FinalDeliveryMismatch", "a commit hook changed it"},
 		},
 		{
 			name:     "pre-commit stages extra file",
 			hookName: "pre-commit",
 			script:   "#!/usr/bin/env bash\nprintf 'sneak\\n' > docs/sneak.md\ngit add -- docs/sneak.md\n",
+			want:     []string{"FinalDeliveryMismatch", "a commit hook changed it"},
 		},
 		{
 			name:     "post-commit leaves untracked file",
 			hookName: "post-commit",
 			script:   "#!/usr/bin/env bash\nprintf 'stray\\n' > docs/stray.md\n",
+			want:     []string{"WorktreeDirtyAfterCommit"},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1738,18 +1730,70 @@ func TestDeliver_LostPushAckAndRealStashSurvivalAndHookControls(t *testing.T) {
 				{"path": "docs/design.md", "sha256": sha256Bytes(b)},
 			}, nil)
 
-			if _, err := NewDeliverer(hh.topicWT, nil).Publish(context.Background(), PublishOptions{
+			_, err := NewDeliverer(hh.topicWT, nil).Publish(context.Background(), PublishOptions{
 				ManifestPath:           mp,
 				StateDirectoryOverride: hh.stateDir,
 				InitialWorkDir:         hh.topicWT,
-			}); err == nil {
+			})
+			if err == nil {
 				t.Fatalf("expected refusal for %s", tc.name)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(err.Error(), want) {
+					t.Fatalf("expected the refusal for %s to contain %q, got %v", tc.name, want, err)
+				}
 			}
 			if hh.count("push_count") != 0 || hh.count("gh_write_count") != 0 {
 				t.Fatalf("expected 0 pushes/GH writes for %s, got push=%d gh=%d",
 					tc.name, hh.count("push_count"), hh.count("gh_write_count"))
 			}
 		})
+	}
+}
+
+// --- The Pre-Commit Hooks Are the Checks Before a Commit ---
+
+func TestPublish_CommitRunsThePreCommitHooks(t *testing.T) {
+
+	h := newTestHarness(t, false)
+
+	marker := filepath.Join(h.root, "pre-commit-ran")
+	hookDir := filepath.Join(h.root, "check-hooks")
+	if err := os.MkdirAll(hookDir, 0o750); err != nil {
+		t.Fatalf("mkdir hooks: %v", err)
+	}
+	hookScript := "#!/usr/bin/env bash\nprintf '%s\\n' \"$(git write-tree)\" >> " + strconv.Quote(marker) + "\n"
+	if err := os.WriteFile(filepath.Join(hookDir, "pre-commit"), []byte(hookScript), 0o755); err != nil {
+		t.Fatalf("write pre-commit hook: %v", err)
+	}
+	h.runGit(h.topicWT, "config", "core.hooksPath", hookDir)
+
+	newBytes := []byte("checked by the pre-commit hook\n")
+	if err := os.WriteFile(filepath.Join(h.topicWT, "docs", "design.md"), newBytes, 0o644); err != nil {
+		t.Fatalf("write design.md: %v", err)
+	}
+	h.runGit(h.topicWT, "add", "--", "docs/design.md")
+	stagedTree := h.runGit(h.topicWT, "write-tree")
+	manifestPath := h.writeManifest("pre-commit.json", []map[string]any{{"path": "docs/design.md", "sha256": sha256Bytes(newBytes)}}, nil)
+
+	pub, err := NewDeliverer(h.topicWT, nil).Publish(context.Background(), PublishOptions{
+		ManifestPath:           manifestPath,
+		StateDirectoryOverride: h.stateDir,
+		InitialWorkDir:         h.topicWT,
+	})
+	if err != nil {
+		t.Fatalf("Publish with a passing pre-commit hook failed: %v", err)
+	}
+
+	ran, err := os.ReadFile(marker)
+	if err != nil {
+		t.Fatalf("the pre-commit hook did not run: %v", err)
+	}
+	if got := strings.TrimSpace(string(ran)); got != stagedTree {
+		t.Fatalf("expected the pre-commit hook to run once, on the staged tree %s; it recorded %q", stagedTree, got)
+	}
+	if tree := h.runGit(h.topicWT, "rev-parse", pub.PublishedHeadSha+"^{tree}"); tree != stagedTree {
+		t.Fatalf("expected the published commit to carry the checked tree %s, got %s", stagedTree, tree)
 	}
 }
 
@@ -1798,6 +1842,7 @@ func TestFinish_RefusesLandedFencedTrailersAndTamperedTimeComments(t *testing.T)
 	h.resetCounters()
 	if _, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               pub.PullRequest,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	}); err == nil || !strings.Contains(err.Error(), "MergeCommitMissing") {
@@ -1816,6 +1861,7 @@ func TestFinish_RefusesLandedFencedTrailersAndTamperedTimeComments(t *testing.T)
 
 	if _, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               pub.PullRequest,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	}); err == nil || !strings.Contains(err.Error(), "TrailersMissing") {
@@ -1919,41 +1965,18 @@ func TestPublish_StagedRenameRefusesUndeclaredDeletionAndAcceptsExplicitPair(t *
 	}
 }
 
-// --- Codex P0 + P1 #4: Actual Shipped Bootstrap Policy, Rendered Signed-off-by + Closes, Mixed Advance/Close ---
+// --- Codex P0 + P1 #4: Rendered Signed-off-by + Closes, Mixed Advance/Close ---
 
-func TestDeliver_MixedAdvanceAndCloseIssuesWithRenderedTrailersAndBootstrapPolicy(t *testing.T) {
+func TestDeliver_MixedAdvanceAndCloseIssuesWithRenderedTrailers(t *testing.T) {
 
 	h := newTestHarness(t, true)
 
-	// Remove .github/delivery-policy.json from origin/develop to exercise real --bootstrap-policy with actual repo file!
-	h.runGit(h.mainClone, "rm", "--", ".github/delivery-policy.json")
-	h.runGit(h.mainClone, "commit", "-m", "chore: temporarily remove policy for bootstrap test")
-	h.runGit(h.mainClone, "push", "origin", h.target)
-	h.runGit(h.topicWT, "fetch", "origin", h.target)
-	h.runGit(h.topicWT, "merge", "--no-edit", "origin/"+h.target)
-	h.resetCounters()
-
-	actualPolicyBytes, err := os.ReadFile(filepath.Join(h.repoRoot, ".github", "delivery-policy.json"))
-	if err != nil {
-		t.Fatalf("read actual policy: %v", err)
-	}
-	extBootstrap := filepath.Join(h.root, "bootstrap-delivery-policy.json")
-	if err := os.WriteFile(extBootstrap, actualPolicyBytes, 0o644); err != nil {
-		t.Fatalf("write external bootstrap policy: %v", err)
-	}
-
-	// Stage the real policy file plus docs/design.md update.
-	if err := os.MkdirAll(filepath.Join(h.topicWT, ".github"), 0o750); err != nil {
-		t.Fatalf("mkdir .github: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(h.topicWT, ".github", "delivery-policy.json"), actualPolicyBytes, 0o644); err != nil {
-		t.Fatalf("restore policy in topicWT: %v", err)
-	}
+	// Stage a docs/design.md update.
 	designBytes := []byte("mixed advance #644 and close #651\n")
 	if err := os.WriteFile(filepath.Join(h.topicWT, "docs", "design.md"), designBytes, 0o644); err != nil {
 		t.Fatalf("write design.md: %v", err)
 	}
-	h.runGit(h.topicWT, "add", "--", ".github/delivery-policy.json", "docs/design.md")
+	h.runGit(h.topicWT, "add", "--", "docs/design.md")
 
 	// Write manifest EXACTLY as guide instructs: NO Closes line in commit_message or pr_body, NO hardcoded trailers!
 	manifestDoc := map[string]any{
@@ -1969,7 +1992,6 @@ func TestDeliver_MixedAdvanceAndCloseIssuesWithRenderedTrailersAndBootstrapPolic
 		"issues_advanced": []int{644},
 		"issues_closed":   []int{651},
 		"files": []map[string]any{
-			{"path": ".github/delivery-policy.json", "sha256": sha256Bytes(actualPolicyBytes)},
 			{"path": "docs/design.md", "sha256": sha256Bytes(designBytes)},
 		},
 	}
@@ -1981,12 +2003,11 @@ func TestDeliver_MixedAdvanceAndCloseIssuesWithRenderedTrailersAndBootstrapPolic
 
 	pub, err := NewDeliverer(h.topicWT, nil).Publish(context.Background(), PublishOptions{
 		ManifestPath:           manifestPath,
-		BootstrapPolicyPath:    extBootstrap,
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	})
 	if err != nil {
-		t.Fatalf("Publish with actual bootstrap policy and mixed advance/close failed: %v", err)
+		t.Fatalf("Publish with mixed advance/close failed: %v", err)
 	}
 
 	// Verify created PR body includes Closes #651., Signed-off-by: Test Owner <owner@example.com>, and Assisted-by: Antigravity!
@@ -2020,25 +2041,25 @@ func TestDeliver_MixedAdvanceAndCloseIssuesWithRenderedTrailersAndBootstrapPolic
 	if _, err := NewDeliverer(h.topicWT, nil).Publish(context.Background(), PublishOptions{
 		ManifestPath:           manifestPath,
 		ExplicitPrNumber:       &pr656,
-		BootstrapPolicyPath:    extBootstrap,
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	}); err == nil || !strings.Contains(err.Error(), "Signed-off-by") {
 		t.Fatalf("expected live PR missing Signed-off-by to be refused, got %v", err)
 	}
 
-	// Restore valid live PR body, Owner squash-merges PR #656 (landing .github/delivery-policy.json on origin/develop), then finish!
+	// Restore valid live PR body, Owner squash-merges PR #656, then finish!
 	_ = os.WriteFile(filepath.Join(h.mockStateDir, "pr_656.json"), prRaw, 0o644)
 	h.simulateOwnerMerge(656, "feat(pr-delivery): land delivery tool (#656)\n\n"+prObj.Body+"\n")
 
-	// Finish loads the ACTUAL shipped .github/delivery-policy.json post-merge from origin/develop and updates both issues!
+	// Finish certifies the merged head's CI and records both issues on the Schedule project it is given!
 	fin, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 		PrNumber:               656,
+		ScheduleProject:        "Schedule: engprod",
 		StateDirectoryOverride: h.stateDir,
 		InitialWorkDir:         h.topicWT,
 	})
 	if err != nil {
-		t.Fatalf("Finish post-merge with actual policy failed: %v", err)
+		t.Fatalf("Finish post-merge failed: %v", err)
 	}
 	if len(fin.Steps) != 2 {
 		t.Fatalf("expected 2 step results (#644 open, #651 closed), got %+v", fin.Steps)
@@ -2250,7 +2271,7 @@ func TestPublish_CompetingQueuedRunAndCarriedOverRerunEndToEnd(t *testing.T) {
 		t.Fatalf("expected competing earlier-timestamp queued run to withhold Ready")
 	}
 
-	// 1b. Inject competing queued run ONLY on final pre-Ready recheck (ConfirmCertifiedWorkflowRun) -> MUST refuse Ready!
+	// 1b. Inject competing queued run ONLY on final pre-Ready recheck (ConfirmCertifiedWorkflowRuns) -> MUST refuse Ready!
 	runsSingleGreen, _ := json.Marshal(map[string]any{
 		"total_count": 1,
 		"workflow_runs": []map[string]any{
@@ -2382,7 +2403,7 @@ func TestPublish_ContendedFinalReceiptLockHonorsShortBudget(t *testing.T) {
 		t.Fatalf("initial publish failed: %v", err)
 	}
 
-	// On a clean --pr 656 retry, gh pr view runs 4 times (preView, livePR, gatePR, finalPR).
+	// On a clean --pr 656 retry, gh pr view runs 4 times (preView, livePR, readyPR, finalPR).
 	// Create the receipt lock right on the 4th gh pr view so the final WriteReceiptAtomic(readyCtx, ...) hits contention!
 	lockPath := pub.RecordPath + ".lock"
 	t.Cleanup(func() { _ = os.Remove(lockPath) })
@@ -2626,6 +2647,7 @@ func TestFinish_UncertainRemoteDeletePreservesRecreatedBranchAcrossLostAckAndRea
 
 				if _, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 					PrNumber:               656,
+					ScheduleProject:        "Schedule: engprod",
 					StateDirectoryOverride: h.stateDir,
 					InitialWorkDir:         h.topicWT,
 				}); err == nil {
@@ -2658,6 +2680,7 @@ func TestFinish_UncertainRemoteDeletePreservesRecreatedBranchAcrossLostAckAndRea
 					h.resetCounters()
 					fin, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 						PrNumber:               656,
+						ScheduleProject:        "Schedule: engprod",
 						StateDirectoryOverride: h.stateDir,
 						InitialWorkDir:         h.topicWT,
 					})
@@ -2680,6 +2703,7 @@ func TestFinish_UncertainRemoteDeletePreservesRecreatedBranchAcrossLostAckAndRea
 					h.resetCounters()
 					_, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 						PrNumber:               656,
+						ScheduleProject:        "Schedule: engprod",
 						StateDirectoryOverride: h.stateDir,
 						InitialWorkDir:         h.topicWT,
 					})
@@ -2699,6 +2723,7 @@ func TestFinish_UncertainRemoteDeletePreservesRecreatedBranchAcrossLostAckAndRea
 					h.resetCounters()
 					if _, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 						PrNumber:               656,
+						ScheduleProject:        "Schedule: engprod",
 						StateDirectoryOverride: h.stateDir,
 						InitialWorkDir:         h.topicWT,
 					}); err != nil {
@@ -2715,6 +2740,7 @@ func TestFinish_UncertainRemoteDeletePreservesRecreatedBranchAcrossLostAckAndRea
 					h.resetCounters()
 					_, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 						PrNumber:               656,
+						ScheduleProject:        "Schedule: engprod",
 						StateDirectoryOverride: h.stateDir,
 						InitialWorkDir:         h.topicWT,
 					})
@@ -2771,6 +2797,7 @@ func TestFinish_OverlappingCallersClaimSingleRemoteDeleteAndPreserveRecreatedBra
 		h.runGit(h.originBare, "update-ref", "refs/heads/"+h.branch, targetSha)
 		if _, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 			PrNumber:               656,
+			ScheduleProject:        "Schedule: engprod",
 			StateDirectoryOverride: h.stateDir,
 			InitialWorkDir:         h.topicWT,
 		}); err == nil || !strings.Contains(err.Error(), "RemoteBranchAdvanced") {
@@ -2799,6 +2826,7 @@ func TestFinish_OverlappingCallersClaimSingleRemoteDeleteAndPreserveRecreatedBra
 		go func() {
 			_, ferr := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 				PrNumber:               656,
+				ScheduleProject:        "Schedule: engprod",
 				StateDirectoryOverride: h.stateDir,
 				InitialWorkDir:         h.topicWT,
 			})
@@ -2821,6 +2849,7 @@ func TestFinish_OverlappingCallersClaimSingleRemoteDeleteAndPreserveRecreatedBra
 		}
 		_, errB := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 			PrNumber:               656,
+			ScheduleProject:        "Schedule: engprod",
 			StateDirectoryOverride: h.stateDir,
 			InitialWorkDir:         h.topicWT,
 		})
@@ -2887,6 +2916,7 @@ func TestFinish_OverlappingCallersClaimSingleRemoteDeleteAndPreserveRecreatedBra
 		h.runGit(h.originBare, "update-ref", "refs/heads/"+h.branch, targetSha)
 		if _, err := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 			PrNumber:               656,
+			ScheduleProject:        "Schedule: engprod",
 			StateDirectoryOverride: h.stateDir,
 			InitialWorkDir:         h.topicWT,
 		}); err == nil || !strings.Contains(err.Error(), "RemoteBranchAdvanced") {
@@ -2910,6 +2940,7 @@ func TestFinish_OverlappingCallersClaimSingleRemoteDeleteAndPreserveRecreatedBra
 		go func() {
 			_, ferr := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 				PrNumber:               656,
+				ScheduleProject:        "Schedule: engprod",
 				StateDirectoryOverride: h.stateDir,
 				InitialWorkDir:         h.topicWT,
 			})
@@ -2931,6 +2962,7 @@ func TestFinish_OverlappingCallersClaimSingleRemoteDeleteAndPreserveRecreatedBra
 		}
 		_, errB := NewDeliverer(h.topicWT, nil).Finish(context.Background(), FinishOptions{
 			PrNumber:               656,
+			ScheduleProject:        "Schedule: engprod",
 			StateDirectoryOverride: h.stateDir,
 			InitialWorkDir:         h.topicWT,
 		})
@@ -2963,26 +2995,45 @@ func TestFinish_OverlappingCallersClaimSingleRemoteDeleteAndPreserveRecreatedBra
 
 func TestCLI_RootCommandValidationAndOutputFormats(t *testing.T) {
 
-	// Unknown flag / missing subcommand / duplicate --manifest all exit ExitUsage (64).
-	for _, args := range [][]string{
-		{},
-		{"bogus"},
-		{"publish", "--manifest", "a.json", "--manifest", "b.json"},
-		{"finish"},
+	// Unknown flag / missing subcommand / duplicate single flag / missing or padded --schedule-project all exit
+	// ExitUsage (64), and finish refuses before it reads anything.
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{args: []string{}},
+		{args: []string{"bogus"}},
+		{args: []string{"publish", "--manifest", "a.json", "--manifest", "b.json"}, want: "--manifest"},
+		{args: []string{"publish", "--manifest", "a.json", "--bootstrap-policy", "policy.json"}, want: "unknown flag: --bootstrap-policy"},
+		{args: []string{"finish"}, want: "--pr"},
+		{args: []string{"finish", "--pr", "656"}, want: "finish requires --schedule-project <title>"},
+		{args: []string{"finish", "--pr", "656", "--schedule-project", ""}, want: "finish requires --schedule-project <title>"},
+		{args: []string{"finish", "--pr", "656", "--schedule-project", " Schedule: engprod"}, want: "finish requires --schedule-project <title>"},
+		{args: []string{"finish", "--pr", "656", "--schedule-project", "Schedule: engprod", "--schedule-project", "Schedule: devlore"},
+			want: "--schedule-project"},
 	} {
 		cmd := NewRootCmd()
 		var outBuf, errBuf bytes.Buffer
 		cmd.SetOut(&outBuf)
 		cmd.SetErr(&errBuf)
-		cmd.SetArgs(args)
+		cmd.SetArgs(tc.args)
 
-		err := ValidateCommandLine(cmd, args)
+		err := ValidateCommandLine(cmd, tc.args)
 		if err == nil {
 			err = cmd.Execute()
 		}
 		if ExitCode(err) != ExitUsage {
-			t.Fatalf("args %v: expected ExitUsage (64), got %d (err=%v)", args, ExitCode(err), err)
+			t.Fatalf("args %v: expected ExitUsage (64), got %d (err=%v)", tc.args, ExitCode(err), err)
 		}
+		if tc.want != "" && !strings.Contains(err.Error(), tc.want) {
+			t.Fatalf("args %v: expected the usage error to contain %q, got %v", tc.args, tc.want, err)
+		}
+	}
+
+	// The library refuses an empty Schedule project too, before it reads anything.
+	if _, err := NewDeliverer(t.TempDir(), nil).Finish(context.Background(), FinishOptions{PrNumber: 656}); ExitCode(err) != ExitUsage ||
+		!strings.Contains(err.Error(), "--schedule-project") {
+		t.Fatalf("expected Finish without a Schedule project to be a usage error, got %v", err)
 	}
 
 	// `version -o yaml` renders cleanly through devlore-cli/pkg/result!

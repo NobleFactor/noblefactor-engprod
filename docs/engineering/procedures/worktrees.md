@@ -2,7 +2,7 @@
 title: "Worktree procedure"
 status: draft
 created: 2026-11-15
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # Worktree procedure
@@ -25,10 +25,10 @@ Work inside the assigned worktree. Follow approved phases, update affected docum
 
 ## 4. Deliver the change
 
-Follow the [PR procedure](pull-request.md) using `git deliver-pr publish --manifest <delivery.json>`. Integrate the target by merge, preserve required policy gates, verify CI on the exact published head, and distinguish implementation readiness from completion. Leave issues open while required post-merge obligations remain.
+Follow the [PR procedure](pull-request.md) using `git deliver-pr publish --manifest <delivery.json>`. Integrate the target by merge, never bypass the commit hooks, verify CI on the exact published head, and distinguish implementation readiness from completion. Leave issues open while required post-merge obligations remain.
 
 ## 5. Verify and clean up
 
-After the Owner merges in GitHub, `git deliver-pr finish --pr <number>` records the merge on each served issue and Schedule row, verifies the landed squash commit trailers, and calls the supported [close-branch command](../../../Home/common/.local/share/man/man1/git-close-branch.1) with explicit `--branch` and `--target` from the main clone. Preserve outstanding records before removing their worktree.
+After the Owner merges in GitHub, `git deliver-pr finish --pr <number> --schedule-project <title>` records the merge on each served issue and its Schedule row, verifies the landed squash commit trailers, and calls the supported [close-branch command](../../../Home/common/.local/share/man/man1/git-close-branch.1) with explicit `--branch` and `--target` from the main clone. Preserve outstanding records before removing their worktree.
 
 Canonical-clone maintenance needs its separate authorization. On Windows, leave the worktree directory before cleanup; after cleanup on every platform, run subsequent commands from a directory that still exists. Verify the cleanup and the actual deployed entrypoints when the change affects a layer.
