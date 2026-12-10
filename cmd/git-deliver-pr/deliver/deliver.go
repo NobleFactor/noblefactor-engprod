@@ -25,15 +25,16 @@ type PublishOptions struct {
 
 // PublishSummary is the structured result emitted when publish reports Ready.
 type PublishSummary struct {
-	Action           string `json:"action"`
-	Repository       string `json:"repository"`
-	PullRequest      int    `json:"pull_request"`
-	Link             string `json:"link"`
-	PublishedHeadSha string `json:"published_head_sha"`
-	WorkflowRunID    int64  `json:"workflow_run_id"`
-	WorkflowAttempt  int    `json:"workflow_attempt"`
-	RecordPath       string `json:"record_path"`
-	State            string `json:"state"`
+	Action           string                 `json:"action"`
+	Repository       string                 `json:"repository"`
+	PullRequest      int                    `json:"pull_request"`
+	Link             string                 `json:"link"`
+	PublishedHeadSha string                 `json:"published_head_sha"`
+	WorkflowRunID    int64                  `json:"workflow_run_id"`
+	WorkflowAttempt  int                    `json:"workflow_attempt"`
+	WorkflowRuns     []CertifiedWorkflowRun `json:"workflow_runs"`
+	RecordPath       string                 `json:"record_path"`
+	State            string                 `json:"state"`
 }
 
 // FinishOptions holds resolved parameters for `git deliver-pr finish`.
@@ -45,10 +46,12 @@ type FinishOptions struct {
 
 // StepFinishResult summarizes one updated Schedule issue row after finish.
 type StepFinishResult struct {
-	Step     int    `json:"step"`
-	State    string `json:"state"`
-	Status   string `json:"status"`
-	Worktree string `json:"worktree"`
+	Repository string `json:"repository"`
+	Step       int    `json:"step"`
+	Project    string `json:"project"`
+	State      string `json:"state"`
+	Status     string `json:"status"`
+	Worktree   string `json:"worktree"`
 }
 
 // FinishSummary is the structured result emitted when finish completes.
@@ -231,26 +234,27 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 			rec.CiRefreshStatus != "failed" &&
 			rec.CiVerifiedHeadSha == rec.PublishedHeadSha &&
 			rec.CiVerifiedPolicySha256 == approvedPolicy.PolicySha256 &&
-			rec.CiWorkflow == approvedPolicy.Workflow &&
-			rec.CiRunID > 0 &&
-			rec.CiRunAttempt > 0
+			ciRunsCoverPolicy(receiptCiRuns(rec), approvedPolicy)
 
 		if !hasBoundCI {
 			d.narr.Note(fmt.Sprintf("Establishing authoritative passing CI for merged #%d at %s", opts.PrNumber, rec.PublishedHeadSha[:7]))
-			established, err := d.ci.ConfirmAuthoritativeWorkflowRun(
-				ctx, initialFacts.Repository, opts.PrNumber, rec.Branch, rec.Target,
-				approvedPolicy.Workflow, rec.PublishedHeadSha, approvedPolicy.RequiredChecks,
-			)
-			if err != nil {
-				return FinishSummary{}, err
+			established := make([]CertifiedWorkflowRun, 0, len(approvedPolicy.Workflows))
+			for _, wf := range approvedPolicy.Workflows {
+				run, err := d.ci.ConfirmAuthoritativeWorkflowRun(
+					ctx, initialFacts.Repository, opts.PrNumber, rec.Branch, rec.Target,
+					wf.Path, rec.PublishedHeadSha, wf.RequiredChecks,
+				)
+				if err != nil {
+					return FinishSummary{}, err
+				}
+
+				established = append(established, run)
 			}
 
 			persisted.CiVerified = true
 			persisted.CiVerifiedHeadSha = rec.PublishedHeadSha
 			persisted.CiVerifiedPolicySha256 = approvedPolicy.PolicySha256
-			persisted.CiWorkflow = established.Workflow
-			persisted.CiRunID = established.RunID
-			persisted.CiRunAttempt = established.RunAttempt
+			setReceiptCiRuns(&persisted, established)
 			persisted.CiVerifiedAt = formatUTCISO(time.Now())
 			persisted.CiRefreshStatus = ""
 			persisted.CiRefreshError = ""
@@ -278,7 +282,48 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 			return FinishSummary{}, err
 		}
 
-		// 2. Write ## Time in a command-owned delimited PR comment (never touching the PR body).
+		// 2. Find and check every issue's Schedule row before the first GitHub write.
+		steps, err := finishSteps(initialFacts.Repository, persisted)
+		if err != nil {
+			return FinishSummary{}, err
+		}
+
+		branchLink := fmt.Sprintf("https://github.com/%s/tree/%s", initialFacts.Repository, rec.Branch)
+		rows := make([]*StepRow, len(steps))
+		for i, step := range steps {
+			row, err := d.gh.GetStepRow(ctx, step.Repository, persisted.ScheduleProject, step.Number)
+			if err != nil {
+				return FinishSummary{}, err
+			}
+
+			if row == nil {
+				return FinishSummary{}, newRefusal("StepHasNoRow",
+					fmt.Sprintf("%s has no row on %s nor on any project titled \"Schedule: …\"; refusing before the first GitHub write.",
+						step.label(), persisted.ScheduleProject))
+			}
+
+			if row.Worktree != branchLink && row.Worktree != persisted.PrURL {
+				return FinishSummary{}, newRefusal("StepMoved",
+					fmt.Sprintf("%s row on %s links %q, not %s or %s: the step has moved; refusing before the first GitHub write.",
+						step.label(), row.ProjectTitle, row.Worktree, branchLink, persisted.PrURL))
+			}
+
+			if !step.Close {
+				issueState, err := d.gh.GetIssueState(ctx, step.Repository, step.Number)
+				if err != nil {
+					return FinishSummary{}, err
+				}
+
+				if issueState != "OPEN" {
+					return FinishSummary{}, newRefusal("ClosureNotEstablished",
+						fmt.Sprintf("%s is already closed; inspect its completion disposition before changing its row.", step.label()))
+				}
+			}
+
+			rows[i] = row
+		}
+
+		// 3. Write ## Time in a command-owned delimited PR comment (never touching the PR body).
 		timeSection, err := d.gh.ComputeTimeSection(ctx, initialFacts.Repository, opts.PrNumber)
 		if err != nil {
 			return FinishSummary{}, err
@@ -288,50 +333,39 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 			return FinishSummary{}, err
 		}
 
-		// 3. Record merge evidence and Schedule rows on every advanced and closed issue with readback.
-		allSteps := append(append([]int{}, persisted.IssuesAdvanced...), persisted.IssuesClosed...)
-		branchLink := fmt.Sprintf("https://github.com/%s/tree/%s", initialFacts.Repository, rec.Branch)
+		// 4. Record merge evidence and the Schedule row of every advanced and closed issue, in the issue's own
+		//    repository and on the project its row was found on, with readback.
 		sha7 := persisted.MergeCommitOID[:7]
 		day := datePrefix(persisted.MergedAt)
 
-		for _, step := range allSteps {
-			row, err := d.gh.GetStepRow(ctx, initialFacts.Repository, persisted.ScheduleProject, step)
-			if err != nil {
-				return FinishSummary{}, err
-			}
-
-			if row == nil {
-				return FinishSummary{}, newRefusal("StepHasNoRow",
-					fmt.Sprintf("#%d has no row on %s.", step, persisted.ScheduleProject))
-			}
-
-			if row.Worktree != branchLink && row.Worktree != persisted.PrURL {
-				return FinishSummary{}, newRefusal("StepMoved",
-					fmt.Sprintf("#%d row links %q, not %s or %s: the step has moved.", step, row.Worktree, branchLink, persisted.PrURL))
-			}
-
+		for i, step := range steps {
+			row := rows[i]
 			recordComment := fmt.Sprintf("Merged in #%d as `%s` on %s (UTC).", opts.PrNumber, sha7, day)
-			comments, err := d.gh.GetIssueComments(ctx, initialFacts.Repository, step)
+			if step.Foreign {
+				recordComment = fmt.Sprintf("Merged in %s#%d as `%s` on %s (UTC).", initialFacts.Repository, opts.PrNumber, sha7, day)
+			}
+
+			comments, err := d.gh.GetIssueComments(ctx, step.Repository, step.Number)
 			if err != nil {
 				return FinishSummary{}, err
 			}
 
 			if !containsCommentBody(comments, recordComment) {
-				if err := d.gh.CommentOnIssue(ctx, initialFacts.Repository, step, recordComment); err != nil {
+				if err := d.gh.CommentOnIssue(ctx, step.Repository, step.Number, recordComment); err != nil {
 					return FinishSummary{}, err
 				}
 			}
 
-			issueState, err := d.gh.GetIssueState(ctx, initialFacts.Repository, step)
+			issueState, err := d.gh.GetIssueState(ctx, step.Repository, step.Number)
 			if err != nil {
 				return FinishSummary{}, err
 			}
 
 			expectedState := "OPEN"
 			expectedStatus := "In progress"
-			if hasInt(persisted.IssuesClosed, step) {
+			if step.Close {
 				if issueState != "CLOSED" {
-					if err := d.gh.CloseIssue(ctx, initialFacts.Repository, step); err != nil {
+					if err := d.gh.CloseIssue(ctx, step.Repository, step.Number); err != nil {
 						return FinishSummary{}, err
 					}
 				}
@@ -339,42 +373,45 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 				expectedStatus = "Closed"
 			} else if issueState != "OPEN" {
 				return FinishSummary{}, newRefusal("ClosureNotEstablished",
-					fmt.Sprintf("#%d is already closed; inspect its completion disposition before changing its row.", step))
+					fmt.Sprintf("%s is already closed; inspect its completion disposition before changing its row.", step.label()))
 			}
 
-			if err := d.gh.SetStepRow(ctx, persisted.ScheduleProject, row, expectedStatus, persisted.PrURL); err != nil {
+			if err := d.gh.SetStepRow(ctx, row.ProjectTitle, row, expectedStatus, persisted.PrURL); err != nil {
 				return FinishSummary{}, err
 			}
 
-			afterRow, err := d.gh.GetStepRow(ctx, initialFacts.Repository, persisted.ScheduleProject, step)
+			afterRow, err := d.gh.GetStepRow(ctx, step.Repository, row.ProjectTitle, step.Number)
 			if err != nil {
 				return FinishSummary{}, err
 			}
 
-			commentsBack, err := d.gh.GetIssueComments(ctx, initialFacts.Repository, step)
+			commentsBack, err := d.gh.GetIssueComments(ctx, step.Repository, step.Number)
 			if err != nil {
 				return FinishSummary{}, err
 			}
 
-			stateBack, err := d.gh.GetIssueState(ctx, initialFacts.Repository, step)
+			stateBack, err := d.gh.GetIssueState(ctx, step.Repository, step.Number)
 			if err != nil {
 				return FinishSummary{}, err
 			}
 
 			if afterRow == nil ||
+				afterRow.ProjectID != row.ProjectID ||
 				!containsCommentBody(commentsBack, recordComment) ||
 				stateBack != expectedState ||
 				afterRow.Status != expectedStatus ||
 				afterRow.Worktree != persisted.PrURL {
 				return FinishSummary{}, newRefusal("StepNotRecorded",
-					fmt.Sprintf("#%d did not read back as merged.", step))
+					fmt.Sprintf("%s did not read back as merged on %s.", step.label(), row.ProjectTitle))
 			}
 
 			stepResults = append(stepResults, StepFinishResult{
-				Step:     step,
-				State:    stateBack,
-				Status:   afterRow.Status,
-				Worktree: afterRow.Worktree,
+				Repository: step.Repository,
+				Step:       step.Number,
+				Project:    row.ProjectTitle,
+				State:      stateBack,
+				Status:     afterRow.Status,
+				Worktree:   afterRow.Worktree,
 			})
 		}
 
@@ -410,7 +447,7 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 		}
 	}
 
-	// 4. Pre-cleanup topic recheck, conditional remote branch delete (--force-with-lease + --no-follow-tags)
+	// 5. Pre-cleanup topic recheck, conditional remote branch delete (--force-with-lease + --no-follow-tags)
 	//    checkpointed once to the external receipt, and local-only git close-branch.
 	if dirExists(rec.WorktreeRoot) {
 		topicGit := &GitClient{dir: rec.WorktreeRoot}
@@ -767,6 +804,10 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 		return PublishSummary{}, err
 	}
 
+	if err := d.confirmPolicyCoversBranchRules(ctx, manifest.Repository, manifest.Target, policy); err != nil {
+		return PublishSummary{}, err
+	}
+
 	pendingJournal, err := store.ReadPendingJournal(manifest.Repository, checkout.WorktreeRoot, manifest.Branch, manifest.Target, manifest.ManifestSha256)
 	if err != nil {
 		return PublishSummary{}, err
@@ -1073,6 +1114,10 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 				return PublishSummary{}, err
 			}
 
+			if err := d.confirmPolicyCoversBranchRules(ctx, manifest.Repository, manifest.Target, policy); err != nil {
+				return PublishSummary{}, err
+			}
+
 			if pinnedPr == nil {
 				baselineOID = targetTipOID
 			}
@@ -1240,41 +1285,40 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 	}
 
 	rec := DeliveryReceipt{
-		SchemaVersion:    1,
-		Repository:       manifest.Repository,
-		PrNumber:         prNumber,
-		PrURL:            livePR.URL,
-		WorktreeRoot:     checkout.WorktreeRoot,
-		Branch:           manifest.Branch,
-		Target:           manifest.Target,
-		BaselineHeadSha:  baselineOID,
-		TargetTipSha:     recordedTargetTip,
-		PublishedHeadSha: pushedHead,
-		RemoteHeadSha:    remoteHead,
-		ManifestSha256:   manifest.ManifestSha256,
-		PolicySha256:     policy.PolicySha256,
-		PolicySource:     policy.Source,
-		Issue:            manifest.Issue,
-		IssuesAdvanced:   manifest.IssuesAdvanced,
-		IssuesClosed:     manifest.IssuesClosed,
-		ScheduleProject:  policy.ScheduleProject,
-		PublishedAt:      formatUTCISO(time.Now()),
-		CiWorkflow:       policy.Workflow,
+		SchemaVersion:         1,
+		Repository:            manifest.Repository,
+		PrNumber:              prNumber,
+		PrURL:                 livePR.URL,
+		WorktreeRoot:          checkout.WorktreeRoot,
+		Branch:                manifest.Branch,
+		Target:                manifest.Target,
+		BaselineHeadSha:       baselineOID,
+		TargetTipSha:          recordedTargetTip,
+		PublishedHeadSha:      pushedHead,
+		RemoteHeadSha:         remoteHead,
+		ManifestSha256:        manifest.ManifestSha256,
+		PolicySha256:          policy.PolicySha256,
+		PolicySource:          policy.Source,
+		Issue:                 manifest.Issue,
+		ForeignIssue:          manifest.ForeignIssue,
+		IssuesAdvanced:        manifest.IssuesAdvanced,
+		IssuesClosed:          manifest.IssuesClosed,
+		ForeignIssuesAdvanced: manifest.ForeignAdvanced,
+		ForeignIssuesClosed:   manifest.ForeignClosed,
+		ScheduleProject:       policy.ScheduleProject,
+		PublishedAt:           formatUTCISO(time.Now()),
+		CiWorkflow:            policy.Workflow,
 	}
 
 	if existingRecord != nil &&
 		existingRecord.CiVerified &&
 		existingRecord.CiVerifiedHeadSha == pushedHead &&
 		existingRecord.CiVerifiedPolicySha256 == policy.PolicySha256 &&
-		existingRecord.CiWorkflow == policy.Workflow &&
-		existingRecord.CiRunID > 0 &&
-		existingRecord.CiRunAttempt > 0 {
+		ciRunsCoverPolicy(receiptCiRuns(*existingRecord), policy) {
 		rec.CiVerified = true
 		rec.CiVerifiedHeadSha = existingRecord.CiVerifiedHeadSha
 		rec.CiVerifiedPolicySha256 = existingRecord.CiVerifiedPolicySha256
-		rec.CiWorkflow = existingRecord.CiWorkflow
-		rec.CiRunID = existingRecord.CiRunID
-		rec.CiRunAttempt = existingRecord.CiRunAttempt
+		setReceiptCiRuns(&rec, receiptCiRuns(*existingRecord))
 		rec.CiVerifiedAt = existingRecord.CiVerifiedAt
 	}
 
@@ -1308,7 +1352,12 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 	readyCtx, cancel := context.WithTimeout(ctx, time.Duration(ciBudget)*time.Second)
 	defer cancel()
 
-	d.narr.Note(fmt.Sprintf("Waiting for %s CI checks on PR #%d (%s)", policy.Workflow, prNumber, pushedHead[:7]))
+	workflowPaths := make([]string, 0, len(policy.Workflows))
+	for _, wf := range policy.Workflows {
+		workflowPaths = append(workflowPaths, wf.Path)
+	}
+
+	d.narr.Note(fmt.Sprintf("Waiting for %s CI checks on PR #%d (%s)", strings.Join(workflowPaths, ", "), prNumber, pushedHead[:7]))
 	certified, verifyErr := d.verifyReadiness(readyCtx, manifest, policy, prNumber, pushedHead,
 		time.Duration(discoveryNapSec)*time.Second, time.Duration(pollNapSec)*time.Second)
 	if verifyErr != nil {
@@ -1324,9 +1373,7 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 	rec.CiVerified = true
 	rec.CiVerifiedHeadSha = pushedHead
 	rec.CiVerifiedPolicySha256 = policy.PolicySha256
-	rec.CiWorkflow = certified.Workflow
-	rec.CiRunID = certified.RunID
-	rec.CiRunAttempt = certified.RunAttempt
+	setReceiptCiRuns(&rec, certified)
 	rec.CiVerifiedAt = formatUTCISO(time.Now())
 	rec.CiRefreshStatus = ""
 	rec.CiRefreshError = ""
@@ -1341,7 +1388,7 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 			fmt.Sprintf("Hard readiness deadline expired before reporting Ready for PR #%d.", prNumber))
 	}
 
-	d.narr.Succeed(fmt.Sprintf("PR #%d is ready (run #%d attempt %d)", prNumber, certified.RunID, certified.RunAttempt))
+	d.narr.Succeed(fmt.Sprintf("PR #%d is ready (%s)", prNumber, describeCiRuns(certified)))
 
 	return PublishSummary{
 		Action:           "publish",
@@ -1349,8 +1396,9 @@ func (d *Deliverer) Publish(ctx context.Context, opts PublishOptions) (PublishSu
 		PullRequest:      prNumber,
 		Link:             livePR.URL,
 		PublishedHeadSha: pushedHead,
-		WorkflowRunID:    certified.RunID,
-		WorkflowAttempt:  certified.RunAttempt,
+		WorkflowRunID:    certified[0].RunID,
+		WorkflowAttempt:  certified[0].RunAttempt,
+		WorkflowRuns:     certified,
 		RecordPath:       store.ReceiptPath(manifest.Repository, prNumber),
 		State:            "Ready for Owner review and merge in GitHub",
 	}, nil
@@ -1399,26 +1447,29 @@ func (d *Deliverer) adoptRecoveredPR(
 	}
 
 	rec := DeliveryReceipt{
-		SchemaVersion:    1,
-		Repository:       manifest.Repository,
-		PrNumber:         pr.Number,
-		PrURL:            pr.URL,
-		WorktreeRoot:     checkout.WorktreeRoot,
-		Branch:           manifest.Branch,
-		Target:           manifest.Target,
-		BaselineHeadSha:  savedBaseline,
-		TargetTipSha:     savedTargetTip,
-		PublishedHeadSha: savedSha,
-		RemoteHeadSha:    savedSha,
-		ManifestSha256:   manifest.ManifestSha256,
-		PolicySha256:     policy.PolicySha256,
-		PolicySource:     policy.Source,
-		Issue:            manifest.Issue,
-		IssuesAdvanced:   manifest.IssuesAdvanced,
-		IssuesClosed:     manifest.IssuesClosed,
-		ScheduleProject:  policy.ScheduleProject,
-		PublishedAt:      formatUTCISO(time.Now()),
-		CiWorkflow:       policy.Workflow,
+		SchemaVersion:         1,
+		Repository:            manifest.Repository,
+		PrNumber:              pr.Number,
+		PrURL:                 pr.URL,
+		WorktreeRoot:          checkout.WorktreeRoot,
+		Branch:                manifest.Branch,
+		Target:                manifest.Target,
+		BaselineHeadSha:       savedBaseline,
+		TargetTipSha:          savedTargetTip,
+		PublishedHeadSha:      savedSha,
+		RemoteHeadSha:         savedSha,
+		ManifestSha256:        manifest.ManifestSha256,
+		PolicySha256:          policy.PolicySha256,
+		PolicySource:          policy.Source,
+		Issue:                 manifest.Issue,
+		ForeignIssue:          manifest.ForeignIssue,
+		IssuesAdvanced:        manifest.IssuesAdvanced,
+		IssuesClosed:          manifest.IssuesClosed,
+		ForeignIssuesAdvanced: manifest.ForeignAdvanced,
+		ForeignIssuesClosed:   manifest.ForeignClosed,
+		ScheduleProject:       policy.ScheduleProject,
+		PublishedAt:           formatUTCISO(time.Now()),
+		CiWorkflow:            policy.Workflow,
 	}
 
 	if err := store.WriteReceiptAtomic(ctx, rec, true); err != nil {
@@ -1451,6 +1502,33 @@ func (d *Deliverer) commitExistsLocally(ctx context.Context, commitOID string) b
 	res, err := runCommand(ctx, d.git.WorkDir(), fmt.Sprintf("Checking local commit %s", commitOID), true,
 		"git", "cat-file", "-e", commitOID+"^{commit}")
 	return err == nil && res.ExitCode == 0
+}
+
+// confirmPolicyCoversBranchRules refuses a policy that does not name every check the rules on target require, so that
+// publish never reports Ready while a required check it did not certify is still running or has failed.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - repo: canonical owner/repo slug.
+//   - target: target branch name.
+//   - policy: approved delivery policy.
+//
+// Returns:
+//   - error: PolicyBehindBranchRules when the policy lacks a required check, or non-nil when the rules cannot be read.
+func (d *Deliverer) confirmPolicyCoversBranchRules(ctx context.Context, repo, target string, policy Policy) error {
+
+	required, err := d.gh.GetRequiredStatusChecks(ctx, repo, target)
+	if err != nil {
+		return err
+	}
+
+	if missing := missingRequiredChecks(policy, required); len(missing) > 0 {
+		return newRefusal("PolicyBehindBranchRules",
+			fmt.Sprintf("Delivery policy (%s) names %d required checks; the rules on %s require %d, and the policy lacks: %s. Refusing.",
+				policy.Source, len(policy.RequiredChecks), target, len(required), strings.Join(missing, ", ")))
+	}
+
+	return nil
 }
 
 // ensureLocalCommitPresent verifies that commitOID exists locally, fetching origin/<branch> once if needed.
@@ -1776,7 +1854,7 @@ func (d *Deliverer) validateBranchRefs(ctx context.Context, branch, target strin
 //   - pollNap: CI polling interval.
 //
 // Returns:
-//   - CertifiedWorkflowRun: certified run/attempt metadata.
+//   - []CertifiedWorkflowRun: one certified run/attempt per policy workflow, in policy order.
 //   - error: refusal on any failed readiness check or deadline expiry.
 func (d *Deliverer) verifyReadiness(
 	ctx context.Context,
@@ -1785,32 +1863,37 @@ func (d *Deliverer) verifyReadiness(
 	prNumber int,
 	pushedHead string,
 	discoveryNap, pollNap time.Duration,
-) (CertifiedWorkflowRun, error) {
+) ([]CertifiedWorkflowRun, error) {
 
-	certified, err := d.ci.WaitPullRequestChecks(ctx, manifest.Repository, prNumber,
-		manifest.Branch, manifest.Target, policy.Workflow, pushedHead, policy.RequiredChecks,
-		discoveryNap, pollNap)
-	if err != nil {
-		return CertifiedWorkflowRun{}, err
+	certified := make([]CertifiedWorkflowRun, 0, len(policy.Workflows))
+	for _, wf := range policy.Workflows {
+		run, err := d.ci.WaitPullRequestChecks(ctx, manifest.Repository, prNumber,
+			manifest.Branch, manifest.Target, wf.Path, pushedHead, wf.RequiredChecks,
+			discoveryNap, pollNap)
+		if err != nil {
+			return nil, err
+		}
+
+		certified = append(certified, run)
 	}
 
 	gatePR, err := d.gh.ViewPullRequest(ctx, manifest.Repository, prNumber,
 		"state,headRefOid,mergeable,mergeStateStatus,reviewDecision,body,closingIssuesReferences")
 	if err != nil {
-		return CertifiedWorkflowRun{}, err
+		return nil, err
 	}
 
 	bodyProblems, err := ValidatePullRequestDescription(
-		ctx, d.git, gatePR.Body, manifest.Repository, manifest.IssuesClosed, manifest.IssuesAdvanced,
+		ctx, d.git, gatePR.Body, manifest.Repository, manifest.Disposition(),
 		fmt.Sprintf("Live PR #%d description", prNumber), true,
 		gatePR.ClosingReferencesPresent, gatePR.ClosingReferences,
 	)
 	if err != nil {
-		return CertifiedWorkflowRun{}, err
+		return nil, err
 	}
 
 	if len(bodyProblems) > 0 {
-		return CertifiedWorkflowRun{}, newRefusal("PullRequestBodyNotReady",
+		return nil, newRefusal("PullRequestBodyNotReady",
 			fmt.Sprintf("PR #%d description or linked issues in GitHub are not ready for merge (left untouched / read-only):\n- %s",
 				prNumber, strings.Join(bodyProblems, "\n- ")))
 	}
@@ -1820,35 +1903,37 @@ func (d *Deliverer) verifyReadiness(
 	awaitingOwner := gatePR.MergeStateStatus == "BLOCKED" && gatePR.ReviewDecision == "REVIEW_REQUIRED"
 
 	if !headReady || (!cleanState && !awaitingOwner) {
-		return CertifiedWorkflowRun{}, newRefusal("NotMergeable",
+		return nil, newRefusal("NotMergeable",
 			fmt.Sprintf("#%d head, merge state (%s), or review decision (%s) is not ready.",
 				prNumber, gatePR.MergeStateStatus, gatePR.ReviewDecision))
 	}
 
 	threads, err := d.gh.GetReviewThreads(ctx, manifest.Repository, prNumber)
 	if err != nil {
-		return CertifiedWorkflowRun{}, err
+		return nil, err
 	}
 
 	if threads.HasNextPage || threads.UnresolvedCount != 0 {
-		return CertifiedWorkflowRun{}, newRefusal("ThreadsNotEstablished",
+		return nil, newRefusal("ThreadsNotEstablished",
 			fmt.Sprintf("#%d review threads are unresolved (%d) or incomplete.", prNumber, threads.UnresolvedCount))
 	}
 
-	if err := d.ci.ConfirmCertifiedWorkflowRun(ctx, manifest.Repository, prNumber,
-		manifest.Branch, manifest.Target, policy.Workflow, pushedHead, policy.RequiredChecks,
-		certified.RunID, certified.RunAttempt); err != nil {
-		return CertifiedWorkflowRun{}, err
+	for i, wf := range policy.Workflows {
+		if err := d.ci.ConfirmCertifiedWorkflowRun(ctx, manifest.Repository, prNumber,
+			manifest.Branch, manifest.Target, wf.Path, pushedHead, wf.RequiredChecks,
+			certified[i].RunID, certified[i].RunAttempt); err != nil {
+			return nil, err
+		}
 	}
 
 	finalPR, err := d.gh.ViewPullRequest(ctx, manifest.Repository, prNumber,
 		"number,state,url,headRefName,baseRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid")
 	if err != nil {
-		return CertifiedWorkflowRun{}, err
+		return nil, err
 	}
 
 	if err := VerifyPrIdentity(finalPR, manifest.Repository, manifest.Branch, manifest.Target, prNumber, []string{"OPEN"}, pushedHead); err != nil {
-		return CertifiedWorkflowRun{}, err
+		return nil, err
 	}
 
 	return certified, nil
@@ -1907,6 +1992,35 @@ func (d *Deliverer) resolveUncertainRemoteBranchDelete(
 
 // region SUPPORTING TYPES
 
+// finishStep names one issue that finish records, in the pull request's repository or in another.
+type finishStep struct {
+	Repository string // owner/repo holding the issue
+	Number     int    // issue number
+	Foreign    bool   // true when Repository is not the pull request's repository
+	Close      bool   // true when the delivery closes the issue
+}
+
+// region UNEXPORTED METHODS
+
+// region Behaviors
+
+// label renders the step as #number in the pull request's repository, or as owner/repo#number in another.
+//
+// Returns:
+//   - string: the issue reference used in narration and refusal text.
+func (s finishStep) label() string {
+
+	if s.Foreign {
+		return fmt.Sprintf("%s#%d", s.Repository, s.Number)
+	}
+
+	return fmt.Sprintf("#%d", s.Number)
+}
+
+// endregion
+
+// endregion
+
 type pendingRecovery struct {
 	pinnedPr       *int
 	existingRecord *DeliveryReceipt
@@ -1921,6 +2035,30 @@ type pendingRecovery struct {
 // endregion
 
 // region HELPER FUNCTIONS
+
+// ciRunsCoverPolicy reports whether runs hold one positive run and attempt for each of the policy's workflows, in
+// policy order.
+//
+// Parameters:
+//   - runs: certified runs, as receiptCiRuns returns them.
+//   - policy: approved delivery policy.
+//
+// Returns:
+//   - bool: true when every policy workflow has its run and no other run is present.
+func ciRunsCoverPolicy(runs []CertifiedWorkflowRun, policy Policy) bool {
+
+	if len(runs) != len(policy.Workflows) {
+		return false
+	}
+
+	for i, wf := range policy.Workflows {
+		if runs[i].Workflow != wf.Path || runs[i].RunID <= 0 || runs[i].RunAttempt <= 0 {
+			return false
+		}
+	}
+
+	return true
+}
 
 // containsCommentBody reports whether any comment entry carries exact body text.
 //
@@ -1957,6 +2095,23 @@ func datePrefix(ts string) string {
 	return ""
 }
 
+// describeCiRuns renders certified runs for narration, e.g. "run #1802 attempt 1 of .github/workflows/ci.yaml".
+//
+// Parameters:
+//   - runs: certified runs.
+//
+// Returns:
+//   - string: comma-separated run descriptions.
+func describeCiRuns(runs []CertifiedWorkflowRun) string {
+
+	parts := make([]string, 0, len(runs))
+	for _, run := range runs {
+		parts = append(parts, fmt.Sprintf("run #%d attempt %d of %s", run.RunID, run.RunAttempt, run.Workflow))
+	}
+
+	return strings.Join(parts, ", ")
+}
+
 // dirExists reports whether path exists and is a directory.
 //
 // Parameters:
@@ -1968,6 +2123,116 @@ func dirExists(path string) bool {
 
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
+}
+
+// finishSteps lists the issues that finish records, from a receipt: the pull request repository's advanced and closed
+// issues, then the advanced and closed issues in other repositories.
+//
+// Parameters:
+//   - repo: owner/repo slug of the pull request.
+//   - rec: the delivery receipt.
+//
+// Returns:
+//   - []finishStep: the issues in recording order.
+//   - error: PublicationRecordCorrupt when a recorded issue in another repository is malformed.
+func finishSteps(repo string, rec DeliveryReceipt) ([]finishStep, error) {
+
+	steps := make([]finishStep, 0, len(rec.IssuesAdvanced)+len(rec.IssuesClosed)+
+		len(rec.ForeignIssuesAdvanced)+len(rec.ForeignIssuesClosed))
+
+	for _, num := range rec.IssuesAdvanced {
+		steps = append(steps, finishStep{Repository: repo, Number: num})
+	}
+
+	for _, num := range rec.IssuesClosed {
+		steps = append(steps, finishStep{Repository: repo, Number: num, Close: true})
+	}
+
+	addForeign := func(refs []IssueRef, closeIssue bool) error {
+		for _, ref := range refs {
+			if !reRepoSlug.MatchString(ref.Repository) || ref.Number <= 0 || strings.EqualFold(ref.Repository, repo) {
+				return newRefusal("PublicationRecordCorrupt",
+					fmt.Sprintf("Publication record for %s#%d lists a malformed issue in another repository: %s.", repo, rec.PrNumber, ref))
+			}
+
+			steps = append(steps, finishStep{Repository: ref.Repository, Number: ref.Number, Foreign: true, Close: closeIssue})
+		}
+
+		return nil
+	}
+
+	if err := addForeign(rec.ForeignIssuesAdvanced, false); err != nil {
+		return nil, err
+	}
+
+	if err := addForeign(rec.ForeignIssuesClosed, true); err != nil {
+		return nil, err
+	}
+
+	return steps, nil
+}
+
+// missingRequiredChecks returns the checks that a branch's rules require and a policy does not name.
+//
+// Parameters:
+//   - policy: approved delivery policy.
+//   - required: check contexts the branch's rules require.
+//
+// Returns:
+//   - []string: required contexts absent from every policy workflow, in the order given.
+func missingRequiredChecks(policy Policy, required []string) []string {
+
+	named := make(map[string]struct{}, len(policy.RequiredChecks))
+	for _, check := range policy.RequiredChecks {
+		named[check] = struct{}{}
+	}
+
+	var missing []string
+	for _, check := range required {
+		if _, ok := named[check]; !ok {
+			missing = append(missing, check)
+		}
+	}
+
+	return missing
+}
+
+// receiptCiRuns returns the workflow runs a receipt certifies: its ci_runs, or, for a receipt written before ci_runs
+// existed, its one ci_workflow run.
+//
+// Parameters:
+//   - rec: the delivery receipt.
+//
+// Returns:
+//   - []CertifiedWorkflowRun: certified runs, or nil when the receipt records none.
+func receiptCiRuns(rec DeliveryReceipt) []CertifiedWorkflowRun {
+
+	if len(rec.CiRuns) > 0 {
+		return rec.CiRuns
+	}
+
+	if rec.CiWorkflow == "" || rec.CiRunID <= 0 || rec.CiRunAttempt <= 0 {
+		return nil
+	}
+
+	return []CertifiedWorkflowRun{{RunID: rec.CiRunID, RunAttempt: rec.CiRunAttempt, Workflow: rec.CiWorkflow}}
+}
+
+// setReceiptCiRuns records certified runs on a receipt: all of them in ci_runs, and the first in ci_workflow,
+// ci_run_id and ci_run_attempt for readers of the single-run fields.
+//
+// Parameters:
+//   - rec: the receipt to update.
+//   - runs: certified runs in policy order.
+func setReceiptCiRuns(rec *DeliveryReceipt, runs []CertifiedWorkflowRun) {
+
+	rec.CiRuns = append([]CertifiedWorkflowRun(nil), runs...)
+	rec.CiWorkflow, rec.CiRunID, rec.CiRunAttempt = "", 0, 0
+	if len(runs) > 0 {
+		rec.CiWorkflow = runs[0].Workflow
+		rec.CiRunID = runs[0].RunID
+		rec.CiRunAttempt = runs[0].RunAttempt
+	}
 }
 
 // endregion

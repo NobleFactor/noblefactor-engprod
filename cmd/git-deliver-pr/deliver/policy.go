@@ -17,15 +17,22 @@ const deliveryPolicyPath = ".github/delivery-policy.json"
 
 // Policy represents the Owner-approved repository delivery policy loaded from origin/<target> or a bootstrap file.
 type Policy struct {
-	SchemaVersion   int      // schema version (must be 1)
-	Repository      string   // owner/repo governed by this policy
-	DefaultTarget   string   // default base branch declared by repository policy
-	Workflow        string   // exact GitHub Actions workflow path (e.g. .github/workflows/ci.yaml)
-	RequiredChecks  []string // required check job names
-	GateCommand     []string // selected platform gate command argv (no shell)
-	ScheduleProject string   // GitHub Schedule project title
-	PolicySha256    string   // raw-byte SHA-256 of the loaded policy JSON
-	Source          string   // provenance string (origin/<target> or bootstrap)
+	SchemaVersion   int              // schema version (must be 1)
+	Repository      string           // owner/repo governed by this policy
+	DefaultTarget   string           // default base branch declared by repository policy
+	Workflow        string           // first certified workflow path, Workflows[0].Path (e.g. .github/workflows/ci.yaml)
+	RequiredChecks  []string         // every required check job name across Workflows, in policy order
+	Workflows       []PolicyWorkflow // every workflow whose run must pass before Ready, in policy order
+	GateCommand     []string         // selected platform gate command argv (no shell)
+	ScheduleProject string           // GitHub Schedule project title
+	PolicySha256    string           // raw-byte SHA-256 of the loaded policy JSON
+	Source          string           // provenance string (origin/<target> or bootstrap)
+}
+
+// PolicyWorkflow names one GitHub Actions workflow whose run must pass before Ready, and the jobs it must report.
+type PolicyWorkflow struct {
+	Path           string   // exact workflow path (e.g. .github/workflows/ci.yaml)
+	RequiredChecks []string // required check job names this workflow reports
 }
 
 // region EXPORTED FUNCTIONS
@@ -103,13 +110,19 @@ func LoadApprovedPolicy(
 // region SUPPORTING TYPES
 
 type rawDeliveryPolicy struct {
-	SchemaVersion   int             `json:"schema_version"`
-	Repository      string          `json:"repository"`
-	DefaultTarget   string          `json:"default_target"`
-	ScheduleProject string          `json:"schedule_project"`
-	Workflow        string          `json:"workflow"`
-	Gate            json.RawMessage `json:"gate"`
-	RequiredChecks  []string        `json:"required_checks"`
+	SchemaVersion   int                 `json:"schema_version"`
+	Repository      string              `json:"repository"`
+	DefaultTarget   string              `json:"default_target"`
+	ScheduleProject string              `json:"schedule_project"`
+	Workflow        string              `json:"workflow"`
+	Workflows       []rawPolicyWorkflow `json:"workflows"`
+	Gate            json.RawMessage     `json:"gate"`
+	RequiredChecks  []string            `json:"required_checks"`
+}
+
+type rawPolicyWorkflow struct {
+	Workflow       string   `json:"workflow"`
+	RequiredChecks []string `json:"required_checks"`
 }
 
 type rawPlatformGate struct {
@@ -159,28 +172,14 @@ func parseDeliveryPolicyBytesForOS(raw []byte, expectedRepo, source, goos string
 		}
 	}
 
-	if err := validateWorkflowPath(doc.Workflow, source); err != nil {
+	workflows, err := parsePolicyWorkflows(doc, source)
+	if err != nil {
 		return Policy{}, err
 	}
 
-	if len(doc.RequiredChecks) == 0 {
-		return Policy{}, newRefusal("InvalidDeliveryPolicy",
-			fmt.Sprintf("Delivery policy (%s) must declare at least one required check.", source))
-	}
-
-	seenChecks := make(map[string]struct{}, len(doc.RequiredChecks))
-	for _, check := range doc.RequiredChecks {
-		if strings.TrimSpace(check) == "" || check != strings.TrimSpace(check) {
-			return Policy{}, newRefusal("InvalidDeliveryPolicy",
-				fmt.Sprintf("Delivery policy (%s) contains an empty or whitespace-padded check name %q.", source, check))
-		}
-
-		if _, dup := seenChecks[check]; dup {
-			return Policy{}, newRefusal("InvalidDeliveryPolicy",
-				fmt.Sprintf("Delivery policy (%s) duplicates required check %q.", source, check))
-		}
-
-		seenChecks[check] = struct{}{}
+	var allChecks []string
+	for _, wf := range workflows {
+		allChecks = append(allChecks, wf.RequiredChecks...)
 	}
 
 	gateCmd, err := parsePolicyGate(doc.Gate, goos, source)
@@ -197,8 +196,9 @@ func parseDeliveryPolicyBytesForOS(raw []byte, expectedRepo, source, goos string
 		SchemaVersion:   doc.SchemaVersion,
 		Repository:      doc.Repository,
 		DefaultTarget:   doc.DefaultTarget,
-		Workflow:        doc.Workflow,
-		RequiredChecks:  doc.RequiredChecks,
+		Workflow:        workflows[0].Path,
+		RequiredChecks:  allChecks,
+		Workflows:       workflows,
 		GateCommand:     gateCmd,
 		ScheduleProject: doc.ScheduleProject,
 		PolicySha256:    sha256Bytes(raw),
@@ -261,6 +261,71 @@ func parsePolicyGate(raw json.RawMessage, goos, source string) ([]string, error)
 		return nil, newRefusal("InvalidDeliveryPolicy",
 			fmt.Sprintf("Delivery policy (%s) gate must be an argv array or {unix, windows} object.", source))
 	}
+}
+
+// parsePolicyWorkflows returns the workflows a policy certifies, from either its workflows list or its single workflow
+// and required_checks pair. A policy declares one form, never both; every workflow path and every check name is unique.
+//
+// Parameters:
+//   - doc: strictly decoded policy document.
+//   - source: provenance description for refusal text.
+//
+// Returns:
+//   - []PolicyWorkflow: certified workflows in policy order, at least one.
+//   - error: refusal on a mixed form, an invalid path, or a missing, padded, or duplicated check.
+func parsePolicyWorkflows(doc rawDeliveryPolicy, source string) ([]PolicyWorkflow, error) {
+
+	declared := doc.Workflows
+	switch {
+	case doc.Workflows == nil:
+		declared = []rawPolicyWorkflow{{Workflow: doc.Workflow, RequiredChecks: doc.RequiredChecks}}
+	case doc.Workflow != "" || doc.RequiredChecks != nil:
+		return nil, newRefusal("InvalidDeliveryPolicy",
+			fmt.Sprintf("Delivery policy (%s) declares workflows together with workflow or required_checks; declare one form.", source))
+	case len(doc.Workflows) == 0:
+		return nil, newRefusal("InvalidDeliveryPolicy",
+			fmt.Sprintf("Delivery policy (%s) workflows must list at least one workflow.", source))
+	}
+
+	seenPaths := make(map[string]struct{}, len(declared))
+	seenChecks := make(map[string]struct{})
+	out := make([]PolicyWorkflow, 0, len(declared))
+
+	for _, wf := range declared {
+		if err := validateWorkflowPath(wf.Workflow, source); err != nil {
+			return nil, err
+		}
+
+		if _, dup := seenPaths[wf.Workflow]; dup {
+			return nil, newRefusal("InvalidDeliveryPolicy",
+				fmt.Sprintf("Delivery policy (%s) duplicates workflow %q.", source, wf.Workflow))
+		}
+
+		seenPaths[wf.Workflow] = struct{}{}
+
+		if len(wf.RequiredChecks) == 0 {
+			return nil, newRefusal("InvalidDeliveryPolicy",
+				fmt.Sprintf("Delivery policy (%s) must declare at least one required check.", source))
+		}
+
+		for _, check := range wf.RequiredChecks {
+			if strings.TrimSpace(check) == "" || check != strings.TrimSpace(check) {
+				return nil, newRefusal("InvalidDeliveryPolicy",
+					fmt.Sprintf("Delivery policy (%s) contains an empty or whitespace-padded check name %q.", source, check))
+			}
+
+			if _, dup := seenChecks[check]; dup {
+				return nil, newRefusal("InvalidDeliveryPolicy",
+					fmt.Sprintf("Delivery policy (%s) duplicates required check %q.", source, check))
+			}
+
+			seenChecks[check] = struct{}{}
+		}
+
+		out = append(out, PolicyWorkflow{Path: wf.Workflow, RequiredChecks: append([]string(nil), wf.RequiredChecks...)})
+	}
+
+	return out, nil
 }
 
 // validateGateArgv verifies that argv is a non-empty command argument vector with no empty tokens.

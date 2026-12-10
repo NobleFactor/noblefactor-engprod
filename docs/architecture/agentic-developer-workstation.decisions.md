@@ -227,7 +227,7 @@ recorded_at: '2026-11-20T02:02:55Z'
 
 Identify the reviewed DevLore resource/control-plane interface and the product-side owners/dependencies for environments and shared services.
 
-The final lifecycle implementation belongs to DevLore. Prototypes consume existing host/SBX contracts and must preserve an adoption path rather than become a competing permanent manager. The draft control-plane resource model, dual HTTP/2 wire facade, and shared-service lifecycle contracts are proposed in [Workstation control plane](workstation/1-control-plane.md) and [Workstation control plane decisions](workstation/1-control-plane.decisions.md) (`WCP-001`–`WCP-009`, all `proposed`), while the exact product interface remains open pending formal review and Owner disposition.
+The final lifecycle implementation belongs to DevLore. Prototypes consume existing host/SBX contracts and must preserve an adoption path rather than become a competing permanent manager. The [workstation control plane](workstation/1-control-plane.md) and its [accepted decisions](workstation/1-control-plane.decisions.md) establish WCP-001 through WCP-009. D6 still requires delivery and qualification of the DevLore product interface. The [control-plane implementation roadmap](../roadmaps/workstation-control-plane.md) identifies the prerequisites for adoption.
 
 The DevLore lifecycle owner with Developer control (#517) and Operations (#520) resolves the interface early. [Wave 5](../roadmaps/agentic-developer-workstation.md#5-delivery-waves-and-gates) owns the adoption work, including retained identity, pending operations, upgrades and recovery/rollback evidence.
 
