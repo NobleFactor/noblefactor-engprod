@@ -3,7 +3,7 @@ title: "Agentic developer workstation roadmap"
 type: Roadmap
 status: Draft
 created: 2026-11-11
-updated: 2026-12-01
+updated: 2026-12-07
 ---
 
 <a id="agentic-developer-workstation--roadmap"></a>
@@ -78,6 +78,8 @@ Waves express dependencies and exit evidence. The planner proposes focused sched
 Basic supervision, credentials, approved reading, permanent work and evidence preservation accompany the first proof. Wave 2 qualifies the complete remote-editor topology; Wave 3 completes archive/policy integration. Neither permits the prototype to lose evidence until a later wave.
 
 Waves 2 and 3 can run in parallel after Wave 1 establishes their minimum contracts. Discover the DevLore interface and align prototype contracts early; complete adoption after delivery and operations have been exercised.
+
+The [workstation sandbox implementation roadmap](workstation-sandbox.md) places the sandbox's kit, its start-up, and protected work against these waves.
 
 ```mermaid
 flowchart TB

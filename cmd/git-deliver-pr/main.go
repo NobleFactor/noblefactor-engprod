@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Noble Factor. All rights reserved.
 
-// Command git-deliver-pr publishes a pull request from a prepared staged candidate and external data manifest, and
-// finishes post-merge delivery.
+// Command git-deliver-pr records a merged pull request and closes its branch.
 package main
 
 import (

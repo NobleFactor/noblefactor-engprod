@@ -2,7 +2,7 @@
 title: "Issue standards"
 type: Process
 status: Approved
-updated: 2026-11-20
+updated: 2026-12-09
 ---
 
 <a id="issue-standards"></a>
@@ -190,7 +190,7 @@ Select Backlog work by Priority unless the Owner directs the commitment. Use `is
 
 Iteration identifies the sprint for scrums/review; it is distinct from Step and Schedule membership. Worktree links the active branch, then the PR; Status records progress. There is no Next column. Keep issue and row progress current as work proceeds.
 
-Read a Schedule with `schedule get` in Step order and a Scenario with `scenario get` in Beat order. Use each collection's list command for account/team discovery; the broad schedule report serves Epic/Feature/Bug and cross-issue questions. Follow the [reporting skill](../Home/common/.claude/skills/star-github-schedule-progress/SKILL.md).
+Read a Schedule with `schedule get` in Step order and a Scenario with `scenario get` in Beat order. Use each collection's list command for account/team discovery; the broad schedule report serves Epic/Feature/Bug and cross-issue questions. Follow the [reporting skill](../Home/common/.config/agents/skills/get-schedule-status/SKILL.md).
 
 <a id="evidence-of-completion"></a>
 

@@ -5,7 +5,6 @@
 _git-deliver-pr() {
     local -a subcommands
     subcommands=(
-        'publish:Publish or update a pull request from a data manifest'
         'finish:Record a merged pull request and close the branch'
         'version:Show version and build information'
     )
@@ -16,22 +15,11 @@ _git-deliver-pr() {
     fi
 
     case "${words[2]}" in
-        publish)
-            _arguments -s -S \
-                '(-h --help)'{-h,--help}'[Show usage information and exit]' \
-                '--manifest[Path to delivery.json manifest]:manifest:_files -g "*.json"' \
-                '--pr[Existing open pull request number to update]:number:' \
-                '--bootstrap-policy[External Owner-approved policy file when origin/target has none yet]:policy:_files -g "*.json"' \
-                '(-o --output)'{-o,--output}'[Output format]:format:(json yaml value)' \
-                '--filter[Filter structured output]:expr:' \
-                '--jq[Project structured output using a jq expression]:expr:' \
-                '--silent[Suppress non-error narrative output]' \
-                '(-v --verbose)'{-v,--verbose}'[Show detailed command progress]'
-            ;;
         finish)
             _arguments -s -S \
                 '(-h --help)'{-h,--help}'[Show usage information and exit]' \
                 '--pr[Merged pull request number to record and clean up]:number:' \
+                '--schedule-project[Title of the one Schedule project to look on]:title:' \
                 '(-o --output)'{-o,--output}'[Output format]:format:(json yaml value)' \
                 '--filter[Filter structured output]:expr:' \
                 '--jq[Project structured output using a jq expression]:expr:' \

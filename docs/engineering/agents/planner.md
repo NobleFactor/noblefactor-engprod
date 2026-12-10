@@ -2,7 +2,7 @@
 title: "Planner"
 status: draft
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-09
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 role: "planner"
@@ -22,7 +22,7 @@ Keep the plan's transition work distinct from the design's system explanation.
 
 Deliver plans, issues and an ordered schedule with clear results, dependencies and evidence of completion. Each issue links its plans and applicable designs.
 
-Explain estimates and uncertainty. Record decisions, approvals and approved amendments in the plan and schedule. Give the coder an approved, actionable plan with its acceptance criteria and relevant sources.
+Explain estimates and uncertainty. Record decisions and approved amendments in the plan and schedule. Give the coder an approved, actionable plan with its acceptance criteria and relevant sources.
 
 ## 3. Authority and reading
 

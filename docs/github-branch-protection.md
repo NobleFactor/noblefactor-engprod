@@ -2,7 +2,7 @@
 title: "Branch protection"
 description: "Protected branches, required checks and ruleset administration for NobleFactor repositories"
 status: draft
-updated: 2026-12-01
+updated: 2026-12-10
 ---
 
 <a id="github-branch-protection-rules"></a>
@@ -161,6 +161,8 @@ install.sh (darwin-arm64, MacPorts)
 
 This is dated configuration evidence, not a freshly read matrix. Discover the current supported platforms, triggers and contexts before changing the ruleset.
 
+noblefactor-engprod's repository ruleset, also named “Cross-platform required checks,” requires `test-macos`, `test-windows (windows-11-arm)`, and `test-windows (windows-2025)` on the same branches as devlore-cli's, with the same bypass actors. The Owner required them on 2026-12-10: macOS is the Owner's main system, and the Windows legs catch Windows drifting from it. The names carry runner labels rather than the platform descriptors of [section 3.1](#context-naming), so a runner change in the workflow changes the ruleset with it.
+
 An organization's bypass declaration does not automatically apply to a repository ruleset. Inspect every applicable layer. A repository without a bypass still binds administrators; a bypass in either layer is not permission to ignore the Owner's approval boundary.
 
 <a id="managing-rulesets"></a>
@@ -201,10 +203,10 @@ Prepare a reviewed change for the correct scope, preserve unrelated settings, an
 
 ## 6. Configuration evidence
 
-A live effective readback of `gh api repos/NobleFactor/noblefactor-engprod/rules/branches/develop` on 2026-12-01 verified organization ruleset `12426847` reports `required_status_checks` with `strict_required_status_checks_policy: true`, `do_not_enforce_on_create: false`, and required context `quality-gate`, alongside `deletion`, `non_fast_forward`, `required_linear_history`, `code_quality` (`severity: all`), `code_scanning` (`CodeQL`, `alerts_threshold: errors`, `security_alerts_threshold: all`), and `pull_request` (`allowed_merge_methods: ["squash"]`, `required_approving_review_count: 1`, `dismiss_stale_reviews_on_push: true`, `require_code_owner_review: true`, `require_last_push_approval: true`, `required_review_thread_resolution: true`, and `require_extra_approval_for_unattributed_changes: true`). Strict `quality-gate` enforces target-branch freshness on the protected PR merge path in GitHub; it does not itself validate a DevLore-specific verification receipt, and the repository's Owner-run publication script additionally checks `test-macos`, `test-windows (windows-11-arm)`, and `test-windows (windows-2025)` on the exact pushed commit before review and merge.
+A live effective readback of `gh api repos/NobleFactor/noblefactor-engprod/rules/branches/develop` on 2026-12-01 verified organization ruleset `12426847` reports `required_status_checks` with `strict_required_status_checks_policy: true`, `do_not_enforce_on_create: false`, and required context `quality-gate`, alongside `deletion`, `non_fast_forward`, `required_linear_history`, `code_quality` (`severity: all`), `code_scanning` (`CodeQL`, `alerts_threshold: errors`, `security_alerts_threshold: all`), and `pull_request` (`allowed_merge_methods: ["squash"]`, `required_approving_review_count: 1`, `dismiss_stale_reviews_on_push: true`, `require_code_owner_review: true`, `require_last_push_approval: true`, `required_review_thread_resolution: true`, and `require_extra_approval_for_unattributed_changes: true`). Strict `quality-gate` enforces target-branch freshness on the protected PR merge path in GitHub; it does not itself validate a DevLore-specific verification receipt. Since 2026-12-10 the repository ruleset of [section 3.3](#where-tier-2-lives) also requires `test-macos`, `test-windows (windows-11-arm)`, and `test-windows (windows-2025)`.
 
 The [source preserved for this rewrite](engineering/review/sources/rewrite-2026-11-19/branch-protection.md.txt) contains the original configuration reads, rule IDs, incidents and change history. Its observations span several dates and are not a fresh configuration read.
 
-The [adoption protection receipt](engineering/review/adoption-protection-2026-11-15.json), verified at 2026-11-16T00:03:35.225742+00:00, records earlier effective develop rules and the classic protection response. It does not verify main/release signing or the current platform matrix. Configuration changes and unresolved enforcement gaps require their own approved work; this documentation update records observed configuration without changing GitHub rules.
+The [adoption protection receipt](engineering/review/adoption-protection-2026-11-15.json), verified at 2026-11-16T00:03:35.225742+00:00, records earlier effective develop rules and the classic protection response. It does not verify main/release signing or the current platform matrix. Configuration changes and unresolved enforcement gaps require their own approved work.
 
 See GitHub's [ruleset overview](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) and [available rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) for the platform's semantics.

@@ -2,7 +2,7 @@
 title: "Work assets"
 status: draft
 created: 2026-10-28
-updated: 2026-12-02
+updated: 2026-12-10
 ---
 
 # Work assets
@@ -32,9 +32,9 @@ Use plain language and define necessary terms. Every word should help the reader
 
 ## 2. Workspace locations
 
-Use one organization subtree at `~/Workspace/<org>/` for canonical clone entries, issue-named worktrees and sibling delivery manifests (`<worktree>.delivery.json`). A layer clone lives at `~/.local/share/devlore/writ/repos/<clone>`; the workspace entry is its symlink. Keep one canonical clone per layer on the selected PR target, usually the default branch. Development belongs in worktrees.
+Use one organization subtree at `~/Workspace/<org>/` for canonical clone entries, issue-named worktrees and the pull request script beside each worktree. A layer clone lives at `~/.local/share/devlore/writ/repos/<clone>`; the workspace entry is its symlink. Keep one canonical clone per layer on the selected PR target, usually the default branch. Development belongs in worktrees.
 
-A worktree is `<clone>.<issue>-<name>`. Its sibling delivery manifest is `<worktree>.delivery.json`, containing data only (never executable commands) for `git deliver-pr`. Publication records live outside the worktree under user state (`$XDG_STATE_HOME/noblefactor-engprod/git-deliver-pr/`, defaulting to `~/.local/state/noblefactor-engprod/git-deliver-pr/` on every platform). Permission for one manifest does not authorize changes to another worker's manifest or worktree.
+A worktree is `<clone>.<issue>-<name>`. Its pull request script, `<worktree>.bash`, or `<worktree>.ps1` on Windows, lives beside it, and `git close-branch` removes both. Permission for one script does not authorize changes to another worker's script or worktree.
 
 Branch types are `doc`, `feature`, `fix`, `hotfix`, `refactor` and `release`. Create the issue-bound branch from the selected target using the [open-branch procedure](procedures/worktrees.md) and [maintained manual](../../Home/common/.local/share/man/man1/git-open-branch.1). Its type follows the issue's type, or its type label for a user account; it adds no issue-hierarchy level.
 
@@ -58,7 +58,7 @@ Designs belong under `docs/architecture/` in their owning repository. Leave othe
 
 A plan starts with what exists and explains how to reach the design. Record changes, approach, phases, transition decisions, migration steps, completion checks and results. Link the design rather than repeat its system description.
 
-Record each Owner approval with its date, approved proposal/revision, authorized work and source exchange. Preserve exact words when material. Approval applies only to the named scope.
+The Owner approves every pull request, and that approval is the record: a plan records no approvals and keeps no log of reviews or audits. Approval applies only to the named scope.
 
 <a id="33-document-formats-and-links"></a>
 

@@ -13,7 +13,7 @@ _git_deliver_pr() {
 
     for ((i = 1; i < COMP_CWORD; i++)); do
         case "${COMP_WORDS[i]}" in
-            publish | finish | version)
+            finish | version)
                 sub="${COMP_WORDS[i]}"
                 break
                 ;;
@@ -21,30 +21,23 @@ _git_deliver_pr() {
     done
 
     case "${prev}" in
-        --manifest | --bootstrap-policy)
-            COMPREPLY=($(compgen -f -- "${cur}"))
-            return 0
-            ;;
         -o | --output)
             COMPREPLY=($(compgen -W "json yaml value" -- "${cur}"))
             return 0
             ;;
-        --pr | --filter | --jq)
+        --pr | --schedule-project | --filter | --jq)
             return 0
             ;;
     esac
 
     if [[ -z "${sub}" ]]; then
-        COMPREPLY=($(compgen -W "publish finish version -h --help" -- "${cur}"))
+        COMPREPLY=($(compgen -W "finish version -h --help" -- "${cur}"))
         return 0
     fi
 
     case "${sub}" in
-        publish)
-            COMPREPLY=($(compgen -W "--manifest --pr --bootstrap-policy -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
-            ;;
         finish)
-            COMPREPLY=($(compgen -W "--pr -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
+            COMPREPLY=($(compgen -W "--pr --schedule-project -o --output --filter --jq --silent -v --verbose -h --help" -- "${cur}"))
             ;;
         version)
             COMPREPLY=($(compgen -W "-o --output --filter --jq --silent -h --help" -- "${cur}"))

@@ -2,7 +2,7 @@
 title: "Documentation rewrite review"
 status: active
 created: 2026-11-19
-updated: 2026-11-20
+updated: 2026-12-09
 ---
 
 # Documentation rewrite review
@@ -101,7 +101,7 @@ Every input receives an explicit disposition. Pending means the substantive rewr
 
 | Input document | Disposition |
 | --- | --- |
-| [Home/common/.claude/skills/star-github-schedule-progress/SKILL.md](../../../Home/common/.claude/skills/star-github-schedule-progress/SKILL.md) | First-pass rewrite recorded; source requirements, examples and incoming headings retained. Final Owner acceptance remains open. |
+| [Home/common/.config/agents/skills/get-schedule-status/SKILL.md](../../../Home/common/.config/agents/skills/get-schedule-status/SKILL.md) | First-pass rewrite recorded; source requirements, examples and incoming headings retained. Final Owner acceptance remains open. |
 | [README.md](../../../README.md) | Rewrite maintained guidance or retain historical evidence with explicit current references. Review completed; final acceptance remains open. |
 | [docs/architecture/agent-schedule/1-session-model.md](../../../docs/architecture/agent-schedule/1-session-model.md) | Rewrite architecture explanation and preserve requirements and anchors. Reviewed; source and reference evidence retained. |
 | [docs/architecture/agent-schedule/1-session-model.status.md](../../../docs/architecture/agent-schedule/1-session-model.status.md) | Retain reference path; preserve exact status in source evidence; direct decisions and progress to their owners. Reviewed; source and reference evidence retained. |

@@ -2,7 +2,7 @@
 title: "Pull request procedure"
 status: draft
 created: 2026-10-28
-updated: 2026-12-03
+updated: 2026-12-10
 ---
 
 # Pull request procedure
@@ -13,23 +13,23 @@ updated: 2026-12-03
 
 <a id="dedicated-pr-script-standard"></a>
 
-## 1. PR delivery command (`git deliver-pr`)
+## 1. Pull request scripts and `git deliver-pr`
 
-Use the installed `git deliver-pr` command (`cmd/git-deliver-pr`, built into `Home/common.<OS>.<arch>/.local/bin/git-deliver-pr`) and its [usage guide](../../guides/pr-script-template.md). Do not generate executable per-PR Bash or PowerShell delivery scripts. The same installed command runs natively from Bash, Zsh, and PowerShell on macOS, Linux, and Windows.
+A pull request goes out from a short script for its worktree, which runs `git commit`, `git push`, and `gh pr create` itself. After the Owner merges, `git deliver-pr finish` (`cmd/git-deliver-pr`, built into `Home/common.<OS>.<arch>/.local/bin/git-deliver-pr`) records the merge. The [guide](../../guides/pr-script-template.md) says what each does.
 
-During preparation, merge the latest `origin/<target>` into the topic branch (never rebase), stage every intended file change and explicit deletion in the Git index, confirm there are no unstaged edits or unexpected untracked files, and write a data-only JSON manifest (`<worktree>.delivery.json`) outside every registered worktree and the common Git directory containing the issue, target branch, exact SHA-256 digests (or deletion markers) of the staged changes, commit message, PR title and body, and issues advanced or closed. The manifest contains no executable commands; the active pre-commit gate, GitHub Actions workflow path, and required CI job names come from the Owner-approved `.github/delivery-policy.json` on `origin/<target>` (or an external `--bootstrap-policy` only before `origin/<target>` has a policy). Hand the Owner the prepared staged diff, the manifest, and the exact `git deliver-pr publish --manifest <delivery.json>` command to review and run. The Owner runs `git deliver-pr` unless explicitly granting one agent run. A failed run needs diagnosis and a fresh authority decision before retry.
+During preparation, merge the latest `origin/<target>` into the topic branch, never rebasing. Show the Owner the script and say in plain words what it will do. The Owner runs it unless explicitly granting one agent run. A failed run needs diagnosis and a fresh authority decision before retry.
 
 <a id="review-boundary"></a>
 
 ## 2. Review boundary
 
-Review the staged candidate and declare every intended path with its exact SHA-256 digest (or deletion marker) in the delivery manifest. `git deliver-pr publish` never auto-stages files and never auto-merges `<target>`: if any file is unstaged, partially staged with different index bytes, untracked, or behind `origin/<target>`, or if the gate or commit hooks alter reviewed bytes, stage an extra path, or add an unauthorized issue-closing directive to the recorded commit message, `publish` refuses with zero pushes and preserves staged-only work. Never bypass repository hooks or replace the approved policy gate with an approximation. Local success does not establish CI or readiness for the published revision.
+The script stages the reviewed files by name and stops unless `git status` lists exactly them. `git commit` runs the repository's hooks; never bypass them. Local success does not establish CI or readiness for the published revision.
 
-Never rebase. Integrate the target during preparation before staging and review, and let `publish` push only the verified commit by immutable OID with `--no-follow-tags`. The Owner squash-merges in GitHub; `git deliver-pr` never merges and never deletes a branch before the merge lands. Obtain separate [canonical-clone maintenance authority](../agent-operation.md#owner-supervised-agents-authority-and-progression) for cleanup and synchronization that updates the main clone.
+Never rebase. Integrate the target during preparation, before staging and review. The Owner merges in GitHub, with the merge type he chooses; `git deliver-pr` never merges and never deletes a branch before the merge lands. Obtain separate [canonical-clone maintenance authority](../agent-operation.md#owner-supervised-agents-authority-and-progression) for cleanup and synchronization that updates the main clone.
 
-Before merge, the PR description contains an affirmative AI assistance disclosure outside code blocks; `git deliver-pr` appends closing keywords for `issues_closed` plus the accountable human's `Signed-off-by:` from `git config` and `Assisted-by: <submitting agent>` when opening a PR, validates generated text and actual post-hook commit messages for unintended closing directives, and reads the live PR description and GitHub `closingIssuesReferences` read-only (verifying actual trailing trailers via Git's trailer parser) before reporting Ready. Name the actual agent, such as Codex, Claude Code, or Antigravity. Preserve these trailers in the landed squash commit and verify them with Git's trailer parser before removing the topic worktree. Branch commits carry no trailers. Do not add AI co-authorship or promotional footers, or credit every agent consulted in review.
+Before merge, the PR description contains an affirmative AI assistance disclosure outside code blocks and ends with the two sign-off lines the [shared agent rules](../../../Home/common/.config/agents/AGENTS.md) require: the accountable human's `Signed-off-by:` and `Assisted-by: <host> (<model ID>)`, naming the submitting agent's host, such as Codex, Claude Code, Antigravity, or OpenCode, and the model it ran on. We add both lines to the commit message when we complete the merge, whatever the merge type, and `finish` checks them on the merged commit, with Git's trailer parser, before it records anything. Branch commits carry no trailers. Do not add AI co-authorship or promotional footers, or credit every agent consulted in review.
 
-Use the current [git deliver-pr guide](../../guides/pr-script-template.md); preserved source snapshots document earlier behavior and are not alternate delivery mechanisms.
+Use the current [pull request script guide](../../guides/pr-script-template.md); preserved source snapshots document earlier behavior and are not alternate delivery mechanisms.
 
 <a id="3-merge-authorization-and-gates"></a>
 
@@ -37,9 +37,9 @@ Use the current [git deliver-pr guide](../../guides/pr-script-template.md); pres
 
 ## 3. Owner review and merge
 
-`git deliver-pr publish --manifest <delivery.json>` verifies the prepared staged candidate and target integration from the worktree root, runs the approved policy gate unless durable evidence proves that exact tree already passed, commits and verifies the post-hook tree and message, pushes only the intended branch OID with `--no-follow-tags`, records publication state atomically outside every registered worktree and the common Git directory, and enforces one hard 30-minute deadline (`<= 1800s`) across CI polling and final PR/thread/run rechecks. Readiness certifies one complete GitHub Actions workflow run and attempt bound to the PR, repository workflow, and exact pushed SHA (preserving successful failed-jobs-only reruns), checks the live PR description and `closingIssuesReferences` read-only, reconfirms the certified run/attempt and live PR head right before Ready, and stops for Owner review and merge in GitHub without printing a merge command.
+The script opens the pull request, or updates the open one by pushing to its branch, waits with `gh pr checks --watch --fail-fast` until every check on it has finished, and stops, failing when a check failed. GitHub's branch rules hold the merge until the checks and reviews they require pass. The script prints no merge command.
 
-An absent check immediately after push does not prove CI is unconfigured. Wait for results on the current head and stop when status cannot be established. Inspect actual workflow run and attempt job conclusions, required reviews and unresolved conversations rather than infer readiness from `UNSTABLE` or `BLOCKED` alone.
+An absent check immediately after push does not prove CI is unconfigured. Wait for results on the current head and stop when status cannot be established. Inspect the actual check conclusions, required reviews and unresolved conversations rather than infer readiness from `UNSTABLE` or `BLOCKED` alone.
 
 A candidate blocked solely on the Owner's review can be reported ready for that review. Other unmet requirements must remain visible. Do not claim that ready for review means every merge requirement has been satisfied.
 
@@ -55,9 +55,9 @@ Model-command PRs use this same boundary. Backup, apply and restore may prepare 
 
 Follow [completion and progression](../process.md#completion-and-progression): use closing keywords for issues completed by the PR, ordinary references for partial delivery, and reopen an issue with its reason if deployment or verification fails.
 
-After the Owner merges in GitHub, the Owner runs `git deliver-pr finish --pr <number>`. Before its first GitHub write or any cleanup, `finish` verifies the saved publication record outside every worktree and the common Git directory, every effective `origin` URL, exact PR number, checkout repository/worktree/branch, a successful empty `git status --porcelain=v1 --untracked-files=all` read, equality of local `HEAD`, recorded published SHA, and GitHub's merged `headRefOid`, and authoritative CI verification for that exact merged head (establishing it directly from GitHub if `publish` was interrupted before saving verification or after a failed refresh). It reads the PR's distinct `mergeCommit.oid`, records `## Time` in a command-owned delimited PR comment (skipping identical retries with zero writes and never editing the PR description body), records each scheduled issue's merge independently of closure (leaving partial issues Open/In progress), verifies actual trailing trailers on `mergeCommit.oid` via Git's trailer parser and persists merge evidence before removing the topic worktree, deletes the remote branch with `--force-with-lease` and `--no-follow-tags` only if its ref still equals the published SHA, calls `git close-branch --local-only --branch <branch> --target <target>` from the main clone, and requires canonical `<target>` `HEAD` to equal freshly fetched `origin/<target>` before marking `finished_at`. If canonical sync exits 75 or canonical `<target>` is ahead/diverged, retrying from the surviving main clone after reconciling finishes without repeating GitHub writes.
+After the Owner merges in GitHub, the Owner runs `git deliver-pr finish --pr <number>`, adding `--schedule-project <title>` to look on one Schedule project only. It stops unless the pull request is merged and the merged commit ends with the sign-off lines. It then writes `## Time` as a marked comment on the pull request, never editing the description, and records the merge on each issue whose Schedule row links the branch: a comment, the row's Status as GitHub reports the issue, so a partly delivered issue stays In progress, and the pull request as the row's link. It deletes the remote branch with a lease, only while the branch points at the merged head, and runs `git close-branch --local-only --branch <branch> --target <target>` from the main clone. It keeps no state of its own, so a rerun completes what an interrupted run left. Exit 75 means the main clone could not be brought up to date; reconcile it and run `finish` again.
 
-Guard writes against changed records and read them back. Stop and reconcile stale state rather than overwrite it. Record delivery before removing the worktree, and move to the main clone before cleanup. An end-of-PR issue report is printed only when requested and scoped to the served work.
+Record delivery before removing the worktree, and move to the main clone before cleanup. An end-of-PR issue report is printed only when requested and scoped to the served work.
 
 <a id="5-documentation-only-completion-follow-up"></a>
 

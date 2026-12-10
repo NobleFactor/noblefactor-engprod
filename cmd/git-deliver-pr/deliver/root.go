@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Noble Factor. All rights reserved.
 
-// Package deliver implements the git-deliver-pr CLI commands and delivery engine.
+// Package deliver implements git-deliver-pr, which records a merged pull request and closes its branch.
 package deliver
 
 import (
@@ -93,9 +93,11 @@ func NewRootCmd() *cobra.Command {
 	}
 
 	rootCmd := &cobra.Command{
-		Use:               "git-deliver-pr",
-		Short:             "Publish a pull request from a prepared candidate and finish post-merge delivery",
-		Long:              "Publish a pull request from a prepared, target-integrated, staged candidate and external data manifest, and finish post-merge delivery with authoritative CI, timing comments, Schedule bookkeeping, lease-guarded cleanup, and canonical main sync.",
+		Use:   "git-deliver-pr",
+		Short: "Record a merged pull request and close its branch",
+		Long: "Record a merged pull request: check that the merged commit ends with the sign-off lines, write the time " +
+			"comment, record the issues whose Schedule rows link the branch, delete the branch on origin, and close it " +
+			"locally with git close-branch.",
 		DisableAutoGenTag: true,
 		SilenceUsage:      true,
 		SilenceErrors:     true,
@@ -115,7 +117,6 @@ func NewRootCmd() *cobra.Command {
 	rootCmd.PersistentFlags().BoolVarP(&opts.verbose, "verbose", "v", false,
 		"Verbose narration on stderr")
 
-	rootCmd.AddCommand(newPublishCmd(opts))
 	rootCmd.AddCommand(newFinishCmd(opts))
 	rootCmd.AddCommand(newVersionCmd(opts))
 	rootCmd.InitDefaultCompletionCmd()
@@ -140,7 +141,7 @@ func ValidateCommandLine(root *cobra.Command, args []string) error {
 	}
 
 	if len(args) == 0 {
-		err := newUsageError("A subcommand ('publish', 'finish', or 'version') is required.")
+		err := newUsageError("A subcommand ('finish' or 'version') is required.")
 		reportError(root, err)
 		return err
 	}
@@ -159,7 +160,7 @@ func ValidateCommandLine(root *cobra.Command, args []string) error {
 	}
 
 	if target == root {
-		uErr := newUsageError(fmt.Sprintf("Unknown subcommand %q; expected 'publish', 'finish', or 'version'.", args[0]))
+		uErr := newUsageError(fmt.Sprintf("Unknown subcommand %q; expected 'finish' or 'version'.", args[0]))
 		reportError(root, uErr)
 		return uErr
 	}
@@ -240,11 +241,14 @@ func (o *rootOptions) narrator(cmd *cobra.Command) *status.Narrator {
 //   - *cobra.Command: configured finish subcommand.
 func newFinishCmd(rootOpts *rootOptions) *cobra.Command {
 
-	var prRaw string
+	var (
+		prRaw           string
+		scheduleProject string
+	)
 
 	cmd := &cobra.Command{
 		Use:   "finish",
-		Short: "Verify merge, record ## Time comment and Schedule rows, clean up branch, and sync main worktree",
+		Short: "Check the merged commit's sign-off lines, write the time comment, record the issues, and close the branch",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 
@@ -267,18 +271,16 @@ func newFinishCmd(rootOpts *rootOptions) *cobra.Command {
 				return err
 			}
 
-			origDir, err := os.Getwd()
+			dir, err := os.Getwd()
 			if err != nil {
 				ref := newRefusal("WorkDirUnavailable", fmt.Sprintf("Cannot read working directory: %v", err))
 				reportError(cmd, ref)
 				return ref
 			}
 
-			deliverer := NewDeliverer(origDir, narr)
-			summary, err := deliverer.Finish(context.Background(), FinishOptions{
-				PrNumber:               prNum,
-				StateDirectoryOverride: resolveCallerPath(os.Getenv("GIT_DELIVER_PR_STATE_DIR"), origDir),
-				InitialWorkDir:         origDir,
+			summary, err := NewDeliverer(dir, narr).Finish(context.Background(), FinishOptions{
+				PrNumber:        prNum,
+				ScheduleProject: strings.TrimSpace(scheduleProject),
 			})
 			if err != nil {
 				reportError(cmd, err)
@@ -294,86 +296,9 @@ func newFinishCmd(rootOpts *rootOptions) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&prRaw, "pr", "", "Pull request number to finish (required)")
-	return cmd
-}
-
-// newPublishCmd constructs the `publish` subcommand.
-//
-// Parameters:
-//   - rootOpts: shared root options.
-//
-// Returns:
-//   - *cobra.Command: configured publish subcommand.
-func newPublishCmd(rootOpts *rootOptions) *cobra.Command {
-
-	var (
-		manifestPath        string
-		prRaw               string
-		bootstrapPolicyPath string
-	)
-
-	cmd := &cobra.Command{
-		Use:   "publish",
-		Short: "Verify prepared staged candidate against manifest, gate, commit, push, open/verify PR, and wait for CI",
-		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-
-			narr := rootOpts.narrator(cmd)
-			pipeline, err := rootOpts.buildPipeline(cmd)
-			if err != nil {
-				reportError(cmd, err)
-				return err
-			}
-
-			if strings.TrimSpace(manifestPath) == "" {
-				err := newUsageError("publish requires --manifest <delivery.json>.")
-				reportError(cmd, err)
-				return err
-			}
-
-			var explicitPr *int
-			if prRaw != "" {
-				prNum, parseErr := parsePositivePrFlag(prRaw)
-				if parseErr != nil {
-					reportError(cmd, parseErr)
-					return parseErr
-				}
-				explicitPr = &prNum
-			}
-
-			origDir, err := os.Getwd()
-			if err != nil {
-				ref := newRefusal("WorkDirUnavailable", fmt.Sprintf("Cannot read working directory: %v", err))
-				reportError(cmd, ref)
-				return ref
-			}
-
-			deliverer := NewDeliverer(origDir, narr)
-			summary, err := deliverer.Publish(context.Background(), PublishOptions{
-				ManifestPath:           resolveCallerPath(manifestPath, origDir),
-				ExplicitPrNumber:       explicitPr,
-				BootstrapPolicyPath:    resolveCallerPath(bootstrapPolicyPath, origDir),
-				StateDirectoryOverride: resolveCallerPath(os.Getenv("GIT_DELIVER_PR_STATE_DIR"), origDir),
-				InitialWorkDir:         origDir,
-			})
-			if err != nil {
-				reportError(cmd, err)
-				return err
-			}
-
-			if err := pipeline.Emit(summary); err != nil {
-				reportError(cmd, err)
-				return err
-			}
-
-			return nil
-		},
-	}
-
-	cmd.Flags().StringVar(&manifestPath, "manifest", "", "Path to external data-only delivery manifest (required)")
-	cmd.Flags().StringVar(&prRaw, "pr", "", "Explicit open pull request number to update or retry")
-	cmd.Flags().StringVar(&bootstrapPolicyPath, "bootstrap-policy", "", "External bootstrap delivery policy path (allowed only before origin/<target> carries .github/delivery-policy.json)")
+	cmd.Flags().StringVar(&prRaw, "pr", "", "The merged pull request's number (required)")
+	cmd.Flags().StringVar(&scheduleProject, "schedule-project", "",
+		"Title of the one Schedule project to look on (default: every project titled \"Schedule: …\")")
 	return cmd
 }
 
@@ -431,7 +356,7 @@ func parsePositivePrFlag(raw string) (int, error) {
 	return n, nil
 }
 
-// rejectDuplicateSingleFlags refuses duplicate --manifest, --pr, or --bootstrap-policy flags.
+// rejectDuplicateSingleFlags refuses duplicate --pr or --schedule-project flags.
 //
 // Parameters:
 //   - args: raw argv slice.
@@ -441,7 +366,7 @@ func parsePositivePrFlag(raw string) (int, error) {
 func rejectDuplicateSingleFlags(args []string) error {
 
 	seen := map[string]bool{}
-	singleFlags := []string{"--manifest", "--pr", "--bootstrap-policy"}
+	singleFlags := []string{"--pr", "--schedule-project"}
 
 	for i := 0; i < len(args); i++ {
 		tok := args[i]

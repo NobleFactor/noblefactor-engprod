@@ -17,6 +17,11 @@ name: CI
 # The job name must stay `quality-gate`. Organization ruleset 12426847 requires that context on every
 # repository, so renaming it would leave a required check that never arrives -- which blocks every
 # pull request rather than none.
+#
+# The same holds for test-macos and the two test-windows legs: this repository's ruleset
+# "Cross-platform required checks" requires test-macos, test-windows (windows-11-arm) and
+# test-windows (windows-2025) since 2026-12-10. Renaming a job or changing a runner renames its
+# check, so change the ruleset with it.
 
 on:
   push:

@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+#
+# This repository's pre-commit hooks: the quick gates CI runs, so a commit that would fail them stops here, before
+# anything is pushed. The tests stay in CI.
+#
+# Install once per clone: pre-commit install --allow-missing-config
+# Every worktree of the clone then runs them; a branch without this file commits unchecked.
+# Run by hand: pre-commit run --all-files
+
+repos:
+  - repo: local
+    hooks:
+      - id: frontmatter
+        name: Frontmatter (make frontmatter)
+        entry: make frontmatter
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: spelling
+        name: Spelling (make spelling)
+        entry: make spelling
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: shell-lint
+        name: Shell format & lint (make shell-lint)
+        entry: make shell-lint
+        language: system
+        pass_filenames: false
+        always_run: true
