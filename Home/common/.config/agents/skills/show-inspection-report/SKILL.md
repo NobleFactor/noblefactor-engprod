@@ -4,7 +4,7 @@ title: "Show inspection report"
 description: Show the Owner the report of an inspection, whether a review, an audit, a recheck, or a cross-check, in plain English he can act on: its verdict, then each finding with its problem, impact, fix, and evidence. Use whenever you report an inspection's findings, or relay another agent's findings to the Owner.
 ---
 
-# Report findings
+# Show an inspection's report
 
 A finding tells the Owner what is wrong, why it matters, and what fixes it. Write each one so that the Owner can decide what to do from its problem and impact alone.
 
