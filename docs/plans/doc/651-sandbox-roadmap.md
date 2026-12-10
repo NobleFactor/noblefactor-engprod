@@ -141,7 +141,7 @@ Write the roadmap directly in the worktree, in the order of the Owner's five que
 
 ### 9.4 Phase 4: Publish once
 
-- [ ] The branch merges `develop`, then `fix/681-deliver-pr-links`, which holds the plan of `#681` and the removal of `.github/delivery-policy.json` for `#682`, by the Owner's order of 2026-12-10 that the pull request include all of the changes of the Designer. `docs/architecture/workstation/1-control-plane.md` then takes 2026-12-09 in `updated`, for its rename; the branch leaves that line alone so that the merge is clean.
+- [x] The branch merges `develop`, then `fix/681-deliver-pr-links`, which holds the plan of `#681` and the removal of `.github/delivery-policy.json` for `#682`, by the Owner's order of 2026-12-10 that the pull request include all of the changes of the Designer. `docs/architecture/workstation/1-control-plane.md` then takes 2026-12-09 in `updated`, for its rename; the branch leaves that line alone so that the merge is clean.
 - [ ] The Owner publishes one pull request with `git` and `gh`, since he ruled `git deliver-pr` off-limits until its fix merges. It changes every path named in section 10, and it closes `#651` and no other issue. `make check` and CI pass. `star github plan link` gives `#651` its row for the roadmap, and the Designer reads the issue's table back.
 
 <a id="phase-5-merge-and-acceptance"></a>
