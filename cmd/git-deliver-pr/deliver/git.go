@@ -326,7 +326,7 @@ func (g *GitClient) ConfirmOutgoingHistory(
 
 		msgText := string(msgRes.Stdout)
 		problems := CheckIssueDisposition(msgText, manifest.Repository,
-			manifest.IssuesClosed, manifest.IssuesAdvanced, fmt.Sprintf("Recorded commit %s message", oid), false)
+			manifest.Disposition(), fmt.Sprintf("Recorded commit %s message", oid), false)
 		if len(problems) > 0 {
 			return newRefusal("CommitMessageDispositionMismatch",
 				strings.Join(problems, " ")+" Refusing with zero pushes.")

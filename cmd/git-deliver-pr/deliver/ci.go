@@ -20,9 +20,9 @@ const (
 
 // CertifiedWorkflowRun identifies the verified authoritative GitHub Actions workflow run and attempt.
 type CertifiedWorkflowRun struct {
-	RunID      int64  // GitHub Actions workflow run ID
-	RunAttempt int    // authoritative workflow run attempt number
-	Workflow   string // exact workflow path verified
+	RunID      int64  `json:"run_id"`      // GitHub Actions workflow run ID
+	RunAttempt int    `json:"run_attempt"` // authoritative workflow run attempt number
+	Workflow   string `json:"workflow"`    // exact workflow path verified
 }
 
 // RunSelectionVerdict represents the evaluation of /actions/runs for a specific PR and head SHA.

@@ -1232,6 +1232,11 @@ func runNativeMockGHAPI(mockDir string, args []string) int {
 		return 97
 	}
 
+	if strings.Contains(endpoint, "/rules/branches/") {
+		_, _ = fmt.Fprintln(os.Stdout, `[[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"quality-gate"}]}}]]`)
+		return 0
+	}
+
 	if strings.Contains(endpoint, "/actions/runs?head_sha=") {
 		prRaw, _ := os.ReadFile(filepath.Join(mockDir, "pr_656.json"))
 		var pr nativeMockPR

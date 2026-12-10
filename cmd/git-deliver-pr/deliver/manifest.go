@@ -4,7 +4,9 @@
 package deliver
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"regexp"
@@ -14,6 +16,7 @@ import (
 )
 
 var (
+	reIssueRef    = regexp.MustCompile(`^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)#([1-9][0-9]*)$`)
 	reFenceLine   = regexp.MustCompile("^([ \\t]{0,3})(`{3,}|~{3,})")
 	reInlineCode  = regexp.MustCompile("`[^`]+`")
 	reClosingRef  = regexp.MustCompile(`(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b[ \t]*:?[ \t]*(?:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)#([1-9][0-9]*)|#([1-9][0-9]*)|https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/issues/([1-9][0-9]*))`)
@@ -32,22 +35,25 @@ type ManifestFile struct {
 
 // Manifest represents a validated data-only delivery manifest.
 type Manifest struct {
-	SchemaVersion  int            // schema version (must be 1)
-	Repository     string         // target owner/repo slug
-	Issue          int            // primary issue number
-	Branch         string         // topic branch name
-	Target         string         // target branch name
-	PrNumber       *int           // optional pinned PR number
-	AssistingAgent string         // non-empty agent identifier for Assisted-by trailer
-	SignOff        string         // Owner sign-off identity ("Name <email>") from git config
-	CommitMessage  string         // commit message body
-	PrTitle        string         // PR title
-	PrBody         string         // PR description body
-	IssuesAdvanced []int          // issues advanced without closing
-	IssuesClosed   []int          // issues closed by this delivery
-	Files          []ManifestFile // declared file set
-	ManifestSha256 string         // raw-byte SHA-256 of the manifest file
-	CanonicalPath  string         // canonical path of the loaded manifest
+	SchemaVersion   int            // schema version (must be 1)
+	Repository      string         // target owner/repo slug
+	Issue           int            // primary issue number in Repository, or 0 when ForeignIssue names it
+	ForeignIssue    *IssueRef      // primary issue when it is in another repository, or nil
+	Branch          string         // topic branch name
+	Target          string         // target branch name
+	PrNumber        *int           // optional pinned PR number
+	AssistingAgent  string         // non-empty agent identifier for Assisted-by trailer
+	SignOff         string         // Owner sign-off identity ("Name <email>") from git config
+	CommitMessage   string         // commit message body
+	PrTitle         string         // PR title
+	PrBody          string         // PR description body
+	IssuesAdvanced  []int          // issues in Repository advanced without closing
+	IssuesClosed    []int          // issues in Repository closed by this delivery
+	ForeignAdvanced []IssueRef     // issues in other repositories advanced without closing
+	ForeignClosed   []IssueRef     // issues in other repositories closed by this delivery
+	Files           []ManifestFile // declared file set
+	ManifestSha256  string         // raw-byte SHA-256 of the manifest file
+	CanonicalPath   string         // canonical path of the loaded manifest
 }
 
 // ClosingIssueRef represents a single issue returned in GitHub's closingIssuesReferences field.
@@ -74,8 +80,22 @@ func (m Manifest) AllowedPaths() []string {
 	return out
 }
 
-// RenderPullRequestBody returns the PR description body with any missing authorized `Closes #<n>.` lines and the
-// trailing `Signed-off-by:` and `Assisted-by:` trailer block appended.
+// Disposition returns the issues this delivery advances and closes, in its own repository and in others.
+//
+// Returns:
+//   - IssueDisposition: the manifest's same-repository and foreign issue lists.
+func (m Manifest) Disposition() IssueDisposition {
+
+	return IssueDisposition{
+		Closed:          m.IssuesClosed,
+		Advanced:        m.IssuesAdvanced,
+		ForeignClosed:   m.ForeignClosed,
+		ForeignAdvanced: m.ForeignAdvanced,
+	}
+}
+
+// RenderPullRequestBody returns the PR description body with any missing authorized `Closes #<n>.` and
+// `Closes <owner>/<repo>#<n>.` lines and the trailing `Signed-off-by:` and `Assisted-by:` trailer block appended.
 //
 // Returns:
 //   - string: normalized PR body ready for GitHub PR creation.
@@ -97,6 +117,12 @@ func (m Manifest) RenderPullRequestBody() string {
 
 		if !alreadyClosed {
 			closingLines = append(closingLines, fmt.Sprintf("Closes #%d.", num))
+		}
+	}
+
+	for _, want := range m.ForeignClosed {
+		if !closingRefsInclude(foundClosed, want) {
+			closingLines = append(closingLines, fmt.Sprintf("Closes %s.", want))
 		}
 	}
 
@@ -131,16 +157,15 @@ func (m Manifest) RenderPullRequestBody() string {
 // Parameters:
 //   - text: commit message, PR title, or PR description text.
 //   - repo: canonical owner/repo slug.
-//   - issuesClosed: issues authorized to be closed.
-//   - issuesAdvanced: issues advanced without closing.
+//   - disposition: issues authorized to be closed and issues advanced without closing, here and in other repositories.
 //   - contextLabel: label describing the inspected text.
-//   - requireAllClosed: when true, every issue in issuesClosed must carry an explicit closing keyword in text.
+//   - requireAllClosed: when true, every issue to be closed must carry an explicit closing keyword in text.
 //
 // Returns:
 //   - []string: slice of violation messages (empty when valid).
 func CheckIssueDisposition(
 	text, repo string,
-	issuesClosed, issuesAdvanced []int,
+	disposition IssueDisposition,
 	contextLabel string,
 	requireAllClosed bool,
 ) []string {
@@ -151,25 +176,33 @@ func CheckIssueDisposition(
 	var problems []string
 	for _, ref := range foundClosed {
 		if ref.ForeignRepo != "" {
-			problems = append(problems, fmt.Sprintf("%s contains closing keyword for foreign repository issue %s#%d.",
-				contextLabel, ref.ForeignRepo, ref.Number))
+			foreign := IssueRef{Repository: ref.ForeignRepo, Number: ref.Number}
+			switch {
+			case hasIssueRef(disposition.ForeignAdvanced, foreign):
+				problems = append(problems, fmt.Sprintf("%s uses a closing keyword for %s, which is declared in issues_advanced (must not close).",
+					contextLabel, foreign))
+			case !hasIssueRef(disposition.ForeignClosed, foreign):
+				problems = append(problems, fmt.Sprintf("%s contains closing keyword for foreign repository issue %s, which is not declared in issues_closed.",
+					contextLabel, foreign))
+			}
+
 			continue
 		}
 
-		if hasInt(issuesAdvanced, ref.Number) {
+		if hasInt(disposition.Advanced, ref.Number) {
 			problems = append(problems, fmt.Sprintf("%s uses a closing keyword for #%d, which is declared in issues_advanced (must not close).",
 				contextLabel, ref.Number))
 			continue
 		}
 
-		if !hasInt(issuesClosed, ref.Number) {
+		if !hasInt(disposition.Closed, ref.Number) {
 			problems = append(problems, fmt.Sprintf("%s uses a closing keyword for #%d, which is not declared in issues_closed.",
 				contextLabel, ref.Number))
 		}
 	}
 
 	if requireAllClosed {
-		for _, mustClose := range issuesClosed {
+		for _, mustClose := range disposition.Closed {
 			matched := false
 			for _, ref := range foundClosed {
 				if ref.ForeignRepo == "" && ref.Number == mustClose {
@@ -180,6 +213,13 @@ func CheckIssueDisposition(
 
 			if !matched {
 				problems = append(problems, fmt.Sprintf("%s lacks an explicit closing keyword (e.g. 'Closes #%d') for declared issues_closed entry #%d.",
+					contextLabel, mustClose, mustClose))
+			}
+		}
+
+		for _, mustClose := range disposition.ForeignClosed {
+			if !closingRefsInclude(foundClosed, mustClose) {
+				problems = append(problems, fmt.Sprintf("%s lacks an explicit closing keyword (e.g. 'Closes %s') for declared issues_closed entry %s.",
 					contextLabel, mustClose, mustClose))
 			}
 		}
@@ -227,8 +267,13 @@ func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbidden
 			fmt.Sprintf("Manifest repository %q must be owner/repo.", doc.Repository))
 	}
 
-	if doc.Issue <= 0 {
-		return Manifest{}, newRefusal("InvalidManifest", "Manifest issue must be a positive integer.")
+	if len(doc.Issue) == 0 {
+		return Manifest{}, newRefusal("InvalidManifest", "Manifest issue must be a positive issue number or \"owner/repo#number\".")
+	}
+
+	issue, foreignIssue, err := parseIssueEntry(doc.Issue, doc.Repository, "issue")
+	if err != nil {
+		return Manifest{}, err
 	}
 
 	if strings.TrimSpace(doc.Branch) == "" || strings.TrimSpace(doc.Target) == "" {
@@ -256,12 +301,12 @@ func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbidden
 		return Manifest{}, newRefusal("InvalidManifest", "Manifest pr_body must be non-empty.")
 	}
 
-	advanced, err := validatePositiveIntSlice(doc.IssuesAdvanced, "issues_advanced")
+	advanced, foreignAdvanced, err := parseIssueList(doc.IssuesAdvanced, doc.Repository, "issues_advanced")
 	if err != nil {
 		return Manifest{}, err
 	}
 
-	closed, err := validatePositiveIntSlice(doc.IssuesClosed, "issues_closed")
+	closed, foreignClosed, err := parseIssueList(doc.IssuesClosed, doc.Repository, "issues_closed")
 	if err != nil {
 		return Manifest{}, err
 	}
@@ -273,10 +318,24 @@ func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbidden
 		}
 	}
 
-	if !hasInt(advanced, doc.Issue) && !hasInt(closed, doc.Issue) {
-		return Manifest{}, newRefusal("InvalidManifest",
-			fmt.Sprintf("Primary issue #%d must appear in either issues_advanced or issues_closed.", doc.Issue))
+	for _, ref := range foreignAdvanced {
+		if hasIssueRef(foreignClosed, ref) {
+			return Manifest{}, newRefusal("InvalidManifest",
+				fmt.Sprintf("Issue %s appears in both issues_advanced and issues_closed.", ref))
+		}
 	}
+
+	if foreignIssue == nil && !hasInt(advanced, issue) && !hasInt(closed, issue) {
+		return Manifest{}, newRefusal("InvalidManifest",
+			fmt.Sprintf("Primary issue #%d must appear in either issues_advanced or issues_closed.", issue))
+	}
+
+	if foreignIssue != nil && !hasIssueRef(foreignAdvanced, *foreignIssue) && !hasIssueRef(foreignClosed, *foreignIssue) {
+		return Manifest{}, newRefusal("InvalidManifest",
+			fmt.Sprintf("Primary issue %s must appear in either issues_advanced or issues_closed.", foreignIssue))
+	}
+
+	disposition := IssueDisposition{Closed: closed, Advanced: advanced, ForeignClosed: foreignClosed, ForeignAdvanced: foreignAdvanced}
 
 	files, err := validateManifestFiles(doc.Files)
 	if err != nil {
@@ -284,7 +343,7 @@ func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbidden
 	}
 
 	commitMsg := normalizeNewlines(doc.CommitMessage)
-	if problems := CheckIssueDisposition(commitMsg, doc.Repository, closed, advanced, "Manifest commit_message", false); len(problems) > 0 {
+	if problems := CheckIssueDisposition(commitMsg, doc.Repository, disposition, "Manifest commit_message", false); len(problems) > 0 {
 		return Manifest{}, newRefusal("CommitMessageDispositionMismatch", strings.Join(problems, " "))
 	}
 
@@ -293,7 +352,7 @@ func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbidden
 			"Manifest commit_message must not contain Signed-off-by: or Assisted-by: trailers; trailers belong on the PR description and squash merge commit.")
 	}
 
-	if problems := CheckIssueDisposition(doc.PrTitle, doc.Repository, closed, advanced, "Manifest pr_title", false); len(problems) > 0 {
+	if problems := CheckIssueDisposition(doc.PrTitle, doc.Repository, disposition, "Manifest pr_title", false); len(problems) > 0 {
 		return Manifest{}, newRefusal("PullRequestTitleDispositionMismatch", strings.Join(problems, " "))
 	}
 
@@ -309,26 +368,29 @@ func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbidden
 	}
 
 	m := Manifest{
-		SchemaVersion:  doc.SchemaVersion,
-		Repository:     doc.Repository,
-		Issue:          doc.Issue,
-		Branch:         doc.Branch,
-		Target:         doc.Target,
-		PrNumber:       doc.PrNumber,
-		AssistingAgent: strings.TrimSpace(doc.AssistingAgent),
-		SignOff:        signOff,
-		CommitMessage:  commitMsg,
-		PrTitle:        strings.TrimSpace(doc.PrTitle),
-		PrBody:         rawPrBody,
-		IssuesAdvanced: advanced,
-		IssuesClosed:   closed,
-		Files:          files,
-		ManifestSha256: sha256Bytes(raw),
-		CanonicalPath:  canon,
+		SchemaVersion:   doc.SchemaVersion,
+		Repository:      doc.Repository,
+		Issue:           issue,
+		ForeignIssue:    foreignIssue,
+		Branch:          doc.Branch,
+		Target:          doc.Target,
+		PrNumber:        doc.PrNumber,
+		AssistingAgent:  strings.TrimSpace(doc.AssistingAgent),
+		SignOff:         signOff,
+		CommitMessage:   commitMsg,
+		PrTitle:         strings.TrimSpace(doc.PrTitle),
+		PrBody:          rawPrBody,
+		IssuesAdvanced:  advanced,
+		IssuesClosed:    closed,
+		ForeignAdvanced: foreignAdvanced,
+		ForeignClosed:   foreignClosed,
+		Files:           files,
+		ManifestSha256:  sha256Bytes(raw),
+		CanonicalPath:   canon,
 	}
 
 	bodyProblems, err := ValidatePullRequestDescription(
-		ctx, git, m.RenderPullRequestBody(), m.Repository, m.IssuesClosed, m.IssuesAdvanced,
+		ctx, git, m.RenderPullRequestBody(), m.Repository, disposition,
 		"Rendered manifest pr_body", false, false, nil,
 	)
 	if err != nil {
@@ -350,10 +412,9 @@ func LoadManifest(ctx context.Context, git *GitClient, rawPath string, forbidden
 //   - git: Git client used to invoke git interpret-trailers.
 //   - body: PR description text.
 //   - repo: canonical owner/repo slug.
-//   - issuesClosed: authorized closing issue numbers.
-//   - issuesAdvanced: authorized advancing issue numbers.
+//   - disposition: authorized closing and advancing issues, here and in other repositories.
 //   - contextLabel: label describing the inspected body.
-//   - checkEffectiveClosing: when true, validate closingRefs against issuesClosed.
+//   - checkEffectiveClosing: when true, validate closingRefs against the issues to be closed.
 //   - closingRefsPresent: true when GitHub returned a valid closingIssuesReferences array.
 //   - closingRefs: parsed GitHub closingIssuesReferences entries.
 //
@@ -364,7 +425,7 @@ func ValidatePullRequestDescription(
 	ctx context.Context,
 	git *GitClient,
 	body, repo string,
-	issuesClosed, issuesAdvanced []int,
+	disposition IssueDisposition,
 	contextLabel string,
 	checkEffectiveClosing, closingRefsPresent bool,
 	closingRefs []ClosingIssueRef,
@@ -401,10 +462,10 @@ func ValidatePullRequestDescription(
 		problems = append(problems, fmt.Sprintf("%s lacks an actual trailing 'Assisted-by: <agent>' trailer parsed by Git (fenced or non-trailing trailers are refused).", contextLabel))
 	}
 
-	problems = append(problems, CheckIssueDisposition(body, repo, issuesClosed, issuesAdvanced, contextLabel, true)...)
+	problems = append(problems, CheckIssueDisposition(body, repo, disposition, contextLabel, true)...)
 
 	if checkEffectiveClosing {
-		problems = append(problems, checkEffectiveClosingProblems(repo, issuesClosed, closingRefsPresent, closingRefs, contextLabel)...)
+		problems = append(problems, checkEffectiveClosingProblems(repo, disposition, closingRefsPresent, closingRefs, contextLabel)...)
 	}
 
 	return problems, nil
@@ -414,10 +475,41 @@ func ValidatePullRequestDescription(
 
 // region SUPPORTING TYPES
 
+// IssueDisposition groups the issues a delivery closes and advances, in its own repository and in others.
+type IssueDisposition struct {
+	Closed          []int      // issues in the delivery's repository closed by it
+	Advanced        []int      // issues in the delivery's repository advanced without closing
+	ForeignClosed   []IssueRef // issues in other repositories closed by it
+	ForeignAdvanced []IssueRef // issues in other repositories advanced without closing
+}
+
+// IssueRef names an issue in a repository other than the one a delivery targets.
+type IssueRef struct {
+	Repository string `json:"repository"` // owner/repo slug
+	Number     int    `json:"number"`     // issue number
+}
+
+// region EXPORTED METHODS
+
+// region Behaviors
+
+// String renders the issue reference as owner/repo#number.
+//
+// Returns:
+//   - string: the reference in GitHub's cross-repository form.
+func (r IssueRef) String() string {
+
+	return fmt.Sprintf("%s#%d", r.Repository, r.Number)
+}
+
+// endregion
+
+// endregion
+
 type rawManifest struct {
 	SchemaVersion  int               `json:"schema_version"`
 	Repository     string            `json:"repository"`
-	Issue          int               `json:"issue"`
+	Issue          json.RawMessage   `json:"issue"`
 	Branch         string            `json:"branch"`
 	Target         string            `json:"target"`
 	PrNumber       *int              `json:"pr_number"`
@@ -425,8 +517,8 @@ type rawManifest struct {
 	CommitMessage  string            `json:"commit_message"`
 	PrTitle        string            `json:"pr_title"`
 	PrBody         string            `json:"pr_body"`
-	IssuesAdvanced []int             `json:"issues_advanced"`
-	IssuesClosed   []int             `json:"issues_closed"`
+	IssuesAdvanced []json.RawMessage `json:"issues_advanced"`
+	IssuesClosed   []json.RawMessage `json:"issues_closed"`
 	Files          []rawManifestFile `json:"files"`
 }
 
@@ -445,11 +537,11 @@ type closingRefMatch struct {
 
 // region HELPER FUNCTIONS
 
-// checkEffectiveClosingProblems verifies live GitHub closingIssuesReferences against issuesClosed.
+// checkEffectiveClosingProblems verifies live GitHub closingIssuesReferences against the issues to be closed.
 //
 // Parameters:
 //   - repo: canonical owner/repo slug.
-//   - issuesClosed: authorized closing issue numbers.
+//   - disposition: authorized closing issues, here and in other repositories.
 //   - closingRefsPresent: true when GitHub supplied closingIssuesReferences as an array.
 //   - closingRefs: entries returned by GitHub.
 //   - contextLabel: label for diagnostics.
@@ -458,7 +550,7 @@ type closingRefMatch struct {
 //   - []string: slice of violation messages.
 func checkEffectiveClosingProblems(
 	repo string,
-	issuesClosed []int,
+	disposition IssueDisposition,
 	closingRefsPresent bool,
 	closingRefs []ClosingIssueRef,
 	contextLabel string,
@@ -470,15 +562,22 @@ func checkEffectiveClosingProblems(
 
 	var problems []string
 	seen := make([]int, 0, len(closingRefs))
+	var seenForeign []IssueRef
 
 	for _, ref := range closingRefs {
 		if ref.Repository != "" && !strings.EqualFold(ref.Repository, repo) {
-			problems = append(problems, fmt.Sprintf("%s has GitHub closingIssuesReferences entry for foreign repo %s#%d.",
-				contextLabel, ref.Repository, ref.Number))
+			foreign := IssueRef{Repository: ref.Repository, Number: ref.Number}
+			if !hasIssueRef(disposition.ForeignClosed, foreign) {
+				problems = append(problems, fmt.Sprintf("%s has GitHub closingIssuesReferences entry for foreign repo %s not authorized by manifest issues_closed.",
+					contextLabel, foreign))
+				continue
+			}
+
+			seenForeign = append(seenForeign, foreign)
 			continue
 		}
 
-		if !hasInt(issuesClosed, ref.Number) {
+		if !hasInt(disposition.Closed, ref.Number) {
 			problems = append(problems, fmt.Sprintf("%s has GitHub closingIssuesReferences entry #%d not authorized by manifest issues_closed.",
 				contextLabel, ref.Number))
 			continue
@@ -487,14 +586,40 @@ func checkEffectiveClosingProblems(
 		seen = append(seen, ref.Number)
 	}
 
-	for _, expected := range issuesClosed {
+	for _, expected := range disposition.Closed {
 		if !hasInt(seen, expected) {
 			problems = append(problems, fmt.Sprintf("%s is missing GitHub closingIssuesReferences entry for declared issues_closed #%d.",
 				contextLabel, expected))
 		}
 	}
 
+	for _, expected := range disposition.ForeignClosed {
+		if !hasIssueRef(seenForeign, expected) {
+			problems = append(problems, fmt.Sprintf("%s is missing GitHub closingIssuesReferences entry for declared issues_closed %s.",
+				contextLabel, expected))
+		}
+	}
+
 	return problems
+}
+
+// closingRefsInclude reports whether closing references parsed from prose include an issue in another repository.
+//
+// Parameters:
+//   - found: closing references parsed from prose.
+//   - want: the issue in another repository.
+//
+// Returns:
+//   - bool: true when a reference names the same repository (case-insensitively) and number as want.
+func closingRefsInclude(found []closingRefMatch, want IssueRef) bool {
+
+	for _, ref := range found {
+		if ref.ForeignRepo != "" && strings.EqualFold(ref.ForeignRepo, want.Repository) && ref.Number == want.Number {
+			return true
+		}
+	}
+
+	return false
 }
 
 // extractClosingReferences parses GitHub issue closing directives from Markdown prose.
@@ -612,6 +737,25 @@ func hasAffirmativeAIDisclosure(prose string) bool {
 	return false
 }
 
+// hasIssueRef reports whether refs names the issue want, comparing repositories case-insensitively as GitHub does.
+//
+// Parameters:
+//   - refs: issues in other repositories.
+//   - want: the issue sought.
+//
+// Returns:
+//   - bool: true when refs contains want.
+func hasIssueRef(refs []IssueRef, want IssueRef) bool {
+
+	for _, ref := range refs {
+		if ref.Number == want.Number && strings.EqualFold(ref.Repository, want.Repository) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // isLastNonEmptyLineInsideFence reports whether the final non-blank line of text sits inside an open or closed fenced
 // code block, preventing fenced pseudo-trailers from masquerading as Git trailers.
 //
@@ -706,6 +850,115 @@ func parseGitTrailers(ctx context.Context, git *GitClient, text string) ([]strin
 	return out, nil
 }
 
+// parseIssueEntry reads one manifest issue entry: a positive JSON integer naming an issue in repo, or a JSON string
+// "owner/repo#number" naming an issue in any repository. A string naming repo itself yields the plain number.
+//
+// Parameters:
+//   - raw: the entry's JSON text.
+//   - repo: canonical owner/repo slug of the delivery.
+//   - field: manifest field name for refusal text.
+//
+// Returns:
+//   - int: the issue number in repo, or 0 when the entry names another repository.
+//   - *IssueRef: the issue in another repository, or nil when the entry names repo.
+//   - error: refusal when the entry is neither form or its number is not positive.
+func parseIssueEntry(raw json.RawMessage, repo, field string) (int, *IssueRef, error) {
+
+	text := bytes.TrimSpace(raw)
+	refuse := func() error {
+		return newRefusal("InvalidManifest",
+			fmt.Sprintf("Manifest %s entry %s must be a positive issue number or \"owner/repo#number\".", field, text))
+	}
+
+	if len(text) > 0 && text[0] == '"' {
+		var ref string
+		if err := json.Unmarshal(text, &ref); err != nil {
+			return 0, nil, refuse()
+		}
+
+		m := reIssueRef.FindStringSubmatch(ref)
+		if m == nil {
+			return 0, nil, refuse()
+		}
+
+		num, err := strconv.Atoi(m[2])
+		if err != nil {
+			return 0, nil, refuse()
+		}
+
+		if strings.EqualFold(m[1], repo) {
+			return num, nil, nil
+		}
+
+		return 0, &IssueRef{Repository: m[1], Number: num}, nil
+	}
+
+	var num int
+	if err := json.Unmarshal(text, &num); err != nil || len(text) == 0 || text[0] == 'n' {
+		return 0, nil, refuse()
+	}
+
+	if num <= 0 {
+		return 0, nil, newRefusal("InvalidManifest",
+			fmt.Sprintf("Manifest %s contains non-positive issue number %d.", field, num))
+	}
+
+	return num, nil, nil
+}
+
+// parseIssueList reads a manifest issue list whose entries are positive integers or "owner/repo#number" strings.
+//
+// Parameters:
+//   - raws: the list's entries as JSON text.
+//   - repo: canonical owner/repo slug of the delivery.
+//   - field: manifest field name for refusal text.
+//
+// Returns:
+//   - []int: sorted issue numbers in repo (never nil).
+//   - []IssueRef: issues in other repositories, sorted by repository then number.
+//   - error: refusal on an invalid or duplicated entry.
+func parseIssueList(raws []json.RawMessage, repo, field string) ([]int, []IssueRef, error) {
+
+	nums := make([]int, 0, len(raws))
+	var refs []IssueRef
+
+	for _, raw := range raws {
+		num, ref, err := parseIssueEntry(raw, repo, field)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		if ref == nil {
+			if hasInt(nums, num) {
+				return nil, nil, newRefusal("InvalidManifest",
+					fmt.Sprintf("Manifest %s duplicates issue #%d.", field, num))
+			}
+
+			nums = append(nums, num)
+			continue
+		}
+
+		if hasIssueRef(refs, *ref) {
+			return nil, nil, newRefusal("InvalidManifest",
+				fmt.Sprintf("Manifest %s duplicates issue %s.", field, ref))
+		}
+
+		refs = append(refs, *ref)
+	}
+
+	sort.Ints(nums)
+	sort.Slice(refs, func(i, j int) bool {
+		left, right := strings.ToLower(refs[i].Repository), strings.ToLower(refs[j].Repository)
+		if left != right {
+			return left < right
+		}
+
+		return refs[i].Number < refs[j].Number
+	})
+
+	return nums, refs, nil
+}
+
 // validateManifestFiles verifies all declared manifest file paths, digests, and deletion flags.
 //
 // Parameters:
@@ -748,39 +1001,6 @@ func validateManifestFiles(rawFiles []rawManifestFile) ([]ManifestFile, error) {
 		out = append(out, ManifestFile(rf))
 	}
 
-	return out, nil
-}
-
-// validatePositiveIntSlice verifies every integer is positive and returns a sorted deduplicated slice.
-//
-// Parameters:
-//   - vals: raw integer list.
-//   - field: JSON field name for refusal messages.
-//
-// Returns:
-//   - []int: validated unique positive integers.
-//   - error: refusal if any value is non-positive or duplicated.
-func validatePositiveIntSlice(vals []int, field string) ([]int, error) {
-
-	seen := make(map[int]struct{}, len(vals))
-	out := make([]int, 0, len(vals))
-
-	for _, v := range vals {
-		if v <= 0 {
-			return nil, newRefusal("InvalidManifest",
-				fmt.Sprintf("Manifest %s contains non-positive issue number %d.", field, v))
-		}
-
-		if _, dup := seen[v]; dup {
-			return nil, newRefusal("InvalidManifest",
-				fmt.Sprintf("Manifest %s duplicates issue #%d.", field, v))
-		}
-
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-
-	sort.Ints(out)
 	return out, nil
 }
 
