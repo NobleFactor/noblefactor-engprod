@@ -2,7 +2,7 @@
 title: "Designer"
 status: draft
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-10
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 role: "designer"
@@ -20,7 +20,7 @@ Use [arc42](https://arc42.org/overview/) for relevant architecture coverage. Exp
 
 ## 2. Output and handoff
 
-Give the planner a coherent design, development workflow, roadmap, observable goals, constraints and explicit open questions. Before a schedule exists, identify the work through its epic or feature.
+Give the planner a coherent design, its architecture decisions as [decision records](../../standards/documentation.md#decision-records), the development workflow, a roadmap, observable goals, constraints and explicit open questions. Before a schedule exists, identify the work through its epic or feature.
 
 Revisit the design when findings require it; keep the intended system understandable as a whole.
 

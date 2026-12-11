@@ -1,9 +1,9 @@
 ---
 title: "Common commandments and five role entry points"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/558
-status: active
+status: complete
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-10
 documents:
   - kind: Design
     path: docs/architecture/agentic-developer-workstation.md
@@ -34,9 +34,9 @@ Keep the common page within 350 words and each role page within 200 words, exclu
 
 ## 3. Current state
 
-The six shared resources and handbook navigation entry are written in this worktree. Publication, final checks and Owner acceptance remain pending. The first committed plan is b323440fbbcbbecdda52243dbd2dbdb95e805b15; PR #601 carries this delivery.
+PR #601 merged the six shared resources and the handbook navigation entry on 2026-11-18 as `967764a`. The Owner approved it, and Owner-run `make check` and all four CI checks passed on its head, `d1253dc`. After the merge, the eight document hashes and 58 local references were verified against the merged source ([post-merge record](https://github.com/NobleFactor/noblefactor-engprod/issues/558#issuecomment-6996534181)). The first committed plan is b323440fbbcbbecdda52243dbd2dbdb95e805b15.
 
-PR #596 remains a draft for the documentation rewrite. Its no-merge condition is unchanged. The Owner-run preparation requires an explicit scoped exception for this additional PR and its worktree; it records that authorization without closing or merging #596.
+PR #596, the documentation rewrite, was a draft while this delivery ran, under the scoped exception section 12 records. It merged on 2026-11-20 as `55dec2b`.
 
 ## 4. Design impact
 
@@ -96,7 +96,7 @@ Targeted checks pass for the eight changed documents: frontmatter, owner/change-
 
 The author reviewed every commandment against the source map and read each role against [Dry-run provider work (#1170)](https://github.com/NobleFactor/devlore-cli/issues/1170). The coder read-through identifies the absent approved plan as a prerequisite rather than treating the issue as implementation permission. Design, planning, review and audit each produce a distinct appropriate next action and handoff. The fixture, source coverage, findings and dispositions are retained in /Users/david-noble/Workspace/NobleFactor/scratch/noblefactor-engprod.558-role-entry-points/resource-review.json.
 
-This is document verification and author content review. It does not establish independent acceptance, actual native context loading, startup after compaction, daemon capacity or five-agent execution. Owner-run repository checks, final-head CI and review remain required.
+This is document verification and author content review. It does not establish independent acceptance, actual native context loading, startup after compaction, daemon capacity or five-agent execution. Owner-run `make check`, final-head CI and the Owner's review then passed, as section 3 records.
 
 ## 8. Completion milestones
 
@@ -107,8 +107,8 @@ Implementation, review, merge, source/reference verification and Owner completio
 - [x] Commit and publish this plan at b323440fbbcbbecdda52243dbd2dbdb95e805b15; the Owner reviewed it and directed implementation on 2026-11-18.
 - [x] Write the six resources and handbook navigation entry, with ownership and change-process metadata.
 - [x] Record word counts, source coverage, link checks and an author role-by-role content read-through against devlore-cli's dry-run provider issue (#1170).
-- [ ] Run make check, publish the resource commit and inspect final-head CI.
-- [ ] Obtain review, merge authorization, post-merge verification and completion approval; clean up through the Owner-run process.
+- [x] Run make check, publish the resource commit and inspect final-head CI: published as #601.
+- [x] Obtain review, merge authorization, post-merge verification and completion approval; clean up through the Owner-run process: #601 merged on 2026-11-18 as `967764a`.
 
 ## 10. Files and related assets
 
@@ -130,4 +130,4 @@ On 2026-11-18, the Owner reviewed the committed plan at b323440fbbcbbecdda52243d
 
 ## 13. Completion review
 
-The six resources and handbook navigation are implemented locally. Targeted document checks, spelling, source coverage and the devlore-cli role read-through passed; their evidence is cited in section 7.1. The Owner-run make check, publication, final-head CI, review, merge, post-merge verification and completion approval remain pending.
+The six resources and the handbook navigation entry merged in #601 on 2026-11-18 as `967764a`; the evidence of their checks is cited in section 7.1. The rest of #558, the shared context contract, is delivered under [the plan for the writing-and-review skill, the small-design rule, and the context contract](599-documentation-guidance.md).
