@@ -2,7 +2,7 @@
 title: "Agent Rules \u2014 retained entry point"
 type: Reference
 status: "Superseded by docs/engineering/agent-operation.md"
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Agent Rules
@@ -138,3 +138,9 @@ On 2026-11-15, during Handbook consolidation (#420), Codex asked whether plan ap
 The authoritative transition scope is in [Temporary live-entrypoint overrides](../engineering/index.md#temporary-live-entrypoint-overrides).
 
 On 2026-11-16, during Handbook consolidation (#420), Codex incorrectly enforced the session's one-PR-at-a-time rule across all NobleFactor and personal repositories. The resulting guard blocked publication on other workers' PRs and led to an unnecessary request for an exception. The Owner clarified that the restriction applies to this session's work and that the Owner coordinates other workers. The guard now checks only this session's assigned branches; other workers' PRs do not block it.
+
+## 22. Recorded incident: check a script before the Owner runs it
+
+The checks are in the [submit-owner-script skill](../../Home/common/.config/agents/skills/submit-owner-script/SKILL.md), and the obligations behind them are in the [pull request procedure](../engineering/procedures/pull-request.md#dedicated-pr-script-standard).
+
+On 2026-12-07, the Standards Auditor found that Claude Code had handed the Owner a script whose header still described an earlier run, while recording the sandbox design's dispositions (#650). On 2026-12-10, its audit of pull request #685 found four more slips in Claude Code's scripts and handovers: a plan committed together with its work, so the Owner never reviewed it; a script overwritten without being read first; a handover that left out an edit to a pull request's description; and a command, withdrawn before it ran, that would have moved the Owner's files to test a guess. After #685 merged, Claude Code's first script for the rename of the findings skill (#687) named a branch type that the branch rules refuse, and its header said that `star github plan link` writes an issue's table, when it rewrites the issue's whole documents section, which deleted the issue's design-impact statement. The rules existed, in the pull request procedure, the PR script template, and the Owner's instructions, but nothing put them in front of the agent while it wrote a script. On 2026-12-10, the Owner approved the skill that does (#686).

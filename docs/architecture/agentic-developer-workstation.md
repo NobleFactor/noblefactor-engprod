@@ -3,7 +3,7 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 # Agentic developer workstation
@@ -250,7 +250,7 @@ The handbook supplies approved common/role reading sets, and the [shared agent a
 Every supported host, Antigravity (`agy`), Claude Code, Codex, and OpenCode, loads the same rules and skills from one folder, `$HOME/.config/agents` ([W6](agentic-developer-workstation.decisions.md#w6)). writ deploys the folder from noblefactor-engprod's `Home/common/.config/agents`, on a workstation and in every sandbox, where noblefactor-engprod is the base layer. The folder holds two things:
 
 - `AGENTS.md`, the shared rules. It names the engineering handbook's common commandments and role pages, so the rules lead every host to the handbook.
-- `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `get-schedule-assignment`, `get-schedule-status`, and `show-inspection-report`. The two schedule skills moved here from Claude Code's folder unchanged, so when `NFEP_AGENT_SCHEDULE` is unset, `get-schedule-assignment` still looks for the schedule in Claude Code's session record, and on another host it answers `none`. Reshaping both for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560).
+- `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `get-schedule-assignment`, `get-schedule-status`, `show-review-findings`, `submit-owner-script`, and `write-engineering-document`. The two schedule skills moved here from Claude Code's folder unchanged, so when `NFEP_AGENT_SCHEDULE` is unset, `get-schedule-assignment` still looks for the schedule in Claude Code's session record, and on another host it answers `none`. Reshaping both for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560).
 
 No host looks in `$HOME/.config/agents` on its own, so the layer also deploys a link from each host's own rules and skills locations:
 

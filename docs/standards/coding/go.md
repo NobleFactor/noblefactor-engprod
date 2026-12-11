@@ -2,7 +2,7 @@
 title: "Go standards"
 status: draft
 created: 2026-10-28
-updated: 2026-11-15
+updated: 2026-12-11
 ---
 
 # Go standards
@@ -119,6 +119,7 @@ Every exported method (and unexported helpers):
 - Include `Parameters:` only when the function or method has parameters; include `Returns:` only when it returns values. Omit empty sections.
 - Default values documented inline
 - Unexported helpers also get full doc comments, with `Parameters:` and `Returns:` sections when applicable.
+- A test entry point needs no `Parameters:` section. A test entry point is a function in a `_test.go` file whose name begins with `Test`, `Benchmark`, `Fuzz`, or `Example`; the testing framework fixes its parameters, so the section would say the same thing in every test. The exemption covers nothing else: a helper in a test file keeps the full rule, and so does a function whose name begins with `Test` outside a test file. The Owner approved the exemption on 2026-09-29 ([NobleFactor/devlore-cli#964](https://github.com/NobleFactor/devlore-cli/issues/964)), and `star lint go-style` enforces it with the rest of this section.
 
 ## 5. Struct Design
 
@@ -168,6 +169,7 @@ Product-specific embedding, field visibility, constructors and resource lifecycl
 - **Helper function** at top with `t.Helper()`
 - **Section separators**: `// --- ActionName ---`
 - **Test naming**: `TestAction_ScenarioDescription`
+- **Doc comment** on every test entry point, saying what the test proves, because a test's name is not its purpose. Only its `Parameters:` section is exempt (section 4), and `star lint go-style` reports a test entry point without a doc comment.
 - **Setup**: `t.TempDir()`, `t.Cleanup()` — no manual temp dir management
 - **Assertions**: direct `if` checks with `t.Fatalf` / `t.Errorf` — no assertion library
 - **Test after each change** to verify fixes

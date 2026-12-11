@@ -1,9 +1,9 @@
 ---
 title: "The writing-and-review skill, arc42's small-design rule, and the agent context contract"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/599
-status: active
+status: complete
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 documents:
   - kind: Standard
     path: docs/standards/documentation.md
@@ -48,7 +48,7 @@ documents:
 
 ## 2. Summary and promised result
 
-Agents get one shared skill, `write-engineering-document`, for writing, revising, and reviewing engineering documents with Google's writing guidance, and the documentation standard links to it. The standard also lets a small design leave out the arc42 sections that do not apply to it. The handbook gains the shared agent context contract: what every role receives, what an assignment names, how an agent's identities relate, and what an agent records about what it read; and the Designer's role page names the architecture decisions it hands on. Steps 2 and 6 of Schedule: engineering handbook (`#551`) then close. Step 5 stays open for its skill's catalog entry, which waits for the skill catalog (`#560`).
+Agents get one shared skill, `write-engineering-document`, for writing, revising, and reviewing engineering documents with Google's writing guidance, and the documentation standard links to it. The standard also lets a small design leave out the arc42 sections that do not apply to it. The handbook gains the shared agent context contract: what every role receives, what an assignment names, how an agent's identities relate, and what an agent records about what it read; and the Designer's role page names the architecture decisions it hands on. Steps 2 and 6 of Schedule: engineering handbook (`#551`) then close. Step 5 stays open for its skill's catalog entry.
 
 Out of scope:
 
@@ -125,9 +125,9 @@ No design changes. The documentation standard, the design template, and the hand
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
 | Implementation | Yes | The branch's commits | Done in pull request `#685` |
-| Merge | Yes | The pull request | Pending |
-| Deployment | Yes: the Owner's `writ deploy` installs the skill for each host | On the Owner's Mac, `writ deploy` converges, and the skill's three installed links resolve to the layer's copy: `$HOME/.config/agents/skills/write-engineering-document/SKILL.md`, `$HOME/.claude/skills/write-engineering-document`, and `$HOME/.codex/skills/write-engineering-document` | Pending |
-| Verification | Yes | The closing comments on `#558` and `#600`, and a progress comment on `#599` | Pending |
+| Merge | Yes | The pull request | Done: pull request `#685` merged as `43a8b03` at 20:53 PST on 2026-12-10 |
+| Deployment | Yes: the Owner's `writ deploy` installs the skill for each host | On the Owner's Mac, `writ deploy` converges, and the skill's three installed links resolve to the layer's copy: `$HOME/.config/agents/skills/write-engineering-document/SKILL.md`, `$HOME/.claude/skills/write-engineering-document`, and `$HOME/.codex/skills/write-engineering-document` | Done: after the Owner's `writ deploy` on 2026-12-11, all three resolve to the layer's copy |
+| Verification | Yes | The closing comments on `#558` and `#600`, and a progress comment on `#599` | Done: the three comments, posted on 2026-12-11, give each issue's evidence; the comment on `#599` records the trial |
 
 <a id="implementation-phases"></a>
 
@@ -155,7 +155,7 @@ No design changes. The documentation standard, the design template, and the hand
 
 ### 9.4 Phase 4: Delivery
 
-- [ ] The pull request, the review and audit the Owner directs, the merge, the closing comments on `#558` and `#600`, and a progress comment on `#599`, which stays open for its catalog entry.
+- [x] The pull request, the review and audit the Owner directs, the merge, the closing comments on `#558` and `#600`, and a progress comment on `#599`, which stays open for its catalog entry.
 
 <a id="files-and-related-assets"></a>
 
@@ -173,4 +173,4 @@ No design changes. The documentation standard, the design template, and the hand
 
 The work starts from develop at `7a87968`. Draft pull request `#616` (`#558`, Step 2) also changes the documentation standard, the design template, the common commandments, and the five role pages, so whichever merges second merges develop first. Once this branch merges, its contract replaces the one on `#616`, and the Owner decides what becomes of the rest of `#616`.
 
-`#599` closes once its skill's catalog entry is published, after the skill catalog (`#560`) exists.
+`#599` closes with the pull request for `#687`, which publishes the skill's catalog entry, as the Owner directed on 2026-12-11.

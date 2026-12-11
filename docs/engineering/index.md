@@ -2,7 +2,7 @@
 title: "Engineering handbook"
 status: draft
 created: 2026-10-28
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 <a id="engineering-documentation"></a>
@@ -39,7 +39,7 @@ A repository variation identifies the requirement, affected scope, reason and ap
 
 [Process](process.md#roles-and-responsibilities) defines Owner, Reviewer, Participant and Observer responsibilities. The engineer is the Owner and retains final decision authority.
 
-Agents begin with the [common commandments](agents/commandments.md), their assigned specialist role, mandatory repository/host instructions and their assignment, as the [context contract](agents/context.md) sets out. Follow the linked guidance and applicable skills for the task. A role identifies work and reading; it grants no additional authority.
+Agents begin with the [common commandments](agents/commandments.md), their assigned specialist role, mandatory repository/host instructions and their assignment, as the [context contract](agents/context.md) sets out. Follow the linked guidance and the applicable [shared skills](agents/skills.md) for the task. A role identifies work and reading; it grants no additional authority.
 
 <a id="4-reading-path-and-ownership"></a>
 
