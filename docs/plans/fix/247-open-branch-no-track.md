@@ -3,7 +3,7 @@ title: "git open-branch leaves the upstream unset"
 issue: https://github.com/NobleFactor/noblefactor-ops/issues/247
 status: active
 created: 2026-09-26
-updated: 2026-09-27
+updated: 2026-12-11
 ---
 
 # Plan: git open-branch leaves the upstream unset
@@ -111,7 +111,7 @@ be correct on a machine that has not made it. Out of scope here; noted in the is
 ### Phase 3: proof
 
 - [ ] This branch's own upstream is cleared and a bare `git push` works
-- [ ] After the merge and `writ deploy common`, a throwaway branch opened by the deployed tool has
+- [ ] After the merge and `writ deploy`, a throwaway branch opened by the deployed tool has
       `branch.remote` and `branch.merge` unset, and `git push --dry-run` names the branch after itself
 - [ ] The throwaway branch is deleted
 
@@ -123,7 +123,7 @@ be correct on a machine that has not made it. Out of scope here; noted in the is
 
 ### Phase 5: after the merge
 
-- [ ] `writ deploy common`
+- [ ] `writ deploy`
 - [ ] This document set to `complete` in the last commit
 
 ## Files to Create/Modify

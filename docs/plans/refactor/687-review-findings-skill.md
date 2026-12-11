@@ -103,7 +103,7 @@ The workstation design's sentence that lists the shared skills changes: the find
 - `#687`: move the skill's folder to `Home/common/.config/agents/skills/show-review-findings/`, and replace the Claude Code and Codex links with links of the new name. In its `SKILL.md`, set `name: show-review-findings`, and reword the description and heading to speak of findings; its rules for a report stay as they are. Each of the seven documents takes the new name and link, and a frontmatter `updated:` date, where there is one, becomes the commit's date. This plan's `documents:` entry for the skill moves to the new path in the same commit.
 - `#686`: add `Home/common/.config/agents/skills/submit-owner-script/SKILL.md`, linked from the Claude Code and Codex folders as the other shared skills are. It holds the six checks listed on `#686`, and the check that names every GitHub write also says what each write replaces. It links the PR script template for the script's layout instead of restating it. The shared rules file gets one line that sends agents to it, as it does for the findings skill, the workstation design's list gains it, and this plan's `documents:` gains it in the same commit.
 - Agent rules: one recorded incident for the five slips the two audits found and the two after the merge, in the form of the page's last two incidents, pointing at the new skill.
-- `#248`: remove the git-crypt block from `git-open-branch` and the `git-crypt(1)` reference from its man page.
+- `#248`: remove the git-crypt block from `git-open-branch`, and the man page's section on encrypted repositories, which cites `git-crypt(1)`.
 - `#251`: section 4 of the Go standard states the exemption and its boundary: in a `_test.go` file, a function whose name begins `Test`, `Benchmark`, `Fuzz` or `Example` needs no `Parameters:` section, and a helper in a test file keeps the full rule. Section 9 states that a test entry point still needs a doc comment, and the standard names `star lint go-style` as what enforces both.
 - `#252`: the four boxes say `writ deploy`. The records `#252` lists as out of scope stay as written.
 - The completion of `#685`'s plan: after the Owner's `writ deploy` and the comments on `#558`, `#599` and `#600`, the plan records its merge, deployment and verification, ticks its delivery phase, and reads complete.
@@ -169,7 +169,7 @@ The workstation design's sentence that lists the shared skills changes: the find
 
 ### 9.3 Phase 3: Three small fixes
 
-- [ ] The git-crypt block and its man page reference gone, the exemption in the Go standard, and the four boxes corrected, with this plan, in one commit, with `make check` and `tests/Test-GitOpenBranch` passing.
+- [x] The git-crypt block and its man page section gone, the exemption in the Go standard, and the four boxes corrected, with this plan, in one commit, with `make check` and `tests/Test-GitOpenBranch` passing.
 
 <a id="phase-4-the-completion-of-the-plan-of-pull-request-685"></a>
 

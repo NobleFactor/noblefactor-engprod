@@ -3,7 +3,7 @@ title: "A blank LinkType hides a dead link from the tool built to remove it"
 issue: https://github.com/NobleFactor/noblefactor-ops/issues/241
 status: active
 created: 2026-09-24
-updated: 2026-11-15
+updated: 2026-12-11
 documents:
   - kind: "Design"
     url: "https://github.com/NobleFactor/noblefactor-engprod/issues/195"
@@ -124,7 +124,7 @@ on this machine and touched nothing else.
 
 Rule 5: a layer change is finished when the machine is converged.
 
-- [ ] `writ deploy common`
+- [ ] `writ deploy`
 - [ ] The deployed script removes the 49, with the owner watching the `-WhatIf` list first
 - [ ] Issue closed
 - [ ] This document set to `complete`

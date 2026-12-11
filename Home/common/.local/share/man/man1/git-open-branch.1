@@ -201,31 +201,6 @@ it was created moments earlier at
 .I origin/<target>
 and carries nothing, so a refusal means something else has committed to it, and
 that is a branch worth keeping.
-.SH ENCRYPTED REPOSITORIES
-.BR git-crypt (1)
-reads its key from
-.IR $GIT_DIR/git\-crypt/keys ,
-and a linked worktree's
-.I $GIT_DIR
-is
-.I .git/worktrees/<name>
-rather than the common
-.IR .git .
-A worktree created the ordinary way therefore has no key, and its checkout dies
-on the first encrypted file it meets \(em which, in a repository that encrypts
-.IR *.env
-or
-.IR *.pem ,
-is nearly always the first one.
-.PP
-This command creates the worktree with
-.B \-\-no\-checkout
-so that nothing is written yet, links the common key directory into the new
-worktree's
-.IR $GIT_DIR ,
-and only then checks out. A repository that does not use
-.B git\-crypt
-has no such directory, and the checkout proceeds unchanged.
 .SH THE FIRST PUSH
 .B git worktree add \-b \fIbranch\fB origin/\fItarget\fR
 sets the new branch's upstream to
