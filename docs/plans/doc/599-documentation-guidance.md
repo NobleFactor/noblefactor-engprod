@@ -126,7 +126,7 @@ No design changes. The documentation standard, the design template, and the hand
 | --- | --- | --- | --- |
 | Implementation | Yes | The branch's commits | Done in pull request `#685` |
 | Merge | Yes | The pull request | Pending |
-| Deployment | Yes: the Owner's `writ deploy` installs the skill for each host | The skill in `$HOME/.config/agents/skills/` on the Owner's Mac | Pending |
+| Deployment | Yes: the Owner's `writ deploy` installs the skill for each host | On the Owner's Mac, `writ deploy` converges, and the skill's three installed links resolve to the layer's copy: `$HOME/.config/agents/skills/write-engineering-document/SKILL.md`, `$HOME/.claude/skills/write-engineering-document`, and `$HOME/.codex/skills/write-engineering-document` | Pending |
 | Verification | Yes | The closing comments on `#558` and `#600`, and a progress comment on `#599` | Pending |
 
 <a id="implementation-phases"></a>

@@ -54,7 +54,7 @@ The workstation design defines the identities an assignment keeps apart ([identi
 
 Within a schedule's environment, each role has at most one authoritative session. A second view attaches to that session: it works in the session's role, with the session's authority, and it opens no new assignment. When an assignment ends, the role and its session continue.
 
-An agent records its host and the host's version, its model's provider, identifier, and family, and its session's native identity and name, and it records any change to them when the change happens. Audit independence rests on the model actually used, never on the host's name ([compliance auditing](../agent-operation.md#compliance-auditing)).
+An agent records its host and the host's version, its model's provider, identifier, and family, and its session's native identity and name, and it records any change to them when the change happens. Audit independence rests on the model actually used, never on the host's name ([standards auditing](../agent-operation.md#standards-auditing)).
 
 ## 4. What was read
 
