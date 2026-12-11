@@ -1,7 +1,7 @@
 ---
 title: "The writing-and-review skill, arc42's small-design rule, and the agent context contract"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/599
-status: draft
+status: active
 created: 2026-12-10
 updated: 2026-12-10
 documents:
@@ -48,7 +48,7 @@ documents:
 
 ## 2. Summary and promised result
 
-Agents get one shared skill, `write-engineering-document`, for writing, revising, and reviewing engineering documents with Google's writing guidance, and the documentation standard links to it. The standard also lets a small design leave out the arc42 sections that do not apply to it. The handbook gains the shared agent context contract: what every role receives, what an assignment names, and what an agent records about what it read. Steps 2, 5, and 6 of Schedule: engineering handbook (`#551`) then close.
+Agents get one shared skill, `write-engineering-document`, for writing, revising, and reviewing engineering documents with Google's writing guidance, and the documentation standard links to it. The standard also lets a small design leave out the arc42 sections that do not apply to it. The handbook gains the shared agent context contract: what every role receives, what an assignment names, how an agent's identities relate, and what an agent records about what it read; and the Designer's role page names the architecture decisions it hands on. Steps 2 and 6 of Schedule: engineering handbook (`#551`) then close. Step 5 stays open for its skill's catalog entry, which waits for the skill catalog (`#560`).
 
 Out of scope: the skill's catalog entry, which waits for the skill catalog (`#560`); checking that each host loads the skill and the context (`#562`, `#563`, and `#564`); and the other work on draft pull request `#616`.
 
@@ -89,7 +89,7 @@ No design changes. The documentation standard, the design template, and the hand
 
 - `#599`: add `Home/common/.config/agents/skills/write-engineering-document/SKILL.md`, linked from `Home/common/.claude/skills/` and `Home/common/.codex/skills/` as the other shared skills are, and link it from section 1.3 of the documentation standard. Quote the description of `show-inspection-report`.
 - `#600`: add the small-design rule to the documentation standard and point the design template at it, both written with the new skill. Reviewing them against the skill is the trial `#599` asks for.
-- `#558`: add `docs/engineering/agents/context.md`, rewritten with the new skill from the contract on `#616`, and point the common commandments and the handbook index at it. Mark the first delivery's plan complete.
+- `#558`: add `docs/engineering/agents/context.md`, rewritten with the new skill from the contract on `#616`, and point the common commandments and the handbook index at it. Name architecture decisions among the Designer's outputs. Mark the first delivery's plan complete, and bring its status up to date.
 
 <a id="alternatives-and-challenges"></a>
 
@@ -99,6 +99,7 @@ No design changes. The documentation standard, the design template, and the hand
 - The rule in the design template alone: not taken. Standards hold requirements, and templates demonstrate them (documentation standard, section 2).
 - Merging all of `#616`: not taken. Its other changes belong to other issues, and its workstation changes predate the control-plane and sandbox designs.
 - The assignment example from `#616`, a 173-line template: not taken. The contract's list of what an assignment names is enough until a host needs a file format.
+- Closing `#599` with this pull request: not taken. Its evidence of completion asks for the skill's catalog entry as well, and the catalog is the work of `#560`.
 
 <a id="acceptance-criteria-and-evidence"></a>
 
@@ -110,7 +111,7 @@ No design changes. The documentation standard, the design template, and the hand
 | Both skill headers parse | Strict YAML parsing returns each header's fields | Ruby's YAML parser | The branch |
 | A small design stays small | The standard states the rule, and the design template points to it | Reading them | The merged pull request |
 | The skill works on a real document | The rule and the template are reviewed against the skill, and what the review found and changed is recorded | The closing comment on `#599` | `#599` |
-| The context contract is published | It says what every role receives, what an assignment names, what an agent records about its identity and what it read, and what a handoff holds | Reading it against the evidence of completion on `#558` | The merged pull request |
+| The context contract is published | It says what every role receives, what an assignment names, how the host server, session, assignment, and view relate, what an agent records about its identity and what it read, and what a handoff holds; the Designer's page names the architecture decisions it hands on | Reading them against the evidence of completion on `#558` | The merged pull request |
 | The checks pass | `make check` and CI's four checks | The pull request's checks | The pull request |
 
 <a id="required-completion-milestones"></a>
@@ -119,10 +120,10 @@ No design changes. The documentation standard, the design template, and the hand
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes | The branch's commits | Pending |
+| Implementation | Yes | The branch's commits | Done in pull request `#685` |
 | Merge | Yes | The pull request | Pending |
 | Deployment | Yes: the Owner's `writ deploy` installs the skill for each host | The skill in `$HOME/.config/agents/skills/` on the Owner's Mac | Pending |
-| Verification | Yes | The closing comments on `#558`, `#599`, and `#600` | Pending |
+| Verification | Yes | The closing comments on `#558` and `#600`, and a progress comment on `#599` | Pending |
 
 <a id="implementation-phases"></a>
 
@@ -150,7 +151,7 @@ No design changes. The documentation standard, the design template, and the hand
 
 ### 9.4 Phase 4: Delivery
 
-- [ ] The pull request, the review and audit the Owner directs, the merge, and the closing comments on `#558`, `#599`, and `#600`.
+- [ ] The pull request, the review and audit the Owner directs, the merge, the closing comments on `#558` and `#600`, and a progress comment on `#599`, which stays open for its catalog entry.
 
 <a id="files-and-related-assets"></a>
 
@@ -159,7 +160,7 @@ No design changes. The documentation standard, the design template, and the hand
 - Create: `Home/common/.config/agents/skills/write-engineering-document/SKILL.md`, and links to it in `Home/common/.claude/skills/` and `Home/common/.codex/skills/`.
 - Create: `docs/engineering/agents/context.md`.
 - Modify: `docs/standards/documentation.md`, `docs/templates/design.md`, and `Home/common/.config/agents/skills/show-inspection-report/SKILL.md`.
-- Modify: `docs/engineering/agents/commandments.md`, `docs/engineering/index.md`, and `docs/plans/doc/558-role-entry-points.md`.
+- Modify: `docs/engineering/agents/commandments.md`, `docs/engineering/agents/designer.md`, `docs/engineering/index.md`, and `docs/plans/doc/558-role-entry-points.md`.
 - Create: this plan.
 
 <a id="dependencies-overlaps-and-blockers"></a>
@@ -167,3 +168,5 @@ No design changes. The documentation standard, the design template, and the hand
 ## 11. Dependencies, overlaps and blockers
 
 The work starts from develop at `7a87968`. Draft pull request `#616` (`#558`, Step 2) also changes the documentation standard, the design template, the common commandments, and the five role pages, so whichever merges second merges develop first. Once this branch merges, its contract replaces the one on `#616`, and the Owner decides what becomes of the rest of `#616`.
+
+`#599` closes once its skill's catalog entry is published, after the skill catalog (`#560`) exists.

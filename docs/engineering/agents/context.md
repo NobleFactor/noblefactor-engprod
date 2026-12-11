@@ -11,7 +11,7 @@ change_process: "../process.md#prepare-and-review"
 
 [Up: Common commandments](commandments.md)
 
-Every agent starts with four things, whatever its role: the common commandments, its role page, the instructions of its repository and host, and its assignment. This page says what each holds, what an assignment names, and what an agent records about what it read. The rules themselves stay in the handbook pages linked here.
+Every agent starts with four things, whatever its role: the common commandments, its role page, the instructions of its repository and host, and its assignment. This page says what each holds, what an assignment names, how an agent's identities relate, and what an agent records about what it read. The rules themselves stay in the handbook pages linked here.
 
 ## 1. What every role receives
 
@@ -31,24 +31,38 @@ An assignment names:
 - the Owner, the role, and the repository;
 - the Schedule, the current issue, its parent, and its plan;
 - the worktree and its branch;
-- the host, the model, and the session, as section 3 records them;
+- the host, the model, and the session, as section 3 describes them;
+- the resources to read, and the revision of each that the work expects;
 - the approved scope, and any authority granted beyond the role page;
 - the expected outputs, and who receives them.
 
 A missing value is marked unknown, with the reason and the work it blocks. An agent never infers a missing value from a branch, a folder, or a title, and it holds the work that needs the value until the Owner supplies it. A value that does not apply to the role is marked not applicable.
 
-A specialist role is not one of the process's [responsibilities](../process.md#roles-and-responsibilities): a Reviewer or Standards auditor agent does not take on the Owner's accountability. An assignment grants nothing by itself. Git, pull request scripts, merges, contact with another agent, and another agent's files each need their own grant ([authority](../agent-operation.md#owner-supervised-agents-authority-and-progression), [conversations](../agent-operation.md#owner-supervised-agents-conversations)).
+A specialist role is not one of the process's [responsibilities](../process.md#roles-and-responsibilities): a Reviewer or Standards auditor agent does not take on the Owner's accountability. An assignment grants nothing by itself. Git, pull request scripts, merges, talking to another worker, and another worker's files each need their own grant ([authority](../agent-operation.md#owner-supervised-agents-authority-and-progression)). Messages between a controller and its worker inside an approved assignment need none ([conversations](../agent-operation.md#owner-supervised-agents-conversations)).
 
 ## 3. Identity
+
+The workstation design defines the identities an assignment keeps apart ([identity and authority](../../architecture/agentic-developer-workstation.md#52-identity-authority-and-lifetime)):
+
+| Identity | What it is |
+| --- | --- |
+| Host server | One running Antigravity, Claude, Codex, or OpenCode instance: the host's daemon. It can serve several sessions and several roles, and it can outlive the views attached to it. |
+| Session | The host's own conversation, the primary conversation the assigned work happens in. Routine recovery keeps its identity. |
+| Assignment | The role, the work, and the authority the Owner gives one session. |
+| View | One client attached to a session, such as a terminal or an editor window. A view can close and open again without changing the session. |
+
+A second view attaches to the session that is already there. It works in that session's role, with that session's authority, and it opens no new assignment. A role is not tied to one host, and starting another role does not start another host server.
 
 An agent records its host and the host's version, its model's provider, identifier, and family, and its session's native identity and name, and it records any change to them when the change happens. Audit independence rests on the model actually used, never on the host's name ([compliance auditing](../agent-operation.md#compliance-auditing)).
 
 ## 4. What was read
 
-For each resource it relies on, an agent records the source, the revision (a commit, or a content hash for uncommitted work), when it read the resource, and whether it read all of it. Publishing a page does not show that an agent read it.
+For each resource it relies on, an agent records the source, the revision, when it read the resource, and whether it read all of it. The revision is a commit for a repository source, a release for released material, or a content hash for uncommitted work. Publishing a page does not show that an agent read it.
 
-At startup and after compaction, an agent follows the [shared obligations](../agent-operation.md#all-agents-shared-obligations), compares the revisions it holds with the ones its assignment names, and reports to the Owner any resource that changed or is missing, with the work affected. This contract does not decide when a running agent reloads a resource that changed. The host tasks check how each host loads its context: Claude (`#562`), Codex (`#563`), and OpenCode (`#564`).
+At startup and after compaction, an agent follows the [shared obligations](../agent-operation.md#all-agents-shared-obligations), compares the revisions it read with the ones its assignment names, and reports to the Owner any resource that changed or is missing, with the work affected. This contract does not decide when a running agent reloads a resource that changed.
+
+[Schedule: engineering handbook (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551) requires all four hosts, Antigravity, Claude Code, Codex, and OpenCode, to load the shared rules and skills at session start, and asks each to show it in a fresh session. Of the schedule's tasks, [Claude (#562)](https://github.com/NobleFactor/noblefactor-engprod/issues/562) and [Codex (#563)](https://github.com/NobleFactor/noblefactor-engprod/issues/563) check it on the running host, [OpenCode (#564)](https://github.com/NobleFactor/noblefactor-engprod/issues/564) only reviews likely compatibility without running the host, and none names Antigravity.
 
 ## 5. Handoffs
 
-A handoff names its inputs and their revisions, its outputs, the decisions made, and the questions still open. Each role's page says what the role delivers. Each output is marked as proposed, approved, implemented, or verified ([links, changes and history](../../standards/documentation.md#links-changes-and-history)).
+A handoff names its inputs and their revisions, its outputs, the decisions made, and the questions still open. Each role's page says what the role delivers. Each output is marked proposed, approved, implemented, merged, deployed, or verified, and a merged output names the commit it merged as ([links, changes and history](../../standards/documentation.md#links-changes-and-history)).
