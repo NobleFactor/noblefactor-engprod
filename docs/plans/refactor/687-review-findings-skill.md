@@ -45,12 +45,12 @@ documents:
 
 ## 2. Summary and promised result
 
-Two shared skills and three small fixes go out in one pull request, as the Owner directed on 2026-12-10. The skill that agents use to report findings is named `show-review-findings`, the word we use in chat, instead of `show-inspection-report`, and every live document that sends agents to it uses the new name. A new skill, `submit-owner-script`, puts the checks for a script or command the Owner runs in front of an agent when it writes one. `git-open-branch` stops linking each new worktree to git-crypt's key folder, the Go standard states the test entry point exemption, and four unticked plan boxes say `writ deploy` instead of the form writ refuses. Two records owed since pull request `#685` merged ride along: its audit's lessons, in agent rules, and the completion of its plan.
+Two shared skills and three small fixes go out in one pull request, as the Owner directed on 2026-12-10. The skill that agents use to report findings is named `show-review-findings`, the word we use in chat, instead of `show-inspection-report`, and every live document that sends agents to it uses the new name. A new skill, `submit-owner-script`, puts the checks for a script or command the Owner runs in front of an agent when it writes one. `git-open-branch` stops linking each new worktree to git-crypt's key folder, the Go standard states the test entry point exemption, and four unticked plan boxes say `writ deploy` instead of the form writ refuses. Two records owed since pull request `#685` merged ride along: its audit's lessons, in agent rules, and the completion of its plan. On 2026-12-11 the Owner added the last item of step 5 (`#599`): a catalog of the shared skills, linked from the handbook, with the writing skill's entry, so this pull request also closes `#599`.
 
 Out of scope:
 
 - The old name in the plans for the sandbox roadmap (`docs/plans/doc/651-sandbox-roadmap.md`) and the documentation guidance (`docs/plans/doc/599-documentation-guidance.md`), which record what that work did.
-- The skills' catalog entries, which wait for the skill catalog (`#560`).
+- The skill standard and the reshaped schedule skills, which are `#560`'s work.
 - The workflow deprecation warnings (`#688`) and the issues the Owner put at the end of the schedule on 2026-12-10: `#334`, `#337`, `#399` and `#434`.
 
 ## Issue 687
@@ -144,7 +144,7 @@ The workstation design's sentence that lists the shared skills changes: the find
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the skills, the fixes and the records are the work | The branch's commits | Done: one commit for each of the four phases |
+| Implementation | Yes: the skills, the fixes and the records are the work | The branch's commits | Done: one commit for each of the first four phases, and two for the fifth |
 | Merge | Yes: the hosts get the skills, and the Owner's Mac gets `git-open-branch`, from develop through writ | The pull request and its merge commit | Pending |
 | Deployment | Yes: the hosts reach the skills, and the Owner reaches `git-open-branch`, through writ's links | On the Owner's Mac, `writ deploy` converges, the links of both skills resolve to the layer's copies, and the old links are gone | Pending |
 | Verification | Yes | Each host lists both skills in a fresh session, the next first script opens its worktree with the deployed `git-open-branch`, and the next audit finds none of the slips | Pending |
@@ -177,6 +177,12 @@ The workstation design's sentence that lists the shared skills changes: the find
 
 - [x] After `writ deploy` and the comments on `#558`, `#599` and `#600`, the plan of `#685` records its milestones and reads complete, in one commit with this plan.
 
+<a id="phase-5-the-catalog-entry-that-completes-step-5"></a>
+
+### 9.5 Phase 5: The catalog entry that completes step 5
+
+- [x] The catalog of shared skills, its link from the handbook index, and both plans.
+
 <a id="files-and-related-assets"></a>
 
 ## 10. Files and related assets
@@ -186,6 +192,7 @@ The workstation design's sentence that lists the shared skills changes: the find
 - Create: `Home/common/.config/agents/skills/submit-owner-script/SKILL.md`, and links to it in `Home/common/.claude/skills/` and `Home/common/.codex/skills/`.
 - Modify, for the skills and the records: `Home/common/.config/agents/skills/show-review-findings/SKILL.md`, `Home/common/.config/agents/AGENTS.md`, `Home/common/.config/agents/skills/write-engineering-document/SKILL.md`, `docs/engineering/agent-operation.md`, `docs/engineering/agents/reviewer.md`, `docs/engineering/agents/auditor.md`, `docs/templates/review-comment.md`, `docs/architecture/agentic-developer-workstation.md`, `docs/guides/agent-rules.md`, and `docs/plans/doc/599-documentation-guidance.md`.
 - Modify, for the fixes: `Home/common/.local/bin/git-open-branch`, `Home/common/.local/share/man/man1/git-open-branch.1`, `docs/standards/coding/go.md`, `docs/plans/chore/237-base-layer-ships-a-star-gh.md`, `docs/plans/fix/241-blank-linktype-hides-dead-links.md`, and `docs/plans/fix/247-open-branch-no-track.md`.
+- Create, for `#599`: `docs/engineering/agents/skills.md`, linked from `docs/engineering/index.md`.
 - Modify: this plan.
 - Unchanged: `docs/plans/doc/651-sandbox-roadmap.md`.
 
@@ -196,4 +203,4 @@ The workstation design's sentence that lists the shared skills changes: the find
 - The work starts from develop at `43a8b03`, the merge of `#685`.
 - Phase 4 followed the Owner's `writ deploy` on 2026-12-11 and the comments on `#558`, `#599` and `#600`.
 - Draft pull request `#616` changes agent pages too; whichever merges second merges develop first.
-- The skill catalog (`#560`) will list both skills.
+- The skill catalog that phase 5 adds lists both skills, and `#560` reshapes it.
