@@ -144,7 +144,7 @@ The workstation design's sentence that lists the shared skills changes: the find
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the skills, the fixes and the records are the work | The branch's commits | Pending |
+| Implementation | Yes: the skills, the fixes and the records are the work | The branch's commits | Done: one commit for each of the four phases |
 | Merge | Yes: the hosts get the skills, and the Owner's Mac gets `git-open-branch`, from develop through writ | The pull request and its merge commit | Pending |
 | Deployment | Yes: the hosts reach the skills, and the Owner reaches `git-open-branch`, through writ's links | On the Owner's Mac, `writ deploy` converges, the links of both skills resolve to the layer's copies, and the old links are gone | Pending |
 | Verification | Yes | Each host lists both skills in a fresh session, the next first script opens its worktree with the deployed `git-open-branch`, and the next audit finds none of the slips | Pending |
@@ -175,7 +175,7 @@ The workstation design's sentence that lists the shared skills changes: the find
 
 ### 9.4 Phase 4: The completion of the plan of pull request 685
 
-- [ ] After `writ deploy` and the comments on `#558`, `#599` and `#600`, the plan of `#685` records its milestones and reads complete, in one commit with this plan.
+- [x] After `writ deploy` and the comments on `#558`, `#599` and `#600`, the plan of `#685` records its milestones and reads complete, in one commit with this plan.
 
 <a id="files-and-related-assets"></a>
 
@@ -194,6 +194,6 @@ The workstation design's sentence that lists the shared skills changes: the find
 ## 11. Dependencies, overlaps and blockers
 
 - The work starts from develop at `43a8b03`, the merge of `#685`.
-- Phase 4 waits for the Owner's `writ deploy` and for the comments on `#558`, `#599` and `#600`.
+- Phase 4 followed the Owner's `writ deploy` on 2026-12-11 and the comments on `#558`, `#599` and `#600`.
 - Draft pull request `#616` changes agent pages too; whichever merges second merges develop first.
 - The skill catalog (`#560`) will list both skills.
