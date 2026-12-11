@@ -111,7 +111,7 @@ No design changes. The documentation standard, the design template, and the hand
 | Both skill headers parse | Strict YAML parsing returns each header's fields | Ruby's YAML parser | The branch |
 | A small design stays small | The standard states the rule, and the design template points to it | Reading them | The merged pull request |
 | The skill works on a real document | The rule and the template are reviewed against the skill, and what the review found and changed is recorded | The closing comment on `#599` | `#599` |
-| The context contract is published | It says what every role receives, what an assignment names, how the host server, session, assignment, and view relate, what an agent records about its identity and what it read, and what a handoff holds; the Designer's page names the architecture decisions it hands on | Reading them against the evidence of completion on `#558` | The merged pull request |
+| The context contract is published | It says what every role receives, what an assignment names, how the role, host server, session, assignment, and view relate, what an agent records about its identity and what it read, and what a handoff holds; the Designer's page names the architecture decisions it hands on | Reading them against the evidence of completion on `#558` | The merged pull request |
 | The checks pass | `make check` and CI's four checks | The pull request's checks | The pull request |
 
 <a id="required-completion-milestones"></a>

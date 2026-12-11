@@ -38,7 +38,7 @@ An assignment names:
 
 A missing value is marked unknown, with the reason and the work it blocks. An agent never infers a missing value from a branch, a folder, or a title, and it holds the work that needs the value until the Owner supplies it. A value that does not apply to the role is marked not applicable.
 
-A specialist role is not one of the process's [responsibilities](../process.md#roles-and-responsibilities): a Reviewer or Standards auditor agent does not take on the Owner's accountability. An assignment grants nothing by itself. Git, pull request scripts, merges, talking to another worker, and another worker's files each need their own grant ([authority](../agent-operation.md#owner-supervised-agents-authority-and-progression)). Messages between a controller and its worker inside an approved assignment need none ([conversations](../agent-operation.md#owner-supervised-agents-conversations)).
+A specialist role is not one of the process's [responsibilities](../process.md#roles-and-responsibilities): a Reviewer or Standards auditor agent does not take on the Owner's accountability. An assignment grants nothing by itself. Git, pull request scripts, merges, and another worker's files each need their own grant ([authority](../agent-operation.md#owner-supervised-agents-authority-and-progression)). Talking to another worker needs the Owner's approval, naming the participants and the topic. Messages between a controller and its worker inside an approved assignment need no approval, but they must stay observable ([conversations](../agent-operation.md#owner-supervised-agents-conversations)).
 
 ## 3. Identity
 
@@ -46,12 +46,13 @@ The workstation design defines the identities an assignment keeps apart ([identi
 
 | Identity | What it is |
 | --- | --- |
-| Host server | One running Antigravity, Claude, Codex, or OpenCode instance: the host's daemon. It can serve several sessions and several roles, and it can outlive the views attached to it. |
-| Session | The host's own conversation, the primary conversation the assigned work happens in. Routine recovery keeps its identity. |
-| Assignment | The role, the work, and the authority the Owner gives one session. |
+| Role | The specialist an agent acts as, such as the Designer or the Reviewer. |
+| Host server | One running Antigravity, Claude, Codex, or OpenCode instance: the host's daemon. It manages its sessions, can serve several roles, and can outlive the views attached to it. |
+| Session | The host's own conversation: the primary conversation a role works in. Routine recovery keeps its identity. |
+| Assignment | The bounded work a role is given: its objective, its issue or step, its sources and permissions, and the outcome recorded when it ends. |
 | View | One client attached to a session, such as a terminal or an editor window. A view can close and open again without changing the session. |
 
-A second view attaches to the session that is already there. It works in that session's role, with that session's authority, and it opens no new assignment. A role is not tied to one host, and starting another role does not start another host server.
+Within a schedule's environment, each role has at most one authoritative session. A second view attaches to that session: it works in the session's role, with the session's authority, and it opens no new assignment. When an assignment ends, the role and its session continue.
 
 An agent records its host and the host's version, its model's provider, identifier, and family, and its session's native identity and name, and it records any change to them when the change happens. Audit independence rests on the model actually used, never on the host's name ([compliance auditing](../agent-operation.md#compliance-auditing)).
 
@@ -65,4 +66,4 @@ At startup and after compaction, an agent follows the [shared obligations](../ag
 
 ## 5. Handoffs
 
-A handoff names its inputs and their revisions, its outputs, the decisions made, and the questions still open. Each role's page says what the role delivers. Each output is marked proposed, approved, implemented, merged, deployed, or verified, and a merged output names the commit it merged as ([links, changes and history](../../standards/documentation.md#links-changes-and-history)).
+A handoff names its inputs and their revisions, its outputs, the decisions made, and the questions still open. Each role's page says what the role delivers. Each output is marked proposed, approved, implemented, merged, deployed, or verified, and a merged output names its merge commit. The [documentation standard](../../standards/documentation.md#links-changes-and-history) and the tenth of the [common commandments](commandments.md) keep these states apart.
