@@ -8,6 +8,9 @@ documents:
   - kind: Skill
     path: Home/common/.config/agents/skills/show-review-findings/SKILL.md
     text: "show-review-findings skill"
+  - kind: Skill
+    path: Home/common/.config/agents/skills/submit-owner-script/SKILL.md
+    text: "submit-owner-script skill"
   - kind: Guide
     path: docs/guides/pr-script-template.md
     text: "Pull request scripts and git deliver-pr"
@@ -79,7 +82,7 @@ Read at develop's `43a8b03`, the merge of `#685`:
 - The findings skill is `Home/common/.config/agents/skills/show-inspection-report/SKILL.md`. Claude Code and Codex reach it through the links `Home/common/.claude/skills/show-inspection-report` and `Home/common/.codex/skills/show-inspection-report`, each pointing at `../../.config/agents/skills/show-inspection-report`. Antigravity and OpenCode read the whole shared skills folder.
 - Seven documents send agents to it by name: `Home/common/.config/agents/AGENTS.md`, `Home/common/.config/agents/skills/write-engineering-document/SKILL.md`, `docs/engineering/agent-operation.md` (twice), `docs/engineering/agents/reviewer.md`, `docs/engineering/agents/auditor.md`, `docs/templates/review-comment.md`, and `docs/architecture/agentic-developer-workstation.md`. No other layer on the Owner's Mac names it, and neither does devlore-cli.
 - The rules for a script the Owner runs are in the PR script template (`docs/guides/pr-script-template.md`), the pull request and worktree procedures, the Owner's instructions to each host, and the agents' own notes. No skill gathers them.
-- The audit of `#685` on 2026-12-10 found five slips in scripts and handovers: a script handed over with a stale header, a script overwritten without being read first, a handover that left out an edit to a pull request's description, a plan committed together with its work, and a command that would have moved the Owner's files to test a theory nobody had checked. The Owner accepted that day that the lessons go into agent rules (`docs/guides/agent-rules.md`) once `#685` merged.
+- Two audits found five slips in scripts and handovers. On 2026-12-07, the audit of the sandbox design's dispositions (`#650`) found a script handed over with a stale header. On 2026-12-10, the audit of `#685` found a script overwritten without being read first, a handover that left out an edit to a pull request's description, a plan committed together with its work, and a command that would have moved the Owner's files to test a theory nobody had checked. The Owner accepted on 2026-12-10 that the lessons go into agent rules (`docs/guides/agent-rules.md`) once `#685` merged.
 - After the merge, two more slips came in the first script for `#687`: it named a branch type that the branch rules refuse, and its header said `star github plan link` writes the issue's table, when it rewrites the whole section, which deleted the issue's design-impact statement.
 - The workstation design lists the shared skills as `get-schedule-assignment`, `get-schedule-status`, and `show-inspection-report`. It leaves out `write-engineering-document`, which `#685` added.
 - `Home/common/.local/bin/git-open-branch` links a new worktree to git-crypt's key folder at lines 277 to 291, and its man page, `Home/common/.local/share/man/man1/git-open-branch.1`, cites `git-crypt(1)` at line 205. No test mentions git-crypt.
@@ -99,7 +102,7 @@ The workstation design's sentence that lists the shared skills changes: the find
 
 - `#687`: move the skill's folder to `Home/common/.config/agents/skills/show-review-findings/`, and replace the Claude Code and Codex links with links of the new name. In its `SKILL.md`, set `name: show-review-findings`, and reword the description and heading to speak of findings; its rules for a report stay as they are. Each of the seven documents takes the new name and link, and a frontmatter `updated:` date, where there is one, becomes the commit's date. This plan's `documents:` entry for the skill moves to the new path in the same commit.
 - `#686`: add `Home/common/.config/agents/skills/submit-owner-script/SKILL.md`, linked from the Claude Code and Codex folders as the other shared skills are. It holds the six checks listed on `#686`, and the check that names every GitHub write also says what each write replaces. It links the PR script template for the script's layout instead of restating it. The shared rules file gets one line that sends agents to it, as it does for the findings skill, the workstation design's list gains it, and this plan's `documents:` gains it in the same commit.
-- Agent rules: one recorded incident for the audit's five slips and the two after the merge, in the form of the page's last two incidents, pointing at the new skill.
+- Agent rules: one recorded incident for the five slips the two audits found and the two after the merge, in the form of the page's last two incidents, pointing at the new skill.
 - `#248`: remove the git-crypt block from `git-open-branch` and the `git-crypt(1)` reference from its man page.
 - `#251`: section 4 of the Go standard states the exemption and its boundary: in a `_test.go` file, a function whose name begins `Test`, `Benchmark`, `Fuzz` or `Example` needs no `Parameters:` section, and a helper in a test file keeps the full rule. Section 9 states that a test entry point still needs a doc comment, and the standard names `star lint go-style` as what enforces both.
 - `#252`: the four boxes say `writ deploy`. The records `#252` lists as out of scope stay as written.
@@ -160,7 +163,7 @@ The workstation design's sentence that lists the shared skills changes: the find
 
 ### 9.2 Phase 2: The skill for Owner-run scripts
 
-- [ ] The skill, its two links, the line in the shared rules file, the workstation design's list, the incident in agent rules, and this plan, in one commit, with `make check` and a local link check passing.
+- [x] The skill, its two links, the line in the shared rules file, the workstation design's list, the incident in agent rules, and this plan, in one commit, with `make check` and a local link check passing.
 
 <a id="phase-3-three-small-fixes"></a>
 
