@@ -3,11 +3,11 @@ title: "Rename the findings skill, add a skill for scripts the Owner runs, and t
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/687
 status: active
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 documents:
   - kind: Skill
-    path: Home/common/.config/agents/skills/show-inspection-report/SKILL.md
-    text: "show-inspection-report skill"
+    path: Home/common/.config/agents/skills/show-review-findings/SKILL.md
+    text: "show-review-findings skill"
   - kind: Guide
     path: docs/guides/pr-script-template.md
     text: "Pull request scripts and git deliver-pr"
@@ -154,7 +154,7 @@ The workstation design's sentence that lists the shared skills changes: the find
 
 ### 9.1 Phase 1: Rename
 
-- [ ] Move the folder and the two links, reword the skill's header, and update the seven documents and this plan in one commit, with `make check` and a local link check passing.
+- [x] Move the folder and the two links, reword the skill's header, and update the seven documents and this plan in one commit, with `make check` and a local link check passing.
 
 <a id="phase-2-the-skill-for-owner-run-scripts"></a>
 

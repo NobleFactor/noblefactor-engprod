@@ -2,14 +2,14 @@
 title: "Review comment template"
 status: draft
 created: 2026-11-19
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Review comment template
 
 [Up: Work templates](index.md)
 
-Use this template for each finding of a review or an audit, and for a review comment on a pull request. The [show-inspection-report skill](../../Home/common/.config/agents/skills/show-inspection-report/SKILL.md) says what each part must say. Remove the bracketed instructions and the example before you post.
+Use this template for each finding of a review or an audit, and for a review comment on a pull request. The [show-review-findings skill](../../Home/common/.config/agents/skills/show-review-findings/SKILL.md) says what each part must say. Remove the bracketed instructions and the example before you post.
 
 ## 1. Finding
 

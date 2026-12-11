@@ -47,4 +47,4 @@ Review meaning first, then completeness, then prose. Repository checks cover for
 4. **Prose.** Walk through section 2. Read the document aloud, or come back to it later: each catches what a first pass misses ([editing](https://developers.google.com/tech-writing/two/editing)).
 5. **Links.** Follow every link and anchor. No check does it for you.
 
-Report what you find with the [show-inspection-report skill](../show-inspection-report/SKILL.md). When the review is part of the work, record what it found and what changed.
+Report what you find with the [show-review-findings skill](../show-review-findings/SKILL.md). When the review is part of the work, record what it found and what changed.
