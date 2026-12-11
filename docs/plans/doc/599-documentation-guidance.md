@@ -50,7 +50,11 @@ documents:
 
 Agents get one shared skill, `write-engineering-document`, for writing, revising, and reviewing engineering documents with Google's writing guidance, and the documentation standard links to it. The standard also lets a small design leave out the arc42 sections that do not apply to it. The handbook gains the shared agent context contract: what every role receives, what an assignment names, how an agent's identities relate, and what an agent records about what it read; and the Designer's role page names the architecture decisions it hands on. Steps 2 and 6 of Schedule: engineering handbook (`#551`) then close. Step 5 stays open for its skill's catalog entry, which waits for the skill catalog (`#560`).
 
-Out of scope: the skill's catalog entry, which waits for the skill catalog (`#560`); checking that each host loads the skill and the context (`#562`, `#563`, and `#564`); and the other work on draft pull request `#616`.
+Out of scope:
+
+- The skill's catalog entry, which waits for the skill catalog (`#560`).
+- Checking that each host loads the skill and the context. Section 4 of the [context contract](../../engineering/agents/context.md) says which tasks cover it: Claude (`#562`) and Codex (`#563`) check it on the running host, OpenCode (`#564`) gets only a compatibility review, and no task names Antigravity.
+- The other work on draft pull request `#616`.
 
 ## Issue 599
 
@@ -110,7 +114,7 @@ No design changes. The documentation standard, the design template, and the hand
 | The skill is published | The skill, its two links, and the line in section 1.3 are on develop | Reading them | The merged pull request |
 | Both skill headers parse | Strict YAML parsing returns each header's fields | Ruby's YAML parser | The branch |
 | A small design stays small | The standard states the rule, and the design template points to it | Reading them | The merged pull request |
-| The skill works on a real document | The rule and the template are reviewed against the skill, and what the review found and changed is recorded | The closing comment on `#599` | `#599` |
+| The skill works on a real document | The rule and the template are reviewed against the skill, and what the review found and changed is recorded | The progress comment on `#599` after the merge, which records what the trial found and what changed | `#599` |
 | The context contract is published | It says what every role receives, what an assignment names, how the role, host server, session, assignment, and view relate, what an agent records about its identity and what it read, and what a handoff holds; the Designer's page names the architecture decisions it hands on | Reading them against the evidence of completion on `#558` | The merged pull request |
 | The checks pass | `make check` and CI's four checks | The pull request's checks | The pull request |
 
