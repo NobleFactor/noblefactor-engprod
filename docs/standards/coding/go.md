@@ -119,7 +119,8 @@ Every exported method (and unexported helpers):
 - Include `Parameters:` only when the function or method has parameters; include `Returns:` only when it returns values. Omit empty sections.
 - Default values documented inline
 - Unexported helpers also get full doc comments, with `Parameters:` and `Returns:` sections when applicable.
-- A test entry point needs no `Parameters:` section. A test entry point is a function in a `_test.go` file whose name begins with `Test`, `Benchmark`, `Fuzz`, or `Example`; the testing framework fixes its parameters, so the section would say the same thing in every test. The exemption covers nothing else: a helper in a test file keeps the full rule, and so does a function whose name begins with `Test` outside a test file. The Owner approved the exemption on 2026-09-29 ([NobleFactor/devlore-cli#964](https://github.com/NobleFactor/devlore-cli/issues/964)), and `star lint go-style` enforces it with the rest of this section.
+- A Go test entry point may omit `Parameters:` because the framework fixes its parameters. Test helpers and functions outside test files follow the full rule. The [test entry point ruling](https://github.com/NobleFactor/devlore-cli/issues/964) exempts only the parameter section.
+- For functions and methods, `star lint go-style` checks for a doc comment and looks for the applicable `Parameters:` and `Returns:` markers. It skips the parameter-marker check for names beginning with `Test`, `Benchmark`, `Fuzz`, or `Example` in a `_test.go` file. A helper with one of those prefixes also passes that automated check. Reviewers check the function's role, the summary, formatting and descriptions, including default values.
 
 ## 5. Struct Design
 

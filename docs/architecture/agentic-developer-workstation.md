@@ -247,21 +247,21 @@ The handbook supplies approved common/role reading sets, and the [shared agent a
 
 ### 5.5 Shared agent assets
 
-Every supported host, Antigravity (`agy`), Claude Code, Codex, and OpenCode, loads the same rules and skills from one folder, `$HOME/.config/agents` ([W6](agentic-developer-workstation.decisions.md#w6)). writ deploys the folder from noblefactor-engprod's `Home/common/.config/agents`, on a workstation and in every sandbox, where noblefactor-engprod is the base layer. The folder holds two things:
+The [shared layout](agentic-developer-workstation.decisions.md#w6) gives Antigravity (`agy`), Claude Code, Codex, and OpenCode one source for rules and skills. The source is noblefactor-engprod's `Home/common/.config/agents` in the base layer. Each host reads the paths below. Codex has a separate source for its user rules on the Owner's Mac. The folder holds two things:
 
 - `AGENTS.md`, the shared rules. It names the engineering handbook's common commandments and role pages, so the rules lead every host to the handbook.
 - `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `get-schedule-assignment`, `get-schedule-status`, `show-review-findings`, `submit-owner-script`, and `write-engineering-document`. The two schedule skills moved here from Claude Code's folder unchanged, so when `NFEP_AGENT_SCHEDULE` is unset, `get-schedule-assignment` still looks for the schedule in Claude Code's session record, and on another host it answers `none`. Reshaping both for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560).
 
-No host looks in `$HOME/.config/agents` on its own, so the layer also deploys a link from each host's own rules and skills locations:
+The hosts discover the following paths on the workstation.
 
 | Host | Rules | Skills |
 | --- | --- | --- |
 | Antigravity (`agy`) | `$HOME/.gemini/AGENTS.md` | `$HOME/.gemini/config/skills`, one link for the whole folder |
 | Claude Code | `$HOME/.claude/rules/agents.md` | `$HOME/.claude/skills/<name>`, one link for each skill, because Claude Code keeps its own `synced` folder there |
-| Codex | `$HOME/.codex/AGENTS.md`; open, because the personal layer deploys this file today | `$HOME/.codex/skills/<name>`, one link for each skill, because Codex keeps its own `.system` folder there |
+| Codex | `$HOME/.codex/AGENTS.md` from the personal layer. [Codex consumption (#563)](https://github.com/NobleFactor/noblefactor-engprod/issues/563) tracks the cutover | `$HOME/.codex/skills/<name>`, one link for each skill, because Codex keeps its own `.system` folder there |
 | OpenCode | `$HOME/.config/opencode/AGENTS.md` | `$HOME/.config/opencode/skills`, one link for the whole folder |
 
-A hand-built copy of this layout was tested on 2026-12-09 with agy 1.5.18, Claude Code 2.1.339, Codex 0.174.0, and OpenCode 2.5.0. Each host, started in an empty folder, listed the shared findings skill, then named `report-findings`. Antigravity, Claude Code, and OpenCode also quoted the shared rules file. Codex was not tested with it, because its only user rules file still comes from the personal layer. The test's links led to `$HOME/.config/agents` directly, and no `writ deploy` of this layout has run yet, on a workstation or in a sandbox.
+A hand-built copy of this layout was tested on 2026-12-09 with agy 1.5.18, Claude Code 2.1.339, Codex 0.174.0, and OpenCode 2.5.0. Each host, started in an empty folder, listed the shared findings skill, then named `report-findings`. Antigravity, Claude Code, and OpenCode also quoted the shared rules file. Codex was not tested with it, because its only user rules file still comes from the personal layer. The test used direct links to `$HOME/.config/agents`. On December 11, 2026, the Owner deployed the earlier writing-skill revision (`43a8b036`) on the Mac. The deploy completed healthy and installed the writing-skill links. The [delivery record](../plans/doc/599-documentation-guidance.md#required-completion-milestones) records that run. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) covers the two skills in PR #689 after deployment.
 
 writ deploys each of these links as a link to the layer's own copy of it, so a host reads the shared folder inside the base layer's clone, not `$HOME/.config/agents`. While only the base layer supplies the folder, the two hold the same files. A team or personal layer that adds a skill or replaces the rules file changes `$HOME/.config/agents` but not what the hosts read, until writ deploys a layer's link as the link itself. Until then, every rule and skill that the hosts must load goes in the base layer.
 

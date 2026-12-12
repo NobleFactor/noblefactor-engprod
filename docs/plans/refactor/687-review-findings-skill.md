@@ -1,10 +1,13 @@
 ---
-title: "Rename the findings skill, add a skill for scripts the Owner runs, and three small fixes"
+title: "Publish the shared skills catalog, rename the findings skill, add the Owner-script skill, and correct three engineering instructions"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/687
 status: active
 created: 2026-12-10
 updated: 2026-12-11
 documents:
+  - kind: Catalog
+    path: docs/engineering/agents/skills.md
+    text: "Shared skills catalog"
   - kind: Skill
     path: Home/common/.config/agents/skills/show-review-findings/SKILL.md
     text: "show-review-findings skill"
@@ -31,7 +34,7 @@ documents:
     text: "Schedule: engineering handbook (NobleFactor/noblefactor-engprod#551)"
 ---
 
-# Rename the findings skill, add a skill for scripts the Owner runs, and three small fixes
+# Publish the shared skills catalog, rename the findings skill, add the Owner-script skill, and correct three engineering instructions
 
 <a id="role-assignments"></a>
 
@@ -39,7 +42,8 @@ documents:
 
 - Owner: David Noble.
 - Participant: Claude Code, which renames the findings skill, writes the new skill, makes the three fixes and the two records, and writes this plan.
-- Reviewer and Standards Auditor: as the Owner directs before the merge.
+- Codex handles the review corrections and prepares the Owner’s update to PR #689.
+- The Reviewer checks the result. The Standards Auditor audits when the Owner directs.
 
 <a id="summary-and-promised-result"></a>
 
@@ -52,6 +56,10 @@ Out of scope:
 - The old name in the plans for the sandbox roadmap (`docs/plans/doc/651-sandbox-roadmap.md`) and the documentation guidance (`docs/plans/doc/599-documentation-guidance.md`), which record what that work did.
 - The skill standard and the reshaped schedule skills, which are `#560`'s work.
 - The workflow deprecation warnings (`#688`) and the issues the Owner put at the end of the schedule on 2026-12-10: `#334`, `#337`, `#399` and `#434`.
+
+## Issue 599
+
+[Writing guidance and shared writing skill (#599)](https://github.com/NobleFactor/noblefactor-engprod/issues/599) needs a catalog entry reachable from the handbook that links the skill and its three Google sources. PR #685 delivered the skill and its document trial.
 
 ## Issue 687
 
@@ -82,7 +90,7 @@ Read at develop's `43a8b03`, the merge of `#685`:
 - The findings skill is `Home/common/.config/agents/skills/show-inspection-report/SKILL.md`. Claude Code and Codex reach it through the links `Home/common/.claude/skills/show-inspection-report` and `Home/common/.codex/skills/show-inspection-report`, each pointing at `../../.config/agents/skills/show-inspection-report`. Antigravity and OpenCode read the whole shared skills folder.
 - Seven documents send agents to it by name: `Home/common/.config/agents/AGENTS.md`, `Home/common/.config/agents/skills/write-engineering-document/SKILL.md`, `docs/engineering/agent-operation.md` (twice), `docs/engineering/agents/reviewer.md`, `docs/engineering/agents/auditor.md`, `docs/templates/review-comment.md`, and `docs/architecture/agentic-developer-workstation.md`. No other layer on the Owner's Mac names it, and neither does devlore-cli.
 - The rules for a script the Owner runs are in the PR script template (`docs/guides/pr-script-template.md`), the pull request and worktree procedures, the Owner's instructions to each host, and the agents' own notes. No skill gathers them.
-- Two audits found five slips in scripts and handovers. On 2026-12-07, the audit of the sandbox design's dispositions (`#650`) found a script handed over with a stale header. On 2026-12-10, the audit of `#685` found a script overwritten without being read first, a handover that left out an edit to a pull request's description, a plan committed together with its work, and a command that would have moved the Owner's files to test a theory nobody had checked. The Owner accepted on 2026-12-10 that the lessons go into agent rules (`docs/guides/agent-rules.md`) once `#685` merged.
+- Two audits found five slips in scripts and handovers. On 2026-12-07, the audit of the sandbox design's dispositions (`#650`) found a script handed over with a stale header. On 2026-12-10, the audit of `#685` found a script overwritten without being read first, a handover that left out an edit to a pull request's description, two runs that proceeded from a committed proposal directly to implementation before the Owner could review the committed proposal and direct work to start (`9e64f802` to `56941a6e`, then `78a6b8b6` to `6cf11c85`), and a command that would have moved the Owner's files to test a theory nobody had checked. The Owner accepted on 2026-12-10 that the lessons go into agent rules (`docs/guides/agent-rules.md`) once `#685` merged.
 - After the merge, two more slips came in the first script for `#687`: it named a branch type that the branch rules refuse, and its header said `star github plan link` writes the issue's table, when it rewrites the whole section, which deleted the issue's design-impact statement.
 - The workstation design lists the shared skills as `get-schedule-assignment`, `get-schedule-status`, and `show-inspection-report`. It leaves out `write-engineering-document`, which `#685` added.
 - `Home/common/.local/bin/git-open-branch` links a new worktree to git-crypt's key folder at lines 277 to 291, and its man page, `Home/common/.local/share/man/man1/git-open-branch.1`, cites `git-crypt(1)` at line 205. No test mentions git-crypt.
@@ -94,7 +102,7 @@ Read at develop's `43a8b03`, the merge of `#685`:
 
 ## 4. Design impact
 
-The workstation design's sentence that lists the shared skills changes: the findings skill takes its new name, and the list gains `submit-owner-script` and `write-engineering-document`. Nothing else in the design changes, and the three fixes change no design, so no separate design is needed.
+The workstation design lists the renamed findings skill, the Owner-script skill and the writing skill. The review correction distinguishes the base-layer skill paths, Codex’s personal rules and the earlier deployment verified on the Owner’s Mac. The three engineering fixes follow existing decisions.
 
 <a id="proposed-implementation"></a>
 
@@ -104,7 +112,7 @@ The workstation design's sentence that lists the shared skills changes: the find
 - `#686`: add `Home/common/.config/agents/skills/submit-owner-script/SKILL.md`, linked from the Claude Code and Codex folders as the other shared skills are. It holds the six checks listed on `#686`, and the check that names every GitHub write also says what each write replaces. It links the PR script template for the script's layout instead of restating it. The shared rules file gets one line that sends agents to it, as it does for the findings skill, the workstation design's list gains it, and this plan's `documents:` gains it in the same commit.
 - Agent rules: one recorded incident for the five slips the two audits found and the two after the merge, in the form of the page's last two incidents, pointing at the new skill.
 - `#248`: remove the git-crypt block from `git-open-branch`, and the man page's section on encrypted repositories, which cites `git-crypt(1)`.
-- `#251`: section 4 of the Go standard states the exemption and its boundary: in a `_test.go` file, a function whose name begins `Test`, `Benchmark`, `Fuzz` or `Example` needs no `Parameters:` section, and a helper in a test file keeps the full rule. Section 9 states that a test entry point still needs a doc comment, and the standard names `star lint go-style` as what enforces both.
+- `#251`: sections 4 and 9 of the Go standard describe the parameter exemption for framework entry points and the required test-purpose comment. Section 4 gives the filename and prefix test the linter uses and identifies the prose requirements reviewers check.
 - `#252`: the four boxes say `writ deploy`. The records `#252` lists as out of scope stay as written.
 - The completion of `#685`'s plan: after the Owner's `writ deploy` and the comments on `#558`, `#599` and `#600`, the plan records its merge, deployment and verification, ticks its delivery phase, and reads complete.
 
@@ -125,17 +133,16 @@ The workstation design's sentence that lists the shared skills changes: the find
 
 | Criterion | Observable result | Evidence/method | Environment/artifact |
 | --- | --- | --- | --- |
+| The handbook publishes the writing-skill entry | The handbook index reaches the catalog. Its writing row links the skill, Google’s developer style guide, technical writing courses and documentation best practices | Follow the index, skill and three source links | Merged handbook and catalog |
 | The findings skill has its new name | Its folder, its `name:`, and the Claude Code and Codex links are `show-review-findings`, and its description speaks of findings | Read the merged tree | develop at the merge commit |
 | No live document sends agents to the old name | No file outside `docs/plans` names `show-inspection-report` | Search the repository | develop at the merge commit |
 | The new skill is published | The skill holds the six checks on `#686`, and its two links and the line in the shared rules file are on develop | Read them against `#686` | develop at the merge commit |
 | Both skill headers parse | Strict YAML parsing returns each header's fields | Ruby's YAML parser | The branch |
 | git-crypt is gone from `git-open-branch` | Neither the script nor its man page names git-crypt, and the script's tests pass | Search the two files, and `tests/Test-GitOpenBranch` | The pull request's head |
 | The Go standard states the exemption | Sections 4 and 9 say what `#251` asks, and name `star lint go-style` | Read them against `#251` | develop at the merge commit |
-| No unticked box says `writ deploy common` | A search finds it only in the records `#252` lists as out of scope | Search the repository | develop at the merge commit |
+| The four deployment boxes use `writ deploy` and the README points to DevLore’s installation guidance | Inspect the one box each in the plans for #237 and #241 and both boxes in the plan for #247. Check the README’s deployment section for the retired command | Search current instructions and inspect all four boxes. A repository-wide search also matches this plan’s quotations, historical plans and preserved README and agent-rules snapshots | Merged documents |
 | Every changed link resolves | The changed documents' links and anchors resolve | Local link check before the hand-over | The pull request's head |
 | The checks pass | `make check` and CI's checks | The pull request's checks | The pull request |
-| Each host finds both skills | Antigravity, Claude Code, Codex and OpenCode list `show-review-findings` and `submit-owner-script` in a fresh session | Ask each host after `writ deploy` | The Owner's Mac |
-| The skill prevents the slips | The next script written with it passes the Standards Auditor's audit with none of the slips in section 3 | That audit | The next pull request |
 | The plan of `#685` is complete | Its milestones are recorded, its delivery phase is ticked, and it reads complete | Read it | develop at the merge commit |
 
 <a id="required-completion-milestones"></a>
@@ -144,10 +151,14 @@ The workstation design's sentence that lists the shared skills changes: the find
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the skills, the fixes and the records are the work | The branch's commits | Done: one commit for each of the first four phases, and two for the fifth |
+| Implementation | Yes: the skills, the fixes and the records are the work | The branch's commits | Phases 1–5 implemented. The Reviewer held `d9f7bb6a`. The review corrections below are prepared for the Owner’s next commit |
 | Merge | Yes: the hosts get the skills, and the Owner's Mac gets `git-open-branch`, from develop through writ | The pull request and its merge commit | Pending |
-| Deployment | Yes: the hosts reach the skills, and the Owner reaches `git-open-branch`, through writ's links | On the Owner's Mac, `writ deploy` converges, the links of both skills resolve to the layer's copies, and the old links are gone | Pending |
-| Verification | Yes | Each host lists both skills in a fresh session, the next first script opens its worktree with the deployed `git-open-branch`, and the next audit finds none of the slips | Pending |
+| Deployment | Yes | After merge, the Owner fast-forwards develop, runs `git deliver-pr finish --pr 689` in the main clone, then runs `writ deploy`. Record the merge and deployment revision and trace | Pending merge and deployment |
+| Verification of the branch-opening fix (#248) | Yes | Record the first real worktree opened with the deployed command on the issue | Pending first use |
+
+All six original issues close when the Owner merges PR #689. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) owns the installed-path checks, including dangling retired links, and the fresh-session results for Antigravity, Claude Code, Codex and OpenCode. Each host must list the renamed findings skill and demonstrate use of the Owner-script checklist on a harmless draft. The follow-up specifies how to verify a surviving link’s target, obtain authorization for its removal and recheck both names. Record any failed deployment or verification on the affected issue and reopen it.
+
+The Owner directs the pre-merge Standards Auditor’s audit after the review corrections. The auditor’s verdict on the next real Owner-run script written using the checklist is separate evidence for the Owner-script issue (#686). Record the qualifying script, its revision and the verdict on that issue when available.
 
 <a id="implementation-phases"></a>
 
@@ -182,6 +193,11 @@ The workstation design's sentence that lists the shared skills changes: the find
 ### 9.5 Phase 5: The catalog entry that completes step 5
 
 - [x] The catalog of shared skills, its link from the handbook index, and both plans.
+
+### 9.6 Review corrections
+
+- [x] Correct the script checklist and its triggers, the host paths and deployment history, the Go linter description, and the verification criteria. Record the missed schedule notification, identify all six issues for the plan linker, and assign the post-deployment host checks to the four-host follow-up (#690).
+- Local verification of the final two earlier commits (`456b4a44` and `d9f7bb6a`) did not finish. The [CI run at `d9f7bb6a`](https://github.com/NobleFactor/noblefactor-engprod/actions/runs/48851230563) passed all four checks. The Owner’s PR update reports the result for the corrected worktree separately.
 
 <a id="files-and-related-assets"></a>
 

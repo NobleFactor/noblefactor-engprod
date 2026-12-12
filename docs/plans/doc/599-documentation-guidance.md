@@ -48,11 +48,11 @@ documents:
 
 ## 2. Summary and promised result
 
-Agents get one shared skill, `write-engineering-document`, for writing, revising, and reviewing engineering documents with Google's writing guidance, and the documentation standard links to it. The standard also lets a small design leave out the arc42 sections that do not apply to it. The handbook gains the shared agent context contract: what every role receives, what an assignment names, how an agent's identities relate, and what an agent records about what it read; and the Designer's role page names the architecture decisions it hands on. Steps 2 and 6 of Schedule: engineering handbook (`#551`) then close. Step 5 stays open for its skill's catalog entry.
+Agents get one shared skill, `write-engineering-document`, for writing, revising, and reviewing engineering documents with Google's writing guidance, and the documentation standard links to it. The standard also lets a small design leave out the arc42 sections that do not apply to it. The handbook gains the shared agent context contract: what every role receives, what an assignment names, how an agent's identities relate, and what an agent records about what it read; and the Designer's role page names the architecture decisions it hands on. PR #685 closed steps 2 and 6 of the engineering handbook schedule (#551). Step 5 remained open at that merge for its catalog entry.
 
 Out of scope:
 
-- The skill's catalog entry, which waits for the skill catalog (`#560`).
+- At the merge of PR #685, catalog work was deferred to the skills standard (#560). On December 11 the Owner assigned the writing-skill entry to PR #689.
 - Checking that each host loads the skill and the context. Section 4 of the [context contract](../../engineering/agents/context.md) says which tasks cover it: Claude (`#562`) and Codex (`#563`) check it on the running host, OpenCode (`#564`) gets only a compatibility review, and no task names Antigravity.
 - The other work on draft pull request `#616`.
 
@@ -103,7 +103,7 @@ No design changes. The documentation standard, the design template, and the hand
 - The rule in the design template alone: not taken. Standards hold requirements, and templates demonstrate them (documentation standard, section 2).
 - Merging all of `#616`: not taken. Its other changes belong to other issues, and its workstation changes predate the control-plane and sandbox designs.
 - The assignment example from `#616`, a 173-line template: not taken. The contract's list of what an assignment names is enough until a host needs a file format.
-- Closing `#599` with this pull request: not taken. Its evidence of completion asks for the skill's catalog entry as well, and the catalog is the work of `#560`.
+- PR #685 left the writing-skill issue (#599) open because it delivered the skill and its trial while the catalog entry was still outstanding.
 
 <a id="acceptance-criteria-and-evidence"></a>
 
@@ -173,4 +173,4 @@ No design changes. The documentation standard, the design template, and the hand
 
 The work starts from develop at `7a87968`. Draft pull request `#616` (`#558`, Step 2) also changes the documentation standard, the design template, the common commandments, and the five role pages, so whichever merges second merges develop first. Once this branch merges, its contract replaces the one on `#616`, and the Owner decides what becomes of the rest of `#616`.
 
-`#599` closes with the pull request for `#687`, which publishes the skill's catalog entry, as the Owner directed on 2026-12-11.
+[PR #689](https://github.com/NobleFactor/noblefactor-engprod/pull/689) publishes the [writing-skill catalog entry](../../engineering/agents/skills.md) and closes the writing-skill issue (#599), as the Owner directed on December 11, 2026.
