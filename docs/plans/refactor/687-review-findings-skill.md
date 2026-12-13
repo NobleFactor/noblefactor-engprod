@@ -3,7 +3,7 @@ title: "Publish the shared skills catalog, rename the findings skill, add the Ow
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/687
 status: active
 created: 2026-12-10
-updated: 2026-12-11
+updated: 2026-12-12
 documents:
   - kind: Catalog
     path: docs/engineering/agents/skills.md
@@ -151,14 +151,14 @@ The workstation design lists the renamed findings skill, the Owner-script skill 
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the skills, the fixes and the records are the work | The branch's commits | Phases 1–5 implemented. The Reviewer held `d9f7bb6a`. The review corrections below are prepared for the Owner’s next commit |
+| Implementation | Yes: the skills, the fixes and the records are the work | The branch's commits | Phases 1–5 implemented. The Owner pushed the review corrections in `f427e0c`. The December 12 audit held that revision and the first real Owner-script handoff. Section 9.6 tracks the corrections and rechecks. |
 | Merge | Yes: the hosts get the skills, and the Owner's Mac gets `git-open-branch`, from develop through writ | The pull request and its merge commit | Pending |
 | Deployment | Yes | After merge, the Owner fast-forwards develop, runs `git deliver-pr finish --pr 689` in the main clone, then runs `writ deploy`. Record the merge and deployment revision and trace | Pending merge and deployment |
 | Verification of the branch-opening fix (#248) | Yes | Record the first real worktree opened with the deployed command on the issue | Pending first use |
 
 All six original issues close when the Owner merges PR #689. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) owns the installed-path checks, including dangling retired links, and the fresh-session results for Antigravity, Claude Code, Codex and OpenCode. Each host must list the renamed findings skill and demonstrate use of the Owner-script checklist on a harmless draft. The follow-up specifies how to verify a surviving link’s target, obtain authorization for its removal and recheck both names. Record any failed deployment or verification on the affected issue and reopen it.
 
-The Owner directs the pre-merge Standards Auditor’s audit after the review corrections. The auditor’s verdict on the next real Owner-run script written using the checklist is separate evidence for the Owner-script issue (#686). Record the qualifying script, its revision and the verdict on that issue when available.
+After the Owner pushes the audit corrections and CI passes, the independent Reviewer rechecks the eleven findings on that head. The Standards Auditor rechecks the audit findings, the Reviewer’s verdict on the same head and the new real Owner-script handoff. Record the script, revision and separate handoff verdict on the Owner-script issue (#686).
 
 <a id="implementation-phases"></a>
 
@@ -198,6 +198,9 @@ The Owner directs the pre-merge Standards Auditor’s audit after the review cor
 
 - [x] Correct the script checklist and its triggers, the host paths and deployment history, the Go linter description, and the verification criteria. Record the missed schedule notification, identify all six issues for the plan linker, and assign the post-deployment host checks to the four-host follow-up (#690).
 - Local verification of the final two earlier commits (`456b4a44` and `d9f7bb6a`) did not finish. The [CI run at `d9f7bb6a`](https://github.com/NobleFactor/noblefactor-engprod/actions/runs/48851230563) passed all four checks. The Owner’s PR update reports the result for the corrected worktree separately.
+- [x] Move the chat-notification rule to [Schedule commitment](../../engineering/work-organization.md#schedule-commitment) and retain the missed step 5 notification in incident 23. Update the findings-skill issue (#687) to identify four-host verification (#690) as the owner of installed paths, retired-link cleanup and fresh-session listings. The issue readback matched the intended edit.
+- [ ] Independent Reviewer recheck of all eleven findings on the revision the Owner pushes and CI tests.
+- [ ] Standards Auditor recheck on that revision, including the Owner’s schedule and trailer decisions and a separate verdict on the next real handoff for the Owner-script skill (#686). The first handoff checked the PR head immediately after push and omitted the eight filenames in chat.
 
 <a id="files-and-related-assets"></a>
 
@@ -209,6 +212,7 @@ The Owner directs the pre-merge Standards Auditor’s audit after the review cor
 - Modify, for the skills and the records: `Home/common/.config/agents/skills/show-review-findings/SKILL.md`, `Home/common/.config/agents/AGENTS.md`, `Home/common/.config/agents/skills/write-engineering-document/SKILL.md`, `docs/engineering/agent-operation.md`, `docs/engineering/agents/reviewer.md`, `docs/engineering/agents/auditor.md`, `docs/templates/review-comment.md`, `docs/architecture/agentic-developer-workstation.md`, `docs/guides/agent-rules.md`, and `docs/plans/doc/599-documentation-guidance.md`.
 - Modify, for the fixes: `Home/common/.local/bin/git-open-branch`, `Home/common/.local/share/man/man1/git-open-branch.1`, `docs/standards/coding/go.md`, `docs/plans/chore/237-base-layer-ships-a-star-gh.md`, `docs/plans/fix/241-blank-linktype-hides-dead-links.md`, and `docs/plans/fix/247-open-branch-no-track.md`.
 - Create, for `#599`: `docs/engineering/agents/skills.md`, linked from `docs/engineering/index.md`.
+- Modify the [schedule commitment](../../engineering/work-organization.md#schedule-commitment) in `docs/engineering/work-organization.md` for audit Finding 2. Incident 23 in `docs/guides/agent-rules.md` links to that rule.
 - Modify: this plan.
 - Unchanged: `docs/plans/doc/651-sandbox-roadmap.md`.
 

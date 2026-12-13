@@ -2,7 +2,7 @@
 title: "Work organization"
 status: draft
 created: 2026-10-28
-updated: 2026-11-20
+updated: 2026-12-12
 ---
 
 # Work organization
@@ -34,6 +34,8 @@ The team's Schedule project owns execution records: Schedule selects the commitm
 The Schedule issue links the project filtered to its option. Do not maintain a competing step table or Next column.
 
 Follow Step order and dependencies. The Owner can approve additions, splits, removals, reordering or a changed deliverable. Use the supported move operation with `--reason` recording that approval; it records amendments and consequences on affected Schedule issues. Read back rows and amendments before resuming affected work.
+
+As soon as you know a step will miss its scheduled closure, tell the Owner in chat which step will stay open, what evidence is missing, and where the remaining work belongs. Record the disposition in the plan and tracker.
 
 Update records when work starts, moves, merges or closes. Push before linking Worktree. Record each merge on the step's issue; explain closure without delivery. Follow guarded writes/readback under the [PR procedure](procedures/pull-request.md) and preserve [completion milestones](process.md#completion-and-progression).
 
