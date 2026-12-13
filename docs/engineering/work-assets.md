@@ -42,7 +42,7 @@ Choose a directory under that root according to who needs the artifact and why.
 | `reports/` | Finished standalone reports for the Owner. |
 | `reviews/` | Formal review and audit reports, including rechecks. Give each recheck its own file so readers can trace the verdicts. |
 
-Keep all scratch work under the workspace’s `scratch/` directory. Never use the system temporary directory for it. Set the temporary directory in the agent’s process environment before running tools. On the Owner’s Mac, export `TMPDIR=/Users/david-noble/Workspace/NobleFactor/scratch` in the shell that starts the agent or runs its commands. Scripts inherit this setting and create their scratch directories there.
+Keep all scratch work under the workspace’s `scratch/` directory. Never use the system temporary directory for it. Set the temporary directory in the agent’s process environment before running tools. On the Owner’s Mac, set `TMPDIR` to `/Users/david-noble/Workspace/NobleFactor/scratch`. Export it in the launching shell for processes that inherit that environment. For a Claude Code background session, pass the same absolute path as `env.TMPDIR` in `claude --settings` alongside the schedule variables. Verify it by running `printenv TMPDIR` inside the session before setting anything in its shell. Scripts that the session starts inherit the value.
 
 The root also holds canonical clone entries, issue-named worktrees and the pull request script beside each worktree. A layer clone lives at `~/.local/share/devlore/writ/repos/<clone>`; the workspace entry is its symlink. Keep one canonical clone per layer on the selected PR target, usually the default branch. Development belongs in worktrees.
 
