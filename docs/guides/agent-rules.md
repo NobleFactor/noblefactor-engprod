@@ -125,7 +125,7 @@ See [Agent operation](../engineering/agent-operation.md#owner-supervised-agents-
 
 ## 19. Earlier section: 19. A session keeps its steps current as it goes
 
-See [Agent operation](../engineering/work-organization.md#schedule-commitment).
+See [Schedule commitment](../engineering/work-organization.md#schedule-commitment).
 
 ## 20. Recorded incident: consult preserved decisions first
 
@@ -152,3 +152,5 @@ On 2026-12-07, the Standards Auditor found that Claude Code had handed the Owner
 The notification rule is in [Schedule commitment](../engineering/work-organization.md#schedule-commitment).
 
 After PR #685 merged on December 10, 2026, Claude Code left step 5 of the engineering handbook schedule (#551) open. The writing skill (#599) still lacked its catalog entry. Claude Code recorded the deferral in the plan and pull request description and did not tell the Owner in chat. On December 11 the Owner assigned the entry to [PR #689](https://github.com/NobleFactor/noblefactor-engprod/pull/689).
+
+The Owner judged Claude Code’s failure to complete and close step 5 at the scheduled merge a very serious infraction. The [progress comment on the writing-skill issue](https://github.com/NobleFactor/noblefactor-engprod/issues/599#issuecomment-7630267639) documented the published skill, its installation and the document trial. It also identified the catalog entry still due.
