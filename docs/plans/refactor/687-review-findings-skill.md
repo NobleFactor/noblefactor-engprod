@@ -3,11 +3,20 @@ title: "Publish the shared skills catalog, rename the findings skill, add the Ow
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/687
 status: active
 created: 2026-12-10
-updated: 2026-12-12
+updated: 2026-12-13
 documents:
   - kind: Handbook
     path: docs/engineering/work-assets.md
     text: "Work assets and workspace locations"
+  - kind: Procedure
+    path: docs/engineering/procedures/pull-request.md
+    text: "Pull request procedure"
+  - kind: Handbook
+    path: docs/engineering/agents/coder.md
+    text: "Coder"
+  - kind: Handbook
+    path: docs/engineering/agents/commandments.md
+    text: "Common commandments"
   - kind: Catalog
     path: docs/engineering/agents/skills.md
     text: "Shared skills catalog"
@@ -152,10 +161,10 @@ The workstation design lists the renamed findings skill, the Owner-script skill 
 | git-crypt is gone from `git-open-branch` | Neither the script nor its man page names git-crypt, and the script's tests pass | Search the two files, and `tests/Test-GitOpenBranch` | The pull request's head |
 | The Go standard states the exemption | Sections 4 and 9 say what `#251` asks, and name `star lint go-style` | Read them against `#251` | develop at the merge commit |
 | The four deployment boxes use `writ deploy` and the README points to DevLore’s installation guidance | Inspect the one box each in the plans for #237 and #241 and both boxes in the plan for #247. Check the README’s deployment section for the retired command | Search current instructions and inspect all four boxes. A repository-wide search also matches this plan’s quotations, historical plans and preserved README and agent-rules snapshots | Merged documents |
-| The Coder can verify issue closure before handoff and after merge | The Coder can find the shared skill, identify a missing acceptance criterion in #599 before #685 merged, and verify a completed issue and its schedule row after that merge | Read the PR procedure and exercise both checks against #599 and either #558 or #600 without changing those records | Reviewed PR head and GitHub records for #685 |
+| The Coder can detect a missed closure and ask the Owner for a decision | Pass the handoff trial only if the skill independently identifies the missing catalog entry, detects that the affected issue is absent from the closing list, and drafts a chat message asking the Owner how to handle the missed closure | Give the Coder only the steps from PR #685’s description (2, 5 and 6) and GitHub’s closing list (#558 and #600). After merge, check the merge SHA, issue state and schedule row for #558 or #600 | PR #685’s records at merge for the handoff trial and the completed issue’s records for the post-merge check |
 | Every changed link resolves | The changed documents' links and anchors resolve | Local link check before the hand-over | The pull request's head |
 | The checks pass | `make check` and CI's checks | The pull request's checks | The pull request |
-| The organization workspace rule is reachable from Common commandments | Following the link leads to the organization root and tells the reader where a test fixture, a finished Owner report and an audit verdict belong | Check the destination, all three examples and the existing worktree and script instructions | PR #689 and the merged handbook |
+| The organization workspace rule is reachable from Common commandments | A script places its fixture directory and a verification log another agent reads under the workspace’s `scratch/` folder. All scratch work belongs there and never in the system temporary folder. A finished Owner report goes under `reports/` and an audit verdict under `reviews/` | Follow the link and check all four examples and the existing worktree and Owner-script locations | PR #689 and the merged handbook |
 | The plan of `#685` is complete | Its milestones are recorded, its delivery phase is ticked, and it reads complete | Read it | develop at the merge commit |
 
 <a id="required-completion-milestones"></a>
@@ -213,16 +222,18 @@ The Owner’s script exited successfully on `0dc61ba1`, all four CI jobs passed 
 - Local verification of the final two earlier commits (`456b4a44` and `d9f7bb6a`) did not finish. The [CI run at `d9f7bb6a`](https://github.com/NobleFactor/noblefactor-engprod/actions/runs/48851230563) passed all four checks. The Owner’s PR update reports the result for the corrected worktree separately.
 - [x] Move the chat-notification rule to [Schedule commitment](../../engineering/work-organization.md#schedule-commitment) and retain the missed step 5 notification in incident 23. Update the findings-skill issue (#687) to identify four-host verification (#690) as the owner of installed paths, retired-link cleanup and fresh-session listings. The issue readback matched the intended edit.
 - [x] The independent Reviewer cleared all eleven findings on [`0dc61ba1c3e1e64a970c6e88787581dd48894b02`](https://github.com/NobleFactor/noblefactor-engprod/commit/0dc61ba1c3e1e64a970c6e88787581dd48894b02). All four CI jobs passed on that revision.
-- [ ] Standards Auditor recheck on that revision, including the Owner’s schedule and trailer decisions and a separate verdict on the next real handoff for the Owner-script skill (#686). The first handoff checked the PR head immediately after push and omitted the eight filenames in chat.
+- The Reviewer cleared correction commit `1567657c` and held plan amendment `c8cfb643`. This correction revises the closure trial and its Owner-message requirement, identifies the head for the Auditor’s recheck, specifies workspace scratch for script-created directories and shared verification logs, and adds the three affected handbook pages to the document list. The Owner’s script aligns the two issues’ evidence items and corrects the review history and remaining work in the PR description.
+- [ ] The Standards Auditor rechecks the head submitted for audit, including the Owner’s schedule and trailer decisions and the separate verdict on the real Owner-script handoff (#686). Record the exact SHA the Auditor clears before ticking this box.
 
 ### 9.7 Organization workspace
 
-- [ ] Define the organization workspace in [Workspace locations](../../engineering/work-assets.md#workspace-locations). Show the NobleFactor root and the purposes of its `scratch/`, `reports/` and `reviews/` directories. Link that section from [Common commandments](../../engineering/agents/commandments.md). Verify the link, the Markdown frontmatter and the repository checks. The workspace rule is delivered at the merge of PR #689.
+- [ ] Define the organization workspace in [Workspace locations](../../engineering/work-assets.md#workspace-locations) and link it from [Common commandments](../../engineering/agents/commandments.md). Show the NobleFactor root. Place all scratch work under its `scratch/` folder, including directories a script creates. Never use the system temporary folder for scratch work. Verify that a test fixture and a verification log another agent reads belong in `scratch/`, a finished Owner report in `reports/` and an audit verdict in `reviews/`. Check the link, the Markdown frontmatter and the repository checks. The workspace rule is delivered at the merge of PR #689.
 
 ### 9.8 Issue-closure skill
 
 - [ ] Add the Coder’s closure check to [Closure and delivery records](../../engineering/procedures/pull-request.md#issue-closure). Link the rule and the new skill from [Coder handoff](../../engineering/agents/coder.md#2-output-and-handoff). Before handoff, compare each scheduled issue’s acceptance evidence with the proposed revision and GitHub’s closing list. Tell the Owner in chat when a promised closure will be missed and record the disposition. After merge, verify the issue and schedule state, correct discrepancies within the authority granted and read them back.
-- [ ] Publish `confirm-issue-closure` in the shared skills folder. Add its Claude Code and Codex links, list it in the shared catalog and workstation design, and verify those links. Exercise the skill against the partial and complete outcomes of PR #685, then run the repository checks.
+- [ ] Publish `confirm-issue-closure` in the shared skills folder. Add its Claude Code and Codex links, list it in the shared catalog and workstation design, and verify those links. Add the skill to this plan’s document list when the file exists.
+- [ ] Run the handoff trial with only the steps PR #685’s own description promised (2, 5 and 6) and GitHub’s list of issues it closes (#558 and #600). Withhold the scoring criteria from the Coder and use records available at that merge. Pass only if the skill finds the missing catalog entry, identifies the affected issue’s absence from the closing list, and drafts the Owner a chat message naming the missed closure and asking for a decision. For the after-merge check, verify the merge SHA, issue state and schedule row for #558 or #600. Keep both checks read-only and run the repository checks.
 
 <a id="files-and-related-assets"></a>
 
