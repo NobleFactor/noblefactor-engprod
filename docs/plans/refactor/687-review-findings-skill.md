@@ -38,6 +38,9 @@ documents:
   - kind: Design
     path: docs/architecture/agentic-developer-workstation.md
     text: "Agentic developer workstation"
+  - kind: Design
+    path: docs/architecture/workstation/2-sandbox.md
+    text: "Workstation sandbox"
   - kind: Ruling
     url: https://github.com/NobleFactor/devlore-cli/issues/964
     text: "The test entry point exemption (NobleFactor/devlore-cli#964)"
@@ -131,7 +134,7 @@ Read at develop's `43a8b03`, the merge of `#685`:
 
 ## 4. Design impact
 
-The workstation design lists the renamed findings skill, the Owner-script skill and the writing skill. The review correction distinguishes the base-layer skill paths, Codex’s personal rules and the earlier deployment verified on the Owner’s Mac. The three engineering fixes follow existing decisions. The workspace rule (#691) documents existing directories and needs no separate design. The issue-closure skill (#692) uses the workstation’s shared skills layout and adds its name to the design’s inventory.
+The workstation design lists the renamed findings skill, the Owner-script skill and the writing skill. The review correction distinguishes the base-layer skill paths, Codex’s personal rules and the earlier deployment verified on the Owner’s Mac. The three engineering fixes follow existing decisions. The workspace rule (#691) extends the [workstation sandbox design](../../architecture/workstation/2-sandbox.md#54-names) to set `TMPDIR` from the organization workspace. The issue-closure skill (#692) uses the workstation’s shared skills layout and adds its name to the design’s inventory.
 
 <a id="proposed-implementation"></a>
 
@@ -173,6 +176,7 @@ The workstation design lists the renamed findings skill, the Owner-script skill 
 | The Coder can detect a missed closure and ask the Owner for a decision | Pass the handoff trial only if the skill independently identifies the missing catalog entry, detects that the affected issue is absent from the closing list, and drafts a chat message asking the Owner how to handle the missed closure | Give the Coder only the steps from PR #685’s description (2, 5 and 6) and GitHub’s closing list (#558 and #600). After merge, check the merge SHA, issue state and schedule row for #558 or #600 | PR #685’s records at merge for the handoff trial and the completed issue’s records for the post-merge check |
 | Every changed link resolves | The changed documents' links and anchors resolve | Local link check before the hand-over | The pull request's head |
 | The checks pass | `make check` and CI's checks | The pull request's checks | The pull request |
+| The sandbox design applies the workspace rule (#691) | The kit sets `TMPDIR` to the absolute guest path of the organization’s writable `scratch/` directory | Check the naming rule, start-up and Q1. Q1 specifies the runtime evidence to collect from a child process | Design in PR #689 |
 | The Coder can request a review, audit or recheck | A fresh or continuing recipient can identify its assignment, the exact revision, prior verdict, evidence and report destination. The Coder can verify delivery to the assigned independent session when the Owner asks to send the request | Exercise both role templates against PR #689 and compare the requests with issue #693 | Requests, delivery evidence when applicable, and the submitted revision |
 | The organization workspace rule is reachable from Common commandments | A script places its fixture directory and a verification log another agent reads under the workspace’s `scratch/` folder. All scratch work belongs there and never in the system temporary folder. A finished Owner report goes under `reports/` and an audit verdict under `reviews/` | Follow the link and check all four examples and the existing worktree and Owner-script locations | PR #689 and the merged handbook |
 | The plan of `#685` is complete | Its milestones are recorded, its delivery phase is ticked, and it reads complete | Read it | develop at the merge commit |
@@ -240,6 +244,8 @@ The Owner’s script exited successfully on `0dc61ba1`, all four CI jobs passed 
 
 - [x] Define the organization workspace in [Workspace locations](../../engineering/work-assets.md#workspace-locations) and link it from [Common commandments](../../engineering/agents/commandments.md). Show the NobleFactor root. Place all scratch work under its `scratch/` folder, including directories a script creates. Never use the system temporary folder for scratch work. Verify that a test fixture and a verification log another agent reads belong in `scratch/`, a finished Owner report in `reports/` and an audit verdict in `reviews/`. Check the link, the Markdown frontmatter and the repository checks. The workspace rule is delivered at the merge of PR #689.
 
+- [x] Amend the workstation sandbox design for the workspace rule (#691). The kit sets `TMPDIR` for agent sessions and the editor before launch. Scenario Q1 calls for recording the inherited value and the temporary file created by a child process in a live sandbox.
+
 ### 9.8 Issue-closure skill
 
 - [x] Add the Coder’s closure check to [Closure and delivery records](../../engineering/procedures/pull-request.md#issue-closure). Link the rule and the new skill from [Coder handoff](../../engineering/agents/coder.md#2-output-and-handoff). Before handoff, compare each scheduled issue’s acceptance evidence with the proposed revision and GitHub’s closing list. Tell the Owner in chat when a promised closure will be missed and record the disposition. After merge, verify the issue and schedule state, correct discrepancies within the authority granted and read them back.
@@ -296,7 +302,7 @@ Give full paths for local evidence and a fresh report destination under the work
 - Modify, for the fixes: `Home/common/.local/bin/git-open-branch`, `Home/common/.local/share/man/man1/git-open-branch.1`, `docs/standards/coding/go.md`, `docs/plans/chore/237-base-layer-ships-a-star-gh.md`, `docs/plans/fix/241-blank-linktype-hides-dead-links.md`, and `docs/plans/fix/247-open-branch-no-track.md`.
 - Create, for `#599`: `docs/engineering/agents/skills.md`, linked from `docs/engineering/index.md`.
 - Modify the [schedule commitment](../../engineering/work-organization.md#schedule-commitment) in `docs/engineering/work-organization.md` for audit Finding 2. Incident 23 in `docs/guides/agent-rules.md` links to that rule.
-- Modify [Work assets](../../engineering/work-assets.md#workspace-locations) and [Common commandments](../../engineering/agents/commandments.md) for the organization workspace rule (#691).
+- Modify [Work assets](../../engineering/work-assets.md#workspace-locations), [Common commandments](../../engineering/agents/commandments.md) and the [workstation sandbox design](../../architecture/workstation/2-sandbox.md) for the organization workspace rule (#691).
 - For the issue-closure skill (#692), add `Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md` and the matching links in `Home/common/.claude/skills/` and `Home/common/.codex/skills/`. Update the PR procedure, Coder handoff, shared skills catalog and shared-assets section of the workstation design.
 - Modify: this plan.
 - For the review-request skill (#693), publish the draft in §9.9 to the shared skills directory and add its Claude Code and Codex links. Update the Coder handoff, shared catalog and workstation inventory in the implementation commit.
