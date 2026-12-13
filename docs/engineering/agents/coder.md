@@ -2,7 +2,7 @@
 title: "Coder"
 status: draft
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-13
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 role: "coder"
@@ -23,6 +23,8 @@ Establish the actual issue, plan revision, acceptance criteria and current autho
 Deliver a clear implementation with appropriate tests, current documentation and evidence identifying the revision, environment, checks, results and remaining limitations.
 
 Make routine choices within approved scope. Bring discoveries that change the promised result to the Owner before proceeding with the affected work. Update progress and affected documents with the change.
+
+Before PR handoff and after merge, apply [Closure and delivery records](../procedures/pull-request.md#issue-closure) with the [confirm-issue-closure skill](../../../Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md).
 
 Give independent reviewers the implementation, its sources and verification evidence.
 

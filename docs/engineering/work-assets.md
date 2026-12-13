@@ -2,7 +2,7 @@
 title: "Work assets"
 status: draft
 created: 2026-10-28
-updated: 2026-12-10
+updated: 2026-12-13
 ---
 
 # Work assets
@@ -32,7 +32,19 @@ Use plain language and define necessary terms. Every word should help the reader
 
 ## 2. Workspace locations
 
-Use one organization subtree at `~/Workspace/<org>/` for canonical clone entries, issue-named worktrees and the pull request script beside each worktree. A layer clone lives at `~/.local/share/devlore/writ/repos/<clone>`; the workspace entry is its symlink. Keep one canonical clone per layer on the selected PR target, usually the default branch. Development belongs in worktrees.
+The organization workspace is the persistent working directory shared by engineering tasks for one organization. Its root is `~/Workspace/<org>/`. For NobleFactor on the Owner’s Mac, the root is `/Users/david-noble/Workspace/NobleFactor`.
+
+Choose a directory under that root according to who needs the artifact and why.
+
+| Directory | What belongs there |
+| --- | --- |
+| `scratch/` | Work in progress, including a test fixture directory a script creates and a verification log another agent needs to read. Keep the log available through the relevant review. |
+| `reports/` | Finished standalone reports for the Owner. |
+| `reviews/` | Formal review and audit reports, including rechecks. Give each recheck its own file so readers can trace the verdicts. |
+
+Keep all scratch work under the workspace’s `scratch/` directory. Never use the system temporary directory for it. Set the temporary directory in the agent’s process environment before running tools. On the Owner’s Mac, export `TMPDIR=/Users/david-noble/Workspace/NobleFactor/scratch` in the shell that starts the agent or runs its commands. Scripts inherit this setting and create their scratch directories there.
+
+The root also holds canonical clone entries, issue-named worktrees and the pull request script beside each worktree. A layer clone lives at `~/.local/share/devlore/writ/repos/<clone>`; the workspace entry is its symlink. Keep one canonical clone per layer on the selected PR target, usually the default branch. Development belongs in worktrees.
 
 A worktree is `<clone>.<issue>-<name>`. Its pull request script, `<worktree>.bash`, or `<worktree>.ps1` on Windows, lives beside it, and `git close-branch` removes both. Permission for one script does not authorize changes to another worker's script or worktree.
 

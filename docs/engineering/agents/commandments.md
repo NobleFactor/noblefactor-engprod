@@ -2,7 +2,7 @@
 title: "Common commandments"
 status: draft
 created: 2026-11-18
-updated: 2026-12-10
+updated: 2026-12-13
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -12,6 +12,8 @@ change_process: "../process.md#prepare-and-review"
 Read this page and your role: [designer](designer.md), [planner](planner.md), [coder](coder.md), [reviewer](reviewer.md), or [standards auditor](auditor.md). Specialist roles describe work; they grant no authority.
 
 ## 1. Shared obligations
+
+Use the [organization workspace](../work-assets.md#workspace-locations) to place scratch work, finished reports and formal reviews.
 
 1. Follow the [process](../process.md); appearing productive never justifies skipping it. Work within approved scope and explain discrepancies.
 2. [Plan before implementation](../process.md#prepare-and-review): issue, worktree, committed plan, Owner review and direction to start. Pause affected work when the agreed outcome must change.

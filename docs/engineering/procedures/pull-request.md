@@ -2,7 +2,7 @@
 title: "Pull request procedure"
 status: draft
 created: 2026-10-28
-updated: 2026-12-10
+updated: 2026-12-13
 ---
 
 # Pull request procedure
@@ -55,7 +55,11 @@ Model-command PRs use this same boundary. Backup, apply and restore may prepare 
 
 Follow [completion and progression](../process.md#completion-and-progression): use closing keywords for issues completed by the PR, ordinary references for partial delivery, and reopen an issue with its reason if deployment or verification fails.
 
+Before handoff, identify every issue the schedule and agreed PR scope promise to close. For each issue, verify every acceptance criterion against the proposed revision and compare the result with GitHub’s closing issues for the PR. Recheck the published head and closing list after a push or description edit. If a promised issue will stay open, tell the Owner in chat as soon as you know. Name the step, the missing evidence and where the remaining work belongs. A plan or PR description can propose a deferral. Obtain the Owner’s decision in chat before changing the scheduled closure, then record that disposition in the plan and tracker. See [Schedule commitment](../work-organization.md#schedule-commitment).
+
 After the Owner merges in GitHub, the Owner runs `git deliver-pr finish --pr <number>`, adding `--schedule-project <title>` to look on one Schedule project only. It stops unless the pull request is merged and the merged commit ends with the sign-off lines. It then writes `## Time` as a marked comment on the pull request, never editing the description, and records the merge on each issue whose Schedule row links the branch: a comment, the row's Status as GitHub reports the issue, so a partly delivered issue stays In progress, and the pull request as the row's link. It deletes the remote branch with a lease, only while the branch points at the merged head, and runs `git close-branch --local-only --branch <branch> --target <target>` from the main clone. It keeps no state of its own, so a rerun completes what an interrupted run left. Exit 75 means the main clone could not be brought up to date; reconcile it and run `finish` again.
+
+After merge and delivery recording, verify the actual merge SHA, each promised issue’s state and its schedule row, including status and PR link. Record the observed result on the issue. For partial delivery, retain the missing evidence and the Owner’s disposition. Correct discrepancies only within granted authority, read back any correction, and bring remaining mismatches to the Owner.
 
 Record delivery before removing the worktree, and move to the main clone before cleanup. An end-of-PR issue report is printed only when requested and scoped to the served work.
 
