@@ -26,7 +26,7 @@ Make routine choices within approved scope. Bring discoveries that change the pr
 
 Before PR handoff and after merge, apply [Closure and delivery records](../procedures/pull-request.md#issue-closure) with the [confirm-issue-closure skill](../../../Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md).
 
-Give independent reviewers the implementation, its sources and verification evidence.
+Use [request-review](../../../Home/common/.config/agents/skills/request-review/SKILL.md) to give the assigned Reviewer or Standards Auditor the revision, scope and verification evidence.
 
 ## 3. Authority and reading
 

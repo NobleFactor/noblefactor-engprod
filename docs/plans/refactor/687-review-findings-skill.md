@@ -24,6 +24,9 @@ documents:
     path: Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md
     text: "confirm-issue-closure skill"
   - kind: Skill
+    path: Home/common/.config/agents/skills/request-review/SKILL.md
+    text: "request-review skill"
+  - kind: Skill
     path: Home/common/.config/agents/skills/show-review-findings/SKILL.md
     text: "show-review-findings skill"
   - kind: Skill
@@ -123,7 +126,7 @@ Out of scope:
 
 ## Issue 693
 
-The [review-request skill (#693)](https://github.com/NobleFactor/noblefactor-engprod/issues/693) prepares independent Reviewer and Standards Auditor requests. PR #689 will carry the draft, the approved skill, its handbook entry points and the trials in §9.9.
+The [review-request skill (#693)](https://github.com/NobleFactor/noblefactor-engprod/issues/693) prepares independent Reviewer and Standards Auditor requests. The Coder handoff links the shared skill. Section 9.9 records its trials and the remaining review gates for PR #689.
 
 <a id="current-state"></a>
 
@@ -199,12 +202,12 @@ The workstation design lists the renamed findings skill, the Owner-script skill 
 
 | Milestone | Required? | Expected evidence | State/result |
 | --- | --- | --- | --- |
-| Implementation | Yes: the skills, the fixes and the records are the work | The branch's commits | Sections 9.1–9.6 track the original six issues and their corrections. Sections 9.7–9.8 cover the workspace rule (#691) and issue-closure skill (#692). Delivery of the review-request skill (#693) under §9.9 is pending. The assigned Reviewer examines the submitted implementation, then the Standards Auditor rechecks the head the Reviewer cleared. |
+| Implementation | Yes: the skills, the fixes and the records are the work | The branch's commits | Sections 9.1–9.6 track the original six issues and their corrections. Sections 9.7–9.8 cover the workspace rule (#691) and issue-closure skill (#692). Section 9.9 records the review-request skill (#693) and the four prompt trials. The assigned Reviewer examines the submitted implementation, then the Standards Auditor rechecks the head the Reviewer cleared. |
 | Merge | Yes: the hosts get the skills, and the Owner's Mac gets `git-open-branch`, from develop through writ | The pull request and its merge commit | Pending |
 | Deployment | Yes | After merge, the Owner fast-forwards develop, runs `git deliver-pr finish --pr 689` in the main clone, then runs `writ deploy`. Record the merge and deployment revision and trace | Pending merge and deployment |
 | Verification of the branch-opening fix (#248) | Yes | Record the first real worktree opened with the deployed command on the issue | Pending first use |
 
-Eight issues already have closing references on PR #689: the original six, the workspace rule (#691) and the closure skill (#692). The review-request skill (#693) is the ninth issue due to close at this merge. Complete §9.9 and verify its closing reference before handing the PR to the Owner for merge. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) owns the installed-path checks, including dangling retired links, and the fresh-session results for Antigravity, Claude Code, Codex and OpenCode. Each host must list the renamed findings skill and demonstrate use of the Owner-script checklist on a harmless draft. The follow-up specifies how to verify a surviving link’s target, obtain authorization for its removal and recheck both names. Record any failed deployment or verification on the affected issue and reopen it.
+At `529e0003`, PR #689 had eight closing references for the original six, the workspace rule (#691) and the closure skill (#692). The review-request skill (#693) is the ninth issue due to close at this merge. The Owner script adds the ninth closing reference and verifies GitHub’s complete list after pushing the implementation. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) owns the installed-path checks, including dangling retired links, and the fresh-session results for Antigravity, Claude Code, Codex and OpenCode. Each host must list the renamed findings skill and demonstrate use of the Owner-script checklist on a harmless draft. The follow-up specifies how to verify a surviving link’s target, obtain authorization for its removal and recheck both names. Record any failed deployment or verification on the affected issue and reopen it.
 
 The Owner’s script exited successfully on `0dc61ba1`, all four CI jobs passed and the independent Reviewer cleared all eleven original findings on that revision. Recheck the workspace rule (#691), the issue-closure skill (#692) and their effect on the complete PR on its new head. The Standards Auditor rechecks the audit findings, the Reviewer’s verdict on the same head and the real Owner-script handoff. Record the script, revision and separate handoff verdict on the Owner-script issue (#686).
 
@@ -251,6 +254,7 @@ The Owner’s script exited successfully on `0dc61ba1`, all four CI jobs passed 
 - The Reviewer cleared correction commit `1567657c` and held plan amendment `c8cfb643`. This correction revises the closure trial and its Owner-message requirement, identifies the head for the Auditor’s recheck, specifies workspace scratch for script-created directories and shared verification logs, and adds the three affected handbook pages to the document list. The Owner’s script aligns the two issues’ evidence items and corrects the review history and remaining work in the PR description.
 - The Standards Auditor held the PR at `5c6a657f1a48ccc2b75461eeccfa08963c7900db` and cleared the real Owner-script handoff (#686). The Coder had used its own child agent for the plan recheck. The separately assigned Claude Reviewer subsequently cleared all five findings on that same head. The implementation of #691 and #692 requires review and audit on the next submitted head.
 - [x] The assigned Reviewer cleared all four corrections to `0efcb7b3` at `ad272fdd35be1c72020ee60b57d2e8222797fa0d`. The clearance covers the sandbox launch paths and Mac setting (#691), the closure decision and trial record (#692), and the merge milestone (#693).
+- The assigned Reviewer cleared the kit README correction at `529e0003b9dd4064a4b28acb0401c9bb551e2e78`. The Standards Auditor held the PR there for the review-request skill (#693) and the outstanding conduct finding on the pre-fix plan handoff. The Auditor separately cleared the real Owner-script handoff (#686).
 - [ ] The Standards Auditor rechecks the head submitted for audit, including the Owner’s schedule and trailer decisions and the separate verdict on the real Owner-script handoff (#686). Record the exact SHA the Auditor clears before ticking this box.
 
 ### 9.7 Organization workspace
@@ -275,40 +279,11 @@ Both trials used Claude Code (`claude-opus-5-5`) and the skill at `0efcb7b3`. Th
 
 ### 9.9 Request a review or audit
 
-The Owner assigned `request-review` (#693) to PR #689. The block below preserves the original working draft for committed-plan review. Keep the issue open through the proposal. Before merging this PR, publish the shared skill, complete its trials and independent review, and verify its closing reference on GitHub.
-
-- [ ] The Owner reviews the committed proposal and directs implementation.
-- [ ] Publish the skill at `Home/common/.config/agents/skills/request-review/SKILL.md`, add the Claude Code and Codex links, and link it from the Coder handoff, catalog and workstation inventory. Add the published skill to this plan’s documents.
-- [ ] Exercise the Reviewer and Standards Auditor templates against PR #689. For a fresh recipient, supply the deployed role entry point and common commandments. For a continuing session, identify the earlier verdict, revision and report. In both cases identify the exact head, scope, evidence and destination. Check that the audit request identifies any separate handoff verdict and that both roles can distinguish the cleared plan from the implementation awaiting review.
-- [ ] Check prompt-only and authorized delivery to the assigned independent recipient. Verify the recipient’s role and session before sending, record observable delivery, and obtain the verdict from the recipient’s report. Follow the Owner’s Reviewer-then-Auditor order.
-
-#### Working draft submitted for review
-
-````markdown
----
-name: request-review
-title: "Request a review or audit"
-description: "Prepare the Coder’s request for an independent review, standards audit, or recheck. Tailor the prompt to the recipient’s role and the context their session already has."
----
-
-# Request a review or audit
-
-Read the live PR head and the deployed entry point for the requested role. Follow its independence and coordination rules. Respect the Owner’s review order. When an audit depends on Reviewer clearance, verify the clearance names the submitted head.
-
-## How much context to send
-
-**Fresh handoff.** Use this when the recipient needs to learn the assignment, including when a new agent takes over a recheck. Give the deployed role entry point and its link to Common commandments, the schedule, PR, worktree, exact head, scope, relevant decisions and evidence. For a recheck, include the previous report, verdict and revision. Distinguish proposals from delivered work.
-
-**Continuing handoff.** Use this when the session already knows its role, the PR and its earlier findings. Lead with the requested action and exact head. Send what changed since its last verdict, where to find the new evidence, which decisions remain and where to write the report. If the session lost part of its context, restore just that part.
-
-## What to request
-
-**Reviewer.** “Review [scope] on [PR and full SHA]. Check [specific questions or previous findings] against [evidence]. Record your verdict at [full report path].”
-
-**Standards Auditor.** “Audit [PR and full SHA] against [applicable standards or outstanding findings]. The Reviewer’s verdict for this head is [verdict and report, or current status]. Record [requested verdicts] at [full report path].” Name any separately judged work, such as a real Owner-script handoff.
-
-Give full paths for local evidence and a fresh report destination under the workspace’s `reviews/` folder. Verify the live head still matches when handing over. If the Owner asks for prompt text, return it. If asked to send the request, use an authorized, observable channel to the assigned recipient and report delivery. The recipient determines the verdict.
-````
+- [x] The Owner approved the [committed proposal and working draft](https://github.com/NobleFactor/noblefactor-engprod/blob/529e0003b9dd4064a4b28acb0401c9bb551e2e78/docs/plans/refactor/687-review-findings-skill.md#99-request-a-review-or-audit) and directed implementation in PR #689.
+- [x] Add [request-review](../../../Home/common/.config/agents/skills/request-review/SKILL.md) to the shared source and the Claude Code and Codex skills folders. Link it from the Coder handoff and catalog, list it in the workstation inventory and include it in this plan’s documents.
+- [x] Exercise both role templates with four prompt-only trials for fresh and continuing recipients against the published PR head `529e0003b9dd4064a4b28acb0401c9bb551e2e78`. Each request identified the prior verdict and revision, the work under examination, the verification evidence and a new report destination. The fresh prompts supplied the deployed role page and common commandments. The audit prompts requested a separate verdict on the real Owner-script handoff (#686).
+- [x] Check authorized delivery against the earlier requests sent with the working draft on that head. The assigned Claude Reviewer’s pane displayed the exact request and its report cleared the head. The assigned OpenCode Auditor’s session recorded the request after Reviewer clearance. Its report held the PR and cleared the handoff. The four prompt trials sent no new requests. The trial log and prompts are in the organization workspace under `scratch/pr-689/request-review-lCmJ1duh/`.
+- [ ] Verify GitHub lists all nine closing issues on the pushed implementation head. Obtain the assigned Reviewer’s verdict for that head, then the Standards Auditor’s recheck under §9.6.
 
 <a id="files-and-related-assets"></a>
 
@@ -324,7 +299,7 @@ Give full paths for local evidence and a fresh report destination under the work
 - Modify [Work assets](../../engineering/work-assets.md#workspace-locations), [Common commandments](../../engineering/agents/commandments.md), the [control-plane design](../../architecture/workstation/1-control-plane.md), the [sandbox design](../../architecture/workstation/2-sandbox.md), its [decision record](../../architecture/workstation/2-sandbox.decisions.md#wsb-012), the [sandbox implementation roadmap](../../roadmaps/workstation-sandbox.md) and the [kit README](../../../kits/workstation/README.md) for the organization workspace rule (#691).
 - For the issue-closure skill (#692), add `Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md` and the matching links in `Home/common/.claude/skills/` and `Home/common/.codex/skills/`. Update the PR procedure, Coder handoff, shared skills catalog and shared-assets section of the workstation design.
 - Modify: this plan.
-- For the review-request skill (#693), publish the draft in §9.9 to the shared skills directory and add its Claude Code and Codex links. Update the Coder handoff, shared catalog and workstation inventory in the implementation commit.
+- For the review-request skill (#693), add `Home/common/.config/agents/skills/request-review/SKILL.md` and its links in `Home/common/.claude/skills/` and `Home/common/.codex/skills/`. Update the Coder handoff, shared catalog and workstation inventory.
 - Unchanged: `docs/plans/doc/651-sandbox-roadmap.md`.
 
 <a id="dependencies-overlaps-and-blockers"></a>
