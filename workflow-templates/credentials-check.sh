@@ -165,7 +165,7 @@ message() {
 refusal() {
     case "$1" in
         401) return 0 ;;
-        403) [[ "$(header x-ratelimit-remaining)" != 0 ]] && ! message | grep -qi 'rate limit' ;;
+        403) [[ "$(header x-ratelimit-remaining)" != 0 ]] && ! message | grep -i 'rate limit' >/dev/null ;;
         *) return 1 ;;
     esac
 }
