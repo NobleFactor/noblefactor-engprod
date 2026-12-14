@@ -2,7 +2,7 @@
 title: "Workstation sandbox decisions"
 status: approved
 created: 2026-12-01
-updated: 2026-12-09
+updated: 2026-12-13
 ---
 
 # Workstation sandbox decisions
@@ -11,7 +11,7 @@ updated: 2026-12-09
 
 These records follow the [decision-record standard](../../standards/documentation.md#decision-records). The Owner accepted all ten on 2026-12-05, most of them with revisions, in a walkthrough of every record and every open item with the Sandbox Architecture Reviewer, Antigravity, under [Design the workstation sandbox and record its decisions (`NobleFactor/noblefactor-engprod#650`)](https://github.com/NobleFactor/noblefactor-engprod/issues/650). This revision applies those rulings. The Owner's words in the walkthrough were not recorded. Each record states its ruling as the Reviewer's summary gave it to the Designer, through the Owner, that evening, and the [plan](../../plans/doc/650-design-sandbox.md#51-the-owners-dispositions-of-2026-12-05) lists the rulings record by record.
 
-WSB-011 applies to a sandbox the shared agent folder that the Owner ruled for every workstation on 2026-12-09, and it leaves WSB-004 as he accepted it.
+WSB-011 applies to a sandbox the shared agent folder that the Owner ruled for every workstation on 2026-12-09, and it leaves WSB-004 as he accepted it. [WSB-012](#wsb-012) amends the launch values in [WSB-005](#wsb-005) for the organization workspace rule.
 
 Each record keeps its identifier. "The Step 1 draft" means the draft of 2026-12-01 that pull request `#654` merged as `e60dae1`. "The `#655` revision" means the records as pull request `#655` merged them on 2026-12-05 as `9b1ec2f`, all `proposed`, which is the text the walkthrough reviewed. Where a record now says something different from either, the earlier direction is kept among its alternatives with its date. Each record names the control-plane records that own the other side of its interface; those are in the [control-plane decisions](1-control-plane.decisions.md). The Owner accepted those nine records on 2026-12-05 as well, and the closing revision of [Design the workstation control plane and record its decisions (`NobleFactor/noblefactor-engprod#644`)](https://github.com/NobleFactor/noblefactor-engprod/issues/644), which pull request `#678` merged on 2026-12-09, records that. Three rulings here change what the control plane's records describe: one tunnel for a sandbox, where WCP-005 also allows a device a backend of its own; independent clones, where WCP-003 keeps a source that is never pruned; and snapshots before destructive commands, with read-only commands passed through, which WCP-009 does not list. A fourth, of 2026-12-06, reaches them: every tool in a sandbox runs without prompting, where WCP-008 keeps an agent host's native approval as a separate qualification for the workflows that depend on it. Applying them on that side is the work of the control plane's Designer.
 
@@ -294,4 +294,25 @@ approved_by: "David Noble"
 recorded_by: "Claude Code"
 decided_at: "2026-12-09"
 recorded_at: "2026-12-09T20:48:00-08:00"
+```
+
+<a id="wsb-012"></a>
+
+## 12. Pass the organization workspace’s `TMPDIR` at sandbox launch
+
+[WSB-005](#wsb-005) specifies four values at launch. The organization workspace rule adds a fifth, `TMPDIR`. On creation and restart, the control plane derives the guest’s scratch directory from the GitHub account in the schedule key and sets it in the sandbox environment. Every role uses that directory.
+
+A kit hook runs alongside agents. Exporting `TMPDIR` there cannot set the environment of a separate `sbx exec` session or of an agent host’s background service. The launch sets the value before sessions start, and a host that creates its own session environment carries it through. [Sandbox scenario Q1](2-sandbox.md#10-quality-requirements) checks a child process launched through each of the three paths.
+
+On 2026-12-13 the Owner directed that [the workspace rule (#691)](https://github.com/NobleFactor/noblefactor-engprod/issues/691) use the same scratch directory for every role and that both designs include `TMPDIR` in the launch contract. Live verification remains pending.
+
+```yaml
+id: "WSB-012"
+status: accepted
+supersedes: []
+proposed_by: "David Noble"
+approved_by: "David Noble"
+recorded_by: "Codex"
+decided_at: "2026-12-13"
+recorded_at: "2026-12-13T16:41:47-08:00"
 ```

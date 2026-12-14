@@ -39,6 +39,15 @@ documents:
     path: docs/architecture/agentic-developer-workstation.md
     text: "Agentic developer workstation"
   - kind: Design
+    path: docs/architecture/workstation/1-control-plane.md
+    text: "Workstation control plane"
+  - kind: Decision
+    path: docs/architecture/workstation/2-sandbox.decisions.md
+    text: "Workstation sandbox decisions"
+  - kind: Roadmap
+    path: docs/roadmaps/workstation-sandbox.md
+    text: "Workstation sandbox implementation roadmap"
+  - kind: Design
     path: docs/architecture/workstation/2-sandbox.md
     text: "Workstation sandbox"
   - kind: Ruling
@@ -238,12 +247,14 @@ The Owner’s script exited successfully on `0dc61ba1`, all four CI jobs passed 
 - [x] The independent Reviewer cleared all eleven findings on [`0dc61ba1c3e1e64a970c6e88787581dd48894b02`](https://github.com/NobleFactor/noblefactor-engprod/commit/0dc61ba1c3e1e64a970c6e88787581dd48894b02). All four CI jobs passed on that revision.
 - The Reviewer cleared correction commit `1567657c` and held plan amendment `c8cfb643`. This correction revises the closure trial and its Owner-message requirement, identifies the head for the Auditor’s recheck, specifies workspace scratch for script-created directories and shared verification logs, and adds the three affected handbook pages to the document list. The Owner’s script aligns the two issues’ evidence items and corrects the review history and remaining work in the PR description.
 - The Standards Auditor held the PR at `5c6a657f1a48ccc2b75461eeccfa08963c7900db` and cleared the real Owner-script handoff (#686). The Coder had used its own child agent for the plan recheck. The separately assigned Claude Reviewer subsequently cleared all five findings on that same head. The implementation of #691 and #692 requires review and audit on the next submitted head.
-- [ ] Obtain the assigned Reviewer’s clearance of the corrections to `0efcb7b311f821dee6818a4eb246a9c0027ad972`. Check the three sandbox launch paths and the Mac background-session setting (#691), where the Coder records a closure decision and the trial observation (#692), and the merge milestone for the review-request skill (#693). Submit the cleared head to the Standards Auditor.
+- [x] The assigned Reviewer cleared all four corrections to `0efcb7b3` at `ad272fdd35be1c72020ee60b57d2e8222797fa0d`. The clearance covers the sandbox launch paths and Mac setting (#691), the closure decision and trial record (#692), and the merge milestone (#693).
 - [ ] The Standards Auditor rechecks the head submitted for audit, including the Owner’s schedule and trailer decisions and the separate verdict on the real Owner-script handoff (#686). Record the exact SHA the Auditor clears before ticking this box.
 
 ### 9.7 Organization workspace
 
 - [x] Define the organization workspace in [Workspace locations](../../engineering/work-assets.md#workspace-locations) and link it from [Common commandments](../../engineering/agents/commandments.md). Show the NobleFactor root. Place all scratch work under its `scratch/` folder, including directories a script creates. Never use the system temporary folder for scratch work. Verify that a test fixture and a verification log another agent reads belong in `scratch/`, a finished Owner report in `reports/` and an audit verdict in `reviews/`. Check the link, the Markdown frontmatter and the repository checks. The workspace rule is delivered at the merge of PR #689.
+
+- [x] Align the [control-plane launch](../../architecture/workstation/1-control-plane.md#6-runtime-and-development-workflow), sandbox design and implementation roadmap on all five launch values. [WSB-012](../../architecture/workstation/2-sandbox.decisions.md#wsb-012) records the addition of `TMPDIR` to WSB-005.
 
 - [x] Amend the workstation sandbox design for the workspace rule (#691). Every role receives the organization’s scratch directory as `TMPDIR`, including roles started through `sbx exec`, an editor workspace task and a background service. Scenario Q1 requires the inherited value and a temporary-file path from a child in each session. The live run is pending.
 
@@ -305,7 +316,7 @@ Give full paths for local evidence and a fresh report destination under the work
 - Modify, for the fixes: `Home/common/.local/bin/git-open-branch`, `Home/common/.local/share/man/man1/git-open-branch.1`, `docs/standards/coding/go.md`, `docs/plans/chore/237-base-layer-ships-a-star-gh.md`, `docs/plans/fix/241-blank-linktype-hides-dead-links.md`, and `docs/plans/fix/247-open-branch-no-track.md`.
 - Create, for `#599`: `docs/engineering/agents/skills.md`, linked from `docs/engineering/index.md`.
 - Modify the [schedule commitment](../../engineering/work-organization.md#schedule-commitment) in `docs/engineering/work-organization.md` for audit Finding 2. Incident 23 in `docs/guides/agent-rules.md` links to that rule.
-- Modify [Work assets](../../engineering/work-assets.md#workspace-locations), [Common commandments](../../engineering/agents/commandments.md) and the [workstation sandbox design](../../architecture/workstation/2-sandbox.md) for the organization workspace rule (#691).
+- Modify [Work assets](../../engineering/work-assets.md#workspace-locations), [Common commandments](../../engineering/agents/commandments.md), the [control-plane design](../../architecture/workstation/1-control-plane.md), the [sandbox design](../../architecture/workstation/2-sandbox.md), its [decision record](../../architecture/workstation/2-sandbox.decisions.md#wsb-012) and the [sandbox implementation roadmap](../../roadmaps/workstation-sandbox.md) for the organization workspace rule (#691).
 - For the issue-closure skill (#692), add `Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md` and the matching links in `Home/common/.claude/skills/` and `Home/common/.codex/skills/`. Update the PR procedure, Coder handoff, shared skills catalog and shared-assets section of the workstation design.
 - Modify: this plan.
 - For the review-request skill (#693), publish the draft in §9.9 to the shared skills directory and add its Claude Code and Codex links. Update the Coder handoff, shared catalog and workstation inventory in the implementation commit.

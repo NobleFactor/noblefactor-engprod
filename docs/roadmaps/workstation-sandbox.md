@@ -3,7 +3,7 @@ title: "Workstation sandbox implementation roadmap"
 type: Roadmap
 status: Draft
 created: 2026-12-07
-updated: 2026-12-09
+updated: 2026-12-13
 ---
 
 <a id="workstation-sandbox-implementation-roadmap"></a>
@@ -32,7 +32,7 @@ This roadmap uses these short names:
 | T1 to T8 | The tests that settle open points early | [Section 1.2](#the-tests) |
 | Names that start with A or B, such as A2g and B1 | Tasks of the control plane, in its Schedules [A (`#657`)](https://github.com/NobleFactor/noblefactor-engprod/issues/657) and [B (`#659`)](https://github.com/NobleFactor/noblefactor-engprod/issues/659) | The [control-plane roadmap](workstation-control-plane.md) |
 | SB1 to SB9 | The goals of the sandbox design | [Design, section 1.2](../architecture/workstation/2-sandbox.md#12-goals-and-traceability) |
-| WSB-001 to WSB-011 | The decision records of the sandbox | [Sandbox decisions](../architecture/workstation/2-sandbox.decisions.md) |
+| WSB-001 to WSB-012 | The decision records of the sandbox | [Sandbox decisions](../architecture/workstation/2-sandbox.decisions.md) |
 | WCP-001 to WCP-009 | The decision records of the control plane | [Control-plane decisions](../architecture/workstation/1-control-plane.decisions.md) |
 | Q1 to Q11 | The scenarios of the quality requirements of the sandbox design. A scenario of the control plane is always named as one, as in "the control-plane scenario Q3" | [Design, section 10](../architecture/workstation/2-sandbox.md#10-quality-requirements) |
 | V1 to V8 | The checks of the editor integration in the sandbox design | [Design, section 5.6](../architecture/workstation/2-sandbox.md#56-editor-access-and-vs-code-integration) |
@@ -78,7 +78,7 @@ Each runs on the pinned `sbx` release, or on the release the host has and again 
 | ID | Test | What it decides | Open item |
 | --- | --- | --- | --- |
 | T1 | Root in the sandbox writes under a workspace mounted `:ro` | Whether the base repository is a read-only mount or falls back to clone mode | O2; the first case of Q2 |
-| T2 | Start-up prints what reached it of the values passed at launch, the token excepted | How the four values reach start-up | O15 |
+| T2 | Start-up prints what reached it of the values passed at launch, the token excepted | How all five launch values reach start-up, including the workspace `TMPDIR` | O15 |
 | T3 | On the host, a clone made with `git clone --local` and one made with `cp -c`: the disk each adds, then the source pruned, repacked, and deleted | Which way the host makes the clones of a schedule, and what a schedule costs | O7; Q3 and Q4 |
 | T4 | Each candidate transport reached from a sandbox: a TCP listener at `host.docker.internal:<port>` under a rule scoped to that sandbox, and a direct link such as `virtio-vsock` | The evidence of each route, for the one choice both designs make | O4; Q10 |
 | T5 | A writable mount whose writes the host intercepts, with root in the sandbox trying to write around it | Whether a designated draft can be captured as designed | O3, O27 |
@@ -147,7 +147,7 @@ Each row has one owner on each side. Five rulings by the Owner are not in the re
 
 | Interface | The sandbox hands over, or owns | The control plane hands over, or owns | Not settled |
 | --- | --- | --- | --- |
-| Launch, the host-side run command | The versioned reference of the kit, the mounts the kit expects, and the four values that start-up reads (K1, K2, K8). No launch file is delivered with the kit | It resolves the repositories and launches `sbx` from configuration it keeps on the host ([WSB-005](../architecture/workstation/2-sandbox.decisions.md#wsb-005); Schedule A). The clones belong to B2, in the row for clones and sync | The read of the configuration (O15) |
+| Launch, the host-side run command | The versioned reference of the kit, the mounts the kit expects, and the [five launch values](../architecture/workstation/2-sandbox.md#61-start-up), including `TMPDIR`, that start-up reads (K1, K2, K8). No launch file is delivered with the kit | It resolves the repositories and launches `sbx` from configuration it keeps on the host ([WSB-005](../architecture/workstation/2-sandbox.decisions.md#wsb-005); Schedule A). The clones belong to B2, in the row for clones and sync | The read of the configuration (O15) |
 | Names | Start-up uses the tunnel name it is given and never the hostname (K2) | The local name `<github-account>.<repository>.<schedule>`, a cloud name without periods, and a tunnel name of at most 20 characters that it reserves (WCP-005; A1, A4) | One tunnel for a sandbox (O23) |
 | Gateway | The client: one name, the token of the VM, the configuration read, and the readiness report (K8) | The listener or channel, and the identity bound to each VM and its withdrawal (WCP-008; A2g) | The transport (O4) |
 | Readiness | The report, and the terminal of a role told to wait (K3) | Holding protected work and the opening of each role until the report arrives (A4) | Nothing |
@@ -251,7 +251,7 @@ These are the thirty rows of [section 11 of the design](../architecture/workstat
 | O12 | An agent host may acknowledge a write after its state is secured | Q11, for each of the four agent hosts | K12 | A host that fails is not qualified, and replacing its sandbox needs the Owner to name the loss |
 | O13 | `writ deploy` under `stop` on a live start | A complete deployment in a sandbox built from the clean image, and a second start under `stop` with the files of the first start in place | The acceptance of K1 | A file in the way of the deployment is taken out of the image, or the layer is corrected |
 | O14 | Whether the links of the layer into the skills folder of each agent host collide with the store that `sbx` links into the same folders, and whether all four hosts load the shared rules and skills ([WSB-011](../architecture/workstation/2-sandbox.decisions.md#wsb-011)) | A live start with the default `--skills readonly`, then each of the four hosts asked in a fresh session | The acceptance of K1 | If they collide, or a host does not load them, the Designer proposes a correction to the Owner |
-| O15 | Whether start-up sees the four values passed at launch, and can read the rest over the gateway | T2 for the values. K8 and the records of the control plane for the read | K2 and K8 | How the values are passed, and the read entering the contract of the control plane |
+| O15 | Whether start-up sees all five launch values, including `TMPDIR`, and can read the rest over the gateway | T2 for the values. K8 and the records of the control plane for the read | K2 and K8 | How the values are passed, and the read entering the contract of the control plane |
 | O16 | DevLore pinned, and a start with its release host out of reach | The fifth case of Q1 | The acceptance of K1 | Nothing beyond K1 |
 | O17 | Sign-ins are manual and are lost when a sandbox is removed | The choice in WCP-006 on persistent kit volumes, for each agent host | SB3 across removals, and K12 | Until that choice is made, a person signs in again after every removal |
 | O18 | Every agent in the sandbox can read the tunnel sign-in of the Owner | T8 | Nothing to build | A scope wider than the tunnel needs goes to the Owner before agents run unattended |
