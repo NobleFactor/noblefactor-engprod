@@ -3,7 +3,7 @@ title: "Workstation sandbox kit"
 description: "How a schedule's workstation sandbox starts, what it holds, and the code command line that opens its workspace"
 status: draft
 created: 2026-11-29
-updated: 2026-12-06
+updated: 2026-12-13
 ---
 
 # Workstation sandbox kit
@@ -101,7 +101,7 @@ Verified in the live test of 2026-12-05, which the Owner and the Sandbox Archite
 
 Still to verify:
 
-- Whether the kit's startup command sees the values passed at launch: in the prototype, the variables an environment file's `env` sets, and in the design, the four values from the control plane.
+- Check that the prototype’s startup command receives the variables set by the environment file’s `env`. For the [designed launch](../../docs/architecture/workstation/2-sandbox.md#61-start-up), verify that startup receives all five values, including `TMPDIR`, without logging the gateway token. In [scenario Q1](../../docs/architecture/workstation/2-sandbox.md#10-quality-requirements), a child in each role launch path must inherit `TMPDIR` and create its temporary file in the organization’s scratch directory.
 - Whether the hosts that serve the VS Code Server's download and extensions are allowed.
 - Two views of one role's session at once, for Claude Code, Codex and agy. The summary of the live test reports two windows on one tunnel, and does not report two views of one session. opencode's server is built for several clients.
 - Desktop VS Code on two machines at once, and an iPad as the device.
@@ -128,6 +128,10 @@ Decided by the Owner on 2026-12-06:
 
 - Every tool in a sandbox runs without prompting, so each agent host is started with its permission prompts off, in a sandbox and nowhere else. A sandbox that its agents have damaged is replaced by another, and protected work, which is on the host, is attached to the new one. What that does not cover is in the record (WSB-009).
 - The read-only base repository stays out of the workspace file. A schedule that works on noblefactor-engprod names it among the repositories of its run and gets its own clone (WSB-005, WSB-003).
+
+Decided by the Owner on 2026-12-13
+
+- On creation and restart, the control plane passes `TMPDIR` as the fifth launch value. Every role uses the same writable scratch directory at `/home/agent/Workspace/<github-account>/scratch`. [WSB-012](../../docs/architecture/workstation/2-sandbox.decisions.md#wsb-012) amends the December 5 launch decision.
 
 Still to decide:
 

@@ -50,6 +50,9 @@ documents:
   - kind: Design
     path: docs/architecture/workstation/2-sandbox.md
     text: "Workstation sandbox"
+  - kind: README
+    path: kits/workstation/README.md
+    text: "Workstation sandbox kit"
   - kind: Ruling
     url: https://github.com/NobleFactor/devlore-cli/issues/964
     text: "The test entry point exemption (NobleFactor/devlore-cli#964)"
@@ -254,7 +257,9 @@ The Owner’s script exited successfully on `0dc61ba1`, all four CI jobs passed 
 
 - [x] Define the organization workspace in [Workspace locations](../../engineering/work-assets.md#workspace-locations) and link it from [Common commandments](../../engineering/agents/commandments.md). Show the NobleFactor root. Place all scratch work under its `scratch/` folder, including directories a script creates. Never use the system temporary folder for scratch work. Verify that a test fixture and a verification log another agent reads belong in `scratch/`, a finished Owner report in `reports/` and an audit verdict in `reviews/`. Check the link, the Markdown frontmatter and the repository checks. The workspace rule is delivered at the merge of PR #689.
 
-- [x] Align the [control-plane launch](../../architecture/workstation/1-control-plane.md#6-runtime-and-development-workflow), sandbox design and implementation roadmap on all five launch values. [WSB-012](../../architecture/workstation/2-sandbox.decisions.md#wsb-012) records the addition of `TMPDIR` to WSB-005.
+- [x] Align the [control-plane launch](../../architecture/workstation/1-control-plane.md#6-runtime-and-development-workflow), sandbox design and implementation roadmap on all five launch values. [WSB-012](../../architecture/workstation/2-sandbox.decisions.md#wsb-012) records the addition of `TMPDIR` to WSB-005. The assigned Reviewer cleared this design correction at `06ed9f2b1f7adfdaf9f51005dba71181f482116c`.
+
+- [x] Update the [kit README](../../../kits/workstation/README.md#7-open-items) with the five-value launch check and the Owner’s December 13 ruling on the shared scratch directory.
 
 - [x] Amend the workstation sandbox design for the workspace rule (#691). Every role receives the organization’s scratch directory as `TMPDIR`, including roles started through `sbx exec`, an editor workspace task and a background service. Scenario Q1 requires the inherited value and a temporary-file path from a child in each session. The live run is pending.
 
@@ -316,7 +321,7 @@ Give full paths for local evidence and a fresh report destination under the work
 - Modify, for the fixes: `Home/common/.local/bin/git-open-branch`, `Home/common/.local/share/man/man1/git-open-branch.1`, `docs/standards/coding/go.md`, `docs/plans/chore/237-base-layer-ships-a-star-gh.md`, `docs/plans/fix/241-blank-linktype-hides-dead-links.md`, and `docs/plans/fix/247-open-branch-no-track.md`.
 - Create, for `#599`: `docs/engineering/agents/skills.md`, linked from `docs/engineering/index.md`.
 - Modify the [schedule commitment](../../engineering/work-organization.md#schedule-commitment) in `docs/engineering/work-organization.md` for audit Finding 2. Incident 23 in `docs/guides/agent-rules.md` links to that rule.
-- Modify [Work assets](../../engineering/work-assets.md#workspace-locations), [Common commandments](../../engineering/agents/commandments.md), the [control-plane design](../../architecture/workstation/1-control-plane.md), the [sandbox design](../../architecture/workstation/2-sandbox.md), its [decision record](../../architecture/workstation/2-sandbox.decisions.md#wsb-012) and the [sandbox implementation roadmap](../../roadmaps/workstation-sandbox.md) for the organization workspace rule (#691).
+- Modify [Work assets](../../engineering/work-assets.md#workspace-locations), [Common commandments](../../engineering/agents/commandments.md), the [control-plane design](../../architecture/workstation/1-control-plane.md), the [sandbox design](../../architecture/workstation/2-sandbox.md), its [decision record](../../architecture/workstation/2-sandbox.decisions.md#wsb-012), the [sandbox implementation roadmap](../../roadmaps/workstation-sandbox.md) and the [kit README](../../../kits/workstation/README.md) for the organization workspace rule (#691).
 - For the issue-closure skill (#692), add `Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md` and the matching links in `Home/common/.claude/skills/` and `Home/common/.codex/skills/`. Update the PR procedure, Coder handoff, shared skills catalog and shared-assets section of the workstation design.
 - Modify: this plan.
 - For the review-request skill (#693), publish the draft in §9.9 to the shared skills directory and add its Claude Code and Codex links. Update the Coder handoff, shared catalog and workstation inventory in the implementation commit.
