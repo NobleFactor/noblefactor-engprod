@@ -2,7 +2,7 @@
 title: "Reviewer"
 status: draft
 created: 2026-11-18
-updated: 2026-12-09
+updated: 2026-12-11
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 role: "reviewer"
@@ -29,7 +29,7 @@ Confirm exactly which files and which revision you are reviewing. Read the requi
 
 ## 3. What you deliver
 
-Report with the [show-inspection-report skill](../../../Home/common/.config/agents/skills/show-inspection-report/SKILL.md): your verdict, `cleared` or `held`, then each finding's problem, impact, and fix in plain English, with its evidence last. Report defects, not preferences. Say what you saw for yourself, what you inferred, and what you did not check. Recheck each fix against the finding it answers.
+Report with the [show-review-findings skill](../../../Home/common/.config/agents/skills/show-review-findings/SKILL.md): your verdict, `cleared` or `held`, then each finding's problem, impact, and fix in plain English, with its evidence last. Report defects, not preferences. Say what you saw for yourself, what you inferred, and what you did not check. Recheck each fix against the finding it answers.
 
 Codex ends each review comment it posts with the [origin block](../agent-operation.md#codex-review-comments) that names its session, role, and reviewer.
 

@@ -1,10 +1,10 @@
 ---
-name: show-inspection-report
-title: "Show inspection report"
-description: "Show the Owner the report of an inspection, whether a review, an audit, a recheck, or a cross-check, in plain English he can act on: its verdict, then each finding with its problem, impact, fix, and evidence. Use whenever you report an inspection's findings, or relay another agent's findings to the Owner."
+name: show-review-findings
+title: "Show review findings"
+description: "Show the Owner the findings of a review, an audit, a recheck, or a cross-check in plain English: the verdict, then each finding with its problem, impact, fix, and evidence. Use whenever you report findings, or relay another agent's findings to the Owner."
 ---
 
-# Show an inspection's report
+# Show review findings
 
 A finding tells the Owner what is wrong, why it matters, and what fixes it. Write each one so that the Owner can decide what to do from its problem and impact alone.
 
