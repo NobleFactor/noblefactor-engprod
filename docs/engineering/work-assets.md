@@ -2,7 +2,7 @@
 title: "Work assets"
 status: draft
 created: 2026-10-28
-updated: 2026-11-21
+updated: 2026-12-15
 ---
 
 # Work assets
@@ -48,7 +48,7 @@ Each role owes these deliverables.
 | Planner | A schedule of ordered issues, dependencies, completion criteria, and links to implementation plans; planning advice and proposed amendments throughout the work |
 | Coder | The implemented change, appropriate tests, updated affected assets, and verification evidence |
 | Reviewer | Findings, corrective rechecks, and an acceptance recommendation covering designs, architecture decisions, roadmaps, plans, code, and affected artifacts, including help, man pages, and completions |
-| Compliance auditor | An assessment of those assets against applicable adopted requirements, with cited evidence, findings, corrective rechecks, and unresolved compliance gaps |
+| Standards Auditor | An assessment of those assets against applicable adopted requirements, with cited evidence, findings, corrective rechecks, and unresolved departures from those requirements |
 
 A Designer owes a design, its architecture decisions, and a roadmap, not a plan for writing a design. Work starts from the Owner-approved problem and scope on a [design schedule](work-organization.md#design-schedules). The planner uses the delivered assets to prepare implementation work and remains available as a planning consultant.
 
@@ -56,9 +56,21 @@ A Designer owes a design, its architecture decisions, and a roadmap, not a plan 
 
 ## 2. Workspace locations
 
-Use one organization subtree at `~/Workspace/<org>/` for canonical clone entries, issue-named worktrees and sibling PR scripts. A layer clone lives at `~/.local/share/devlore/writ/repos/<clone>`; the workspace entry is its symlink. Keep one canonical clone per layer on the selected PR target, usually the default branch. Development belongs in worktrees.
+The organization workspace is the persistent working directory shared by engineering tasks for one organization. Its root is `~/Workspace/<org>/`. For NobleFactor on the Owner’s Mac, the root is `/Users/david-noble/Workspace/NobleFactor`.
 
-A worktree is `<clone>.<issue>-<name>`. Its sibling script is `<worktree>.bash` on macOS/Linux or `<worktree>.ps1` on Windows. Read an existing script before replacing it and confirm its target. Permission for one script does not authorize changes to another worker's script.
+Choose a directory under that root according to who needs the artifact and why.
+
+| Directory | What belongs there |
+| --- | --- |
+| `scratch/` | Work in progress, including a test fixture directory a script creates and a verification log another agent needs to read. Keep the log available through the relevant review. |
+| `reports/` | Finished standalone reports for the Owner. |
+| `reviews/` | Formal review and audit reports, including rechecks. Give each recheck its own file so readers can trace the verdicts. |
+
+Keep all scratch work under the workspace’s `scratch/` directory. Never use the system temporary directory for it. Set the temporary directory in the agent’s process environment before running tools. On the Owner’s Mac, set `TMPDIR` to `/Users/david-noble/Workspace/NobleFactor/scratch`. Export it in the launching shell for processes that inherit that environment. For a Claude Code background session, pass the same absolute path as `env.TMPDIR` in `claude --settings` alongside the schedule variables. Verify it by running `printenv TMPDIR` inside the session before setting anything in its shell. Scripts that the session starts inherit the value.
+
+The root also holds canonical clone entries, issue-named worktrees and the pull request script beside each worktree. A layer clone lives at `~/.local/share/devlore/writ/repos/<clone>`; the workspace entry is its symlink. Keep one canonical clone per layer on the selected PR target, usually the default branch. Development belongs in worktrees.
+
+A worktree is `<clone>.<issue>-<name>`. Its pull request script, `<worktree>.bash`, or `<worktree>.ps1` on Windows, lives beside it, and `git close-branch` removes both. Permission for one script does not authorize changes to another worker's script or worktree.
 
 Branch types are `doc`, `feature`, `fix`, `hotfix`, `refactor` and `release`. Create the issue-bound branch from the selected target using the [open-branch procedure](procedures/worktrees.md) and [maintained manual](../../Home/common/.local/share/man/man1/git-open-branch.1). Its type follows the issue's type, or its type label for a user account; it adds no issue-hierarchy level.
 
@@ -82,7 +94,7 @@ Designs belong under `docs/architecture/` in their owning repository. Leave othe
 
 A plan starts with what exists and explains how to reach the design. Record changes, approach, phases, transition decisions, migration steps, completion checks and results. Link the design rather than repeat its system description.
 
-Record each Owner approval with its date, approved proposal/revision, authorized work and source exchange. Preserve exact words when material. Approval applies only to the named scope.
+The Owner approves every pull request, and that approval is the record: a plan records no approvals and keeps no log of reviews or audits. Approval applies only to the named scope.
 
 <a id="33-document-formats-and-links"></a>
 
@@ -98,7 +110,7 @@ Open issues link committed files on the default branch and stable issue anchors.
 
 Plans supply the document table through their `issue:` field and stable issue headings. Their `documents:` entries have `kind` and a repository-relative `path` or `url`, with optional display `text`.
 
-After pushing the first plan, its worktree script runs `star github plan link`. Inspect action, reason and dropped-row records. Report refused issues or dropped rows even if the command exits 0. Preserve the issue's filed table until a plan covers it.
+After pushing the first plan, run `star github plan link`. Inspect action, reason and dropped-row records. Report refused issues or dropped rows even if the command exits 0. Preserve the issue's filed table until a plan covers it.
 
 <a id="lifecycle-and-freshness"></a>
 
@@ -120,4 +132,4 @@ Before retirement, save recoverable unique work, identify transferred worktrees,
 
 Code contributing to or depending on a repository belongs in its named `Home/<repository>[.<selector>]` project. Self-contained code deployed everywhere belongs in `Home/common[.<selector>]`.
 
-The `git-*` commands live beside Declare-BashScript in engprod's common project. Repository-specific projects keep their scripts and source the base helper in place. [Bash standards](../standards/coding/bash.md) defines dependency declarations.
+The Bash `git-*` commands (`git-open-branch`, `git-close-branch`, `git-reset-branch`) live beside Declare-BashScript in engprod's `Home/common/.local/bin`, while compiled cross-platform binaries (`git-deliver-pr`) build into platform-qualified `Home/common.<OS>.<arch>/.local/bin` layers. Repository-specific projects keep their scripts and source the base helper in place. [Bash standards](../standards/coding/bash.md) defines dependency declarations.

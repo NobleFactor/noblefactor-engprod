@@ -17,6 +17,11 @@ name: CI
 # The job name must stay `quality-gate`. Organization ruleset 12426847 requires that context on every
 # repository, so renaming it would leave a required check that never arrives -- which blocks every
 # pull request rather than none.
+#
+# The same holds for test-macos and the two test-windows legs: this repository's ruleset
+# "Cross-platform required checks" requires test-macos, test-windows (windows-11-arm) and
+# test-windows (windows-2025) since 2026-12-10. Renaming a job or changing a runner renames its
+# check, so change the ruleset with it.
 
 on:
   push:
@@ -35,18 +40,22 @@ jobs:
     # not (5.2.21).
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27"
 
       # Each tool is pinned: a gate whose tool changes under CI fails on someone else's commit. shfmt
       # and buildifier are pinned to a release and its digest; upstream publishes no checksum file for
-      # shfmt, so its digest was computed from the release asset on 2026-09-06. codespell is pinned to
+      # shfmt, so its digest was computed from the release asset on 2026-12-06. codespell is pinned to
       # a version through pipx. shellcheck comes from apt, as personal takes it, and so does tmux, for
       # Start-Claude's test (#312). No zsh: Ubuntu ships none, so Declare-BashScript's test runs its zsh
       # cases on the macOS job alone, and nothing here depends on Ubuntu's archive answering (#478).
       - name: Tools
         env:
-          SHFMT_VERSION: v3.14.0
-          SHFMT_SHA256: fe42021c7272ef2d67ea36cbc3031683c625d0badec733ef3a57b567246a0b66
+          SHFMT_VERSION: v3.15.0
+          SHFMT_SHA256: f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
           BUILDIFIER_VERSION: v8.5.1
           BUILDIFIER_SHA256: 887377fc64d23a850f4d18a077b5db05b19913f4b99b270d193f3c7334b5a9a7
           CODESPELL_VERSION: 2.4.3
@@ -100,7 +109,11 @@ jobs:
   test-macos:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27"
 
       - name: Tools
         run: |
@@ -128,7 +141,7 @@ jobs:
       - name: make test
         run: make test
 
-  # The PowerShell tests on Windows, as make test runs them there (#312). The runner has pwsh and git and
+  # The PowerShell and Go tests on Windows, as make test runs them there (#312). The runner has pwsh and git and
   # no psmux, for which Test-StartClaude.ps1 stands in a tmux that refuses every command. Two legs (the
   # owner, 2026-11-11, #480): Windows 11 on arm64, and on amd64 Windows Server 2025, since GitHub hosts
   # Windows 11 on arm64 alone; neither leg cancels the other when it fails.
@@ -140,7 +153,25 @@ jobs:
         os: [windows-11-arm, windows-2025]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27"
+
+      - name: Go vet
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          go vet ./...
+
+      - name: Go tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          go test -v ./...
 
       - name: The PowerShell tests
         shell: pwsh

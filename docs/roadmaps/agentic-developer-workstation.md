@@ -3,18 +3,20 @@ title: "Agentic developer workstation roadmap"
 type: Roadmap
 status: Draft
 created: 2026-11-11
-updated: 2026-11-21
+updated: 2026-12-15
 ---
 
 <a id="agentic-developer-workstation--roadmap"></a>
 
 # Agentic developer workstation roadmap
 
-This roadmap takes the [workstation design](../architecture/agentic-developer-workstation.md) from hosted-role proofs in SBX to an accepted environment and development methodology. It gives the planner outcomes, owners, dependencies, qualification scenarios and unresolved choices. Plans define the changes; Owner-approved schedules order their issues.
+This roadmap takes the [workstation design](../architecture/agentic-developer-workstation.md) (and its accepted [workstation control-plane RFC](../architecture/workstation/1-control-plane.md) and [control-plane decisions](../architecture/workstation/1-control-plane.decisions.md)) from hosted-role proofs in SBX to an accepted environment and development methodology. It gives the planner outcomes, owners, dependencies, qualification scenarios and unresolved choices. Plans define the changes; Owner-approved schedules order their issues.
+
+The [control-plane implementation roadmap](workstation-control-plane.md) expands the control-plane work in these delivery waves.
 
 ## 1. Goal and success criteria
 
-Deliver five persistent roles on Claude, Codex and OpenCode inside one SBX environment per schedule, with desktop and iPad editor views, durable work, original evidence and DevLore lifecycle management. Start with hosted models and the available Mac mini or Minisforum; the Minisforum shares capacity with centralized logging.
+Deliver five persistent roles on Antigravity, Claude, Codex and OpenCode inside one SBX environment per schedule, with desktop and iPad editor views, durable work, original evidence and DevLore lifecycle management. Start with hosted models and the available Mac mini or Minisforum; the Minisforum shares capacity with centralized logging.
 
 Two acceptance boundaries apply:
 
@@ -35,7 +37,7 @@ Measure accepted-change latency, human intervention, blocking intervals, correct
 
 Schedules can draw Tasks/Bugs from several Features while preserving native parents, dependencies and ownership. The [issue standard](../issue-standards.md) and [issue model](../architecture/issue-data-model/index.md) own classification and planning representation. Runtime bindings reference those records.
 
-DevLore owns the lifecycle product interface. Identify its reviewed contract and product-side work before scheduling adoption. Prototype integration consumes the existing host-driver and SBX contracts, with an explicit path to DevLore.
+DevLore owns the lifecycle product interface; the accepted control-plane and shared-service contracts are specified in [Workstation control plane](../architecture/workstation/1-control-plane.md#55-steady-state-devlore-lifecycle-interface-d6-for-environments-and-shared-services) and [Workstation control plane decisions](../architecture/workstation/1-control-plane.decisions.md). Identify its reviewed contract and product-side work before scheduling adoption. Prototype integration consumes the existing host-driver and SBX contracts, with an explicit path to DevLore.
 
 ## 3. Integration features
 
@@ -72,7 +74,7 @@ Waves express dependencies and exit evidence. The planner proposes focused sched
 | Wave | Useful increment and owners | Exit evidence |
 | --- | --- | --- |
 | **0 — Review and hand off** | A5: accept problem and goals, architecture, scenarios, open decisions, and the first implementation increment; use a design schedule with separate design and roadmap issues | **G0:** owner-reviewed baseline, responsibilities, walkthrough scope, and actionable work for the planner |
-| **1 — Prove agents in SBX** | #459/#460/#458 with A1/A2/A4: one schedule environment, five separate role contexts, all three host paths through editor-launched SBX profiles, durable work, current required reading, minimal capture/checkpoint, and supervision | **G1:** versioned server/session/binding manifest; bounded work on each host; first-use role creation and later detach/reattach to the same session; host-managed agent execution; permanent work survives an ordinary restart; gaps and unsupported capabilities are explicit |
+| **1 — Prove agents in SBX** | #459/#460/#458 with A1/A2/A4: one schedule environment, five separate role contexts, all four host paths through editor-launched SBX profiles, durable work, current required reading, minimal capture/checkpoint, and supervision | **G1:** versioned server/session/binding manifest; bounded work on each host; first-use role creation and later detach/reattach to the same session; host-managed agent execution; permanent work survives an ordinary restart; gaps and unsupported capabilities are explicit |
 | **2 — Prove multi-device views** | A1/A2/A4: launcher outside the stopped sandbox; independent editor servers and role shell profiles inside it; authenticated desktop and iPad editor connections | **G2:** all eight stable startup combinations and I1–I4 interaction outcomes; concurrent opens converge on the same roles; uncertain creation/submission outcomes are reconciled; scoped view/editor/host controls preserve unaffected work; cross-view approvals resolve consistently; native endpoints stay private; clipboard, resizing, and browser suspension have demonstrated behavior |
 | **3 — Integrate evidence and role continuity** | #491–#496/#528 with A1/A4: PostgreSQL catalog, scoped retrieval, citation expansion, reviewed reading sets, pre-compaction consultation, and recoverable checkpoints | **G3:** retrieve a rejected approach and its original result; correct a checkpoint using earlier evidence; restore unfinished work; qualify startup/post-compaction reading on each supported host; prove scoped access, idempotency, citation-preserving restore, and owner-approved session succession after exhausted restoration |
 | **4 — Qualify iterative delivery** | A1/A2/A3 and #456/#457/#526: changing steps, short PR cycles, independent role work, findings/correction, exact-snapshot gates, and closing review | **G4:** a real assignment proceeds through amendments and multiple merges without a global session reset; stale evidence is rejected; repair effort is measured; a Feature receives independent audit/review and owner sign-off |
@@ -82,6 +84,8 @@ Waves express dependencies and exit evidence. The planner proposes focused sched
 Basic supervision, credentials, approved reading, permanent work and evidence preservation accompany the first proof. Wave 2 qualifies the complete remote-editor topology; Wave 3 completes archive/policy integration. Neither permits the prototype to lose evidence until a later wave.
 
 Waves 2 and 3 can run in parallel after Wave 1 establishes their minimum contracts. Discover the DevLore interface and align prototype contracts early; complete adoption after delivery and operations have been exercised.
+
+The [workstation sandbox implementation roadmap](workstation-sandbox.md) places the sandbox's kit, its start-up, and protected work against these waves.
 
 ```mermaid
 flowchart TB
@@ -101,7 +105,7 @@ flowchart TB
 The first build increment is Wave 1. Decompose these packages under their existing owners, with plans and Owner review:
 
 1. Qualify an existing machine and pinned SBX setup. Provision permanent private work storage, protect canonical clones and establish basic supervision.
-2. Establish stable schedule/environment/role bindings and selected servers. Open profiles to create five separate role sessions on demand across Claude, Codex and OpenCode. Record versions, server/session identities, model access, instructions, permissions and bounded work outcomes.
+2. Establish stable schedule/environment/role bindings and selected servers. Open profiles to create five separate role sessions on demand across Antigravity, Claude, Codex and OpenCode. Record versions, server/session identities, model access, instructions, permissions and bounded work outcomes.
 3. Exercise each host through an editor-launched guest profile and the common role-view launcher. Disconnect and reattach to the recorded session, preserving bounded work and pending questions.
 4. Capture originals, results and a source-linked checkpoint on permanent storage. State coverage and unsupported hooks; a complete search UI can follow later.
 5. Deliver a capability/failure record and measured gaps that make the editor and evidence work actionable.
@@ -117,7 +121,7 @@ Use [Portable tooling (#152)](https://github.com/NobleFactor/noblefactor-engprod
 | Proposed scenario | Walk and evidence to retain | Main requirements |
 | --- | --- | --- |
 | S1 — Design leads to implementation schedules | Start on a design schedule with separate design and roadmap issues; deliver and review the design, architecture decisions, and roadmap; the Planner proposes implementation issues, plans, and schedules and remains a consultant; preserve evidence across the handoff | R1, R2, R10 |
-| S2 — Five roles use three hosts | Create one schedule sandbox and selected host servers; open profiles to create roles on demand, inspect server/session bindings, perform bounded work, detach and resume; qualify shared-server session separation and host-managed execution | R2, R3, R6, R9 |
+| S2 — Five roles use four hosts | Create one schedule sandbox and selected host servers; open profiles to create roles on demand, inspect server/session bindings, perform bounded work, detach and resume; qualify shared-server session separation and host-managed execution | R2, R3, R6, R9 |
 | S3 — Leave the desktop for an iPad | Walk the eight stable editor/server/binding startup combinations; open two profiles on the desktop and corresponding iPad views; exercise concurrent opens, uncertain responses, pending approval, last-view detach, and connection loss against the same sessions | R1, R2, R4 |
 | S4 — The schedule changes during delivery | Discover a dependency, propose an amendment, update the owner-approved steps, merge increments, retain useful contexts, and complete independent closing review | R1, R2, R7, R10 |
 | S5 — Evidence changes the next decision | Retrieve original reasons/results for a rejected approach, detect a checkpoint omission before compaction, reload role instructions, and resume with citations and uncertainty intact | R5, R6 |
@@ -218,7 +222,7 @@ Use the [current planning commands](../architecture/issue-data-model/8-the-sched
 | D3 — Host capability and input/approval behavior | Wave 1, completed for each claimed capability before its gate | Evidence matrix; shared-server role configuration; supported lifecycle hooks; native session discovery and switch handling; creation/submission reconciliation; subscription policy; explicit failures and S8 succession enforcement |
 | D4 — Archive layout and recovery | Minimal durability in Wave 1; full contract before G3 | Original/catalog boundary, authorization, retention, capture acknowledgments, native restore versus evidence reconstruction, and S8 evidence/gap trace |
 | D5 — Placement and resource budgets | First deployment, rechecked at G6 | Existing-machine support, shared logging headroom, quotas, backup destination, and agreed acceptance thresholds |
-| D6 — DevLore interface and adoption | Interface discovery early; adoption before G5 | Reviewed lifecycle contract, product-side owners and dependencies, migration and recovery evidence |
+| D6 — DevLore interface and adoption | Interface discovery early; adoption before G5 | Reviewed lifecycle contract, product-side owners and dependencies, migration and recovery evidence (accepted workstation specification in [Workstation control plane](../architecture/workstation/1-control-plane.md) and [decisions](../architecture/workstation/1-control-plane.decisions.md)) |
 
 Inventory implemented, reusable, experimental and missing capabilities. Compare candidate issues' scope and dependencies with the hosted-model design, then propose necessary amendments for Owner review. Treat optional inference work and its acceptance separately. A written issue is not evidence that an installed command supports its operation.
 

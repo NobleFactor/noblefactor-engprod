@@ -2,7 +2,7 @@
 title: "Pull request procedure"
 status: draft
 created: 2026-10-28
-updated: 2026-11-21
+updated: 2026-12-13
 ---
 
 # Pull request procedure
@@ -13,23 +13,23 @@ updated: 2026-11-21
 
 <a id="dedicated-pr-script-standard"></a>
 
-## 1. Dedicated PR scripts
+## 1. Pull request scripts and `git deliver-pr`
 
-Use the [platform-specific script specification](../../guides/pr-script-template.md). Generated PR scripts are exempt from sourcing Declare-BashScript but retain its required error handling, verification and approval safeguards. Bash uses `set -euo pipefail`; Windows uses the PowerShell form.
+A pull request goes out from a short script for its worktree, which runs `git commit`, `git push`, and `gh pr create` itself. After the Owner merges, `git deliver-pr finish` (`cmd/git-deliver-pr`, built into `Home/common.<OS>.<arch>/.local/bin/git-deliver-pr`) records the merge. The [guide](../../guides/pr-script-template.md) says what each does.
 
-Prepare the script for its own worktree, read any existing script before replacement, and hand the reviewed command to the Owner. The Owner runs it unless explicitly granting one agent run. A failed run needs diagnosis and a fresh authority decision before retry.
+During preparation, merge the latest `origin/<target>` into the topic branch, never rebasing. Show the Owner the script and say in plain words what it will do. The Owner runs it unless explicitly granting one agent run. A failed run needs diagnosis and a fresh authority decision before retry.
 
 <a id="review-boundary"></a>
 
 ## 2. Review boundary
 
-Review all changes and stage an explicit verified path list. Use safe literal multiline messages, check native exit results, run the actual repository gate and preserve hooks. Local success does not establish CI or readiness for the published revision.
+The script stages the reviewed files by name and stops unless `git status` lists exactly them. `git commit` runs the repository's hooks; never bypass them. Local success does not establish CI or readiness for the published revision.
 
-Never rebase. Integrate the target before push. The Owner squash-merges in GitHub; scripts do not automatically delete the branch. Obtain separate [canonical-clone maintenance authority](../agent-operation.md#owner-supervised-agents-authority-and-progression) for cleanup/synchronization that updates it.
+Never rebase. Integrate the target during preparation, before staging and review. The Owner merges in GitHub, with the merge type he chooses; `git deliver-pr` never merges and never deletes a branch before the merge lands. Obtain separate [canonical-clone maintenance authority](../agent-operation.md#owner-supervised-agents-authority-and-progression) for cleanup and synchronization that updates the main clone.
 
-Before merge, the PR description states that AI assisted and ends with the accountable human's `Signed-off-by:` and `Assisted-by: <submitting agent>`. Name the actual agent, such as Codex or Claude Code. Preserve these trailers in the landed squash commit and verify its message. Branch commits carry no trailers. Do not add AI co-authorship or promotional footers, or credit every agent consulted in review.
+Before merge, the PR description contains an affirmative AI assistance disclosure outside code blocks and ends with the two sign-off lines the [shared agent rules](../../../Home/common/.config/agents/AGENTS.md) require: the accountable human's `Signed-off-by:` and `Assisted-by: <host> (<model ID>)`, naming the submitting agent's host, such as Codex, Claude Code, Antigravity, or OpenCode, and the model it ran on. We add both lines to the commit message when we complete the merge, whatever the merge type, and `finish` checks them on the merged commit, with Git's trailer parser, before it records anything. Branch commits carry no trailers. Do not add AI co-authorship or promotional footers, or credit every agent consulted in review.
 
-Use current specification examples; preserved source snapshots document earlier behavior and are not alternate scripts.
+Use the current [pull request script guide](../../guides/pr-script-template.md); preserved source snapshots document earlier behavior and are not alternate delivery mechanisms.
 
 <a id="3-merge-authorization-and-gates"></a>
 
@@ -37,13 +37,13 @@ Use current specification examples; preserved source snapshots document earlier 
 
 ## 3. Owner review and merge
 
-The script's first part prepares and publishes the candidate and verifies its exact head. It reports CI registration and current state, then returns control to the Owner without a watcher. A separate status command checks that same head, records completed CI results with guarded writes and readback, and inspects mergeability, required reviews, and unresolved conversations. If checks are pending or have not registered, it reports that state without claiming readiness. Required CI and reviews remain merge gates. The Owner reviews and merges in GitHub. The script prints no merge command.
+The script opens the pull request, or updates the open one by pushing to its branch, waits with `gh pr checks --watch --fail-fast` until every check on it has finished, and stops, failing when a check failed. GitHub's branch rules hold the merge until the checks and reviews they require pass. The script prints no merge command.
 
-An absent check immediately after push does not prove CI is unconfigured. Wait for results on the current head and stop when status cannot be established. Inspect actual check conclusions, required reviews and unresolved conversations rather than infer readiness from `UNSTABLE` or `BLOCKED` alone.
+An absent check immediately after push does not prove CI is unconfigured. Wait for results on the current head and stop when status cannot be established. Inspect the actual check conclusions, required reviews and unresolved conversations rather than infer readiness from `UNSTABLE` or `BLOCKED` alone.
 
 A candidate blocked solely on the Owner's review can be reported ready for that review. Other unmet requirements must remain visible. Do not claim that ready for review means every merge requirement has been satisfied.
 
-The Owner merges after the required reviews, checks and conversations are resolved. Administrative bypass requires separate explicit approval naming the PR and bypassed requirement. Script/integration authority does not include that approval, and this procedure changes no protection setting.
+The Owner merges after the required reviews, checks and conversations are resolved. Administrative bypass requires separate explicit approval naming the PR and bypassed requirement. Delivery or integration authority does not include that approval, and this procedure changes no protection setting.
 
 Model-command PRs use this same boundary. Backup, apply and restore may prepare or reuse publication PRs and report their head/check state, then stop for the Owner's review and merge in GitHub. Invoking a command, using --unattended or satisfying CI does not authorize an automatic merge. Observe the Owner's actual merge before reporting a checkpoint as delivered or performing authorized post-merge cleanup.
 
@@ -55,9 +55,13 @@ Model-command PRs use this same boundary. Backup, apply and restore may prepare 
 
 Follow [completion and progression](../process.md#completion-and-progression): use closing keywords for issues completed by the PR, ordinary references for partial delivery, and reopen an issue with its reason if deployment or verification fails.
 
-When the Owner requests the script's second part, read actual merged state before bookkeeping. Read this PR's full mergeCommit.oid from its confirmed merged state and verify that exact commit's message and trailers, even if another worker has advanced the target. Stop if the recorded commit cannot be read. Derive time-open from GitHub timestamps and record each scheduled issue's merge independently of closure. Partial issues remain Open/In progress with the PR linked.
+Before handoff, identify every issue the schedule and agreed PR scope promise to close. For each issue, verify every acceptance criterion against the proposed revision and compare the result with GitHub’s closing issues for the PR. Recheck the published head and closing list after a push or description edit. If a promised issue will stay open, tell the Owner in chat as soon as you know. Name the step, the missing evidence and where the remaining work belongs. A plan or PR description can propose a deferral. Wait for the Owner’s decision in chat before changing the scheduled closure. Record the answer on the issue or, if the step moves, in the move’s `--reason`. Update the plan’s scope and remaining work to match. See [Schedule commitment](../work-organization.md#schedule-commitment).
 
-Guard writes against changed records and read them back. Stop and reconcile stale state rather than overwrite it. Record delivery before removing the worktree/script, and move to an existing directory before cleanup. An end-of-PR issue report is printed only when requested and scoped to the served work.
+After the Owner merges in GitHub, the Owner runs `git deliver-pr finish --pr <number>`, adding `--schedule-project <title>` to look on one Schedule project only. It stops unless the pull request is merged and the merged commit ends with the sign-off lines. It then writes `## Time` as a marked comment on the pull request, never editing the description, and records the merge on each issue whose Schedule row links the branch: a comment, the row's Status as GitHub reports the issue, so a partly delivered issue stays In progress, and the pull request as the row's link. It deletes the remote branch with a lease, only while the branch points at the merged head, and runs `git close-branch --local-only --branch <branch> --target <target>` from the main clone. It keeps no state of its own, so a rerun completes what an interrupted run left. Exit 75 means the main clone could not be brought up to date; reconcile it and run `finish` again.
+
+After merge and delivery recording, verify the actual merge SHA, each promised issue’s state and its schedule row, including status and PR link. Record the observed result on the issue. For partial delivery, retain the missing evidence and the Owner’s disposition. Correct discrepancies only within granted authority, read back any correction, and bring remaining mismatches to the Owner.
+
+Record delivery before removing the worktree, and move to the main clone before cleanup. An end-of-PR issue report is printed only when requested and scoped to the served work.
 
 <a id="5-documentation-only-completion-follow-up"></a>
 

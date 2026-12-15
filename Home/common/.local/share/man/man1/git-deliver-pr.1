@@ -1,0 +1,79 @@
+.\" SPDX-License-Identifier: Apache-2.0
+.\" Copyright (c) 2026 Noble Factor. All rights reserved.
+.TH GIT-DELIVER-PR 1 2026-12-10 "Noble Factor" "User Commands"
+.SH NAME
+git-deliver-pr \- record a merged pull request and close its branch
+.SH SYNOPSIS
+.B git deliver-pr finish
+.B \-\-pr
+.I number
+.RB [ \-\-schedule-project
+.IR title ]
+.RB [ \-o | \-\-output
+.IR format ]
+.RB [ \-\-filter
+.IR expr ]
+.RB [ \-\-jq
+.IR expr ]
+.RB [ \-\-silent ]
+.RB [ \-v | \-\-verbose ]
+.br
+.B git deliver-pr version
+.br
+.B git deliver-pr
+.RB [ \-h | \-\-help ]
+.SH DESCRIPTION
+.B git deliver-pr finish
+runs from the clone's main worktree after the Owner merges a pull request in GitHub. It records the merge and closes the branch. Each step asks git or GitHub where things stand, and the command keeps no state of its own, so running it again completes what an interrupted run left. It never merges.
+.PP
+A pull request goes out from its worktree's own script, which runs
+.BR "git commit" ,
+.BR "git push" ,
+and
+.BR "gh pr create" ,
+and waits for the checks with
+.BR "gh pr checks \-\-watch" .
+.SH SUBCOMMANDS
+.TP
+.B finish \-\-pr \fInumber\fR [\-\-schedule-project \fItitle\fR]
+In order, it:
+.RS
+.IP 1. 4
+stops unless the pull request is merged;
+.IP 2. 4
+fetches the target, and stops unless the merged commit ends with the
+.B Signed-off-by:
+and
+.B Assisted-by:
+lines, as git reads its trailers;
+.IP 3. 4
+writes the
+.B ## Time
+table as one marked comment on the pull request, editing that comment on a later run and never the description;
+.IP 4. 4
+finds the rows whose Worktree link is the branch or the pull request, on the owner's projects titled
+.IR "Schedule: \&..." ,
+or on the one project
+.B \-\-schedule-project
+names; comments the merge once on each row's issue; and sets the row's Status to Closed or In progress, as GitHub reports the issue, and its Worktree link to the pull request;
+.IP 5. 4
+deletes the branch on origin, when it is there, with
+.BR \-\-force-with-lease ,
+only while it points at the merged head;
+.IP 6. 4
+runs
+.B git close-branch \-\-local-only \-\-branch \fIbranch\fR \-\-target \fItarget\fR
+from the main worktree when the local branch exists.
+.RE
+.TP
+.B version
+Prints version information.
+.SH EXIT STATUS
+0 on success, 1 when a step stops it, 64 on a usage error, and 75 when
+.BR git-close-branch (1)
+closed the branch but could not bring the main worktree up to date: fix that worktree and run
+.B finish
+again.
+.SH SEE ALSO
+.BR git-open-branch (1),
+.BR git-close-branch (1)

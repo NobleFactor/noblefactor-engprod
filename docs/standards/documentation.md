@@ -2,7 +2,7 @@
 title: "Documentation standards"
 status: draft
 created: 2026-10-28
-updated: 2026-11-21
+updated: 2026-12-15
 ---
 
 # Documentation standards
@@ -49,6 +49,10 @@ List exemptions individually as tracked repository-relative paths in `.github/fr
 Use US English in prose/comments, including domain names under our control. Ignore-list entries correct checker mistakes rather than select another spelling. Preserve reviewed scoped exceptions for historical quotations or subjects requiring both spellings.
 
 Use [Google's guidance](https://developers.google.com/style) for clear, direct writing and [arc42](https://arc42.org/overview/) for architecture content. Describe the intended system coherently. Plans own transitions and execution history; decision records explain significant choices. Define necessary terms and omit words that do not aid understanding.
+
+A design covers the arc42 concerns that apply to its system and leaves out the rest, so no section stays empty. A small design can combine related concerns under one heading. A set of architecture documents covers each concern once, and a detail chapter links its overview instead of repeating it.
+
+The [write-engineering-document skill](../../Home/common/.config/agents/skills/write-engineering-document/SKILL.md) applies this guidance when you write, revise, or review a document.
 
 <a id="ownership-and-maintenance"></a>
 
@@ -100,7 +104,7 @@ Apply this format to handbook decisions and architecture decision records. [Arc4
 
 Lead with a descriptive headline that states the chosen or proposed outcome. Follow it with the decision's scope, context, reasons, considered alternatives and their tradeoffs, consequences, and links to available evidence. Separate observations from assumptions. Identify the reasons for rejecting alternatives when recorded; do not invent alternatives, research or approval evidence to fill a gap. Scale the explanation to the significance of the decision.
 
-End each record with one fenced `yaml` block using the following fields in this order. A file containing several decisions has one footer per decision. These fields describe the individual decision; the document's frontmatter still describes the whole file.
+End each record with one fenced `yaml` block using the fields below in this order. A file containing several decisions has one footer per decision. These fields describe the individual decision; the document's frontmatter still describes the whole file.
 
 | Field | Content |
 | --- | --- |
@@ -120,6 +124,6 @@ Keep approval time distinct from recording time. For new timestamped events, use
 
 Preserve the substance and approval evidence of accepted records. Record a changed outcome in a new decision and link its predecessor; describe partial replacement and its scope in the explanation rather than marking the entire earlier decision superseded. Editorial changes preserve meaning and attribution. Keep historical evidence available and stable links working.
 
-The handbook's [decision log](../engineering/review/decisions.md) records handbook choices. Architecture companions record their owning design's choices; plans retain transition work and scoped execution approvals. Link these records instead of creating competing definitions. Current instructions belong in their authoritative handbook pages.
+The handbook's [decision log](../engineering/review/decisions.md) records handbook choices. Architecture companions record their owning design's choices; plans retain transition work. Link these records instead of creating competing definitions. Current instructions belong in their authoritative handbook pages.
 
 A YAML fence makes the data visible, but recognizing and validating a decision footer requires an explicit reader or check; file-frontmatter validation alone does not validate it. This format does not alter the separate [Codex review-comment convention](../engineering/agent-operation.md#codex-review-comments) or [PR sign-off and assistance disclosure](../engineering/procedures/pull-request.md#review-boundary).

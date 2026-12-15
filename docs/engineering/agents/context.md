@@ -2,56 +2,70 @@
 title: "Shared agent context contract"
 status: draft
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-12-15
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
 
 # Shared agent context contract
 
-[Up: Agent entry points](commandments.md)
+[Up: Common commandments](commandments.md)
 
-This contract defines the context supplied to Designer, Planner, Coder, Reviewer, and Compliance auditor agents. The [assignment example](../../templates/agent-context.md) shows its fields. Requirements remain in their linked handbook homes; host entry documents select and reference the shared resources.
+Every agent starts with four things, whatever its role: the common commandments, its role page, the instructions of its repository and host, and its assignment. This page says what each holds, what an assignment names, how an agent's identities relate, and what an agent records about what it read. The rules themselves stay in the handbook pages linked here.
 
-## 1. Resources every role receives
+## 1. What every role receives
 
-Each resource supplies part of the assignment context.
+| Context | What it holds | Where it lives |
+| --- | --- | --- |
+| Common commandments | The obligations every role shares | [Common commandments](commandments.md) |
+| Role page | The role's purpose, inputs, outputs, authority, and reading | [Designer](designer.md), [Planner](planner.md), [Coder](coder.md), [Reviewer](reviewer.md), or [Standards auditor](auditor.md) |
+| Repository and host instructions | The rules of the repository and of the agent host, such as `AGENTS.md` and `CLAUDE.md` | The repository and the host |
+| Assignment | The work the agent does now, as section 2 sets out | Given to the agent when it starts |
 
-| Resource | Purpose and source |
+An agent reads these four at startup and again after compaction. It reads the rest when the work needs it: the [handbook](../index.md), the [process](../process.md), [work organization](../work-organization.md), [work assets](../work-assets.md), and the shared skills, which writ deploys to `$HOME/.config/agents/skills/` from the noblefactor-engprod layer.
+
+## 2. The assignment
+
+Record the assignment using the [Coder and Designer examples](../../templates/agent-context.md). Each assignment names the following.
+
+- the Owner, the role, and the repository;
+- the Schedule, the current issue, the native issue key and type of its parent, and any applicable implementation plan;
+- the worktree’s branch, source, local path and evidence;
+- the host, the model, and the session, as section 3 describes them;
+- the resources to read, and the revision of each that the work expects;
+- the approved scope, and any authority granted beyond the role page;
+- each input’s source, revision, purpose and evidence, the expected output paths, and the handoff destination and evidence.
+
+Include the parent Epic when verified. A Designer records the companion roadmap Task in `roadmap_issue` and marks the implementation plan inapplicable when producing the design, decisions and roadmap.
+
+A missing value is marked unknown, with the reason and the work it blocks. An agent never infers a missing value from a branch, a folder, or a title, and it holds the work that needs the value until the Owner supplies it. A value that does not apply to the role is marked not applicable.
+
+A specialist role is not one of the process's [responsibilities](../process.md#roles-and-responsibilities): a Reviewer or Standards auditor agent does not take on the Owner's accountability. An assignment grants nothing by itself. Git, pull request scripts, merges, and another worker's files each need their own grant ([authority](../agent-operation.md#owner-supervised-agents-authority-and-progression)). Talking to another worker needs the Owner's approval, naming the participants and the topic. Messages between a controller and its worker inside an approved assignment need no approval, but they must stay observable ([conversations](../agent-operation.md#owner-supervised-agents-conversations)).
+
+## 3. Identity
+
+The workstation design defines the identities an assignment keeps apart ([identity and authority](../../architecture/agentic-developer-workstation.md#52-identity-authority-and-lifetime)):
+
+| Identity | What it is |
 | --- | --- |
-| Overview | The [handbook](../index.md), [process](../process.md), [work organization](../work-organization.md), and [asset definitions](../work-assets.md) explain how work moves and what each role delivers |
-| Common context | [Common commandments](commandments.md), mandatory repository and host instructions, and the assignment establish shared obligations |
-| Role context | The assigned [Designer](designer.md), [Planner](planner.md), [Coder](coder.md), [Reviewer](reviewer.md), or [Compliance auditor](auditor.md) entry point identifies purpose, inputs, outputs, authority, handoff, and relevant reading |
-| Applicable skills | Read task-specific procedures when needed, such as [Start a design schedule](../../../skills/start-design-schedule/SKILL.md); record the actual source and revision |
-| Assignment | Identify the Owner, role, repository, scope, hierarchy, Schedule, current issue, applicable plan, worktree, and expected artifacts |
-| Source evidence | Record resource versions and what was actually supplied or read; publication alone does not establish loading |
+| Role | The specialist an agent acts as, such as the Designer or the Reviewer. |
+| Host server | One running Antigravity, Claude, Codex, or OpenCode instance: the host's daemon. It manages its sessions, can serve several roles, and can outlive the views attached to it. |
+| Session | The host's own conversation: the primary conversation a role works in. Routine recovery keeps its identity. |
+| Assignment | The bounded work a role is given: its objective, its issue or step, its sources and permissions, and the outcome recorded when it ends. |
+| View | One client attached to a session, such as a terminal or an editor window. A view can close and open again without changing the session. |
 
-Keep startup reading small: common commandments, the assigned role, mandatory repository and host instructions, and assignment. Follow links for the work at hand. Role pages retain their word budgets; this contract does not require reading the entire handbook at startup.
+Within a schedule's environment, each role has at most one authoritative session. A second view attaches to that session: it works in the session's role, with the session's authority, and it opens no new assignment. When an assignment ends, the role and its session continue.
 
-## 2. Identity and assignment
+An agent records its host and the host's version, its model's provider, identifier, and family, and its session's native identity and name, and it records any change to them when the change happens. Audit independence rests on the model actually used, never on the host's name ([standards auditing](../agent-operation.md#standards-auditing)).
 
-Keep the specialist role distinct from the process's Owner, Reviewer, Participant, and Observer responsibilities. A specialist Reviewer or Compliance auditor does not acquire the Owner's accountability. Role, native host service, primary conversation, and attachment are separate identities; another view does not create another assignment or grant.
+## 4. What was read
 
-Record role, owner, repository, scope, parent, schedule, issue, plan, worktree, host, model, session, resources, authority, artifacts, and handoff. The parent mapping records its native issue key and Type; optional `parent.epic` records the verified Epic reached through that hierarchy. A design assignment also records `roadmap_issue` for its companion Task. Its implementation plan is not applicable to producing the design, architecture decisions, and roadmap.
+For each resource it relies on, an agent records its kind, source, revision, time read with the UTC offset when known, and whether it was read in full. Mark resources that were unavailable or unread, and record a replacement only after reading it. The revision is a commit for a repository source, a release for released material, or a content hash for uncommitted work. Publishing a page does not show that an agent read it.
 
-Use a worktree mapping with branch, source, `local_path`, and evidence. Artifact inputs are records with source, revision, purpose, and evidence; outputs list the expected paths. The handoff mapping records destination and evidence. Mark unavailable values explicitly and explain them in the evidence field. These shapes are shared by the Coder and Designer examples; fields conditional on a role do not change the other fields' types.
+At startup and after compaction, an agent follows the [shared obligations](../agent-operation.md#all-agents-shared-obligations), compares the revisions it read with the ones its assignment names, and reports to the Owner any resource that changed or is missing, with the work affected. This contract does not decide when a running agent reloads a resource that changed.
 
-Host records name and observed version. Model records the actual provider, identifier, and family used for the work, including material changes. Session records native identity and the exact originating session name. A host label cannot establish model-family independence.
+[Schedule: engineering handbook (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551) requires all four hosts, Antigravity, Claude Code, Codex, and OpenCode, to load the shared rules and skills at session start, and asks each to show it in a fresh session. Of the schedule's tasks, [Claude (#562)](https://github.com/NobleFactor/noblefactor-engprod/issues/562) and [Codex (#563)](https://github.com/NobleFactor/noblefactor-engprod/issues/563) check it on the running host, [OpenCode (#564)](https://github.com/NobleFactor/noblefactor-engprod/issues/564) reviews likely compatibility without running the host. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) covers the findings and Owner-script skills on all four hosts.
 
-Use explicit unknowns with reasons and the affected claim. Distinguish a missing required assignment from an inapplicable field. Resolve missing scope, hierarchy, or authority before dependent actions. Apply [audit independence](../agent-operation.md#compliance-auditing) to actual model evidence.
+## 5. Handoffs
 
-## 3. Resource revisions and reading
-
-For each resource, record `kind`, `source`, `revision`, `read_at`, and `state`. Use a commit or release identity; identify an uncommitted candidate by its content hash. Record time with a UTC offset when known. Mark unavailable resources and unread or unknown loading evidence explicitly.
-
-At startup and after compaction, restore assignment, approvals, and progress and follow the handbook's [reading requirements](../agent-operation.md#all-agents-shared-obligations). Compare the supplied versions with the assignment's records. Report relevant changed or unavailable sources and the work they affect. Record a replacement as read only after reading it.
-
-This contract defines the evidence to retain. Native discovery, refresh, and effective loading are qualified by the host tasks; it does not select an automatic reload mechanism.
-
-## 4. Authority and handoffs
-
-Reference actual grants, approved scope, and exceptions. Assignment does not itself grant Git, PR-script execution, merge, cross-worker communication, or another worker's files. Follow [authority](../agent-operation.md#owner-supervised-agents-authority-and-progression) and [coordination](../agent-operation.md#owner-supervised-agents-conversations).
-
-Identify input artifact revisions, expected outputs, decisions, and unresolved questions at handoff. The Designer supplies design, architecture decisions, and roadmap; the Planner supplies schedules and continuing planning advice; the Coder supplies implementation and affected assets; the Reviewer and Compliance auditor supply their assessments and corrective rechecks. [Role deliverables](../work-assets.md#role-deliverables) owns these definitions.
-
-Label proposed, accepted, implemented, merged, and verified states accurately. Keep external reviews and audits on the introducing PR. Preserve assignment, source identities, and unfinished work for resumption; the later five-agent exercise establishes native operation.
+A handoff names its inputs and their revisions, its outputs, the decisions made, and the questions still open. Use the [role deliverables](../work-assets.md#role-deliverables) and preserve the assignment, source identities and unfinished work so the recipient can resume. Each output is marked proposed, approved, implemented, merged, deployed, or verified, and a merged output names its merge commit. The [documentation standard](../../standards/documentation.md#links-changes-and-history) and the tenth of the [common commandments](commandments.md) keep these states apart. Keep formal reports in the [workspace review directory](../work-assets.md#workspace-locations) and link their findings to the introducing PR under the applicable review procedure.

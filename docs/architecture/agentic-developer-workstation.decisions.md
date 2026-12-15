@@ -2,16 +2,16 @@
 title: "Agentic developer workstation architecture decisions"
 status: draft
 created: 2026-11-19
-updated: 2026-11-21
+updated: 2026-12-15
 ---
 
 <a id="agentic-developer-workstation-decisions"></a>
 
 # Agentic developer workstation architecture decisions
 
-[System design](agentic-developer-workstation.md) · [Roadmap](../roadmaps/agentic-developer-workstation.md)
+[System design](agentic-developer-workstation.md) · [Roadmap](../roadmaps/agentic-developer-workstation.md) · [Control-plane RFC](workstation/1-control-plane.md) · [Control-plane decisions](workstation/1-control-plane.decisions.md)
 
-These architecture decision records (ADRs) use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record explicit Owner-approved boundaries from the source plan; W6 records the approved environment-configuration boundary; W7 records the approved one-off independent audit path; W8 records the withdrawal of the storage-uniformity preference. The overall design remains Draft. W4/W5 are design proposals; D1–D6 remain unresolved. Metadata records approval of a choice separately from its implementation or qualification.
+These architecture decision records (ADRs) use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record the approved boundaries from the source plan. W6 records shared agent assets, W7 the one-off independent audit, W8 the withdrawal of the storage-uniformity preference, and W9 environment role configuration. The overall design remains Draft. W4 and W5 are proposals. D1–D6 remain open. Approval of a choice is recorded separately from its implementation and qualification.
 
 <a id="w1"></a>
 
@@ -170,25 +170,30 @@ recorded_at: '2026-11-22T03:53:46Z'
 
 <a id="w6"></a>
 
-## 12. Configure environment roles under shared policy
+## 12. Share agent rules and skills through one folder
 
-Give each environment a versioned role configuration: its Schedule, selected hosts and model settings, workspace, and shared resource references. The handbook owns the common requirements. The control plane retains the configuration and one authoritative native-session binding for each role within an environment, and uses DevLore for lifecycle management.
+Every supported host, Antigravity (`agy`), Claude Code, Codex, and OpenCode, loads the shared rules and skills from `$HOME/.config/agents`, which writ deploys from noblefactor-engprod's `Home/common/.config/agents`. Links from each host's own rules and skills locations lead to it, as [Shared agent assets](agentic-developer-workstation.md#shared-agent-assets) lists.
 
-Keeping host choices in the environment configuration allows different assignments to use suitable models without changing role responsibilities. Treating a host choice as another role identity could create competing conversations. Desired settings and observed model and session state therefore remain distinct. Compatible configuration changes preserve the original session; replacement retains the existing Owner-approval requirement.
+The four hosts look for rules and skills in different folders, and no single folder is read by all four. Before this decision, the layer put its skills only in Claude Code's skills folder, which OpenCode also reads, and gave no host a rules file. Claude Code and Codex got their rules from the personal layer, and OpenCode borrowed Claude Code's. Antigravity, where the Reviewer and the Auditor run, got neither rules nor skills. The Owner named the four supported hosts on 2026-12-09: Antigravity (`agy`), Claude Code, Codex, and OpenCode. That adds Antigravity to the hosts that [W2](#w2) and the design's requirement R3 name.
 
-Audit requests run on demand or through an enabled trigger after successful pre-commit checks and reach the bound auditor. Shared policy governs required requests and activation of blocking checks. Independence is checked against the actual model families used to build the candidate. The check covers changed and potentially affected assets. External reviews and corrective verification are recorded on the PR introducing the change; reports produced before the PR exists stay outside Git until it is opened.
+The alternatives and why they were not chosen:
 
-The Owner chose to record this boundary now rather than defer it, approving the focused design amendment on 2026-11-20. The [environment-configuration approval](../plans/doc/558-role-entry-points.md#environment-role-configuration-approval) preserves the scope. [Environment configuration](agentic-developer-workstation.md#environment-role-configuration) and [audit flow](agentic-developer-workstation.md#compliance-audit-flow) describe the intended system. [Developer control (#517)](https://github.com/NobleFactor/noblefactor-engprod/issues/517) owns configuration planning and durable bindings, using [Agent hosts (#459)](https://github.com/NobleFactor/noblefactor-engprod/issues/459) for native-host application. [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns audit routing, trigger wiring, and the exact-candidate commit check. The [handbook policy](../engineering/agent-operation.md#compliance-auditing) defines the requirements; those open Features require separate implementation plans.
+- A copy for each host. Four copies of every file drift apart.
+- `$HOME/.agents/skills`, which Antigravity and OpenCode read for skills. Claude Code does not read it, it holds no rules, and the Owner wants one place for every shared asset.
+- A setting that moves a host's whole folder, such as `CLAUDE_CONFIG_DIR` or `OPENCODE_CONFIG_DIR`. It moves the host's login and settings with it.
+- A setting that adds a folder, such as Antigravity's `skills.json` or OpenCode's `skills` setting. Each host has a different setting, or none we confirmed, while links work for all four.
+
+The layer carries one link for each host location, and each new skill adds a link in Claude Code's and Codex's skills folders. A hand-built test on 2026-12-09 showed all four hosts loading the shared skill, and three of them loading the shared rules. Codex's user rules file, `$HOME/.codex/AGENTS.md`, comes from the personal layer today, so Codex gets the shared rules only once one layer owns that file. writ deploys each link as a link to the layer's own copy, so the hosts read the base layer's folder: a rule or skill that another layer adds reaches `$HOME/.config/agents` but not the hosts, until writ deploys a layer's link as the link itself. On Windows the links work only in a checkout with `core.symlinks` on. No `writ deploy` of this layout has run yet; the test's links led to `$HOME/.config/agents` directly.
 
 ```yaml
 id: W6
 status: accepted
 supersedes: []
-proposed_by: Codex
+proposed_by: David Noble
 approved_by: David Noble
-recorded_by: Codex
-decided_at: '2026-11-20T16:35:21.678-08:00'
-recorded_at: "2026-11-22T02:17:54.778689+00:00"
+recorded_by: Claude Code
+decided_at: '2026-12-09'
+recorded_at: '2026-12-10T00:40:08Z'
 ```
 
 <a id="w7"></a>
@@ -201,7 +206,7 @@ Several model families can contribute to one candidate, leaving its assigned aud
 
 Record the Owner's request-specific approval, candidate and base, original binding reference, actual auditor and model, and result with the audit and introducing PR. If no eligible auditor is available, the audit remains unresolved. This decision does not waive independence, qualify a host, or authorize automatic agent creation.
 
-[Audit flow](agentic-developer-workstation.md#compliance-audit-flow) defines the system interaction. The [handbook policy](../engineering/agent-operation.md#compliance-auditing) owns auditor authority. The [one-off audit approval](../plans/doc/558-role-entry-points.md#compliance-policy-and-one-off-audit-approval) preserves David Noble's acceptance of this proposal. This extends W6's audit routing while retaining its one-binding rule.
+[Audit flow](agentic-developer-workstation.md#compliance-audit-flow) defines the system interaction. The [handbook policy](../engineering/agent-operation.md#compliance-auditing) owns auditor authority. The [one-off audit approval](https://github.com/NobleFactor/noblefactor-engprod/blob/ad37e0eef16b640c22a28c8986aaa2d1f6c1ebe6/docs/plans/doc/558-role-entry-points.md#compliance-policy-and-one-off-audit-approval) preserves David Noble's acceptance of this proposal. This extends [environment role configuration](#environment-role-configuration-decision) and its audit routing while retaining its one-binding rule.
 
 ```yaml
 id: W7
@@ -222,7 +227,7 @@ The capture/outbox and central archive may use different storage engines. Choose
 
 The Owner explicitly withdrew the earlier preference on 2026-11-20 in the design conversation. His later clarification at 2026-11-22T03:47:34.884Z (2026-11-21 locally) establishes technical suitability before preferences; [retained message 38](../engineering/review/sources/role-context-2026-11-20/owner-direction.txt) gives its exact words, timestamp, and source. The acceptance date below records the original withdrawal; the clarification has its own dated source. This changes only that evaluation constraint. D4's storage, retention, authorization, receipt and recovery decisions remain unresolved; this record approves no engine, deployment or implementation. Retaining the former preference as a requirement would contradict the Owner's correction.
 
-The [completed workstation plan](../plans/doc/521-workstation-design.md#open-questions) preserves the earlier direction as historical evidence. The [moved D4](agentic-developer-workstation.md#d4) and this record govern the current evaluation. Under the consolidation order at 2026-11-22T03:48:21.220Z in [retained message 39](../engineering/review/sources/role-context-2026-11-20/owner-direction.txt), this record was renamed from W6 to W8 to preserve the environment-role W6 and one-off-audit W7. This changes only the former preference; it does not supersede the rest of D4's unresolved contract.
+The [completed workstation plan](../plans/doc/521-workstation-design.md#open-questions) preserves the earlier direction as historical evidence. The [moved D4](agentic-developer-workstation.md#d4) and this record govern the current evaluation. Under the consolidation order at 2026-11-22T03:48:21.220Z in [retained message 39](../engineering/review/sources/role-context-2026-11-20/owner-direction.txt), this record was renamed from W6 to W8 to preserve the environment-role and one-off-audit records as numbered on that branch. In the integrated handbook, [shared assets](#w6) retain their published W6 identifier and [environment role configuration](#environment-role-configuration-decision) is W9. This changes only the former preference; it does not supersede the rest of D4's unresolved contract.
 
 ```yaml
 id: W8
@@ -233,4 +238,33 @@ approved_by: David Noble
 recorded_by: Codex
 decided_at: '2026-11-20'
 recorded_at: '2026-11-22T06:33:18Z'
+```
+
+<a id="w9"></a>
+
+<a id="environment-role-configuration-decision"></a>
+
+<a id="12-configure-environment-roles-under-shared-policy"></a>
+
+## 15. Configure environment roles under shared policy
+
+The [PR branch](https://github.com/NobleFactor/noblefactor-engprod/blob/ad37e0eef16b640c22a28c8986aaa2d1f6c1ebe6/docs/architecture/agentic-developer-workstation.decisions.md#w6) recorded this decision as W6 on November 20. The published handbook subsequently assigned [W6 to shared agent assets](#w6). This merge carries the environment decision under W9, with its original approval and scope.
+
+Give each environment a versioned role configuration: its Schedule, selected hosts and model settings, workspace, and shared resource references. The handbook owns the common requirements. The control plane retains the configuration and one authoritative native-session binding for each role within an environment, and uses DevLore for lifecycle management.
+
+Keeping host choices in the environment configuration allows different assignments to use suitable models without changing role responsibilities. Treating a host choice as another role identity could create competing conversations. Desired settings and observed model and session state therefore remain distinct. Compatible configuration changes preserve the original session; replacement retains the existing Owner-approval requirement.
+
+Audit requests run on demand or through an enabled trigger after successful pre-commit checks and reach the bound auditor. Shared policy governs required requests and activation of blocking checks. Independence is checked against the actual model families used to build the candidate. The check covers changed and potentially affected assets. External reviews and corrective verification are recorded on the PR introducing the change; reports produced before the PR exists stay outside Git until it is opened.
+
+The Owner chose to record this boundary now rather than defer it, approving the focused design amendment on 2026-11-20. The [environment-configuration approval](https://github.com/NobleFactor/noblefactor-engprod/blob/ad37e0eef16b640c22a28c8986aaa2d1f6c1ebe6/docs/plans/doc/558-role-entry-points.md#environment-role-configuration-approval) preserves the scope. [Environment configuration](agentic-developer-workstation.md#environment-role-configuration) and [audit flow](agentic-developer-workstation.md#compliance-audit-flow) describe the intended system. [Developer control (#517)](https://github.com/NobleFactor/noblefactor-engprod/issues/517) owns configuration planning and durable bindings, using [Agent hosts (#459)](https://github.com/NobleFactor/noblefactor-engprod/issues/459) for native-host application. [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns audit routing, trigger wiring, and the exact-candidate commit check. The [handbook policy](../engineering/agent-operation.md#compliance-auditing) defines the requirements; those open Features require separate implementation plans.
+
+```yaml
+id: W9
+status: accepted
+supersedes: []
+proposed_by: Codex
+approved_by: David Noble
+recorded_by: Codex
+decided_at: '2026-11-20T16:35:21.678-08:00'
+recorded_at: '2026-12-15T22:31:15Z'
 ```

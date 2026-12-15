@@ -2,7 +2,7 @@
 title: "Work organization"
 status: draft
 created: 2026-10-28
-updated: 2026-11-21
+updated: 2026-12-15
 ---
 
 # Work organization
@@ -35,6 +35,8 @@ The Schedule issue links the project filtered to its option. Do not maintain a c
 
 Follow Step order and dependencies. The Owner can approve additions, splits, removals, reordering or a changed deliverable. Use the supported move operation with `--reason` recording that approval; it records amendments and consequences on affected Schedule issues. Read back rows and amendments before resuming affected work.
 
+As soon as you know a step will miss its scheduled closure, tell the Owner in chat which step will stay open, what evidence is missing, and where the remaining work belongs. Obtain the Owner’s decision in chat before changing the commitment. Record the answer on the issue or, when moving the step, in the move’s `--reason`. Revise the plan to reflect the resulting scope and remaining work.
+
 Update records when work starts, moves, merges or closes. Push before linking Worktree. Record each merge on the step's issue; explain closure without delivery. Follow guarded writes/readback under the [PR procedure](procedures/pull-request.md) and preserve [completion milestones](process.md#completion-and-progression).
 
 The [Schedule template](../templates/schedule.md) records deliverable, assignments, board link, amendments and documents. Use `star github schedule get <schedule>` for current rows and `star github schedule list <account>` for discovery, with `--team <slug>` for one organizational team.
@@ -49,7 +51,7 @@ Group the design work under an [enabler Feature](../issue-standards.md#enabler-f
 
 The design schedule identifies the problem, scope, assigned Designer, and completion evidence. The Designer produces those assets directly; a plan for writing the design is not a prerequisite. The Planner helps establish the schedule, then uses the accepted design and roadmap to propose implementation issues, their plans, and one or more implementation schedules. The Planner remains a consultant as the work evolves.
 
-The design Task covers the agreed subsystem boundaries, components, interfaces, behavior, integrity, security, recovery, and quality requirements, with significant architecture decisions and their reasons. The roadmap Task identifies capabilities, dependencies, delivery increments, acceptance evidence, and choices for the Planner. Both Tasks need technical review, compliance assessment, Owner approval, and merged artifacts; the issues link the exact delivered revisions and introducing PR. The template demonstrates these requirements rather than creating separate policy.
+The design Task covers the agreed subsystem boundaries, components, interfaces, behavior, integrity, security, recovery, and quality requirements, with significant architecture decisions and their reasons. The roadmap Task identifies capabilities, dependencies, delivery increments, acceptance evidence, and choices for the Planner. Both Tasks need technical review, a standards audit, Owner approval, and merged artifacts; the issues link the exact delivered revisions and introducing PR. The template demonstrates these requirements rather than creating separate policy.
 
 <a id="changing-scheduled-work"></a>
 
@@ -62,7 +64,6 @@ Record the proposal, effect on outcomes/dependencies and approval. Update affect
 Before transfer, establish both schedules, responsibility, worktree, state and dependencies. Record an amendment on each affected schedule and inform workers through approved conversation boundaries. Verify that the issue has one destination Schedule and no worker's mission changed without notice. [Issue standards](../issue-standards.md#schedules) owns the interface and representation.
 
 <a id="overlap-and-coordination"></a>
-
 
 ## 4. Overlap and coordination
 

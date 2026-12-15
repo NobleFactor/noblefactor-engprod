@@ -66,7 +66,7 @@ in_list() {
 # not open with one.
 frontmatter_of() {
     local file="$1"
-    head -1 "${file}" | grep -q '^---$' || return 1
+    [[ "$(head -n 1 "${file}")" == '---' ]] || return 1
     awk 'NR == 1 { next } /^---$/ { exit } { print }' "${file}"
 }
 

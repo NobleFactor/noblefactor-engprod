@@ -2,7 +2,7 @@
 title: "Completion review template"
 status: draft
 created: 2026-10-28
-updated: 2026-11-19
+updated: 2026-12-09
 ---
 
 # Completion review template
@@ -19,7 +19,7 @@ updated: 2026-11-19
 
 ## 2. Approved outcome
 
-[Issue, schedule, plan/design revision and approved departures.]
+[Issue, schedule, and the plan/design revision in the pull request the Owner approved.]
 
 <a id="delivered-result"></a>
 

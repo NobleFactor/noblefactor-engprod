@@ -1206,9 +1206,33 @@ if [[ "${method} ${rest_path}" =~ ^POST\ app-manifests/([^/]+)/conversions$ ]]; 
         pem: "-----BEGIN RSA PRIVATE KEY-----\nmanifest\n-----END RSA PRIVATE KEY-----\n"}')"
 fi
 if [[ "${method} ${rest_path}" =~ ^GET\ orgs/([^/]+)/installations ]]; then
-    respond "200 OK" "$(awk -v o="${BASH_REMATCH[1]}" '$1 == "installation" && $2 == o { print $3, $4 }' \
+    account="${BASH_REMATCH[1]}"
+    [[ ! -e "${GH_REMOTES}/installations-unavailable" ]] || respond "503 Service Unavailable" '{"message":"try again"}'
+    respond "200 OK" "$(awk -v o="${account}" '$1 == "installation" && $2 == o { print $3, $4, ($5 ? $5 : o), ($6 ? $6 : "Organization"), $7 }' \
         "${GH_REMOTES}/installations" 2>/dev/null | jq -R -s -c '[split("\n")[] | select(. != "") | split(" ")
-            | {app_id: (.[0] | tonumber), app_slug: .[1]}] | {total_count: length, installations: .}')"
+            | {app_id: (.[0] | tonumber), app_slug: .[1], account: {login: .[2]}, target_type: .[3]}
+                + (if (.[4] // "") == "" then {} else {client_id: .[4]} end)] | {total_count: length, installations: .}')"
+fi
+# Organization Actions variables persist between commands. Each case can simulate a successful write that GitHub
+# fails to retain, so apply and restore must verify the value and visibility by reading them back.
+if [[ "${rest_path}" =~ ^orgs/([^/]+)/actions/variables(/ISSUE_TRACKING_CLIENT_ID)?$ ]]; then
+    variable="${GH_REMOTES}/client-variable-${BASH_REMATCH[1]}.json"
+    endpoint="${BASH_REMATCH[2]:-}"
+    case "${method}:${endpoint}" in
+        GET:/ISSUE_TRACKING_CLIENT_ID)
+            [[ -f "${variable}" ]] || respond "404 Not Found" '{"message":"Not Found"}'
+            respond "200 OK" "$(cat "${variable}")"
+            ;;
+        POST: | PATCH:/ISSUE_TRACKING_CLIENT_ID)
+            [[ "${method}" != POST || ! -e "${variable}" ]] || respond "409 Conflict" '{"message":"already exists"}'
+            [[ "${method}" != PATCH || -e "${variable}" ]] || respond "404 Not Found" '{"message":"Not Found"}'
+            jq -e '.name == "ISSUE_TRACKING_CLIENT_ID" and (.value | type == "string") and .visibility == "all"' \
+                <<<"${body}" >/dev/null || respond "422 Unprocessable Entity" '{"message":"invalid variable"}'
+            [[ -e "${GH_REMOTES}/drop-variable-write" ]] || printf '%s\n' "${body}" >"${variable}"
+            if [[ "${method}" == POST ]]; then respond "201 Created" ''; else respond "204 No Content" ''; fi
+            ;;
+        *) respond "405 Method Not Allowed" '{}' ;;
+    esac
 fi
 if [[ "${method} ${rest_path}" == "GET user" && -n "${GH_TOKEN:-}" ]] &&
     line="$(awk -v k="${GH_TOKEN}" '$1 == "token" && $2 == k { $1 = $2 = ""; print substr($0, 3) }' "${GH_REMOTES}/tokens" 2>/dev/null)" &&
@@ -2189,6 +2213,19 @@ remote NobleFactor
 remote test-user
 remote David-Noble-at-work
 
+# The model commands read the public ID of each organization's own installed App (#688).
+export STAR_GITHUB_CLIENT_ID=Iv1.noblefactor
+client_variable="${run_directory}/remotes/client-variable-NobleFactor.json"
+printf '%s\n' '{"name":"ISSUE_TRACKING_CLIENT_ID","value":"Iv1.noblefactor","visibility":"all"}' >"${client_variable}"
+printf '%s\n' 'installation NobleFactor 2791147 noblefactor-automation' 'installation Acme 12345 acme-automation' \
+    >"${run_directory}/remotes/installations"
+app_fixtures="${run_directory}/fixtures/rest/apps"
+mkdir -p -- "${app_fixtures}"
+printf '%s\n' '[{"id":2791147,"slug":"noblefactor-automation","owner":{"login":"NobleFactor"},"client_id":"Iv1.noblefactor"}]' \
+    >"${app_fixtures}/noblefactor-automation.json"
+printf '%s\n' '[{"id":12345,"slug":"acme-automation","owner":{"login":"Acme"},"client_id":"Iv1.acme"}]' \
+    >"${app_fixtures}/acme-automation.json"
+
 # 13. get reads any organization: its labels are those of each repository a team maintains, with no hub (#437).
 run_star "${data}" github model get NobleFactor
 model_nf="${output}"
@@ -2361,7 +2398,7 @@ expect "28: a team project drifted from its template is brought back, its own sc
 
 # The Triage workflow templates, as each account's .github repository holds one: an organization's signs in with a
 # GitHub App, through two organization secrets; a user account's with a classic token in a repository secret.
-org_template=$'name: Triage\napp-id: ${{ secrets.NOBLEFACTOR_AUTOMATION_APP_ID }}\nkey: ${{ secrets.NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY }}\nowner: ${{ github.repository_owner }}'
+org_template=$'name: Triage\nclient-id: ${{ vars.ISSUE_TRACKING_CLIENT_ID }}\nAPP_ID: ${{ secrets.NOBLEFACTOR_AUTOMATION_APP_ID }}\nkey: ${{ secrets.NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY }}\nowner: ${{ github.repository_owner }}'
 user_template=$'name: Triage\ntoken: ${{ secrets.ADD_TO_PROJECT_PAT }}'
 
 # 29. A new organization joins through apply: the model, its teams' projects, its .github repository's files from the
@@ -2372,14 +2409,13 @@ repository NobleFactor/.github ".github/ISSUE_TEMPLATE/task.yml=name: Task" "wor
 repository Acme/site
 repository Acme/app
 repository Acme/docs
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme
 expect "29 (#451): with no token named, apply refuses a new organization, and writes nothing" error "${writes}"'
     (writes | length) == 0' 'NOBLEFACTOR_AUTOMATION_APP_ID has no source' text
 export APP_ID=12345
 printf -- '-----BEGIN KEY-----\nabc\n-----END KEY-----\n' >"${run_directory}/work/app.pem"
 chmod 600 "${run_directory}/work/app.pem"
-printf 'installation Acme 12345 acme-automation\n' >>"${run_directory}/remotes/installations"
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
     --token NOBLEFACTOR_AUTOMATION_APP_ID=env:APP_ID,NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY=file:app.pem
 unset APP_ID
 expect "29: apply of the reference brings a new organization into the model" ok '
@@ -2392,6 +2428,15 @@ expect "29: apply of the reference brings a new organization into the model" ok 
     and any(.[]; .kind == "workflow" and .path == "Acme/site" and .action == "created" and (.pull_request | test("Acme/site/pull/")))
     and any(.[]; .kind == "variable" and .path == "Acme/site/TRIAGE_PROJECT_URL" and .action == "created"
         and .value == "https://github.com/orgs/Acme/projects/99")'
+expect "257 (#688): new organization creates the all-repository variable and reads it before installing Triage" ok '
+    [$calls[] | if (index("POST") and index("orgs/Acme/actions/variables")) then "create"
+        elif index("orgs/Acme/actions/variables/ISSUE_TRACKING_CLIENT_ID") then "read"
+        elif .[0:2] == ["pr","create"] and index("feature/triage-workflow") then "workflow"
+        else empty end] as $events
+    | ($events | index("create")) as $create | ($events | index("workflow")) as $workflow
+    | $create != null and $workflow != null and ($events[$create+1:$workflow] | index("read")) != null'
+check "257: GitHub holds the intended client ID and shares it with all repositories" jq -e \
+    '.value == "Iv1.acme" and .visibility == "all"' "${run_directory}/remotes/client-variable-Acme.json"
 expect "29: each template made holds the reference's parts alone, and no project made or copied keeps a built-in workflow" ok "${writes}"'
     (wrote("NO_todo|NO_progress|NO_done") | not)
     and count("deleteProjectV2View") == 4 and wrote("deleteProjectV2View.*NV_1")
@@ -2441,15 +2486,15 @@ check "29: Acme/.github's own Triage workflow is not copied: it takes part only 
 check "29: Acme/site holds the Triage workflow, NobleFactor/.github's template as it stands" shows Acme/site .github/workflows/triage.yml "${org_template}"
 check "29: apply removes the branches it landed its pull requests from" bash -c \
     "! git --git-dir='${run_directory}/remotes/Acme/site.git' rev-parse --verify --quiet refs/heads/feature/triage-workflow"
-run_star "${data}" github model diff "${reference}/organization.yaml" Acme
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model diff "${reference}/organization.yaml" Acme
 expect "29: afterward diff finds no file or workflow to change" ok '[.[] | select(.kind == "file" or .kind == "workflow")] == []'
 
 # 29b. --token names a secret the template signs in with, or none: an organization's template uses no token.
 export SITE_TOKEN=token-for-site
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token env:SITE_TOKEN
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token env:SITE_TOKEN
 expect "29b: a bare --token, where the template uses two secrets, is refused, both named, and nothing written" error "${writes}"'
     (writes | length) == 0' 'NOBLEFACTOR_AUTOMATION_APP_ID, NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY' text
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token ADD_TO_PROJECT_PAT=env:SITE_TOKEN
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token ADD_TO_PROJECT_PAT=env:SITE_TOKEN
 expect "29b: a secret the template does not use is refused, and nothing written" error "${writes}"'(writes | length) == 0' \
     'ADD_TO_PROJECT_PAT, which .* does not use' text
 
@@ -2459,6 +2504,7 @@ expect "29b: a secret the template does not use is refused, and nothing written"
 repository David-Noble-at-work/.github ".github/ISSUE_TEMPLATE/task.yml=name: Task" "workflow-templates/triage.yml=${user_template}" \
     "README.md=# David-Noble-at-work's .github"
 repository test-user/personal
+unset STAR_GITHUB_CLIENT_ID
 run_star "${data}" github model apply "${reference}/user.yaml" test-user
 expect "30 (#451): with no --token, apply refuses a new user account, names its secret, and writes nothing" error "${writes}"'
     (writes | length) == 0' 'ADD_TO_PROJECT_PAT has no source' text
@@ -2478,6 +2524,18 @@ expect "30: --token env:<NAME> sets the secret, its record showing the token's f
 check "30: test-user/personal's secret is the token --token named" grep -qxF "secret test-user/personal ADD_TO_PROJECT_PAT token-for-site" \
     "${run_directory}/remotes/secrets"
 check "30: the token appears in none of gh's calls" bash -c "! grep -qF token-for-site '${run_directory}/calls.jsonl'"
+
+# 256 (#688). Only organizations use App client IDs. Exercise all three user commands without any client ID.
+declare -r user_client_calls='all($calls[][]; test("orgs/.*/installations|^apps/|ISSUE_TRACKING_CLIENT_ID") | not)'
+expect "256: classic-token apply requires no App or organization variable" ok "${user_client_calls}"
+run_star "${data}" github model get test-user
+expect "256: get captures the user’s backup for restore" ok '.account == "test-user" and .token.kind == "classic-token"'
+commit_model test-user "${output}" >/dev/null
+run_star "${data}" github model restore test-user
+expect "256: classic-token restore requires no App or organization variable" ok "${user_client_calls}"
+run_star "${data}" github model diff "${reference}/user.yaml" test-user
+expect "256: classic-token diff requires no App or organization variable" ok "${user_client_calls}"
+export STAR_GITHUB_CLIENT_ID=Iv1.noblefactor
 
 # 31. apply refuses star's --dry-run, whose reads are skipped until NobleFactor/devlore-cli#1170.
 run_star "${data}" github model apply noblefactor.json NobleFactor --dry-run
@@ -2510,7 +2568,7 @@ expect "33: a token file that is not there is refused, and nothing written" erro
 
 # 34. No token's value is taken on the command line, nor a source but env:, file: and vault: (#451).
 for token in ghp_0123456789abcdefghijABCDEFGHIJ012345 secret:kv-acme/site; do
-    run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "${token}"
+    STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "${token}"
     expect "34: --token ${token%%[_:]*} is refused, and nothing written" error "${writes}"'(writes | length) == 0' 'env:.*file:.*vault:' text
 done
 
@@ -2529,7 +2587,7 @@ expect "35: the user reference names every attribute" ok 'type == "array"'
 # changed, no label written; every team that maintains a repository gets one project for each template the model holds.
 repository Acme/app
 repository Acme/docs
-run_star "${data}" github model apply noblefactor.json Acme
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply noblefactor.json Acme
 expect "36: another organization's model makes no team, deletes none, changes no role, and writes no label" ok "${writes}"'
     (wrote("orgs/Acme/teams") | not) and (wrote("teams/[^/]+/repos/") | not) and (wrote("repos/Acme/[^/]+/labels") | not)
     and (any(.[]; .kind == "team" or .kind == "label") | not)'
@@ -2538,7 +2596,7 @@ expect "36: every team that maintains a repository gets one project for each tem
         == ["Schedule: b", "Schedule: c", "Schedule: web", "Triage: b", "Triage: c", "Triage: web"]'
 
 # 37. --prune deletes no team, and removes or lowers no role, from another account's model or the account's own backup.
-run_star "${data}" github model apply noblefactor.json Acme --prune
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply noblefactor.json Acme --prune
 expect "37: with --prune, another organization's model deletes no team and changes no role" ok "${writes}"'
     (any(writes[]; index("DELETE") != null and any(.[]; type == "string" and test("teams")))) | not'
 jq '.teams |= map(select(.slug != "devlore"))
@@ -2572,7 +2630,7 @@ export APP_ID=12345
 printf -- '-----BEGIN KEY-----\nabc\n-----END KEY-----\n' >"${run_directory}/work/app.pem"
 chmod 600 "${run_directory}/work/app.pem"
 repository NobleFactor/.github "workflow-templates/triage.yml=${org_template}" "CONTRIBUTING.md=# Contributing to NobleFactor"
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
     --token NOBLEFACTOR_AUTOMATION_APP_ID=env:APP_ID,NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY=file:app.pem
 unset APP_ID
 expect "39: each named secret is set on the organization, its fingerprint shown" ok '
@@ -5345,7 +5403,7 @@ nf_secrets=$'secret NobleFactor NOBLEFACTOR_AUTOMATION_APP_ID 1\nsecret NobleFac
 # 195 (#451). An organization whose model, a reference, names no source, and whose secrets GitHub doesn't hold: refused,
 # each secret named, with how to make the app and the guide.
 sed -i '/^secret Acme /d' "${secrets}"
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme
 expect "195 (#451): an organization's unidentified token is refused, and nothing written" error "${writes}"'
     (writes | length) == 0' 'NOBLEFACTOR_AUTOMATION_APP_ID has no source: the model.s token record names none, and --token names none' text
 expect "195 (#451): the refusal names the second secret too" error "" 'NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY has no source' text
@@ -5402,6 +5460,121 @@ expect "201 (#451): a token held everywhere passes the preflight, and apply sets
     [.[] | select(.kind == "secret" or .kind == "token")] == []
     and ([$calls[] | select(.[0:2] == ["secret", "set"])] | length) == 0'
 
+# 258 to 261 (#688). NobleFactor’s backup records its numeric credential as held. Its installed App, its public
+# metadata and the account-wide Actions variable identify the client ID independently of the caller’s setting.
+declare -r client_clean='[.[] | select(.kind == "client-id" or .kind == "organization-variable")] == []'
+client_config="${run_directory}/config/star/config.yaml"
+mkdir -p -- "$(dirname "${client_config}")"
+printf 'github:\n  client_id: Iv1.other-account\n' >"${client_config}"
+STAR_GITHUB_CLIENT_ID=Iv1.other-app run_star "${data}" github model diff held-nf.json NobleFactor --client-id Iv1.noblefactor
+expect "258: the flag overrides both the environment and the configuration" ok "${client_clean}"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "258: the environment overrides the configuration" ok "${client_clean}"
+unset STAR_GITHUB_CLIENT_ID
+printf 'github:\n  client_id: Iv1.noblefactor\n' >"${client_config}"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "258: configuration alone supplies the client ID" ok "${client_clean}"
+rm -f -- "${client_config}"
+
+# Give a second legitimate installation and its own client ID to the same account.
+printf 'installation NobleFactor 72 other-app\n' >>"${run_directory}/remotes/installations"
+printf '%s\n' '[{"id":72,"slug":"other-app","owner":{"login":"NobleFactor"},"client_id":"Iv1.other-app"}]' \
+    >"${app_fixtures}/other-app.json"
+for identity in missing other-app other-account unavailable; do
+    change=different
+    case "${identity}" in
+        missing)
+            unset STAR_GITHUB_CLIENT_ID
+            change=missing
+            ;;
+        other-app) export STAR_GITHUB_CLIENT_ID=Iv1.other-app ;;
+        other-account) export STAR_GITHUB_CLIENT_ID=Iv1.acme ;;
+        unavailable)
+            export STAR_GITHUB_CLIENT_ID=Iv1.noblefactor
+            touch "${run_directory}/remotes/installations-unavailable"
+            change=unverified
+            ;;
+    esac
+    run_star "${data}" github model diff held-nf.json NobleFactor
+    expect "259: diff identifies ${identity} with a reason and writes nothing" ok "${writes}"'
+        (writes | length) == 0 and any(.[]; .kind == "client-id" and .path == "NobleFactor/ISSUE_TRACKING_CLIENT_ID"
+            and .change == "'${change}'" and (.reason | type == "string" and length > 0))'
+    run_star "${data}" github model apply held-nf.json NobleFactor
+    expect "259: apply refuses ${identity} before any write" error "${writes}"'(writes | length) == 0' 'client ID|client-id|CLIENT_ID|App installations' text
+    run_star "${data}" github model restore NobleFactor
+    expect "259: restore refuses ${identity} before any write" error "${writes}"'(writes | length) == 0' 'client ID|client-id|CLIENT_ID|App installations' text
+done
+rm -f -- "${run_directory}/remotes/installations-unavailable"
+
+# A readable numeric locator identifies an App even under a different slug. Held credentials instead rely on the
+# documented slug, and GitHub must confirm both the App owner and its installation target.
+jq '.token.secrets.NOBLEFACTOR_AUTOMATION_APP_ID = "env:NUMERIC_APP_ID"' "${run_directory}/work/held-nf.json" \
+    >"${run_directory}/work/numeric-app.json"
+NUMERIC_APP_ID=72 STAR_GITHUB_CLIENT_ID=Iv1.other-app run_star "${data}" github model diff numeric-app.json NobleFactor
+expect "259: the model’s readable numeric App ID identifies its installation" ok '
+    all(.[]; .kind != "client-id") and any(.[]; .kind == "organization-variable" and .model.value == "Iv1.other-app")'
+jq '.[0].owner.login = "Acme"' "${app_fixtures}/noblefactor-automation.json" |
+    override "${data}" rest/apps/noblefactor-automation.json
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "259: the expected slug and client ID still require the correct App owner" ok '
+    any(.[]; .kind == "client-id" and .change == "unverified" and (.reason | length > 0))'
+rm -f -- "${data}/fixtures/rest/apps/noblefactor-automation.json"
+sed -i 's/^installation NobleFactor 2791147 noblefactor-automation$/& Acme Organization/' "${run_directory}/remotes/installations"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "259: a matching App installed on another account cannot verify identity" ok '
+    any(.[]; .kind == "client-id" and .change == "unverified" and (.reason | length > 0))'
+sed -i 's/ Acme Organization$/ NobleFactor Organization Iv1.other-app/' "${run_directory}/remotes/installations"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "259: conflicting client IDs on the installation and App leave the identity unverified" ok '
+    any(.[]; .kind == "client-id" and .change == "unverified" and (.reason | length > 0))'
+sed -i 's/ NobleFactor Organization Iv1.other-app$/ NobleFactor Organization Iv1.noblefactor/' "${run_directory}/remotes/installations"
+
+# Even a selection containing every deployed workflow leaves future and nonparticipating repositories out.
+client_selection='{"repositories":[{"name":"noblefactor-engprod"},{"name":".github"},{"name":"devlore-cli"},
+    {"name":"devlore-registry"},{"name":"devlore.noblefactor.com"}],"total_count":5}'
+selection_path='rest/orgs/NobleFactor/actions/variables/ISSUE_TRACKING_CLIENT_ID/repositories.json'
+jq -cn --argjson selection "${client_selection}" '[$selection]' | override "${data}" "${selection_path}"
+for drift in wrong-value private selected; do
+    value=Iv1.noblefactor visibility=all
+    if [[ "${drift}" == wrong-value ]]; then value=Iv1.acme; else visibility="${drift}"; fi
+    jq -cn --arg v "${value}" --arg s "${visibility}" \
+        '{name:"ISSUE_TRACKING_CLIENT_ID",value:$v,visibility:$s}' >"${client_variable}"
+    run_star "${data}" github model diff held-nf.json NobleFactor
+    expect "260: diff reports ${drift} on the organization variable" ok '
+        any(.[]; .kind == "organization-variable" and .path == "NobleFactor/ISSUE_TRACKING_CLIENT_ID" and .change == "different"
+            and .model == {value:"Iv1.noblefactor",visibility:"all"} and .github.value == "'${value}'" and .github.visibility == "'${visibility}'")'
+    if [[ "${drift}" == selected ]]; then
+        run_star "${data}" github model restore NobleFactor --client-id Iv1.noblefactor
+    else
+        run_star "${data}" github model apply held-nf.json NobleFactor --client-id Iv1.noblefactor
+    fi
+    expect "260: repair of ${drift} reads the variable again after PATCH" ok '
+        [$calls[] | select(index("orgs/NobleFactor/actions/variables/ISSUE_TRACKING_CLIENT_ID"))
+            | if index("PATCH") then "write" else "read" end] | contains(["write","read"]) and last == "read"'
+    check "260: repair persisted both the desired value and visibility" jq -e \
+        '.value == "Iv1.noblefactor" and .visibility == "all"' "${client_variable}"
+    run_star "${data}" github model diff held-nf.json NobleFactor
+    expect "260: the second diff is clean for ${drift}" ok "${client_clean}"
+done
+
+# GitHub accepts the write but fails to retain it. Both mutating entry points must stop after readback.
+touch "${run_directory}/remotes/drop-variable-write"
+rm -f -- "${client_variable}"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "261: a missing organization variable is drift" ok '
+    any(.[]; .kind == "organization-variable" and .change == "missing" and .model == {value:"Iv1.noblefactor",visibility:"all"})'
+for op in apply restore; do
+    if [[ "${op}" == apply ]]; then
+        run_star "${data}" github model apply held-nf.json NobleFactor
+    else
+        run_star "${data}" github model restore NobleFactor
+    fi
+    expect "261: ${op} stops after a failed readback, before installing any workflow" error "${writes}"'
+        (writes | length) == 1 and wrote("^orgs/NobleFactor/actions/variables$")' 'client ID|client-id|CLIENT_ID|App installations' text
+done
+rm -f -- "${run_directory}/remotes/drop-variable-write"
+printf '%s\n' '{"name":"ISSUE_TRACKING_CLIENT_ID","value":"Iv1.noblefactor","visibility":"all"}' >"${client_variable}"
+
 # 202 (#451). get writes the token record: held, or the source the current backup records; a secret not held everywhere
 # is left out.
 run_star "${data}" github model get NobleFactor
@@ -5441,7 +5614,8 @@ expect "205 (#451): a recorded source that can't be read is refused, and nothing
 # pipeline as env: and file:, so its value never enters a record or a call.
 vault="${run_directory}/remotes/vault"
 printf 'vault kv-nf-engprod-dev Acme--NOBLEFACTOR-AUTOMATION-APP-ID 67890\n' >"${vault}"
-printf 'installation Acme 67890 acme-automation\n' >>"${run_directory}/remotes/installations"
+sed -i 's/installation Acme 12345 /installation Acme 67890 /' "${run_directory}/remotes/installations"
+sed -i 's/12345/67890/' "${app_fixtures}/acme-automation.json"
 printf 'vault kv-nf-engprod-dev Acme--NOBLEFACTOR-AUTOMATION-APP-PRIVATE-KEY -----BEGIN KEY-----\\nvault\\n-----END KEY-----\n' >>"${vault}"
 acme_vault="NOBLEFACTOR_AUTOMATION_APP_ID=vault:kv-nf-engprod-dev/Acme--NOBLEFACTOR-AUTOMATION-APP-ID"
 acme_vault+=",NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY=vault:kv-nf-engprod-dev/Acme--NOBLEFACTOR-AUTOMATION-APP-PRIVATE-KEY"
@@ -5449,7 +5623,7 @@ acme_vault+=",NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY=vault:kv-nf-engprod-dev/Acm
 # 206 (#451). --token names each secret's vault source: set on the organization, its fingerprint shown, its value in no
 # record and no call.
 vault_id="$(printf %s 67890 | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-12)"
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "${acme_vault}"
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "${acme_vault}"
 expect "206 (#451): each secret is set from Key Vault, its fingerprint shown" ok "
     any(.[]; .kind == \"secret\" and .path == \"Acme/NOBLEFACTOR_AUTOMATION_APP_ID\" and .fingerprint == \"${vault_id}\")
     and (tostring | test(\"67890\") | not)"
@@ -5461,7 +5635,6 @@ check "206 (#451): no call carries a value the vault holds" bash -c "! grep -qE 
 # 207 (#451). The model's token record names a vault source, and a binding lacks the secret: apply sets it from the vault.
 sed -i '/^secret NobleFactor NOBLEFACTOR_AUTOMATION_APP_ID /d' "${secrets}"
 printf 'vault kv-nf-engprod-prd NobleFactor--NOBLEFACTOR-AUTOMATION-APP-ID 2791147\n' >>"${vault}"
-printf 'installation NobleFactor 2791147 noblefactor-automation\n' >>"${run_directory}/remotes/installations"
 jq '.token.secrets.NOBLEFACTOR_AUTOMATION_APP_ID = "vault:kv-nf-engprod-prd/NobleFactor--NOBLEFACTOR-AUTOMATION-APP-ID"' \
     "${run_directory}/work/held-nf.json" >"${run_directory}/work/vault-nf.json"
 run_star "${data}" github model apply vault-nf.json NobleFactor
@@ -5470,20 +5643,20 @@ expect "207 (#451): a missing secret is set from the vault source the token reco
 check "207 (#451): NobleFactor's App ID is the vault's" grep -qxF "secret NobleFactor NOBLEFACTOR_AUTOMATION_APP_ID 2791147" "${secrets}"
 
 # 208 (#451). A vault source the vault doesn't hold is refused, named, and nothing written.
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
     --token "NOBLEFACTOR_AUTOMATION_APP_ID=vault:kv-nf-engprod-dev/No-Such-Secret,NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY=vault:kv-nf-engprod-dev/Acme--NOBLEFACTOR-AUTOMATION-APP-PRIVATE-KEY"
 expect "208 (#451): a secret the vault doesn't hold is refused, and nothing written" error "${writes}"'
     (writes | length) == 0' 'Key Vault kv-nf-engprod-dev holds no secret No-Such-Secret' text
 
 # 209 (#451). With az signed out, a vault source is refused, az login named, and nothing written.
 touch "${run_directory}/remotes/az-signed-out"
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "${acme_vault}"
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "${acme_vault}"
 expect "209 (#451): with az signed out, a vault source is refused, and nothing written" error "${writes}"'
     (writes | length) == 0' 'az is not signed in to Azure; run az login' text
 rm -f -- "${run_directory}/remotes/az-signed-out"
 
 # 210 (#451). A vault source that breaks Key Vault's naming rules is refused before anything is read.
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "NOBLEFACTOR_AUTOMATION_APP_ID=vault:kv/a_b"
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "NOBLEFACTOR_AUTOMATION_APP_ID=vault:kv/a_b"
 expect "210 (#451): a malformed vault source is refused, and nothing written" error "${writes}"'
     (writes | length) == 0' 'names no Key Vault secret' text
 
@@ -5590,7 +5763,7 @@ expect "220 (#451): a vault source for --from is refused" error "" 'the value is
 
 # 221 (#451). An organization's app, its ID named, that isn't installed on the organization is refused, nothing written.
 export APP_ID=55555
-run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
     --token NOBLEFACTOR_AUTOMATION_APP_ID=env:APP_ID,NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY=file:app.pem
 unset APP_ID
 expect "221 (#451): an app not installed on the organization is refused, and nothing written" error "${writes}"'
