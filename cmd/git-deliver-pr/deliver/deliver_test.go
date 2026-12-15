@@ -5,6 +5,7 @@ package deliver
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -106,14 +107,50 @@ func TestFinish(t *testing.T) {
 	writeFile(t, answers, "times.json", `{"createdAt":"2026-12-10T18:00:00Z","mergedAt":"2026-12-10T20:00:00Z",`+
 		`"commits":[{"committedDate":"2026-12-10T17:00:00Z"}]}`)
 	writeFile(t, answers, "comments.json", `[[]]`)
-	writeFile(t, answers, "projects.json", `{"data":{"repositoryOwner":{"projectsV2":{"nodes":[{"id":"PROJECT",`+
-		`"title":"Schedule: example","status":{"id":"STATUS","options":[{"id":"OPEN","name":"Open"},`+
-		`{"id":"PROGRESS","name":"In progress"},{"id":"CLOSED","name":"Closed"}]},"worktree":{"id":"WORKTREE"}}]}}}}`)
-	writeFile(t, answers, "items.json", `{"data":{"node":{"items":{"pageInfo":{"hasNextPage":false,"endCursor":""},`+
+	writeFile(t, answers, "projects.json", `{"data":{"repositoryOwner":{"projectsV2":{`+
+		`"pageInfo":{"hasNextPage":true,"endCursor":"-next"},"nodes":[`+
+		`{"id":"SCENARIO","title":"Scenario: example"},{"id":"BACKLOG","title":"Backlog: example"},`+
+		`{"id":"TRIAGE","title":"Triage: example"},{"id":"NO_WORKTREE","title":"Schedule: example archive"},`+
+		`{"id":"NO_STATUS","title":"Schedule: other"}]}}}}`)
+	writeFile(t, answers, "projects-next.json", `{"data":{"repositoryOwner":{"projectsV2":{`+
+		`"pageInfo":{"hasNextPage":false},"nodes":[{"id":"PROJECT","title":"Schedule: example"}]}}}}`)
+	writeFile(t, answers, "fields-PROJECT.json", `{"data":{"node":{"fields":{`+
+		`"pageInfo":{"hasNextPage":true,"endCursor":"-more"},"nodes":[`+
+		`{"id":"STATUS","name":"Status","dataType":"SINGLE_SELECT","options":[`+
+		`{"id":"PROGRESS","name":"In progress"},{"id":"CLOSED","name":"Closed"}]}]}}}}`)
+	writeFile(t, answers, "fields-PROJECT-more.json", `{"data":{"node":{"fields":{"pageInfo":{"hasNextPage":false},`+
+		`"nodes":[{"id":"WORKTREE","name":"Worktree","dataType":"TEXT"}]}}}}`)
+	writeFile(t, answers, "fields-NO_WORKTREE.json", `{"data":{"node":{"fields":{"pageInfo":{"hasNextPage":false},`+
+		`"nodes":[{"id":"LEGACY_STATUS","name":"Status","dataType":"SINGLE_SELECT","options":[]}]}}}}`)
+	writeFile(t, answers, "fields-NO_STATUS.json", `{"data":{"node":{"fields":{"pageInfo":{"hasNextPage":false},`+
+		`"nodes":[{"id":"ALT_WORKTREE","name":"Worktree","dataType":"TEXT"}]}}}}`)
+	writeFile(t, answers, "items-PROJECT.json", `{"data":{"node":{"items":{"pageInfo":{"hasNextPage":false},`+
 		`"nodes":[{"id":"ITEM","content":{"number":7,"state":"CLOSED","repository":{"nameWithOwner":"NobleFactor/example"}},`+
 		`"status":{"name":"In progress"},"worktree":{"text":"https://github.com/NobleFactor/example/tree/fix/7-topic"}},`+
 		`{"id":"OTHER","content":{"number":8,"state":"OPEN","repository":{"nameWithOwner":"NobleFactor/example"}},`+
 		`"status":{"name":"Open"},"worktree":{"text":"https://github.com/NobleFactor/example/tree/fix/8-other"}}]}}}}`)
+	writeFile(t, answers, "items-NO_STATUS.json", `{"data":{"node":{"items":{"pageInfo":{"hasNextPage":false},`+
+		`"nodes":[{"id":"NO_STATUS_ITEM","content":{"number":9,"state":"OPEN","repository":{"nameWithOwner":"NobleFactor/example"}},`+
+		`"worktree":{"text":"https://github.com/NobleFactor/example/tree/fix/9-other"}}]}}}}`)
+
+	ctx := context.Background()
+	branchLink := "https://github.com/NobleFactor/example/tree/fix/7-topic"
+	rows, err := d.gh.FindStepRows(ctx, "NobleFactor", "Schedule: example", branchLink)
+	if err != nil || len(rows) != 1 || rows[0].ProjectID != "PROJECT" {
+		t.Fatalf("explicit schedule lookup: got %+v, %v", rows, err)
+	}
+	calls := readFile(t, answers, "gh.log")
+	if strings.Contains(calls, `"id":"NO_WORKTREE"`) || strings.Contains(calls, `"id":"NO_STATUS"`) {
+		t.Fatal("explicit lookup read an unselected schedule")
+	}
+	otherLink := "https://github.com/NobleFactor/example/tree/fix/9-other"
+	rows, err = d.gh.FindStepRows(ctx, "NobleFactor", "Schedule: other", otherLink)
+	if err != nil || len(rows) != 1 || rows[0].WorktreeField != "ALT_WORKTREE" || rows[0].StatusFieldID != "" {
+		t.Fatalf("lookup without Status: got %+v, %v", rows, err)
+	}
+	if err := d.gh.SetStepRow(ctx, rows[0], "In progress", otherLink); refusalID(err) != "ScheduleOptionMissing" {
+		t.Errorf("set absent Status: want ScheduleOptionMissing, got %v", err)
+	}
 
 	summary, err := d.Finish(context.Background(), FinishOptions{PrNumber: 7})
 	if err != nil {
@@ -125,11 +162,16 @@ func TestFinish(t *testing.T) {
 		t.Fatalf("unexpected summary: %+v", summary)
 	}
 
-	calls := readFile(t, answers, "gh.log")
+	calls = readFile(t, answers, "gh.log")
 	for _, want := range []string{
 		"api -X POST repos/NobleFactor/example/issues/7/comments",
 		"| Open to merge | 3 |",
 		"Merged in #7 as `" + merged[:7] + "` on 2026-12-10 (UTC).",
+		`"id":"NO_WORKTREE"`,
+		`"after":"-next"`,
+		`"after":"-more"`,
+		`"f":"STATUS"`,
+		`"f":"WORKTREE"`,
 		`"o":"CLOSED"`,
 		`"v":"https://github.com/NobleFactor/example/pull/7"`,
 	} {
@@ -257,6 +299,14 @@ func TestParsePositivePrFlag(t *testing.T) {
 // of any --input or --body-file file, to dir/gh.log.
 func fakeGH(dir string, args []string) int {
 
+	var request struct {
+		Query     string
+		Variables struct {
+			ID        string
+			After     string
+			HasStatus bool
+		}
+	}
 	call := strings.Join(args, " ")
 	for i := 0; i+1 < len(args); i++ {
 		if args[i] == "--input" || args[i] == "--body-file" {
@@ -264,6 +314,12 @@ func fakeGH(dir string, args []string) int {
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				return 1
+			}
+			if strings.HasPrefix(call, "api graphql ") {
+				if err := json.Unmarshal(content, &request); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					return 1
+				}
 			}
 			call += "\n" + string(content)
 		}
@@ -282,10 +338,28 @@ func fakeGH(dir string, args []string) int {
 		answer = "pr.json"
 	case strings.Contains(call, "--slurp"):
 		answer = "comments.json"
-	case strings.Contains(call, "projectsV2"):
-		answer = "projects.json"
-	case strings.Contains(call, "items(first"):
-		answer = "items.json"
+	case (strings.Contains(request.Query, "projectsV2(") || strings.Contains(request.Query, "fields(")) &&
+		(!strings.Contains(request.Query, "pageInfo") || !strings.Contains(request.Query, "after: $after")):
+		fmt.Fprintln(os.Stderr, "project and field searches must request and consume page cursors")
+		return 1
+	case strings.Contains(request.Query, "field(name:"):
+		fmt.Fprintln(os.Stderr, "could not resolve Worktree on a project without that field")
+		return 1
+	case strings.Contains(request.Query, "projectsV2("):
+		if strings.Contains(request.Query, "fields(") {
+			fmt.Fprintln(os.Stderr, "unexpected field lookup during project discovery")
+			return 1
+		}
+		answer = "projects" + request.Variables.After + ".json"
+	case strings.Contains(request.Query, "fields("):
+		answer = "fields-" + request.Variables.ID + request.Variables.After + ".json"
+	case strings.Contains(request.Query, "items("):
+		if request.Variables.ID == "NO_STATUS" && (request.Variables.HasStatus ||
+			!strings.Contains(request.Query, "@include(if: $hasStatus)")) {
+			fmt.Fprintln(os.Stderr, "could not resolve Status on the schedule without that field")
+			return 1
+		}
+		answer = "items-" + request.Variables.ID + request.Variables.After + ".json"
 	case strings.Contains(call, "updateProjectV2ItemFieldValue"):
 		fmt.Println(`{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"ITEM"}}}}`)
 		return 0
