@@ -24,6 +24,8 @@ Use full paths for local evidence and a new report destination under the workspa
 
 ## Deliver the request
 
-When the Owner asks for a prompt, return only its text. When the Owner asks you to send it, confirm the assigned independent recipient’s role, schedule and session identifier against the destination. A Coder’s child agent cannot supply an independent verdict. If you cannot verify the destination or observe delivery, give the prompt to the Owner and say which check remains open.
+When the Owner asks for a prompt, return only its text. When asked to send it, look up the live session assigned to the requested host, schedule and role in that host’s session list. For Claude Code, use `claude agents --json --all` on the host running the Reviewer. Match the assignment and record the session ID before sending. If there is no unique match, give the Owner the prompt and ask them to identify the destination.
 
-Send through the authorized channel to that session. Read back the request or its receipt from the destination and report the recipient, revision and delivery evidence. Obtain the verdict separately from the recipient’s report for that revision.
+A fresh review uses the full handoff in the assigned session. Creating, clearing or replacing a session requires explicit Owner direction. A Coder’s child agent cannot supply an independent verdict.
+
+Send through the authorized channel to that exact session ID. Report delivery only after you find the request in that session’s transcript. Report that review has started only after you verify that the same session opened the named revision. If either check is unavailable, say which check is pending. Obtain the verdict from the recipient’s report for that revision.

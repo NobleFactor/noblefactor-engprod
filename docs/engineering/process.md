@@ -2,7 +2,7 @@
 title: "Engineering process"
 status: draft
 created: 2026-10-28
-updated: 2026-12-10
+updated: 2026-12-14
 ---
 
 # Engineering process
@@ -48,6 +48,8 @@ Before implementation, the Owner must understand the design and implementation t
 <a id="prepare-and-review"></a>
 
 ## 4. Prepare and review
+
+A plan covers one or more issues in a schedule and targets one or more pull requests. Before proposing a worktree or revising a plan, use `get-schedule-status` to examine the whole schedule. Identify which issues each pull request will deliver, which agents can work in parallel, and which work must happen in sequence.
 
 Follow this order: issue → issue-bound branch/worktree → committed plan → Owner review → explicit direction to implement.
 

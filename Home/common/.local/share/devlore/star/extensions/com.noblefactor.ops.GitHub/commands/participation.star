@@ -39,21 +39,24 @@ _WORKFLOW_BRANCH = "feature/triage-workflow"
 
 # ── reading ─────────────────────────────────────────────────────────────────
 
-def _get(path):
-    """GET a REST path, a file's contents raw: (status, body), the body byte for byte."""
-    out = sh("gh api -i -H " + quote("Accept: application/vnd.github.raw") + " " + quote(path) + " 2>/dev/null; true")
+def get_response(path, media_type = "application/vnd.github.raw"):
+    """GET a REST path as (HTTP status, body), with status zero after a transport failure."""
+
+    # Filtering via gh validates JSON before the caller decodes it. Raw file reads preserve bytes.
+    output = " --jq '@json'" if media_type == "application/vnd.github+json" else ""
+    out = sh("gh api -i -H " + quote("Accept: " + media_type) + " " + quote(path) + output + " 2>/dev/null; true")
     cut, skip = out.find("\r\n\r\n"), 4
     if cut < 0:
         cut, skip = out.find("\n\n"), 2
     head = out[:cut] if cut >= 0 else out
     parts = head.split("\n")[0].split(" ")
     if len(parts) < 2 or not parts[1].isdigit():
-        fail("gh api " + path + ": no HTTP status in its answer: " + head.split("\n")[0])
+        return 0, "no HTTP status in the response"
     return int(parts[1]), (out[cut + skip:] if cut >= 0 else "")
 
 def _read(path):
     """A REST path's body, or None when GitHub has nothing there."""
-    status, body = _get(path)
+    status, body = get_response(path)
     if status == 404:
         return None
     if status != 200:
