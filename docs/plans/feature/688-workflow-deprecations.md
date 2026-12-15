@@ -19,6 +19,8 @@ The engprod PR targets `develop` and serves [workflow deprecations (#688)](https
 
 ## Issue 688
 
+- [x] Fix the prerequisite shell warning in [the frontmatter checker](../../../.github/scripts/Test-Frontmatter.sh). Read the first line directly so checking the opening delimiter cannot end a pipeline early.
+
 `ISSUE_TRACKING_CLIENT_ID` is an account-wide setting for the issue-tracking system. Every repository in the account must be able to read the same value, including repositories without Triage and repositories added later.
 
 - [ ] Before the first consuming merge, the Owner copies the Client ID from the General settings of the `noblefactor-automation` GitHub App. Under NobleFactor → Settings → Secrets and variables → Actions → Variables, set `ISSUE_TRACKING_CLIENT_ID` with **All repositories** access. Read it back and verify both the value and `visibility: all`. Keep the numeric App ID and private key for existing consumers.
@@ -39,7 +41,7 @@ The engprod PR targets `develop` and serves [workflow deprecations (#688)](https
 
 - [ ] After the engprod merge, deploy the layer on the Owner’s workstation and verify the installed star extension matches the merged revision. Run the installed `star github model diff` for NobleFactor and record the revision, resolved extension path, command, and a clean client-ID comparison against the organization’s value and `visibility: all`.
 - [ ] Record **11 successful post-merge runs** on #688. For each repository, use an ordinary issue opening or transfer that exercises token creation, Triage placement and sparse checkout, and dispatch its credentials check on the default branch and verify it checked that repository’s effective client ID. For engprod CI, use a merge push or dispatch covering Linux, macOS and both Windows jobs. Record the workflow, event, run URL and attempt, merge and run revisions, and job results. Verify each run contains the merged workflow and every job’s paginated annotations and full logs, including cleanup, show zero Node.js 20 and deprecated `app-id` warnings.
-- [ ] Each rollout PR references #688 without a closing keyword. After the installed star check, account-wide visibility readback, final workflow run and credentials guide are recorded, the Owner closes #688 manually and the Coder verifies Step 12’s status on the schedule.
+- [ ] Each rollout PR references #688 without a closing keyword. Record the installed star check, account-wide visibility readback, final workflow run and credentials guide on #688 for the closure audit.
 
 Outside this rollout are engprod’s user-account Triage and credentials templates, both failure-step templates, the CLI’s release, docs-publish and knowledge-extract workflows, the registry’s sync-model-limits, validate and update-indexes workflows, and the site’s Azure deployment. The four rollout PRs cover only Triage, credentials check and its script.
 
@@ -47,3 +49,9 @@ Outside this rollout are engprod’s user-account Triage and credentials templat
 
 - [x] Make the [three planning edits](https://github.com/NobleFactor/noblefactor-engprod/issues/694#plan) in the engineering process, schedule-status skill and plan template.
 - [ ] After merge and deployment, link the three published edits and a live handoff showing which agents started different issues concurrently, each issue’s PR and the reason for any serial handoff.
+
+## Audit before issue closure
+
+Before merge, the updated PR head needs four passing CI jobs, the assigned Reviewer’s written recheck and the continuing Standards Auditor’s clearance. Record the repeated handoff findings in the [Owner-script incident history](../../guides/agent-rules.md#22-recorded-incident-check-a-script-before-the-owner-runs-it).
+
+- [ ] Give the independent Standards Auditor the Reviewer’s written clearance for the final PR head, the merge and deployment revisions, and the post-merge evidence listed above for each issue. Link the Auditor’s written verdict on each issue. The Owner closes each issue manually only after the Auditor clears it. The Coder then verifies its status on the schedule.
