@@ -38,7 +38,7 @@ func TestMain(m *testing.M) {
 // region TESTS
 
 // TestFinish runs finish against a real origin, served by fake-ssh under a GitHub address, with gh and
-// git close-branch faked. It checks that an open pull request is refused, then records a merged one end to end.
+// git close-branch faked. It checks refusal, partial writes and recovery before closing a merged branch.
 func TestFinish(t *testing.T) {
 
 	root := t.TempDir()
@@ -106,14 +106,18 @@ func TestFinish(t *testing.T) {
 	writeFile(t, answers, "pr.json", pullRequest("MERGED"))
 	writeFile(t, answers, "times.json", `{"createdAt":"2026-12-10T18:00:00Z","mergedAt":"2026-12-10T20:00:00Z",`+
 		`"commits":[{"committedDate":"2026-12-10T17:00:00Z"}]}`)
-	writeFile(t, answers, "comments.json", `[[]]`)
-	writeFile(t, answers, "projects.json", `{"data":{"repositoryOwner":{"projectsV2":{`+
-		`"pageInfo":{"hasNextPage":true,"endCursor":"-next"},"nodes":[`+
-		`{"id":"SCENARIO","title":"Scenario: example"},{"id":"BACKLOG","title":"Backlog: example"},`+
-		`{"id":"TRIAGE","title":"Triage: example"},{"id":"NO_WORKTREE","title":"Schedule: example archive"},`+
-		`{"id":"NO_STATUS","title":"Schedule: other"}]}}}}`)
-	writeFile(t, answers, "projects-next.json", `{"data":{"repositoryOwner":{"projectsV2":{`+
-		`"pageInfo":{"hasNextPage":false},"nodes":[{"id":"PROJECT","title":"Schedule: example"}]}}}}`)
+	const project = `{"id":"PROJECT","title":"Schedule: example"}`
+	const noStatus = `{"id":"NO_STATUS","title":"Schedule: other"}`
+	writeProjects := func(first, next string) {
+		writeFile(t, answers, "projects.json", `{"data":{"repositoryOwner":{"projectsV2":{`+
+			`"pageInfo":{"hasNextPage":true,"endCursor":"-next"},"nodes":[`+
+			`{"id":"SCENARIO","title":"Scenario: example"},{"id":"BACKLOG","title":"Backlog: example"},`+
+			`{"id":"TRIAGE","title":"Triage: example"},{"id":"NO_WORKTREE","title":"Schedule: example archive"},`+
+			first+`]}}}}`)
+		writeFile(t, answers, "projects-next.json", `{"data":{"repositoryOwner":{"projectsV2":{`+
+			`"pageInfo":{"hasNextPage":false},"nodes":[`+next+`]}}}}`)
+	}
+	writeProjects(noStatus, project)
 	writeFile(t, answers, "fields-PROJECT.json", `{"data":{"node":{"fields":{`+
 		`"pageInfo":{"hasNextPage":true,"endCursor":"-more"},"nodes":[`+
 		`{"id":"STATUS","name":"Status","dataType":"SINGLE_SELECT","options":[`+
@@ -125,7 +129,7 @@ func TestFinish(t *testing.T) {
 	writeFile(t, answers, "fields-NO_STATUS.json", `{"data":{"node":{"fields":{"pageInfo":{"hasNextPage":false},`+
 		`"nodes":[{"id":"ALT_WORKTREE","name":"Worktree","dataType":"TEXT"}]}}}}`)
 	writeFile(t, answers, "items-PROJECT.json", `{"data":{"node":{"items":{"pageInfo":{"hasNextPage":false},`+
-		`"nodes":[{"id":"ITEM","content":{"number":7,"state":"CLOSED","repository":{"nameWithOwner":"NobleFactor/example"}},`+
+		`"nodes":[{"id":"ITEM","content":{"number":6,"state":"CLOSED","repository":{"nameWithOwner":"NobleFactor/example"}},`+
 		`"status":{"name":"In progress"},"worktree":{"text":"https://github.com/NobleFactor/example/tree/fix/7-topic"}},`+
 		`{"id":"OTHER","content":{"number":8,"state":"OPEN","repository":{"nameWithOwner":"NobleFactor/example"}},`+
 		`"status":{"name":"Open"},"worktree":{"text":"https://github.com/NobleFactor/example/tree/fix/8-other"}}]}}}}`)
@@ -140,6 +144,10 @@ func TestFinish(t *testing.T) {
 		t.Fatalf("explicit schedule lookup: got %+v, %v", rows, err)
 	}
 	calls := readFile(t, answers, "gh.log")
+	if strings.Count(calls, `"search":"Schedule: example"`) != 2 ||
+		!strings.Contains(calls, "query: $search") {
+		t.Fatal("both pages of a named lookup must search for the requested project title")
+	}
 	if strings.Contains(calls, `"id":"NO_WORKTREE"`) || strings.Contains(calls, `"id":"NO_STATUS"`) {
 		t.Fatal("explicit lookup read an unselected schedule")
 	}
@@ -152,27 +160,85 @@ func TestFinish(t *testing.T) {
 		t.Errorf("set absent Status: want ScheduleOptionMissing, got %v", err)
 	}
 
-	summary, err := d.Finish(context.Background(), FinishOptions{PrNumber: 7})
+	// The first page matches issue 6. The second page contains two more linked issues, in processing order.
+	writeProjects(project, `{"id":"SECOND","title":"Schedule: second"}`)
+	writeFile(t, answers, "items-SECOND.json", `{"data":{"node":{"items":{"pageInfo":{"hasNextPage":false},"nodes":[`+
+		`{"id":"REFUSED","content":{"number":9,"state":"OPEN","repository":{"nameWithOwner":"NobleFactor/example"}},`+
+		`"worktree":{"text":"`+branchLink+`"}},`+
+		`{"id":"LATER","content":{"number":10,"state":"OPEN","repository":{"nameWithOwner":"NobleFactor/example"}},`+
+		`"worktree":{"text":"`+branchLink+`"}}]}}}}`)
+	failedFinish := func(t *testing.T, want string) string {
+		t.Helper()
+		writeFile(t, answers, "gh.log", "")
+		if _, err := d.Finish(ctx, FinishOptions{PrNumber: 7}); refusalID(err) != want {
+			t.Fatalf("finish: want %s, got %v", want, err)
+		}
+		if got := runGit(t, clone, "ls-remote", "origin", "refs/heads/fix/7-topic"); got != head+"\trefs/heads/fix/7-topic" {
+			t.Fatalf("finish changed the remote branch: %q", got)
+		}
+		if got := runGit(t, topic, "symbolic-ref", "HEAD"); got != "refs/heads/fix/7-topic" {
+			t.Fatalf("finish changed the worktree branch: %s", got)
+		}
+		if got := runGit(t, topic, "rev-parse", "--verify", "HEAD"); got != head {
+			t.Fatalf("finish changed the local branch head: %s", got)
+		}
+		if _, err := os.Stat(filepath.Join(answers, "close-branch.log")); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("finish should have kept the local branch and worktree: %v", err)
+		}
+		return readFile(t, answers, "gh.log")
+	}
+
+	// A failed lookup on page two leaves only the timing comment.
+	writeFile(t, answers, "fields-SECOND.json", `{"errors":[{"message":"board unavailable"}]}`)
+	calls = failedFinish(t, "GitHubGraphQLError")
+	if !strings.Contains(calls, `"hasStatus":true,"id":"PROJECT"`) {
+		t.Fatal("finish did not load the first board's rows")
+	}
+	if strings.Count(calls, "api -X ") != 1 || !strings.Contains(calls, "api -X POST repos/NobleFactor/example/issues/7/comments") ||
+		!strings.Contains(calls, "| Open to merge | 3 |") || strings.Contains(calls, "issue comment ") ||
+		strings.Contains(calls, "updateProjectV2ItemFieldValue") {
+		t.Fatalf("a failed lookup should write only the PR timing comment:\n%s", calls)
+	}
+	// Once the second board can be read, a missing Status stops writes at its first linked issue.
+	writeFile(t, answers, "fields-SECOND.json", readFile(t, answers, "fields-NO_STATUS.json"))
+	calls = failedFinish(t, "ScheduleOptionMissing")
+	if strings.Contains(calls, "api -X ") || strings.Count(calls, "issue comment ") != 2 ||
+		!strings.Contains(calls, "issue comment 6 --repo") || !strings.Contains(calls, "issue comment 9 --repo") ||
+		strings.Count(calls, "Merged in #7 as `"+merged[:7]+"` on 2026-12-10 (UTC).") != 2 {
+		t.Fatalf("expected only the first and refused issues' merge comments:\n%s", calls)
+	}
+	if strings.Count(calls, "updateProjectV2ItemFieldValue(") != 2 || strings.Count(calls, `"i":"ITEM"`) != 2 ||
+		!strings.Contains(calls, `"f":"STATUS"`) || !strings.Contains(calls, `"o":"CLOSED"`) ||
+		!strings.Contains(calls, `"f":"WORKTREE"`) || !strings.Contains(calls, `"v":"https://github.com/NobleFactor/example/pull/7"`) {
+		t.Fatalf("only the earlier row should have its Status and Worktree updated:\n%s", calls)
+	}
+
+	// On retry GitHub returns the earlier row's saved values and the repaired second board's Status option.
+	earlierRows := strings.ReplaceAll(readFile(t, answers, "items-PROJECT.json"), branchLink, "https://github.com/NobleFactor/example/pull/7")
+	writeFile(t, answers, "items-PROJECT.json", strings.ReplaceAll(earlierRows, `"name":"In progress"`, `"name":"Closed"`))
+	writeFile(t, answers, "fields-SECOND.json", readFile(t, answers, "fields-PROJECT.json"))
+	writeFile(t, answers, "fields-SECOND-more.json", readFile(t, answers, "fields-PROJECT-more.json"))
+	writeFile(t, answers, "gh.log", "")
+	summary, err := d.Finish(ctx, FinishOptions{PrNumber: 7})
 	if err != nil {
 		t.Fatalf("finish: %v", err)
 	}
 
-	if summary.MergeCommit != merged || len(summary.Steps) != 1 || summary.Steps[0].Step != 7 ||
-		summary.Steps[0].Status != "Closed" {
+	if summary.MergeCommit != merged || len(summary.Steps) != 3 || summary.Steps[0].Step != 6 ||
+		summary.Steps[0].Status != "Closed" || summary.Steps[1].Step != 9 || summary.Steps[2].Step != 10 {
 		t.Fatalf("unexpected summary: %+v", summary)
 	}
 
 	calls = readFile(t, answers, "gh.log")
 	for _, want := range []string{
-		"api -X POST repos/NobleFactor/example/issues/7/comments",
-		"| Open to merge | 3 |",
+		"issue comment 10 --repo",
 		"Merged in #7 as `" + merged[:7] + "` on 2026-12-10 (UTC).",
 		`"id":"NO_WORKTREE"`,
 		`"after":"-next"`,
 		`"after":"-more"`,
 		`"f":"STATUS"`,
 		`"f":"WORKTREE"`,
-		`"o":"CLOSED"`,
+		`"o":"PROGRESS"`,
 		`"v":"https://github.com/NobleFactor/example/pull/7"`,
 	} {
 		if !strings.Contains(calls, want) {
@@ -180,8 +246,10 @@ func TestFinish(t *testing.T) {
 		}
 	}
 
-	if strings.Contains(calls, `"i":"OTHER"`) {
-		t.Errorf("finish changed a row that does not link the branch; gh's calls:\n%s", calls)
+	if strings.Contains(calls, "api -X ") || strings.Count(calls, "issue comment ") != 1 ||
+		strings.Count(calls, "updateProjectV2ItemFieldValue(") != 4 || strings.Count(calls, `"i":"REFUSED"`) != 2 ||
+		strings.Count(calls, `"i":"LATER"`) != 2 {
+		t.Errorf("retry should write only the remaining comment and the two pending rows:\n%s", calls)
 	}
 
 	if got := readFile(t, answers, "close-branch.log"); !strings.Contains(got, "--local-only --branch fix/7-topic --target develop") {
@@ -308,6 +376,7 @@ func fakeGH(dir string, args []string) int {
 		}
 	}
 	call := strings.Join(args, " ")
+	var payload []byte
 	for i := 0; i+1 < len(args); i++ {
 		if args[i] == "--input" || args[i] == "--body-file" {
 			content, err := os.ReadFile(args[i+1])
@@ -315,6 +384,7 @@ func fakeGH(dir string, args []string) int {
 				fmt.Fprintln(os.Stderr, err)
 				return 1
 			}
+			payload = content
 			if strings.HasPrefix(call, "api graphql ") {
 				if err := json.Unmarshal(content, &request); err != nil {
 					fmt.Fprintln(os.Stderr, err)
@@ -337,7 +407,26 @@ func fakeGH(dir string, args []string) int {
 	case strings.HasPrefix(call, "pr view"):
 		answer = "pr.json"
 	case strings.Contains(call, "--slurp"):
-		answer = "comments.json"
+		issue := filepath.Base(filepath.Dir(args[1]))
+		comments, err := os.ReadFile(filepath.Join(dir, "comments-"+issue))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		fmt.Printf("[[%s]]\n", strings.ReplaceAll(strings.TrimSpace(string(comments)), "\n", ","))
+		return 0
+	case strings.HasPrefix(call, "api -X POST "), strings.HasPrefix(call, "issue comment "):
+		issue := args[2]
+		if args[0] == "api" {
+			issue = filepath.Base(filepath.Dir(args[3]))
+		} else {
+			payload, _ = json.Marshal(map[string]string{"body": string(payload)})
+		}
+		if err := appendTo(filepath.Join(dir, "comments-"+issue), string(payload)+"\n"); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		return 0
 	case (strings.Contains(request.Query, "projectsV2(") || strings.Contains(request.Query, "fields(")) &&
 		(!strings.Contains(request.Query, "pageInfo") || !strings.Contains(request.Query, "after: $after")):
 		fmt.Fprintln(os.Stderr, "project and field searches must request and consume page cursors")
