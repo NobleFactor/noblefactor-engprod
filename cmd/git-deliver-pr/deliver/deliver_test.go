@@ -363,8 +363,8 @@ func TestParsePositivePrFlag(t *testing.T) {
 
 // region FAKES
 
-// fakeGH answers the gh calls finish makes from the files a test wrote to dir, and appends each call, with the content
-// of any --input or --body-file file, to dir/gh.log.
+// fakeGH serves fixture responses from dir. It saves posted comments by issue or pull request number and returns
+// those comments on later reads. It logs each call and the contents of any --input or --body-file file to dir/gh.log.
 func fakeGH(dir string, args []string) int {
 
 	var request struct {
