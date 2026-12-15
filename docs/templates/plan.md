@@ -2,7 +2,7 @@
 title: "Plan template"
 status: draft
 created: 2026-10-28
-updated: 2026-12-09
+updated: 2026-12-14
 ---
 
 # Plan template
@@ -10,6 +10,8 @@ updated: 2026-12-09
 [Up: Templates](index.md)
 
 Copy to `docs/plans/<type>/<issue>-<name>.md` after the issue and worktree exist. Replace frontmatter title, retain working-document status, and add issue URL(s), created and updated dates. Commit the plan under applicable approval before implementation; review the committed revision with the owner. The Owner approves every pull request, and that approval is the record: a plan records no approvals and keeps no log of reviews or audits. When the work must depart from the plan, revise the plan. This template itself is not an approved implementation plan.
+
+For a small change, name the outcome, the edits, and how you’ll verify them. Use additional sections only when they help someone carry out or review the work.
 
 The output plan's frontmatter records its issue, lifecycle and related documents. Replace the example values; omit a document row only when it does not apply.
 

@@ -2,7 +2,7 @@
 title: "Issue-tracking credentials"
 type: Guide
 status: Draft
-updated: 2026-11-24
+updated: 2026-12-14
 ---
 
 # Issue-tracking credentials
@@ -23,6 +23,26 @@ The design is [section 4, § 4.1 Credentials](../architecture/issue-data-model/4
 A Triage workflow also uses the `GITHUB_TOKEN` GitHub gives every run. Nobody makes or renews it.
 
 What a token is used for and which permissions it carries change as the work does. The model records neither: it records which token the account has and where its value comes from.
+
+### Configure the organization’s App client ID
+
+Open the organization’s **Settings → Developer settings → GitHub Apps**, select its automation App, and copy **Client ID** from **General**. Use this page for both new and existing Apps. In the organization’s **Settings → Secrets and variables → Actions → Variables**, set `ISSUE_TRACKING_CLIENT_ID` to that value and choose **All repositories**. Keep the numeric App ID and private key in their existing secrets. Remove a repository-level override if it shadows the organization’s value.
+
+For `star github model diff`, `apply`, and `restore`, a command-line value takes precedence over `STAR_GITHUB_CLIENT_ID`, which takes precedence over the GitHub extension’s configuration. For example, set shell variables `model`, `organization` and `client_id`, then use either command.
+
+```bash
+star github model diff "$model" "$organization" --client-id "$client_id"
+STAR_GITHUB_CLIENT_ID="$client_id" star github model diff "$model" "$organization"
+```
+
+To use configuration, set the GitHub extension field in `$XDG_CONFIG_HOME/star/config.yaml`.
+
+```yaml
+github:
+  client_id: "<client-id>"
+```
+
+Star verifies the ID against the organization’s own installed automation App. If GitHub holds the numeric ID, star identifies the App by its documented name, `<lowercase-organization>-automation`, and verifies its owner and installation. Diff reports a missing or incorrect ID, an unverified identity, or restricted variable visibility. Apply and restore require a verified identity, then set the organization variable and read back its value and visibility before installing Triage. User accounts use their classic token.
 
 <a id="the-token-record"></a>
 
@@ -116,7 +136,7 @@ A token already in the vault under those names is adopted: checked, and its reco
    - **Repository permissions:** Contents, read and write. Issues, read and write. Pull requests, read and write. Metadata, read-only, which GitHub sets itself.
    - **Organization permissions:** Projects, read and write. Issue fields, read-only.
    - **Where can this GitHub App be installed?** Only on this account.
-3. Select **Create GitHub App**, and copy the **App ID** from the page that opens.
+3. Select **Create GitHub App**, and copy the **App ID** and **Client ID** from the page that opens. Set the client ID as described in § 1.
 4. Under **Private keys**, select **Generate a private key**. A `.pem` file downloads.
 5. Select **Install App**, then **Install** beside the organization, with **All repositories**.
 6. Name both values to `apply`, the key by its file:
@@ -163,6 +183,7 @@ List what each account holds, by name. GitHub never shows a secret's value.
 gh secret list --org <organization>
 gh secret list --repo <owner>/<repository>
 gh variable list --repo <owner>/<repository>
+gh api "orgs/$organization/actions/variables/ISSUE_TRACKING_CLIENT_ID" --jq '{value, visibility}'
 star github model diff <model> <account>
 ```
 
@@ -177,6 +198,7 @@ Besides the secrets each account needs (§ 1), the check reads these:
 
 | Setting | Kind | What it holds | Set on |
 | --- | --- | --- | --- |
+| `ISSUE_TRACKING_CLIENT_ID` | Organization variable, All repositories | Client ID of the organization’s issue-tracking App (§ 1) | Each organization |
 | `TOKEN_ROTATION_DUE` | Organization variable | The date the app's key is next rotated, YYYY-MM-DD | Each organization |
 | `TOKEN_CHECK_WATCH` | Repository variable | The other repositories whose daily check this one watches, comma-separated | noblefactor-engprod |
 | `TOKEN_CHECK_TARGETS` | Repository variable | The other repositories in the organization this one's workflows write to with the app, comma-separated | A repository whose workflows write elsewhere: devlore-cli and devlore-registry |
@@ -196,6 +218,7 @@ Every participating repository checks its token each day and opens an issue, `To
 | --- | --- | --- |
 | `missing` | The secret the workflows read isn't set | Make the token and name it to `apply` (§§ 4 to 6) |
 | `refused` | GitHub refused the token or the app's key, or wouldn't mint an installation token | Renew or regenerate it (§ 9) |
+| `client-id` | The repository sees an empty or incorrect issue-tracking client ID | Compare the App’s Client ID with the organization variable (§ 1), check repository overrides, and rerun the credentials check. It clears the alert after a verified match. |
 | `not-installed` | The organization's app isn't installed on the organization | Install it on all repositories |
 | `short` | The token lacks a permission or scope the workflows need | Add it on the app's page, or make a token with the scope |
 | `unreachable` | The app can't reach this repository, or one the repository variable `TOKEN_CHECK_TARGETS` names | Add the repository to the app's installation, on the organization's Installed GitHub Apps page, or correct the variable |
@@ -229,7 +252,7 @@ An alert closes only when the check proves its own condition gone: fixing one th
 ## 10. Why these credentials
 
 - **A workflow's own token can't reach a project.** `GITHUB_TOKEN` reaches only the run's repository. A project belongs to the account, so adding an issue to the Triage project needs a credential of the account.
-- **An organization uses a GitHub App.** An app acts as itself, with exactly the permissions its installation grants. A workflow mints a token from the app's ID and private key with `actions/create-github-app-token`, and the token expires within an hour. Set once on the organization, the two secrets serve every repository's workflow.
+- **An organization uses a GitHub App.** An app acts as itself, with exactly the permissions its installation grants. Triage mints a token from the App’s client ID and private key with `actions/create-github-app-token`. The token expires within an hour. The daily check uses the numeric App ID and private key to authenticate independently and verify the client ID Triage sees.
 - **A user account uses a classic token.** A GitHub App can't be granted a user account's projects, and a fine-grained token can't reach them either; only a classic token with the `project` scope can, with `repo` for a private repository. One token serves all the account's participating repositories.
 - **The `gh` logins** are what `star` runs as: `repo` for private repositories and their issues, `project` for projects, `admin:org` for an organization's secrets and variables, and `workflow` to land workflow files.
 

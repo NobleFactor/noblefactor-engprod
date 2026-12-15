@@ -25,7 +25,8 @@
 # token record for each secret the Triage workflow signs in with that the model's token record names no source for
 # (credentials.star, #451).
 
-load("commands/credentials.star", token_differences = "differences")
+load("commands/client_id.star", "client_id_difference")
+load("commands/credentials.star", "recorded", token_differences = "differences")
 load("commands/model.star", "extension_dir", "project_owners", "public", "read_account", "read_text", "with_owner")
 load("commands/participation.star", participation_compare = "compare", participation_read = "read")
 
@@ -478,10 +479,12 @@ def every_difference(model, github, projects, kind, state):
     """The records of every difference: the model's, then the .github files', and each repository's workflow's."""
     return compare(model, github, projects, kind) + participation_compare(state, kind, github["account"])
 
-def differences(path, account):
+def differences(path, account, client_id = None):
     """What star github model diff returns.
 
     The records of every difference between the model a file holds and the account's, read from GitHub now.
     """
     model, github, projects, kind, state = prepare(path, account)
-    return every_difference(model, github, projects, kind, state) + token_differences(account, kind, state, model)
+    records = every_difference(model, github, projects, kind, state) + token_differences(account, kind, state, model)
+    setting = client_id_difference(account, kind, client_id, recorded(model))
+    return records + ([setting] if setting != None else [])

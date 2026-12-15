@@ -49,6 +49,8 @@ For “what's next,” identify the next open Step, its issue and Worktree in on
 
 The Schedule's own row comes first with no Step, followed by numbered Steps and then rows missing a Step. Records include step, issue, type, title, state, status, worktree, iteration and open blocked_by relationships. The same command reads closed Schedules.
 
+**When planning scheduled work**, start with the assigned step and inspect the other open steps for work that can ship with it or build on it. Check dependencies, existing plans and worktrees, and the evidence each issue needs for closure. For each proposed pull request, name its issues, the work each agent owns, and what each agent needs before starting. If you propose a single-issue plan, explain why the strongest companion belongs elsewhere. Once implementation is authorized, assign independent issues to separate agents and start as many in parallel as the ready work and available agents allow, including across pull requests. For each issue that must wait, name the dependency.
+
 ## Show a scenario
 
 Use one call for the named Scenario:

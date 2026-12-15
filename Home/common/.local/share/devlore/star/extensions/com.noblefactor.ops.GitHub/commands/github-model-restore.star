@@ -36,4 +36,4 @@ def run(_command, ctx):
     model = yaml.decode(data = text)
     if type(model) != "dict" or model.get("account") != account:
         fail(account + "/.github's model.yaml at " + revision + " is not " + account + "'s backup")
-    return apply_model(model, account, ctx.args.get("prune") in [True, "true"], sources)
+    return apply_model(model, account, ctx.args.get("prune") in [True, "true"], sources, ctx.args.get("client-id"))
