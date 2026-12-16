@@ -3,14 +3,14 @@ title: "Engineering evidence archive roadmap"
 type: Roadmap
 status: Draft
 created: 2026-11-20
-updated: 2026-11-21
+updated: 2026-12-15
 owner: "NobleFactor/engprod"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/624
 ---
 
 # Engineering evidence archive roadmap
 
-[System design](../architecture/engineering-evidence-archive.md) · [Significant decisions](../architecture/engineering-evidence-archive.decisions.md) · [Workstation roadmap](agentic-developer-workstation.md)
+[System design](../architecture/engineering-evidence-archive.md) · [Architecture decisions](../architecture/engineering-evidence-archive.decisions.md) · [Workstation roadmap](agentic-developer-workstation.md)
 
 This draft supplies context for the design review. Roadmap review and acceptance belong to [Task #624](https://github.com/NobleFactor/noblefactor-engprod/issues/624), which follows [the design and decision records (#623)](https://github.com/NobleFactor/noblefactor-engprod/issues/623) on [Schedule: evidence archive design (#619)](https://github.com/NobleFactor/noblefactor-engprod/issues/619).
 
@@ -88,7 +88,7 @@ The Owner reviews a representative engineering-question set for retrieval useful
 
 ## 6. Design production and handoff
 
-[Shared context and five specialist roles (#558)](https://github.com/NobleFactor/noblefactor-engprod/issues/558) and [PR #616](https://github.com/NobleFactor/noblefactor-engprod/pull/616) own the shared role, template and design-Schedule guidance. The [preparation history](../plans/doc/490-evidence-archive-design.md) records the Owner's scoped direction and its relationship to the current handbook. [Schedule: evidence archive design (#619)](https://github.com/NobleFactor/noblefactor-engprod/issues/619) owns this assignment's ordered work and progress under [Feature: Evidence archive design (#622)](https://github.com/NobleFactor/noblefactor-engprod/issues/622). This roadmap supplies implementation outcomes, dependencies and acceptance evidence for Features #491–#496; it does not commit their implementation Schedule. Its current context-draft status is recorded in the preparation history and live Schedule.
+The [retained handoff plan](../plans/doc/558-role-context-handoffs.md) covers PR #616’s assignment examples and design-schedule guidance. The [preparation history](../plans/doc/490-evidence-archive-design.md) records the Owner's scoped direction and its relationship to the current handbook. [Schedule: evidence archive design (#619)](https://github.com/NobleFactor/noblefactor-engprod/issues/619) owns this assignment's ordered work and progress under [Feature: Evidence archive design (#622)](https://github.com/NobleFactor/noblefactor-engprod/issues/622). This roadmap supplies implementation outcomes, dependencies and acceptance evidence for Features #491–#496; it does not commit their implementation Schedule. Its current context-draft status is recorded in the preparation history and live Schedule.
 
 The design-production exit is a coherent wanted-system design, its reasons/alternatives and accurate decision metadata, this roadmap, updated workstation references, independently reviewed source/security/recovery contracts, and Owner-recorded acceptance or explicit unresolved choices. These documents are the Designer's deliverables to the planner. They are not an execution plan, software implementation, service deployment or proof that a numeric runtime target was achieved.
 

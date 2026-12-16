@@ -1094,7 +1094,7 @@ recorded_at: '2026-11-20T04:27:07Z'
 
 ## 63. Use on-demand audits and qualify accuracy before universal blocking
 
-Use the existing Compliance auditor when the Owner requests an audit. The authoritative [compliance policy](../agent-operation.md#compliance-auditing) defines the scope, exact-candidate evidence, and independence requirements. A requested audit can follow successful pre-commit checks. Activating universal blocking requires a separate Owner decision based on observed accuracy.
+Use the assigned Standards Auditor when the Owner requests an audit. The authoritative [compliance policy](../agent-operation.md#compliance-auditing) defines the scope, exact-candidate evidence, and independence requirements. A requested audit can follow successful pre-commit checks. Activating universal blocking requires a separate Owner decision based on observed accuracy.
 
 The [compliance policy](../agent-operation.md#compliance-auditing) is the authoritative home for scope, timing, actual-model independence, findings, and corrective verification. Shared role definitions and templates link there. The [environment configuration decision](../../architecture/agentic-developer-workstation.decisions.md#environment-role-configuration-decision) applies these requirements to sandbox configuration and routing. External reviews and their verification belong on the PR introducing the changes, with saved copies outside Git.
 
@@ -1115,11 +1115,11 @@ recorded_at: "2026-11-22T02:17:54.778689+00:00"
 
 ## 64. Deliver role assets directly and start design on a design schedule
 
-A Designer owes a design, its decision records, and a roadmap, not a plan for writing a design. Every design runs on a schedule with at least two issues: design and roadmap. The Planner delivers schedules and remains a planning consultant throughout. The Reviewer reviews all affected assets; the Compliance auditor checks those assets against applicable adopted requirements. The Coder delivers implementation, tests, updated assets, and verification evidence.
+A Designer owes a design, its decision records, and a roadmap, not a plan for writing a design. Every design runs on a schedule with at least two issues: design and roadmap. The Planner delivers schedules and remains a planning consultant throughout. The Reviewer reviews all affected assets; the Standards Auditor checks those assets against applicable adopted requirements. The Coder delivers implementation, tests, updated assets, and verification evidence.
 
 The [role deliverables](../work-assets.md#role-deliverables) are authoritative; the [design start rule](../process.md#prepare-and-review) makes the Designer's approved assignment sufficient to draft those assets. Requiring a separate implementation plan to write a design delayed the actual deliverables. The scoped Designer rule takes precedence over retained host instructions requiring a plan for every task. Implementation planning and other approval boundaries remain in force.
 
-David Noble directed the correction and supplied the exact Designer statement on 2026-11-20. The [Owner role-deliverables direction](sources/role-context-2026-11-20/owner-direction.txt) identifies the original role direction and preserves the exact revised Designer statement. The [implementation record](https://github.com/NobleFactor/noblefactor-engprod/blob/ad37e0eef16b640c22a28c8986aaa2d1f6c1ebe6/docs/plans/doc/558-role-entry-points.md#role-deliverables-correction) owns publication and host-alignment work; this decision does not establish that a running agent has loaded the correction.
+David Noble directed the correction and supplied the exact Designer statement on 2026-11-20. The [Owner role-deliverables direction](sources/role-context-2026-11-20/owner-direction.txt) identifies the original role direction and preserves the exact revised Designer statement. The [retained handoff plan](../../plans/doc/558-role-context-handoffs.md) covers the assignment examples and skill on PR #616.
 
 ```yaml
 id: '64'

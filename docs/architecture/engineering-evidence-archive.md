@@ -3,14 +3,14 @@ title: "Engineering evidence archive"
 type: RFC
 status: Draft
 created: 2026-11-20
-updated: 2026-11-21
+updated: 2026-12-15
 owner: "NobleFactor/engprod"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/623
 ---
 
 # Engineering evidence archive
 
-[Architectural decisions](engineering-evidence-archive.decisions.md) · [Roadmap for the planner](../roadmaps/engineering-evidence-archive.md) · [Workstation architecture](agentic-developer-workstation.md#55-shared-evidence-archive-and-policy)
+[Architecture decisions](engineering-evidence-archive.decisions.md) · [Roadmap for the planner](../roadmaps/engineering-evidence-archive.md) · [Workstation architecture](agentic-developer-workstation.md#55-shared-evidence-archive-and-policy)
 
 <a id="problem-and-goals"></a>
 
@@ -435,10 +435,10 @@ Registered hosts retain their last contiguous applied deletion position. On auth
 1. It pauses forwarding and retrieval.
 2. It fetches producer-scoped journal changes through an identified server position.
 3. If the feed has a gap or is unavailable, the host completes a full authenticated reconciliation of its source inventory before proceeding.
-4. In one local transaction, it records the authoritative tombstones and cancels matching outbox operations. It removes matching archive-owned payloads and derived or cached copies, then invalidates affected checkpoint and query views. It advances the applied position only after all relevant changes through that point have been applied.
+4. The host commits the following changes in one local transaction: record authoritative tombstones, cancel matching outbox operations, remove matching archive-owned payloads and derived or cached copies, invalidate affected checkpoint and query views, and advance the contiguous applied position. A failed transaction leaves the previous applied position in force for replay.
 5. It resumes retrieval and forwarding only after reconciliation completes. A connected host with an unresolved gap remains closed to both operations.
 
-The host's purge acknowledgment identifies the deletion IDs and applied position without returning content. Sending that acknowledgment does not split the local purge transaction.
+After the local commit, the host acknowledges the deletion IDs and applied position without returning content. A lost acknowledgment can be resent from the committed position.
 
 A disconnected restart may serve its local subset only under a still-valid offline grant and a previously verified deletion position within the approved freshness window. An unknown position, detected gap, expired grant, or restored store cannot use that exception. Capture may continue under its separate authorization, with known deletion selectors applied to source rereads. This preserves the stated bounded offline behavior without claiming immediate propagation of a remote deletion.
 
@@ -452,7 +452,9 @@ The central backup and WAL policy uses [pgBackRest's documented encryption, rete
 
 <a id="significant-decisions"></a>
 
-## 9. Significant decisions
+<a id="9-significant-decisions"></a>
+
+## 9. Architecture decisions
 
 The [decision companion](engineering-evidence-archive.decisions.md) records the rationale and alternatives for local SQLite capture, the archive API, PostgreSQL originals and provenance, separate recovery receipts and safe release, trusted endpoints, and encrypted backup operations. All archive architecture selections remain proposed until the Owner explicitly accepts them. Workstation W8 is the accepted removal of a constraint, not acceptance of this architecture.
 
@@ -552,6 +554,6 @@ The following terms describe the archive's evidence, authority, and recovery con
 
 ## 13. Delivery references
 
-The [roadmap](../roadmaps/engineering-evidence-archive.md) maps candidate capabilities and observable acceptance gates to capture (#491), catalog and provenance (#492), retrieval (#493), checkpoints (#494), reviewed traceability (#495), and protection and recovery (#496). The planner uses those inputs to define implementation issues and committed Schedules. [Schedule: evidence archive design (#619)](https://github.com/NobleFactor/noblefactor-engprod/issues/619) owns this design's delivery and progress. [Shared context and five specialist roles (#558)](https://github.com/NobleFactor/noblefactor-engprod/issues/558) and [PR #616](https://github.com/NobleFactor/noblefactor-engprod/pull/616) own the shared role, template, and design-Schedule guidance. [Preparation history](../plans/doc/490-evidence-archive-design.md) records the Owner's scoped direction, reviews, and relationship to that handbook work.
+The [roadmap](../roadmaps/engineering-evidence-archive.md) maps candidate capabilities and observable acceptance gates to capture (#491), catalog and provenance (#492), retrieval (#493), checkpoints (#494), reviewed traceability (#495), and protection and recovery (#496). The planner uses those inputs to define implementation issues and committed Schedules. [Schedule: evidence archive design (#619)](https://github.com/NobleFactor/noblefactor-engprod/issues/619) owns this design's delivery and progress. The [retained handoff plan](../plans/doc/558-role-context-handoffs.md) covers PR #616’s assignment examples and design-schedule guidance. [Preparation history](../plans/doc/490-evidence-archive-design.md) records the Owner's scoped direction, reviews, and relationship to that handbook work.
 
 The private Antigravity draft and prototype informed investigation. Their earlier reported defects and SQL reproductions have not been independently qualified as deployment evidence. Architecture acceptance must rely on the explicit contracts and future reproducible evidence above, not on prototype build success.

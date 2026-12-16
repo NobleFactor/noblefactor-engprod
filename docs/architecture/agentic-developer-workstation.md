@@ -30,7 +30,7 @@ The workstation is for an engineer directing several coding agents across work t
 
 ### 1.1 Role assignments
 
-David Noble owns the architecture. The approved Schedule assignments name the contributors and review scopes. For the shared-role amendment, [Handbook adoption (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551) assigns Codex as Coder; the Owner appoints the Antigravity technical Reviewer and Claude Code Compliance auditor to assess the architecture and affected assets. No Observer assignment is recorded. These document assignments do not select the hosts used by the designed system.
+David Noble owns the architecture. The [engineering handbook schedule](https://github.com/NobleFactor/noblefactor-engprod/issues/551) identifies the current assignments for the shared-role changes. The November review paired an Antigravity Reviewer with a Claude Code auditor. The runtime environment configures its own host assignments.
 
 <a id="11-goals"></a>
 
@@ -67,7 +67,7 @@ These stakeholders need different outcomes from the workstation.
 | --- | --- |
 | David Noble, engineering Owner | Retain final authority, inspect evidence, and continue work across devices and schedules |
 | Engineers using the environment | Find the correct role and worktree, preserve unfinished work, and understand recovery outcomes |
-| Technical reviewers and compliance auditors | Inspect an exact candidate with applicable requirements, sources, and verification limits |
+| Technical reviewers and Standards Auditors | Inspect an exact candidate with applicable requirements, sources, and verification limits |
 | Environment and archive operators | Restore services and data, enforce access, and manage capacity on the shared machines |
 | DevLore and native-host maintainers | Provide explicit lifecycle and host interfaces without hiding unsupported capabilities |
 
@@ -701,7 +701,9 @@ Native delegation creates children under the primary session's assignment and pe
 
 <a id="compliance-audit-flow"></a>
 
-### 6.10 Compliance audits
+<a id="610-compliance-audits"></a>
+
+### 6.10 Standards audits
 
 [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns audit routing and commit-trigger implementation under the [handbook compliance policy](../engineering/agent-operation.md#compliance-auditing). The role-context work supplies policy and shared role resources.
 
@@ -964,4 +966,4 @@ These terms name the environment, role, access, and evidence concepts used in th
 
 ## 13. Delivery references
 
-The [role-context plan](../plans/doc/558-role-entry-points.md) owns shared policy and role documentation. The [roadmap](../roadmaps/agentic-developer-workstation.md#3-integration-features) assigns configuration delivery to Developer control (#517), native-host integration to Agent hosts (#459), and commit-trigger implementation to Continuous compliance (#519); each needs its own approved implementation plan.
+The [context contract](../engineering/agents/context.md) defines assignment and handoff requirements. The [retained handoff plan](../plans/doc/558-role-context-handoffs.md) covers the examples and skill in PR #616. The [roadmap](../roadmaps/agentic-developer-workstation.md#3-integration-features) assigns configuration delivery to Developer control (#517), native-host integration to Agent hosts (#459), and commit-trigger implementation to Continuous compliance (#519); each needs its own approved implementation plan.

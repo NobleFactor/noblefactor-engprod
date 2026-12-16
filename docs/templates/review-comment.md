@@ -18,7 +18,7 @@ Use this template for each finding of a review or an audit, and for a review com
 - **Problem:** [One plain sentence: what is wrong.]
 - **Impact:** [What goes wrong if it stays, and for whom.]
 - **Fix:** [The smallest change that removes the problem.]
-- **Evidence:** [Identify the reviewed revision, files or behavior, and what you checked. For an audit, name the rule and its source. For a recheck, give the disposition and the evidence on the corrected revision.]
+- **Evidence:** [Give the files, lines, quotes and identifiers that show the problem. Name the reviewed revision and what you checked. For an audit, name the rule the problem breaks and its source. For a recheck, give the disposition and the evidence on the corrected revision.]
 
 Example only:
 

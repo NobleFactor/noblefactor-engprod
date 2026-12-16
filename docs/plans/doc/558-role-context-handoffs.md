@@ -1,7 +1,7 @@
 ---
 title: "Retained role context and handoffs"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/558
-status: draft
+status: active
 created: 2026-12-15
 updated: 2026-12-15
 documents:

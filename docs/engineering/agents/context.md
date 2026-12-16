@@ -34,7 +34,7 @@ Record the assignment using the [Coder and Designer examples](../../templates/ag
 - the host, the model, and the session, as section 3 describes them;
 - the resources to read, and the revision of each that the work expects;
 - the approved scope, and any authority granted beyond the role page;
-- each input’s source, revision, purpose and evidence, the expected output paths, and the handoff destination and evidence.
+- each input’s source, revision, purpose and evidence, the expected output paths, and each recipient’s full schedule issue key and role.
 
 Include the parent Epic when verified. A Designer records the companion roadmap Task in `roadmap_issue` and marks the implementation plan inapplicable when producing the design, decisions and roadmap.
 
@@ -64,8 +64,10 @@ For each resource it relies on, an agent records its kind, source, revision, tim
 
 At startup and after compaction, an agent follows the [shared obligations](../agent-operation.md#all-agents-shared-obligations), compares the revisions it read with the ones its assignment names, and reports to the Owner any resource that changed or is missing, with the work affected. This contract does not decide when a running agent reloads a resource that changed.
 
-[Schedule: engineering handbook (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551) requires all four hosts, Antigravity, Claude Code, Codex, and OpenCode, to load the shared rules and skills at session start, and asks each to show it in a fresh session. Of the schedule's tasks, [Claude (#562)](https://github.com/NobleFactor/noblefactor-engprod/issues/562) and [Codex (#563)](https://github.com/NobleFactor/noblefactor-engprod/issues/563) check it on the running host, [OpenCode (#564)](https://github.com/NobleFactor/noblefactor-engprod/issues/564) reviews likely compatibility without running the host. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) covers the findings and Owner-script skills on all four hosts.
+[Schedule: engineering handbook (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551) requires all four hosts, Antigravity, Claude Code, Codex, and OpenCode, to load the shared rules and skills at session start, and asks each to show it in a fresh session. Of the schedule's tasks, [Claude (#562)](https://github.com/NobleFactor/noblefactor-engprod/issues/562) and [Codex (#563)](https://github.com/NobleFactor/noblefactor-engprod/issues/563) check it on the running host, [OpenCode (#564)](https://github.com/NobleFactor/noblefactor-engprod/issues/564) reviews likely compatibility without running the host. These three tasks leave Antigravity session-start loading unassigned. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) covers the findings and Owner-script skills on all four hosts.
 
 ## 5. Handoffs
+
+For each recipient, resolve the current session from the destination schedule and role, following the coordination authority in section 2. If the binding is ambiguous or missing, hold that delivery and tell the Owner. Read back the handoff or its receipt in the intended session and retain that evidence.
 
 A handoff names its inputs and their revisions, its outputs, the decisions made, and the questions still open. Use the [role deliverables](../work-assets.md#role-deliverables) and preserve the assignment, source identities and unfinished work so the recipient can resume. Each output is marked proposed, approved, implemented, merged, deployed, or verified, and a merged output names its merge commit. The [documentation standard](../../standards/documentation.md#links-changes-and-history) and the tenth of the [common commandments](commandments.md) keep these states apart. Keep formal reports in the [workspace review directory](../work-assets.md#workspace-locations) and link their findings to the introducing PR under the applicable review procedure.

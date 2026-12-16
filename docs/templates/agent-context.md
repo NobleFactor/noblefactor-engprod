@@ -15,7 +15,7 @@ For each handoff recipient, record the destination schedule’s full issue key a
 
 ## 1. Example: Handbook adoption
 
-This example uses real Schedule #551, Task #558, Feature #460, and the current worktree. Existing resources reference merged baseline 55dec2b044a2972f1037996c06d887a960d6c8ef, which remains in the default branch history. That baseline is illustrative, not the current assignment revision or proof of approval. Replace it with the actual accepted source revision at handoff. Newly added resources use null revisions until a durable revision is available. Read evidence and native model and session details are deliberately unknown; neither example establishes what a running agent has loaded.
+This example preserves the November assignment on Schedule #551, Task #558, Feature #460 and its role-context worktree. The issue has since closed. The [retained handoff plan](../plans/doc/558-role-context-handoffs.md) covers the examples in PR #616. Existing resources reference merged baseline 55dec2b044a2972f1037996c06d887a960d6c8ef, which remains in the default branch history. That baseline is illustrative, not the current assignment revision or proof of approval. Replace it with the actual accepted source revision at handoff. Newly added resources use null revisions until a durable revision is available. Read evidence and native model and session details are deliberately unknown; neither example establishes what a running agent has loaded.
 
 ```yaml
 role: coder
@@ -30,7 +30,7 @@ issue: NobleFactor/noblefactor-engprod#558
 plan:
   source: docs/plans/doc/558-role-entry-points.md
   revision: 55dec2b044a2972f1037996c06d887a960d6c8ef
-  approval: Consult the plan and subsequent Owner directions for current scope.
+  approval: Historical example. Use the actual Owner direction for a live assignment.
 worktree:
   branch: doc/558-role-context
   source: https://github.com/NobleFactor/noblefactor-engprod/tree/doc/558-role-context
