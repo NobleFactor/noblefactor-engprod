@@ -2,7 +2,7 @@
 title: "Agentic developer workstation architecture decisions"
 status: draft
 created: 2026-11-19
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 <a id="agentic-developer-workstation-decisions"></a>
@@ -256,7 +256,7 @@ Keeping host choices in the environment configuration allows different assignmen
 
 Audit requests run on demand or through an enabled trigger after successful pre-commit checks and reach the bound auditor. Shared policy governs required requests and activation of blocking checks. Independence is checked against the actual model families used to build the candidate. The check covers changed and potentially affected assets. External reviews and corrective verification are recorded on the PR introducing the change; reports produced before the PR exists stay outside Git until it is opened.
 
-The Owner chose to record this boundary now rather than defer it, approving the focused design amendment on 2026-11-20. The [retained messages 14 and 15](../engineering/review/sources/role-context-2026-11-20/owner-direction.txt) preserve the scope. [Environment configuration](agentic-developer-workstation.md#environment-role-configuration) and [audit flow](agentic-developer-workstation.md#compliance-audit-flow) describe the intended system. [Developer control (#517)](https://github.com/NobleFactor/noblefactor-engprod/issues/517) owns configuration planning and durable bindings, using [Agent hosts (#459)](https://github.com/NobleFactor/noblefactor-engprod/issues/459) for native-host application. [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns audit routing, trigger wiring, and the exact-candidate commit check. The [handbook policy](../engineering/agent-operation.md#compliance-auditing) defines the requirements; those open Features require separate implementation plans.
+The Owner chose to record this boundary now rather than defer it, approving the focused design amendment on 2026-11-20. The [retained messages 14, 15 and 10](../engineering/review/sources/role-context-2026-11-20/owner-direction.txt) preserve the Owner's question, the proposed scope and David Noble's approval, in that order. [Environment configuration](agentic-developer-workstation.md#environment-role-configuration) and [audit flow](agentic-developer-workstation.md#compliance-audit-flow) describe the intended system. [Developer control (#517)](https://github.com/NobleFactor/noblefactor-engprod/issues/517) owns configuration planning and durable bindings, using [Agent hosts (#459)](https://github.com/NobleFactor/noblefactor-engprod/issues/459) for native-host application. [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns audit routing, trigger wiring, and the exact-candidate commit check. The [handbook policy](../engineering/agent-operation.md#compliance-auditing) defines the requirements; those open Features require separate implementation plans.
 
 ```yaml
 id: W9

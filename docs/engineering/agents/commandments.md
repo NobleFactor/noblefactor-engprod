@@ -2,7 +2,7 @@
 title: "Common commandments"
 status: draft
 created: 2026-11-18
-updated: 2026-12-15
+updated: 2026-12-16
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -32,4 +32,4 @@ Establish your assignment and record what you read, as the [context contract](co
 
 Read linked handbook details and applicable skills as needed, alongside mandatory repository and host instructions. Restore assignment and reread these entry points after compaction. [Live-entrypoint overrides](../index.md#temporary-live-entrypoint-overrides) remain applicable.
 
-For review comments posted by Codex, follow the [review-comment origin convention](../agent-operation.md#codex-review-comments).
+End each review comment you post with the [review-comment origin block](../agent-operation.md#review-comments).

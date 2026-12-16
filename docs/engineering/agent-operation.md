@@ -2,7 +2,7 @@
 title: "Agent operation"
 status: draft
 created: 2026-10-28
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # Agent operation
@@ -70,9 +70,13 @@ Read existing decisions and prior findings before treating a question as open. A
 
 <a id="codex-review-comments"></a>
 
-### 3.1 Codex review comments
+<a id="31-codex-review-comments"></a>
 
-End every review comment posted by Codex with one fenced `yaml` block containing `session`, `role`, and `reviewer`, in that order. Use the exact originating session name, assigned role, and reviewer identity — never guess them from the issue or Schedule. Resolve missing details before posting.
+<a id="review-comments"></a>
+
+### 3.1 Review comments
+
+End every review comment an agent posts with one fenced `yaml` block containing `session`, `role`, and `reviewer`, in that order, whatever host the agent runs in. Use the exact originating session name and assigned role, and the host's name as `reviewer`. Never guess them from the issue or Schedule. Resolve missing details before posting.
 
 Example only; use your own values:
 
@@ -84,7 +88,7 @@ reviewer: Codex
 
 This applies to each individual review comment (one block per comment, not one per batch). [PR sign-off and assistance disclosure](procedures/pull-request.md#review-boundary) remain separate requirements.
 
-[Decision: David Noble, 2026-11-19](review/decisions.md#review-comment-origin-2026-11-19).
+[Decision: David Noble, 2026-12-16](review/decisions.md#review-comment-origin-2026-12-16).
 
 <a id="4-owner-supervised-agents-assignment-and-responsibility"></a>
 

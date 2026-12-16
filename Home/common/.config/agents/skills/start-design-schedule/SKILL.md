@@ -1,10 +1,7 @@
 ---
 name: start-design-schedule
-description: Set up a design schedule and its Epic-to-enabler-Feature-to-Task hierarchy, reusing existing issues and placing the two standard Tasks correctly.
-metadata:
-  title: "Start a design schedule"
-  owner: "NobleFactor/engprod"
-  change_process: "docs/engineering/process.md#prepare-and-review"
+title: "Start a design schedule"
+description: "Set up a design schedule and its Epic-to-enabler-Feature-to-Task hierarchy, reusing existing issues and placing the two standard Tasks correctly."
 ---
 
 # Start a design schedule

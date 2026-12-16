@@ -2,7 +2,7 @@
 title: "Decisions established in review"
 status: draft
 created: 2026-10-28
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # Decisions established in review
@@ -991,17 +991,21 @@ recorded_at: '2026-11-20T01:30:26Z'
 
 ## 58. Identify the origin of each Codex review comment
 
+[Decision 68](#decision-68) replaces this record and requires the origin block from every host.
+
 On 2026-11-19, David Noble approved the [Codex review-comment origin convention](../agent-operation.md#codex-review-comments) for [Handbook adoption (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551). The linked handbook section is its authoritative definition; applicable Codex instructions and review templates reference it. The proposing session's example is not a fixed default. The convention applies to review comments and does not replace or change PR sign-off and assistance disclosure.
 
 ```yaml
 id: '58'
-status: accepted
+status: superseded
 supersedes: []
+superseded_by:
+- '68'
 proposed_by: null
 approved_by: David Noble
-recorded_by: Codex
+recorded_by: Claude Code
 decided_at: '2026-11-19'
-recorded_at: '2026-11-20T01:30:26Z'
+recorded_at: '2026-12-16T20:12:48Z'
 ```
 
 <a id="decision-59"></a>
@@ -1191,4 +1195,28 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-09'
 recorded_at: '2026-12-10T04:39:57Z'
+```
+
+<a id="review-comment-origin-2026-12-16"></a>
+
+<a id="decision-68"></a>
+
+## 68. Require the review-comment origin block from every host
+
+Every agent ends each review comment it posts with the [origin block](../agent-operation.md#review-comments), whatever host it runs in: its session, its role and, as `reviewer`, its host. That handbook section is the rule's one authoritative definition, and its example is not a default. The rule covers review comments only; [PR sign-off and assistance disclosure](../procedures/pull-request.md#review-boundary) remain separate requirements. This record replaces [decision 58](#decision-58), which required the block from Codex alone.
+
+Decision 58 recorded no reason for limiting the rule to Codex. Claude Code recommended requiring the block from every host rather than from none: GitHub shows only the account that posted a comment, not the session or role behind it, whatever host posted it. Requiring it from no host would leave a posted review comment with no record of which session and role wrote it.
+
+Evidence: on 2026-12-16, after asking why the rule applied only to Codex, David Noble wrote: "it should be all or none. why does the agent host matter?" Claude Code recommended all, and he approved: "yes, make it required for every host".
+
+```yaml
+id: '68'
+status: accepted
+supersedes:
+- '58'
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-16T12:06:42.764-08:00'
+recorded_at: '2026-12-16T20:12:48Z'
 ```

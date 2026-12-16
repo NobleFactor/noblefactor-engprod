@@ -2,7 +2,7 @@
 title: "Role context coverage and author walkthrough"
 status: draft
 created: 2026-11-21
-updated: 2026-12-15
+updated: 2026-12-16
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -65,6 +65,7 @@ These cases show how the written requirements apply.
 | A Designer is asked to design the Evidence Archive | Resolve its design Schedule, related Epic, enabler Feature, and two Tasks; deliver design, architecture decisions, and roadmap directly. Mark the implementation-plan field not applicable for those assets |
 | Feature or Task issue creation succeeds but its response is lost | Recover identity through reports and reads before proceeding. Do not repeat `issue open` and risk a duplicate, or move another worker's issue |
 | Only the design Task has finished | Retain the roadmap Task and enabler Feature until their own evidence and acceptance are met. Setup, a checked box, or a child closure alone does not establish delivery |
+| A handoff's destination schedule and role match no session, or more than one | Mark the recipient unknown, with the reason and the work it blocks. Hold that delivery and tell the Owner; do not pick a session. Deliver once the Owner resolves the binding, then read the handoff back in the receiving session |
 
 These cases are reasoned document walkthroughs, not reproduced runtime defects, executed audits, or independent agent results. The context contract records the required evidence; host qualification must prove actual discovery and use.
 
@@ -91,7 +92,7 @@ This supplies the agreed impact, fixture, correction, and recheck evidence. It v
 
 ## 5. Verification and acceptance
 
-At revision 16a426db the Owner script checked file identities, committed the changes, pushed and verified the four CI checks. The [CI record](https://github.com/NobleFactor/noblefactor-engprod/actions/runs/49698704354) covers that revision. Local validation and live host discovery each need their own evidence.
+At revision 16a426db the Owner script checked file identities, committed the changes, pushed and verified the four CI checks. The [CI record](https://github.com/NobleFactor/noblefactor-engprod/actions/runs/49698704354) covers that revision. The corrections at e38cc7aa passed all four CI checks in [run 49866597593](https://github.com/NobleFactor/noblefactor-engprod/actions/runs/49866597593). PR #616 records the checks on each later revision. Local validation and live host discovery each need their own evidence.
 
 The filled Designer assignment was checked against read-only Schedule rows and native parent links. These observations are scoped to their recorded time; later tracker changes do not change the fixture's provenance. Unknown model and loading evidence remain explicit.
 

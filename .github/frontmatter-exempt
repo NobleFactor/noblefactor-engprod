@@ -7,7 +7,3 @@
 # made for its migration guides. It would benefit from `title` and a `type`, which is a content
 # decision and not a gate one; this entry should go when that happens.
 docs/guides/go-style-guidelines.md
-
-# This skill carries its display title in metadata.title. Codex skill-creator/scripts/quick_validate.py
-# accepts that shape and rejects a top-level title. The document gate below reads only top-level titles.
-Home/common/.config/agents/skills/start-design-schedule/SKILL.md

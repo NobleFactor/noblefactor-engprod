@@ -2,7 +2,7 @@
 title: "Review comment template"
 status: draft
 created: 2026-11-19
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # Review comment template
@@ -31,4 +31,4 @@ Example only:
 
 ## 2. Origin record
 
-For Codex, finish the posted comment with the [handbook's review-comment origin block](../engineering/agent-operation.md#codex-review-comments), using the actual originating assignment. Other hosts may use the same format with their own session, role and identity.
+Finish each posted comment with the [handbook's review-comment origin block](../engineering/agent-operation.md#review-comments), naming your actual session, role and host.

@@ -2,7 +2,7 @@
 title: "Documentation standards"
 status: draft
 created: 2026-10-28
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # Documentation standards
@@ -126,4 +126,4 @@ Preserve the substance and approval evidence of accepted records. Record a chang
 
 The handbook's [decision log](../engineering/review/decisions.md) records handbook choices. Architecture companions record their owning design's choices; plans retain transition work. Link these records instead of creating competing definitions. Current instructions belong in their authoritative handbook pages.
 
-A YAML fence makes the data visible, but recognizing and validating a decision footer requires an explicit reader or check; file-frontmatter validation alone does not validate it. This format does not alter the separate [Codex review-comment convention](../engineering/agent-operation.md#codex-review-comments) or [PR sign-off and assistance disclosure](../engineering/procedures/pull-request.md#review-boundary).
+A YAML fence makes the data visible, but recognizing and validating a decision footer requires an explicit reader or check; file-frontmatter validation alone does not validate it. This format does not alter the separate [review-comment origin convention](../engineering/agent-operation.md#review-comments) or [PR sign-off and assistance disclosure](../engineering/procedures/pull-request.md#review-boundary).
