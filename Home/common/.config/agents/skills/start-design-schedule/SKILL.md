@@ -9,7 +9,7 @@ metadata:
 
 # Start a design schedule
 
-Use the [design-schedule template](../../docs/templates/design-schedule.md), [enabler-feature convention](../../docs/issue-standards.md#enabler-features), and [design-schedule requirements](../../docs/engineering/work-organization.md#design-schedules). Prepare the Designer's assignment directly, without a plan for writing the design. Drafting does not authorize filing or moving issues.
+Use the [design-schedule template](../../../../../../docs/templates/design-schedule.md), [enabler-feature convention](../../../../../../docs/issue-standards.md#enabler-features), and [design-schedule requirements](../../../../../../docs/engineering/work-organization.md#design-schedules). Prepare the Designer's assignment directly, without a plan for writing the design. Drafting does not authorize filing or moving issues.
 
 Replace the following example values before running a command:
 
@@ -29,7 +29,7 @@ Replace the following example values before running a command:
 
 1. Establish the approved problem, scope, repository, related Epic, Owner, Designer, per-issue Area, and intended document locations.
 2. Discover existing work through `schedule report` and `schedule list` and `schedule get`.
-3. [Verify the installed tools](../../docs/engineering/agent-operation.md#all-agents-tools-and-status) against the [issue command contract](../../docs/architecture/issue-data-model/10-the-issue-commands.md) and [Schedule command contract](../../docs/architecture/issue-data-model/8-the-schedule-commands.md).
+3. [Verify the installed tools](../../../../../../docs/engineering/agent-operation.md#all-agents-tools-and-status) against the [issue command contract](../../../../../../docs/architecture/issue-data-model/10-the-issue-commands.md) and [Schedule command contract](../../../../../../docs/architecture/issue-data-model/8-the-schedule-commands.md).
 4. Read supplied Feature, Schedule, and Task keys before reusing them.
 5. Confirm the Feature's native Epic parent. Titles alone do not establish identity.
 
@@ -100,4 +100,4 @@ The Schedule has no native parent; it does not replace the Epic → Feature → 
 4. Recover uncertain issue creation through reports and issue reads. Do not repeat `issue open` after a lost response; each invocation creates a new issue.
 5. Return the five issue links, expected artifact locations, assignment, and unresolved inputs.
 
-Distinguish drafted content, filed issues, and verified placement. Setup grants no implementation, Git, merge, or cross-session communication authority. Follow the handbook's [design-schedule completion requirements](../../docs/engineering/work-organization.md#design-schedules). Closing a design enabler does not establish delivery of the future subsystem.
+Distinguish drafted content, filed issues, and verified placement. Setup grants no implementation, Git, merge, or cross-session communication authority. Follow the handbook's [design-schedule completion requirements](../../../../../../docs/engineering/work-organization.md#design-schedules). Closing a design enabler does not establish delivery of the future subsystem.

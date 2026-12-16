@@ -54,7 +54,7 @@ The [issue-model command references](docs/architecture/issue-data-model/index.md
 
 ## Shared skills
 
-The base layer publishes [shared host skills](Home/common/.config/agents/skills/). The [Start a design schedule source](skills/start-design-schedule/SKILL.md) in this PR describes the Epic → enabler Feature → Task relationships and the two design deliverables. Its catalog entry, deployment and host verification belong to the scheduled catalog and host tasks.
+The [Start a design schedule skill](Home/common/.config/agents/skills/start-design-schedule/SKILL.md) helps Planners and Designers set up the design and roadmap Tasks under their enabler Feature. See the [shared skills catalog](docs/engineering/agents/skills.md) for the other skills.
 
 ## Product and repository tools
 

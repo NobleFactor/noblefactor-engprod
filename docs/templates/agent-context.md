@@ -2,7 +2,7 @@
 title: "Agent assignment context"
 status: draft
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-12-15
 ---
 
 # Agent assignment context
@@ -10,6 +10,8 @@ updated: 2026-11-21
 [Up: Work templates](index.md)
 
 Use the [shared context contract](../engineering/agents/context.md). Fill this record from the assignment, source revisions, and actual grants. It describes context; it is not executable host configuration or a grant.
+
+For each handoff recipient, record the destination schedule’s full issue key and the recipient’s role in `handoff.destinations`. The receiving role can belong to a different schedule from the work. At send time, the sending agent uses the destination schedule and role to look up the current session and verifies delivery there.
 
 ## 1. Example: Handbook adoption
 
@@ -85,7 +87,11 @@ artifacts:
     - docs/templates/agent-context.md
     - docs/engineering/review/role-context-review.md
 handoff:
-  destination: Owner-appointed technical reviewer and Compliance auditor.
+  destinations:
+    - schedule: NobleFactor/noblefactor-engprod#551
+      role: reviewer
+    - schedule: NobleFactor/noblefactor-engprod#551
+      role: auditor
   evidence: PR revision, checks, asset coverage and unresolved findings.
 ```
 
@@ -143,7 +149,7 @@ resources:
     read_at: null
     state: published_read_evidence_unknown
   - kind: skill
-    source: skills/start-design-schedule/SKILL.md
+    source: Home/common/.config/agents/skills/start-design-schedule/SKILL.md
     revision: null
     read_at: null
     state: candidate_revision_required
@@ -164,10 +170,12 @@ artifacts:
     - docs/architecture/engineering-evidence-archive.decisions.md
     - docs/roadmaps/engineering-evidence-archive.md
 handoff:
-  destination: Planner after review and Owner acceptance.
+  destinations:
+    - schedule: NobleFactor/noblefactor-engprod#619
+      role: planner
   evidence: Accepted asset revisions, dependencies, increments, and open choices.
 ```
 
-The shared worktree and artifact-input mappings have the same shape in both examples. The optional `parent.epic` field records verified ancestry; `roadmap_issue` applies to the Designer's companion Task. The handoff mapping records the receiving role and required evidence. Newly added resources are not assigned intermediate branch revisions that could disappear after squash merge and branch cleanup.
+The shared worktree and artifact-input mappings have the same shape in both examples. The optional `parent.epic` field records verified ancestry; `roadmap_issue` applies to the Designer's companion Task. This example routes the design to the evidence archive schedule’s Planner after review and Owner acceptance. Newly added resources are not assigned intermediate branch revisions that could disappear after squash merge and branch cleanup.
 
 A missing Schedule or Feature is an assignment gap, not an inapplicable field. The plan field is inapplicable for producing these Designer assets. Unknown native identity and loading evidence remain unknown. This example does not qualify a running host or establish that another agent has read the resources.

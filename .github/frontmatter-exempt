@@ -10,4 +10,4 @@ docs/guides/go-style-guidelines.md
 
 # This skill uses native name/description/metadata frontmatter. A top-level title is rejected
 # by the Codex skill validator. Validate it separately; review this file-specific format exception.
-skills/start-design-schedule/SKILL.md
+Home/common/.config/agents/skills/start-design-schedule/SKILL.md

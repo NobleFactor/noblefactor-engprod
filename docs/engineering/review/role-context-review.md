@@ -2,7 +2,7 @@
 title: "Role context coverage and author walkthrough"
 status: draft
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-12-15
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -29,7 +29,7 @@ This map traces each promised result to its source and delivered evidence.
 | Specialist roles distinct from responsible, accountable, consulted, and informed (RACI) responsibilities and runtime identities | [Responsibilities](../process.md#roles-and-responsibilities) and [workstation design](../../architecture/agentic-developer-workstation.md#41-persistent-specialists) | [Context contract](../agents/context.md), section 2; Owner accountability, role, host service, native conversation, and attachment stay distinct |
 | Overview, common context, role material, skills, and assignment | [Context contract](../agents/context.md), sections 1–2 | Linked resource categories, small startup reading set, and structured assignment example |
 | Actual authority, source revisions, and reading evidence | [Authority](../agent-operation.md#owner-supervised-agents-authority-and-progression) and [shared obligations](../agent-operation.md#all-agents-shared-obligations) | Context contract, sections 3–4; example fields distinguish actual grants, unknowns, and inapplicable values |
-| Design assets lead to planning | [Design schedules](../work-organization.md#design-schedules), [enabler features](../../issue-standards.md#enabler-features) | [Two-Task template](../../templates/design-schedule.md) and [starter skill](../../../skills/start-design-schedule/SKILL.md); Epic → Feature → Task ownership |
+| Design assets lead to planning | [Design schedules](../work-organization.md#design-schedules), [enabler features](../../issue-standards.md#enabler-features) | [Two-Task template](../../templates/design-schedule.md) and [starter skill](../../../Home/common/.config/agents/skills/start-design-schedule/SKILL.md); Epic → Feature → Task ownership |
 | Audit scope, independence, evidence, and accuracy | [Compliance auditing](../agent-operation.md#compliance-auditing) | Auditor entry point and [finding template](../../templates/review-comment.md), referring to the shared policy |
 | Context handoff and maintenance | [Lifecycle and freshness](../work-assets.md#lifecycle-and-freshness) | Resource source, revision, and reading state, exact session identity, model changes, actual authority, outputs, and unresolved questions |
 | Review, approval, merge, and closure | [Completion](../process.md#completion-and-progression) and [PR procedure](../procedures/pull-request.md) | Plan milestones, PR #616, and Owner-run publication and finish script; pending results remain pending |

@@ -20,7 +20,7 @@ Keep the plan's transition work distinct from the design's system explanation.
 
 ## 2. Output and handoff
 
-Deliver plans, issues and an ordered schedule with clear results, dependencies and evidence of completion. Link each issue to its implementation plans and to the applicable design, decision records and roadmap. Use [Start a design schedule](../../../skills/start-design-schedule/SKILL.md) for the design and roadmap Tasks.
+Deliver plans, issues and an ordered schedule with clear results, dependencies and evidence of completion. Link each issue to its implementation plans and to the applicable design, decision records and roadmap. Use [Start a design schedule](../../../Home/common/.config/agents/skills/start-design-schedule/SKILL.md) for the design and roadmap Tasks.
 
 Advise the team throughout implementation. Explain estimates and uncertainty, prepare issue plans and propose schedule amendments when findings change the work. Record decisions and approved amendments in the plan and schedule. Give the coder an approved, actionable plan with its acceptance criteria and relevant sources.
 

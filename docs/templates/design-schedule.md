@@ -2,14 +2,14 @@
 title: "Design schedule template"
 status: draft
 created: 2026-11-20
-updated: 2026-11-21
+updated: 2026-12-15
 ---
 
 # Design schedule template
 
 [Up: Work templates](index.md)
 
-Use this content guide for the two Tasks in every [design schedule](../engineering/work-organization.md#design-schedules). Replace `SUBSYSTEM` with the approved subsystem name; replace the scope, ownership, and artifact locations with approved values. The account's Schedule and Task forms own field labels and required sections; this guide supplies their content. The [Start a design schedule skill](../../skills/start-design-schedule/SKILL.md) applies it through the supported commands.
+Use this content guide for the two Tasks in every [design schedule](../engineering/work-organization.md#design-schedules). Replace `SUBSYSTEM` with the approved subsystem name; replace the scope, ownership, and artifact locations with approved values. The account's Schedule and Task forms own field labels and required sections; this guide supplies their content. The [Start a design schedule skill](../../Home/common/.config/agents/skills/start-design-schedule/SKILL.md) applies it through the supported commands.
 
 ## 1. Schedule outcome
 
