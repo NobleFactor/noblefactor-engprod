@@ -2,7 +2,7 @@
 title: "Shared agent context contract"
 status: draft
 created: 2026-11-21
-updated: 2026-12-10
+updated: 2026-12-15
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -26,15 +26,17 @@ An agent reads these four at startup and again after compaction. It reads the re
 
 ## 2. The assignment
 
-An assignment names:
+Record the assignment using the [Coder and Designer examples](../../templates/agent-context.md). Each assignment names the following.
 
 - the Owner, the role, and the repository;
-- the Schedule, the current issue, its parent, and its plan;
-- the worktree and its branch;
+- the Schedule, the current issue, the native issue key and type of its parent, and any applicable implementation plan;
+- the worktree’s branch, source, local path and evidence;
 - the host, the model, and the session, as section 3 describes them;
 - the resources to read, and the revision of each that the work expects;
 - the approved scope, and any authority granted beyond the role page;
-- the expected outputs, and who receives them.
+- each input’s source, revision, purpose and evidence, the expected output paths, and each recipient’s full schedule issue key and role.
+
+Include the parent Epic when verified. A Designer records the companion roadmap Task in `roadmap_issue` and marks the implementation plan inapplicable when producing the design, decisions and roadmap.
 
 A missing value is marked unknown, with the reason and the work it blocks. An agent never infers a missing value from a branch, a folder, or a title, and it holds the work that needs the value until the Owner supplies it. A value that does not apply to the role is marked not applicable.
 
@@ -58,12 +60,14 @@ An agent records its host and the host's version, its model's provider, identifi
 
 ## 4. What was read
 
-For each resource it relies on, an agent records the source, the revision, when it read the resource, and whether it read all of it. The revision is a commit for a repository source, a release for released material, or a content hash for uncommitted work. Publishing a page does not show that an agent read it.
+For each resource it relies on, an agent records its kind, source, revision, time read with the UTC offset when known, and whether it was read in full. Mark resources that were unavailable or unread, and record a replacement only after reading it. The revision is a commit for a repository source, a release for released material, or a content hash for uncommitted work. Publishing a page does not show that an agent read it.
 
 At startup and after compaction, an agent follows the [shared obligations](../agent-operation.md#all-agents-shared-obligations), compares the revisions it read with the ones its assignment names, and reports to the Owner any resource that changed or is missing, with the work affected. This contract does not decide when a running agent reloads a resource that changed.
 
-[Schedule: engineering handbook (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551) requires all four hosts, Antigravity, Claude Code, Codex, and OpenCode, to load the shared rules and skills at session start, and asks each to show it in a fresh session. Of the schedule's tasks, [Claude (#562)](https://github.com/NobleFactor/noblefactor-engprod/issues/562) and [Codex (#563)](https://github.com/NobleFactor/noblefactor-engprod/issues/563) check it on the running host, [OpenCode (#564)](https://github.com/NobleFactor/noblefactor-engprod/issues/564) only reviews likely compatibility without running the host, and none names Antigravity.
+[Schedule: engineering handbook (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551) requires all four hosts, Antigravity, Claude Code, Codex, and OpenCode, to load the shared rules and skills at session start, and asks each to show it in a fresh session. Of the schedule's tasks, [Claude (#562)](https://github.com/NobleFactor/noblefactor-engprod/issues/562) and [Codex (#563)](https://github.com/NobleFactor/noblefactor-engprod/issues/563) check it on the running host, [OpenCode (#564)](https://github.com/NobleFactor/noblefactor-engprod/issues/564) reviews likely compatibility without running the host. These three tasks leave Antigravity session-start loading unassigned. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) covers the findings and Owner-script skills on all four hosts.
 
 ## 5. Handoffs
 
-A handoff names its inputs and their revisions, its outputs, the decisions made, and the questions still open. Each role's page says what the role delivers. Each output is marked proposed, approved, implemented, merged, deployed, or verified, and a merged output names its merge commit. The [documentation standard](../../standards/documentation.md#links-changes-and-history) and the tenth of the [common commandments](commandments.md) keep these states apart.
+For each recipient, resolve the current session from the destination schedule and role, following the coordination authority in section 2. If the binding is ambiguous or missing, hold that delivery and tell the Owner. Read back the handoff or its receipt in the intended session and retain that evidence.
+
+A handoff names its inputs and their revisions, its outputs, the decisions made, and the questions still open. Use the [role deliverables](../work-assets.md#role-deliverables) and preserve the assignment, source identities and unfinished work so the recipient can resume. Each output is marked proposed, approved, implemented, merged, deployed, or verified, and a merged output names its merge commit. The [documentation standard](../../standards/documentation.md#links-changes-and-history) and the tenth of the [common commandments](commandments.md) keep these states apart. Keep formal reports in the [workspace review directory](../work-assets.md#workspace-locations) and link their findings to the introducing PR under the applicable review procedure.

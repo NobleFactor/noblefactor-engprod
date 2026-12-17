@@ -5,7 +5,7 @@ type: Process
 audience: Engineers, agents
 status: Draft
 created: 2026-03-16
-updated: 2026-12-10
+updated: 2026-12-16
 ---
 
 <a id="pr-script-template"></a>
@@ -18,18 +18,22 @@ A pull request goes out from a short script written for its worktree and run by 
 
 Git and GitHub do the rest: `git commit` runs the repository's hooks, `git push` refuses what it must, `gh pr checks --watch` waits for the checks, and GitHub's branch rules hold the merge until the required checks and reviews pass. Neither the script nor `git deliver-pr` repeats that work.
 
+<a id="2-publish-the-plan"></a>
+
 <a id="a-worktrees-first-script"></a>
 
 <a id="2-a-worktrees-first-script"></a>
 
 ## 1. A worktree's first script
 
-The first script opens the branch and publishes its plan:
+For implementation, the first script opens the branch and publishes its plan:
 
 1. `git open-branch <issue>` makes the worktree and its branch.
 2. It commits the plan, `docs/plans/<type>/<issue>-<name>.md`, and pushes the branch.
 3. It sets each served issue's Schedule row to `In progress`, with the branch, `https://github.com/<owner>/<repo>/tree/<branch>`, as its Worktree link. `finish` later finds the issues by that link.
 4. It links the plan with `star github plan link`, with paths relative to `docs/plans`.
+
+For a [design schedule](../engineering/work-organization.md#design-schedules), publish the design, architecture decisions and roadmap for review and link their exact revisions from the design and roadmap issues. The [design-start rule](../engineering/process.md#prepare-and-review) describes this assignment. The same worktree, publication and Owner approval requirements apply.
 
 <a id="template"></a>
 
@@ -43,7 +47,7 @@ The first script opens the branch and publishes its plan:
 4. Commits with `git commit --file=-` from a here-document, which runs the repository's hooks.
 5. Pushes the branch with `git push --set-upstream origin HEAD`.
 6. Opens the pull request with `gh pr create`, unless the branch already has an open one, which the push has just updated.
-7. Waits for the checks with `gh pr checks --watch --fail-fast`, which returns when every check on the pull request has finished and fails as soon as one fails.
+7. Waits until GitHub shows the pushed commit as the pull request's head and lists every check CI runs on it, then waits for the checks with `gh pr checks --watch --fail-fast`, which returns when every check on the pull request has finished and fails as soon as one fails. Watched any sooner, the checks can be the previous commit's, or none at all.
 
 The description says AI assisted and ends with the sign-off lines, as [rule 2](#rules) says. A `Closes #<n>` line names each issue the change completes, and GitHub closes those issues when the pull request merges into the default branch. Run again after a failure, the script skips the commit it already made and finishes the rest.
 
@@ -91,9 +95,25 @@ Assisted-by: <host> (<model ID>)
 EOF
 fi
 
-sleep 15 # GitHub takes a few seconds to start the checks on a new push.
+# GitHub takes a few seconds to show a push. Wait until the pull request's head is the pushed
+# commit and every check CI runs is listed for it, so the watch follows this commit's checks.
+head="$(git rev-parse HEAD)"
+checks='[<checks>]'
+for ((i = 0; i < 60; i++)); do
+    if [[ "$(gh pr view --json headRefOid,statusCheckRollup \
+        --jq ".headRefOid == \"${head}\" and (${checks} - [.statusCheckRollup[].name] | length) == 0")" == true ]]; then
+        break
+    fi
+    sleep 5
+done
+((i < 60)) || {
+    echo 'GitHub has not shown the pushed commit and its checks after five minutes.' >&2
+    exit 1
+}
 gh pr checks --watch --fail-fast
 ```
+
+Replace `<checks>` with the names of the checks CI runs on a pull request, as JSON strings. In this repository they are `"quality-gate","test-macos","test-windows (windows-11-arm)","test-windows (windows-2025)"`.
 
 <a id="what-finish-does"></a>
 
@@ -121,7 +141,7 @@ The rule numbers are stable references used across the handbook and plans.
 1. **Commit only what was reviewed.** Stage changes by name, and stop unless `git status` lists exactly them.
 2. **Disclose assistance and sign off.** Follow the [PR disclosure requirements](../engineering/procedures/pull-request.md#review-boundary). The description says AI assisted, outside code blocks, and ends with `Signed-off-by:` for the person accountable and `Assisted-by: <host> (<model ID>)`, as the [shared agent rules](../../Home/common/.config/agents/AGENTS.md) say. Branch commits carry neither line. We add both lines to the commit message when we complete the merge, whatever the merge type, and `finish` checks that the merged commit ends with them.
 3. **Pass text through files.** Commit messages and descriptions go through here-documents or files, `git commit --file=-` and `gh pr create --body-file -`, never through interpolated arguments.
-4. **Wait for every check, and let GitHub hold the merge.** The script waits with `gh pr checks --watch --fail-fast` and fails when a check fails. GitHub's branch rules hold the merge until the checks and reviews they require pass.
+4. **Wait for every check, and let GitHub hold the merge.** The script waits until GitHub lists the checks for the pushed commit, then waits with `gh pr checks --watch --fail-fast` and fails when a check fails. GitHub's branch rules hold the merge until the checks and reviews they require pass.
 5. **Stop at the open pull request.** Once the checks pass, the script stops for the Owner's review and merge in GitHub. A pull request waiting only for that review can be reported ready for it. Administrative bypass needs separate explicit approval from the Owner.
 6. **Delete the remote branch with a lease.** `finish` deletes origin's branch only while it points at the merged head, and leaves the local cleanup to `git close-branch` in the main worktree.
 7. **Respect the worktree boundary.** One active pull request belongs to a worktree. Never touch another worker's worktree or pull request.

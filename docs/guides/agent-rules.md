@@ -2,7 +2,7 @@
 title: "Agent Rules \u2014 retained entry point"
 type: Reference
 status: "Superseded by docs/engineering/agent-operation.md"
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # Agent Rules
@@ -131,7 +131,7 @@ See [Schedule commitment](../engineering/work-organization.md#schedule-commitmen
 
 The authoritative obligation is in [Agent operation: writing for publication](../engineering/agent-operation.md#all-agents-writing-for-publication).
 
-On 2026-11-15, during Handbook consolidation (#420), Codex asked whether plan approval should require separate direction to start before reading preserved finding F05 and the Owner's concurrence. The question reopened a settled decision. It was withdrawn; the agreed sequence remained unchanged. The [preserved review](../../ENGINEERING-DOCUMENTATION-REVIEW.findings.md) and [current disposition](../engineering/review/adoption-review.md) retain the evidence.
+On 2026-11-15, during Handbook consolidation (#420), Codex asked whether plan approval should require separate direction to start before reading preserved finding F05 and the Owner's concurrence. The question reopened a settled decision. It was withdrawn; the agreed sequence remained unchanged. The [preserved review](https://github.com/NobleFactor/noblefactor-engprod/blob/fe18e5880ca4d5f02df27912bab789ac184ce58e/ENGINEERING-DOCUMENTATION-REVIEW.findings.md) and [current disposition](../engineering/review/adoption-review.md) retain the evidence.
 
 ## 21. Recorded incident: scope PR serialization to the session
 

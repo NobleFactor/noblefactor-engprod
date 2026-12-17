@@ -2,7 +2,7 @@
 title: "Worktree procedure"
 status: draft
 created: 2026-11-15
-updated: 2026-12-10
+updated: 2026-12-15
 ---
 
 # Worktree procedure
@@ -13,11 +13,13 @@ updated: 2026-12-10
 
 Start with a classified issue and its approved schedule assignment where applicable. The issue states the intended result and links its applicable designs. Work assets owns [locations and identities](../work-assets.md#workspace-locations); the canonical clone remains read-only for development.
 
-Open the worktree using the supported [open-branch command](../../../Home/common/.local/share/man/man1/git-open-branch.1) with the issue and chosen PR target, prepare the issue-named plan, commit and push it under the applicable authority, record the Schedule row and link the plan following the [plan-publication steps](../../guides/pr-script-template.md#a-worktrees-first-script). The Owner runs the commands unless an explicit exception covers one agent run.
+Open the worktree with the [open-branch command](../../../Home/common/.local/share/man/man1/git-open-branch.1) for the issue and chosen PR target. Follow the [first publication steps](../../guides/pr-script-template.md#a-worktrees-first-script) to commit and push the implementation plan or the [Designer’s deliverables](../work-assets.md#role-deliverables), record the Schedule row and link the documents. The Owner runs the commands unless an explicit exception covers one agent run.
 
-## 2. Review the committed plan
+<a id="2-review-the-committed-plan"></a>
 
-Show the Owner the exact committed revision. Resolve open questions and record the resulting scope, acceptance evidence and authority before implementation. Current instructions and explicit grants govern the session; neither a worktree nor a plan grants Git authority.
+## 2. Review the applicable proposal
+
+For implementation, show the Owner the exact committed plan revision. For design, present the design, architecture decisions, and roadmap at their committed review revisions. Resolve open questions and record the resulting scope, acceptance evidence and authority before implementation. Current instructions and explicit grants govern the session; neither a worktree nor a plan grants Git authority.
 
 ## 3. Implement and verify
 
