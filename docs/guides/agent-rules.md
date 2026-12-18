@@ -2,14 +2,14 @@
 title: "Agent Rules \u2014 retained entry point"
 type: Reference
 status: "Superseded by docs/engineering/agent-operation.md"
-updated: 2026-11-16
+updated: 2026-12-15
 ---
 
 # Agent Rules
 
 [Up: Engineering handbook](../index.md)
 
-The current requirements are in [Agent operation](../engineering/agent-operation.md). This retained entry point preserves earlier links; it does not define a competing process or standard. On 2026-11-16, the Owner replaced mandatory breach reporting with [compliance auditing](../engineering/agent-operation.md#compliance-auditing) and withdrew breach-cost estimates. The retained headings and cases below are history, not a requirement to produce breach reports.
+The current requirements are in [Agent operation](../engineering/agent-operation.md). This retained entry point preserves earlier links; it does not define a competing process or standard. On 2026-11-16, the Owner replaced mandatory breach reporting with compliance auditing, called [standards auditing](../engineering/agent-operation.md#standards-auditing) since 2026-12-08, and withdrew breach-cost estimates. The retained headings and cases below are history, not a requirement to produce breach reports.
 
 The [source captured before cutover](../engineering/review/sources/adoption-2026-11-15/agent-rules.txt) preserves the prior text, including its examples and incident history. [The handbook transition](../engineering/index.md#temporary-live-entrypoint-overrides) records the Owner-approved temporary overrides in live host instructions.
 
@@ -65,7 +65,7 @@ See [Agent operation](../engineering/process.md#preserve-and-clean-up).
 
 ## 9. Earlier section: 9. A violation is disclosed as a violation
 
-The former breach-reporting requirement was withdrawn on 2026-11-16. See [Compliance auditing](../engineering/agent-operation.md#compliance-auditing) for the replacement.
+The former breach-reporting requirement was withdrawn on 2026-11-16. See [Standards auditing](../engineering/agent-operation.md#standards-auditing) for the replacement.
 
 <a id="10-a-finding-is-consulted-the-moment-it-is-found"></a>
 
@@ -125,16 +125,34 @@ See [Agent operation](../engineering/agent-operation.md#owner-supervised-agents-
 
 ## 19. Earlier section: 19. A session keeps its steps current as it goes
 
-See [Agent operation](../engineering/work-organization.md#schedule-commitment).
+See [Schedule commitment](../engineering/work-organization.md#schedule-commitment).
 
 ## 20. Recorded incident: consult preserved decisions first
 
 The authoritative obligation is in [Agent operation: writing for publication](../engineering/agent-operation.md#all-agents-writing-for-publication).
 
-On 2026-11-15, during Handbook consolidation (#420), Codex asked whether plan approval should require separate direction to start before reading preserved finding F05 and the Owner's concurrence. The question reopened a settled decision. It was withdrawn; the agreed sequence remained unchanged. The [preserved review](../../ENGINEERING-DOCUMENTATION-REVIEW.findings.md) and [current disposition](../engineering/review/adoption-review.md) retain the evidence.
+On 2026-11-15, during Handbook consolidation (#420), Codex asked whether plan approval should require separate direction to start before reading preserved finding F05 and the Owner's concurrence. The question reopened a settled decision. It was withdrawn; the agreed sequence remained unchanged. The [preserved review](https://github.com/NobleFactor/noblefactor-engprod/blob/fe18e5880ca4d5f02df27912bab789ac184ce58e/ENGINEERING-DOCUMENTATION-REVIEW.findings.md) and [current disposition](../engineering/review/adoption-review.md) retain the evidence.
 
 ## 21. Recorded incident: scope PR serialization to the session
 
 The authoritative transition scope is in [Temporary live-entrypoint overrides](../engineering/index.md#temporary-live-entrypoint-overrides).
 
 On 2026-11-16, during Handbook consolidation (#420), Codex incorrectly enforced the session's one-PR-at-a-time rule across all NobleFactor and personal repositories. The resulting guard blocked publication on other workers' PRs and led to an unnecessary request for an exception. The Owner clarified that the restriction applies to this session's work and that the Owner coordinates other workers. The guard now checks only this session's assigned branches; other workers' PRs do not block it.
+
+## 22. Recorded incident: check a script before the Owner runs it
+
+The checks are in the [submit-owner-script skill](../../Home/common/.config/agents/skills/submit-owner-script/SKILL.md), and the obligations behind them are in the [pull request procedure](../engineering/procedures/pull-request.md#dedicated-pr-script-standard).
+
+On 2026-12-07, the Standards Auditor found that Claude Code had handed the Owner a script whose header still described an earlier run, while recording the sandbox design's dispositions (#650). On 2026-12-10, its audit of pull request #685 found four more slips in Claude Code's scripts and handovers: two script runs that continued directly from a proposal commit into its implementation (`9e64f802` to `56941a6e` and `78a6b8b6` to `6cf11c85`), before the Owner could review the committed proposal and direct implementation; a script overwritten without being read first; a handover that left out an edit to a pull request's description; and a command, withdrawn before it ran, that would have moved the Owner's files to test a guess. After #685 merged, Claude Code's first script for the rename of the findings skill (#687) named a branch type that the branch rules refuse, and its header said that `star github plan link` writes an issue's table, when it rewrites the issue's whole documents section, which deleted the issue's design-impact statement. The rules existed, in the pull request procedure, the PR script template, and the Owner's instructions, but nothing put them in front of the agent while it wrote a script. On 2026-12-10, the Owner approved the skill that does (#686).
+
+On 2026-12-14, the pre-merge audit of [workflow deprecations and parallel schedule planning (PR #695)](https://github.com/NobleFactor/noblefactor-engprod/pull/695) found that Codex credited the Reviewer as the builder, omitted the committed paths from its handoff, and checked the remote revision immediately after pushing. Codex also handed the Owner chained commands twice. The Owner directed corrections and asked for a script for multi-step work.
+
+<a id="23-tell-the-owner-when-a-scheduled-step-will-stay-open"></a>
+
+## 23. Recorded incident: the Owner learned late that step 5 would stay open
+
+The notification rule is in [Schedule commitment](../engineering/work-organization.md#schedule-commitment).
+
+After PR #685 merged on December 10, 2026, Claude Code left step 5 of the engineering handbook schedule (#551) open. The writing skill (#599) still lacked its catalog entry. Claude Code recorded the deferral in the plan and pull request description and did not tell the Owner in chat. On December 11 the Owner assigned the entry to [PR #689](https://github.com/NobleFactor/noblefactor-engprod/pull/689).
+
+The Owner judged Claude Code’s failure to complete and close step 5 at the scheduled merge a very serious infraction. The [progress comment on the writing-skill issue](https://github.com/NobleFactor/noblefactor-engprod/issues/599#issuecomment-7630267639) documented the published skill, its installation and the document trial. It also identified the catalog entry still due.

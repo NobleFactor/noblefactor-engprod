@@ -2,7 +2,7 @@
 title: "Designer"
 status: draft
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-15
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 role: "designer"
@@ -20,7 +20,9 @@ Use [arc42](https://arc42.org/overview/) for relevant architecture coverage. Exp
 
 ## 2. Output and handoff
 
-Give the planner a coherent design, development workflow, roadmap, observable goals, constraints and explicit open questions. Before a schedule exists, identify the work through its epic or feature.
+Work from the Owner’s approved scope on a [design schedule](../work-organization.md#design-schedules). Identify the work through its epic or feature before a schedule exists. The [schedule template](../../templates/design-schedule.md) describes the design and roadmap Tasks.
+
+Give the Planner the design, its [decision records](../../standards/documentation.md#decision-records) and a roadmap. Include the development workflow, observable goals, constraints, dependencies and open questions. The Planner uses these assets to prepare implementation work.
 
 Revisit the design when findings require it; keep the intended system understandable as a whole.
 

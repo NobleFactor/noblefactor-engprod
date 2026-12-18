@@ -2,7 +2,7 @@
 title: "Decisions established in review"
 status: draft
 created: 2026-10-28
-updated: 2026-11-19
+updated: 2026-12-16
 ---
 
 # Decisions established in review
@@ -991,17 +991,21 @@ recorded_at: '2026-11-20T01:30:26Z'
 
 ## 58. Identify the origin of each Codex review comment
 
+[Decision 68](#decision-68) replaces this record and requires the origin block from every host.
+
 On 2026-11-19, David Noble approved the [Codex review-comment origin convention](../agent-operation.md#codex-review-comments) for [Handbook adoption (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551). The linked handbook section is its authoritative definition; applicable Codex instructions and review templates reference it. The proposing session's example is not a fixed default. The convention applies to review comments and does not replace or change PR sign-off and assistance disclosure.
 
 ```yaml
 id: '58'
-status: accepted
+status: superseded
 supersedes: []
+superseded_by:
+- '68'
 proposed_by: null
 approved_by: David Noble
-recorded_by: Codex
+recorded_by: Claude Code
 decided_at: '2026-11-19'
-recorded_at: '2026-11-20T01:30:26Z'
+recorded_at: '2026-12-16T20:12:48Z'
 ```
 
 <a id="decision-59"></a>
@@ -1088,4 +1092,131 @@ approved_by: David Noble
 recorded_by: Codex
 decided_at: '2026-11-19'
 recorded_at: '2026-11-20T04:27:07Z'
+```
+
+<a id="decision-63"></a>
+
+## 63. Use on-demand audits and qualify accuracy before universal blocking
+
+Use the assigned Standards Auditor when the Owner requests an audit. The authoritative [compliance policy](../agent-operation.md#compliance-auditing) defines the scope, exact-candidate evidence, and independence requirements. A requested audit can follow successful pre-commit checks. Activating universal blocking requires a separate Owner decision based on observed accuracy.
+
+The [compliance policy](../agent-operation.md#compliance-auditing) is the authoritative home for scope, timing, actual-model independence, findings, and corrective verification. Shared role definitions and templates link there. The [environment configuration decision](../../architecture/agentic-developer-workstation.decisions.md#environment-role-configuration-decision) applies these requirements to sandbox configuration and routing. External reviews and their verification belong on the PR introducing the changes, with saved copies outside Git.
+
+David Noble explicitly clarified scope and timing on 2026-11-20 and approved the related design amendment. The [preserved source](sources/role-context-2026-11-20/owner-direction.txt) retains those messages and the preceding proposal. The independent Reviewer proposed the evidence and accuracy safeguards described in the [technical review](https://github.com/NobleFactor/noblefactor-engprod/pull/616#pullrequestreview-6002482562); source message 18 records David Noble's acceptance. His Reviewer-session ruling explicitly defers universal blocking while on-demand runs provide experience. Mandatory findings need an adopted requirement, applicability, and direct evidence; external suggestions are not automatically requirements. Deterministic tools establish mechanical facts, while the auditor judges context-dependent obligations. Before universal blocking, the Owner reviews confirmed findings, false positives, and independently known missed defects, requires reliable accuracy and a low false-positive rate, and separately approves criteria and activation. No numerical threshold is selected. Automatic trigger wiring is owned by [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519); implementation does not itself activate a gate. David Noble also approved publishing this policy with PR #616's design amendment and permitting a request-specific one-off audit by an eligible third model family when the assigned auditor is ineligible. Preserve the assigned session and binding; require approval for each actual one-off assignment. [W7](../../architecture/agentic-developer-workstation.decisions.md#w7) records the architecture decision. Owner authority and technical review remain separate.
+
+```yaml
+id: '63'
+status: accepted
+supersedes: []
+proposed_by: David Noble and Antigravity (Gemini)
+approved_by: David Noble
+recorded_by: Codex
+decided_at: '2026-11-20'
+recorded_at: "2026-11-22T02:17:54.778689+00:00"
+```
+
+<a id="decision-64"></a>
+
+## 64. Deliver role assets directly and start design on a design schedule
+
+A Designer owes a design, its decision records, and a roadmap, not a plan for writing a design. Every design runs on a schedule with at least two issues: design and roadmap. The Planner delivers schedules and remains a planning consultant throughout. The Reviewer reviews all affected assets; the Standards Auditor checks those assets against applicable adopted requirements. The Coder delivers implementation, tests, updated assets, and verification evidence.
+
+The [role deliverables](../work-assets.md#role-deliverables) are authoritative; the [design start rule](../process.md#prepare-and-review) makes the Designer's approved assignment sufficient to draft those assets. Requiring a separate implementation plan to write a design delayed the actual deliverables. The scoped Designer rule takes precedence over retained host instructions requiring a plan for every task. Implementation planning and other approval boundaries remain in force.
+
+David Noble directed the correction and supplied the exact Designer statement on 2026-11-20. The [Owner role-deliverables direction](sources/role-context-2026-11-20/owner-direction.txt) identifies the original role direction and preserves the exact revised Designer statement. The [retained handoff plan](../../plans/doc/558-role-context-handoffs.md) covers the assignment examples and skill on PR #616.
+
+```yaml
+id: '64'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Codex
+decided_at: '2026-11-20T20:22:39.061-08:00'
+recorded_at: "2026-11-22T02:17:54.778689+00:00"
+```
+
+<a id="decision-65"></a>
+
+## 65. Name the deliverable Architecture decisions and use ADRs
+
+Name the Designer's deliverable *architecture decisions*. Document individual significant choices as *architecture decision records (ADRs)*, following [arc42 section 9](https://docs.arc42.org/section-9/) and [Google Cloud's ADR guidance](https://docs.cloud.google.com/architecture/architecture-decision-records). The [documentation standard](../../standards/documentation.md#architecture-decisions) owns the terminology and format.
+
+David Noble directed immediate adoption in this PR without another issue. This clarifies the Designer deliverable named in decision 64; its other requirements remain in force. The alternative was to retain the generic name decision records, which obscures whether a record explains an architectural choice or a handbook policy. The adopted name follows arc42 and the ADR vocabulary already used elsewhere by the Owner. Keep policy decisions distinct; existing individual ADR identities and links remain valid. His question about Roadmap does not approve a name change. The [Owner source](sources/role-context-2026-11-20/owner-direction.txt) identifies the direction and its complete native message. Preserve historical quotations.
+
+```yaml
+id: '65'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Codex
+decided_at: '2026-11-20T21:02:38.158-08:00'
+recorded_at: "2026-11-22T02:17:54.778689+00:00"
+```
+
+<a id="decision-66"></a>
+
+## 66. Describe foundational work as an enabler feature
+
+Use enabler feature for a Feature that delivers knowledge or technical foundations for future capabilities. Keep native Type Feature and Epic → Feature → Task or Bug ownership. The [issue standard](../../issue-standards.md#enabler-features) owns the convention; the template and starter skill apply it.
+
+For design work, the enabler Feature delivers design, architecture decisions, and a roadmap. [HIERARCHY-007](../../architecture/issue-data-model/1-hierarchy.decisions.md#7-review-the-features-actual-deliverables) replaces the earlier code-only Feature-review gate with review of the actual deliverables. Its two Tasks run on the design Schedule while the Feature remains in Backlog. Completion requires review and audit of the actual assets, Owner approval, and merged deliverables, without claiming that the future subsystem has been implemented.
+
+David Noble directed this vocabulary and the hierarchy-aware setup skill into PR #616 on 2026-11-21. The [Owner source](sources/role-context-2026-11-20/owner-direction.txt) preserves those instructions. We borrow the term from [SAFe's enablers](https://framework.scaledagile.com/enablers/) without adopting the rest of SAFe. Issue-title examples are our convention informed by Google's heading guidance, not a Google rule for GitHub.
+
+```yaml
+id: '66'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Codex
+decided_at: '2026-11-21T00:00:38.496-08:00'
+recorded_at: "2026-11-22T02:17:54.778689+00:00"
+```
+
+<a id="decision-67"></a>
+
+## 67. Let the approved pull request record approval, and keep review records out of plans
+
+The Owner approves every pull request, and that approval is the record. A plan records no approvals and keeps no log of reviews or audits, and the [plan template](../../templates/plan.md) has no sections for approvals, departures, or a completion review. When work must depart from a plan, the plan is revised, and the approval of the pull request covers the revision. Review and audit reports are short-lived files that no repository keeps. After a merge, results go on the issue, and a documentation-only follow-up brings the phase boxes and the status of the plan up to date, as [Completion and progression](../process.md#completion-and-progression) says.
+
+This replaces the requirement, in [Work assets](../work-assets.md#plans) and the [engineering process](../process.md#prepare-and-review), to record each approval in the plan with its date, scope, and source exchange. In practice that record grew into a log of review rounds and corrections. On 2026-12-08, reading that log in the plan of the sandbox roadmap (#651), the Owner said that all he got out of it was that his AI had made mistakes again. Approval fields in the front matter of the plan were considered and not chosen.
+
+Evidence: on 2026-12-09, removing the approvals section from the plan template, the Owner wrote: "you are spot on in saying it is the auditors job to file these reports and--I'll add--their lifetimes are short. we do not need to commit these to any repo." Removing the completion review section the same day: "we capture that in the audit/review report and the document metadata more effectively." Asked that evening where his approval of a plan, or of a change to it, is recorded: "I approve every PR. that is sufficient." Decisions 63 to 66 are proposed in draft pull request #616, so this record takes the next free number.
+
+```yaml
+id: '67'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-09'
+recorded_at: '2026-12-10T04:39:57Z'
+```
+
+<a id="review-comment-origin-2026-12-16"></a>
+
+<a id="decision-68"></a>
+
+## 68. Require the review-comment origin block from every host
+
+Every agent ends each review comment it posts with the [origin block](../agent-operation.md#review-comments), whatever host it runs in: its session, its role and, as `reviewer`, its host. That handbook section is the rule's one authoritative definition, and its example is not a default. The rule covers review comments only; [PR sign-off and assistance disclosure](../procedures/pull-request.md#review-boundary) remain separate requirements. This record replaces [decision 58](#decision-58), which required the block from Codex alone.
+
+Decision 58 recorded no reason for limiting the rule to Codex. Claude Code recommended requiring the block from every host rather than from none: GitHub shows only the account that posted a comment, not the session or role behind it, whatever host posted it. Requiring it from no host would leave a posted review comment with no record of which session and role wrote it.
+
+Evidence: on 2026-12-16, after asking why the rule applied only to Codex, David Noble wrote: "it should be all or none. why does the agent host matter?" Claude Code recommended all, and he approved: "yes, make it required for every host".
+
+```yaml
+id: '68'
+status: accepted
+supersedes:
+- '58'
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-16T12:06:42.764-08:00'
+recorded_at: '2026-12-16T20:12:48Z'
 ```

@@ -1,0 +1,31 @@
+---
+name: request-review
+title: "Request a review or audit"
+description: "Prepare the Coder’s request for an independent review, standards audit, or recheck. Tailor the prompt to the recipient’s role and the context their session already has."
+---
+
+# Request a review or audit
+
+Read the live PR head and the deployed handbook entry point for the requested role. Follow the role’s independence rules and the Owner’s review order. When the audit follows technical review, wait for the assigned Reviewer’s written clearance of the exact head and the Owner’s direction to request the audit.
+
+## Choose the handoff
+
+**Fresh session.** Use this when the recipient needs the assignment, even if the work is a recheck. Give the full path to the deployed role page and its Common commandments. Name the schedule, PR, worktree, full head SHA, scope, relevant decisions and verification evidence. For a recheck, include the prior report, verdict and revision. Say which work the earlier verdict covered and which changes now need examination.
+
+**Continuing session.** Use this when the assigned session retains its role and PR context. Lead with the action and full head SHA. Identify the schedule and PR, the session’s previous report, verdict and revision, what changed, the new evidence, outstanding decisions and the report destination. Restore any context the recipient has lost. If you cannot establish what the session knows, use the fresh handoff.
+
+## Choose the role
+
+**Reviewer.** “Review [scope] on [schedule, PR and full SHA]. Compare [changes or prior findings] with [requirements and evidence]. Check [specific questions of substance]. Record your independent verdict and supporting evidence at [full report path].”
+
+**Standards Auditor.** “Audit [scope] on [schedule, PR and full SHA] against [applicable standards or outstanding findings]. The assigned Reviewer’s verdict for this head is [verdict and report, or current status]. Check [process and evidence]. Record [requested verdicts] at [full report path].” Name any separately judged work, such as a real Owner-script handoff.
+
+Use full paths for local evidence and a new report destination under the workspace’s `reviews/` folder. Give the recipient enough evidence to distinguish a cleared plan from its implementation. Check the live head again at handoff. If it moved, update the request and recheck any clearance it depends on.
+
+## Deliver the request
+
+When the Owner asks for a prompt, return only its text. When asked to send it, look up the live session assigned to the requested host, schedule and role in that host’s session list. For Claude Code, use `claude agents --json --all` on the host running the Reviewer. Match the assignment and record the session ID before sending. If there is no unique match, give the Owner the prompt and ask them to identify the destination.
+
+A fresh review uses the full handoff in the assigned session. Creating, clearing or replacing a session requires explicit Owner direction. A Coder’s child agent cannot supply an independent verdict.
+
+Send through the authorized channel to that exact session ID. Report delivery only after you find the request in that session’s transcript. Report that review has started only after you verify that the same session opened the named revision. If either check is unavailable, say which check is pending. Obtain the verdict from the recipient’s report for that revision.

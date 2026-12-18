@@ -2,14 +2,14 @@
 title: "Design template"
 status: draft
 created: 2026-10-28
-updated: 2026-11-19
+updated: 2026-12-15
 ---
 
 # Design template
 
 [Up: Work templates](index.md)
 
-Describe the intended system using the [documentation standard](../standards/documentation.md), [Google's writing guidance](https://developers.google.com/style) and [arc42's content model](https://arc42.org/overview/). Cover these concerns across the architecture set; detail chapters can link the overview instead of repeating it.
+Describe the intended system using the [documentation standard](../standards/documentation.md), [Google's writing guidance](https://developers.google.com/style) and [arc42's content model](https://arc42.org/overview/). Keep only the sections that apply to your system; [section 1.3 of the documentation standard](../standards/documentation.md#language) says how.
 
 <a id="2-purpose-and-resulting-system"></a>
 
@@ -77,9 +77,11 @@ Use the [shared responsibility definitions](../engineering/process.md#roles-and-
 
 <a id="decision-and-approval"></a>
 
-## 9. Significant decisions
+<a id="9-significant-decisions"></a>
 
-[Link significant choices, their criteria, alternatives, consequences and approval evidence. Use the shared decision-record format in a companion when separate records improve navigation.]
+## 9. Architecture decisions
+
+[Link the architecture decisions deliverable. Each architecture decision record (ADR) explains a significant choice, its context, alternatives, reasons, status, and consequences. Use the shared record format in a companion or linked individual ADRs.]
 
 [Decision-record standard](../standards/documentation.md#decision-records) · [Decision template](decision.md)
 

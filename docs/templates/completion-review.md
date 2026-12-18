@@ -2,7 +2,7 @@
 title: "Completion review template"
 status: draft
 created: 2026-10-28
-updated: 2026-11-19
+updated: 2026-12-16
 ---
 
 # Completion review template
@@ -19,7 +19,7 @@ updated: 2026-11-19
 
 ## 2. Approved outcome
 
-[Issue, schedule, plan/design revision and approved departures.]
+[Issue, schedule, and the plan/design revision in the pull request the Owner approved.]
 
 <a id="delivered-result"></a>
 
@@ -61,4 +61,4 @@ updated: 2026-11-19
 
 ## 9. Posted review comments
 
-[For a comment posted by Codex, follow the review-comment origin convention](../engineering/agent-operation.md#codex-review-comments). The [review comment template](review-comment.md) guides individual findings.
+[End each posted comment with the review-comment origin block](../engineering/agent-operation.md#review-comments). The [review comment template](review-comment.md) guides individual findings.

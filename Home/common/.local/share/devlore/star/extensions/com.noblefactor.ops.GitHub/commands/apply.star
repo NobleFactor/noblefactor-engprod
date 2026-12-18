@@ -29,6 +29,7 @@
 # Issue types and issue fields are written through GitHub's REST calls, which take the database IDs get records; the
 # rest through GraphQL, each mutation's input written as literals, so that every value is in the call star narrates.
 
+load("commands/client_id.star", "apply_client_id", "client_id_difference")
 load("commands/credentials.star", "HELD", "preflight", "recorded", "refusal")
 load(
     "commands/model.star",
@@ -615,7 +616,7 @@ def _teams(c, records, done):
 
 # ── apply ───────────────────────────────────────────────────────────────────
 
-def apply_model(source, account, prune, sources = []):
+def apply_model(source, account, prune, sources = [], client_id = None):
     """What star github model apply and restore return: each difference, with what apply did about it.
 
     Args:
@@ -623,6 +624,7 @@ def apply_model(source, account, prune, sources = []):
       account: the account, an organization or a user.
       prune: delete what the model lacks, a team, its roles, a project and a template excepted.
       sources: where --token says each secret comes from, parsed and checked (tokens.star).
+      client_id: the optional --client-id override for the organization.
     """
     model, github, projects, kind, state = prepare(source, account)
     records = every_difference(model, github, projects, kind, state)
@@ -648,6 +650,11 @@ def apply_model(source, account, prune, sources = []):
 
     # The preflight, before the first write: the account's token identified and held where its record says (#451).
     problems = preflight(account, kind, state, model, c["tokens"])
+    id_sources = recorded(model)
+    id_sources.update(c["tokens"])
+    setting = client_id_difference(account, kind, client_id, id_sources)
+    if setting != None and (setting["kind"] == "client-id" or setting["change"] == "unverified"):
+        problems.append(setting["reason"])
     if problems:
         fail(refusal(account, kind, names, problems))
     c["recorded"] = {n: s for n, s in recorded(model).items() if s != HELD}
@@ -655,6 +662,11 @@ def apply_model(source, account, prune, sources = []):
 
     # TODO(NobleFactor/devlore-cli#1219): ask before applying, showing what will change, defaulting to yes (#470).
     done = {}
+    if setting != None:
+        apply_client_id(account, setting)
+        records.append(setting)
+        action = "created" if setting["change"] == "missing" else "changed"
+        _done(done, setting["kind"], setting["path"], action)
     _types(c, records, done)
     _fields(c, records, done)
     _labels(c, records, done)

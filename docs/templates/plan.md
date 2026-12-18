@@ -2,14 +2,16 @@
 title: "Plan template"
 status: draft
 created: 2026-10-28
-updated: 2026-11-15
+updated: 2026-12-15
 ---
 
 # Plan template
 
 [Up: Templates](index.md)
 
-Copy to `docs/plans/<type>/<issue>-<name>.md` after the issue and worktree exist. Replace frontmatter title, retain working-document status, and add issue URL(s), created and updated dates. Commit the plan under applicable approval before implementation; review the committed revision with the owner. This template itself is not an approved implementation plan.
+Copy to `docs/plans/<type>/<issue>-<name>.md` after the issue and worktree exist. Replace frontmatter title, retain working-document status, and add issue URL(s), created and updated dates. Commit the plan under applicable approval before implementation; review the committed revision with the owner. The Owner approves every pull request, and that approval is the record: a plan records no approvals and keeps no log of reviews or audits. When the work must depart from the plan, revise the plan. This template itself is not an approved implementation plan.
+
+For a small change, name the outcome, the edits, and how you’ll verify them. Use additional sections only when they help someone carry out or review the work.
 
 The output plan's frontmatter records its issue, lifecycle and related documents. Replace the example values; omit a document row only when it does not apply.
 
@@ -73,7 +75,9 @@ The plan is the authority for the issue's document table. The worktree's first s
 
 ## 7. Acceptance criteria and evidence
 
-| Criterion | Observable result | Evidence/method | Environment/artifact |
+Record how each criterion is checked against its named artifacts and target environment.
+
+| Criterion | Observable result | Evidence and method | Environment or artifact |
 | --- | --- | --- | --- |
 | [criterion] | [result] | [check and retained evidence] | [target] |
 
@@ -83,7 +87,7 @@ Apply the [completion and progression rules](../engineering/process.md#completio
 
 ## 8. Required completion milestones
 
-| Milestone | Required? | Expected evidence | State/result |
+| Milestone | Required? | Expected evidence | State and result |
 | --- | --- | --- | --- |
 | Implementation | [yes/no with rationale] | [revision/review] | Pending |
 | Merge | [yes/no with rationale] | [PR/commit] | Pending |
@@ -112,15 +116,3 @@ Apply the [completion and progression rules](../engineering/process.md#completio
 ## 11. Dependencies, overlaps and blockers
 
 [Dependency, current state, owner decision, preserved work location.]
-
-<a id="approval-and-departures"></a>
-
-## 12. Approval and departures
-
-[Owner approval of exact plan/design revision; proposed and approved departures with effects.]
-
-<a id="completion-review"></a>
-
-## 13. Completion review
-
-[Link to results/evidence, outstanding obligations and owner decision or unattended-progression authority. Do not imply that a future merge/deployment has happened.]

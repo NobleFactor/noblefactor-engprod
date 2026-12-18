@@ -2,14 +2,14 @@
 title: "Handbook adoption review"
 status: complete
 created: 2026-11-15
-updated: 2026-11-19
+updated: 2026-12-15
 ---
 
 # Handbook adoption review
 
 This is the completed review and delivery record for Handbook consolidation (#420). It preserves F01–F21, source comparisons, dated protection/verification results and the Owner's adoption evidence. Its counts and dependency statements describe those recorded candidates, not a fresh check of the current repository or PR.
 
-The [exact pre-rewrite record](sources/rewrite-2026-11-19/handbook-adoption-review.md.txt), [original findings](../../../ENGINEERING-DOCUMENTATION-REVIEW.findings.md) and [completed plan](../../plans/doc/420-consolidate-engineering.md) retain the sources. The original findings' SHA-256 is `480cd66afef0fb149322766a4c817a74c74f459a97dabc40f13d462c62bdf8ef`.
+The [exact pre-rewrite record](sources/rewrite-2026-11-19/handbook-adoption-review.md.txt), [original findings](https://github.com/NobleFactor/noblefactor-engprod/blob/fe18e5880ca4d5f02df27912bab789ac184ce58e/ENGINEERING-DOCUMENTATION-REVIEW.findings.md) and [completed plan](../../plans/doc/420-consolidate-engineering.md) retain the sources. The original findings' SHA-256 is `480cd66afef0fb149322766a4c817a74c74f459a97dabc40f13d462c62bdf8ef`.
 
 Use [current handbook guidance](../index.md) for requirements and the [rewrite review](rewrite-review.md) for this work's checks. Consolidation was adopted/completed on 2026-11-16; the delivery record in section 6 remains unchanged.
 

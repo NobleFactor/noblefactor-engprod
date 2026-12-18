@@ -2,7 +2,7 @@
 title: "Work organization"
 status: draft
 created: 2026-10-28
-updated: 2026-11-20
+updated: 2026-12-15
 ---
 
 # Work organization
@@ -35,9 +35,23 @@ The Schedule issue links the project filtered to its option. Do not maintain a c
 
 Follow Step order and dependencies. The Owner can approve additions, splits, removals, reordering or a changed deliverable. Use the supported move operation with `--reason` recording that approval; it records amendments and consequences on affected Schedule issues. Read back rows and amendments before resuming affected work.
 
+As soon as you know a step will miss its scheduled closure, tell the Owner in chat which step will stay open, what evidence is missing, and where the remaining work belongs. Obtain the Owner’s decision in chat before changing the commitment. Record the answer on the issue or, when moving the step, in the move’s `--reason`. Revise the plan to reflect the resulting scope and remaining work.
+
 Update records when work starts, moves, merges or closes. Push before linking Worktree. Record each merge on the step's issue; explain closure without delivery. Follow guarded writes/readback under the [PR procedure](procedures/pull-request.md) and preserve [completion milestones](process.md#completion-and-progression).
 
 The [Schedule template](../templates/schedule.md) records deliverable, assignments, board link, amendments and documents. Use `star github schedule get <schedule>` for current rows and `star github schedule list <account>` for discovery, with `--team <slug>` for one organizational team.
+
+<a id="design-schedules"></a>
+
+### 2.1. Design schedules
+
+Every design runs on an Owner-approved schedule with at least two issues: one for the design and its architecture decisions, and a separate issue for the roadmap. Preserve each issue's native Feature and Epic ownership. These are ordinary work issues, not new issue types.
+
+Group the design work under an [enabler Feature](../issue-standards.md#enabler-features) belonging to the related Epic. Its deliverables are the design, architecture decisions, and roadmap. The [design-schedule template](../templates/design-schedule.md) demonstrates that Feature and the two common Task bodies with their completion evidence. The [Start a design schedule skill](../../Home/common/.config/agents/skills/start-design-schedule/SKILL.md) applies that template through the existing GitHub commands; the handbook owns the requirements and the account forms own field labels.
+
+The design schedule identifies the problem, scope, assigned Designer, and completion evidence. The Designer produces those assets directly; a plan for writing the design is not a prerequisite. The Planner helps establish the schedule, then uses the accepted design and roadmap to propose implementation issues, their plans, and one or more implementation schedules. The Planner remains a consultant as the work evolves.
+
+The design Task covers the agreed subsystem boundaries, components, interfaces, behavior, integrity, security, recovery, and quality requirements, with significant architecture decisions and their reasons. The roadmap Task identifies capabilities, dependencies, delivery increments, acceptance evidence, and choices for the Planner. Both Tasks need technical review, a standards audit, Owner approval, and merged artifacts; the issues link the exact delivered revisions and introducing PR. The template demonstrates these requirements rather than creating separate policy.
 
 <a id="changing-scheduled-work"></a>
 
@@ -61,7 +75,7 @@ Overlap grants no duplicate writes, duplicate schedule membership or cross-worke
 
 ## 5. Discoveries and blockers
 
-Log discovered work when found and link it from the plan. State ownership, whether it blocks the approved result and what decision is needed. Nonblocking work goes to Triage or a later Schedule unless the Owner adds it to the current commitment.
+Log discovered work when found and link it from the relevant design, roadmap, or plan. State ownership, whether it blocks the approved result, and what decision is needed. Nonblocking work goes to Triage or a later Schedule unless the Owner adds it to the current commitment.
 
 The Triage workflow initially places filed issues, except Schedule/Scenario issues and findings routed to a Scenario. Supported moves use `star github issue move`, the destination and `--reason`.
 
@@ -73,8 +87,8 @@ Do not evade an external blocking defect to claim progress. Obtain approval befo
 
 ## 6. Persistent assignments
 
-An Owner-supervised worker receives a Schedule as its mission. Its assignment identifies the current issue, plan, repository and worktree. Resume that assignment with its approvals and state; advancing issues does not require a new conversation.
+An Owner-supervised worker receives a Schedule as its mission. Its assignment identifies the current issue, applicable plan, repository, and worktree. Resume that assignment with its approvals and state; advancing issues does not require a new conversation.
 
-Role, assignment, native conversation and terminal view have separate identities. The [shared role entry points](agents/commandments.md) define each specialist's context; the [workstation architecture](../architecture/agentic-developer-workstation.md#41-persistent-specialists) describes persistent runtime roles. Role assets, host loading and runtime qualification are separate milestones.
+Role, assignment, native conversation, and terminal view have separate identities. The [shared context contract](agents/context.md) defines resources, assignment, and source evidence, and the [role entry points](agents/commandments.md) define specialist work; the [workstation architecture](../architecture/agentic-developer-workstation.md#41-persistent-specialists) describes persistent runtime roles. Role assets, host loading, and runtime qualification are separate milestones.
 
 Restore context and authority under [Agent operation](agent-operation.md). A new view, reconnection or resumed host grants no new assignment or permission.

@@ -1,0 +1,40 @@
+#compdef git-deliver-pr
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+_git-deliver-pr() {
+    local -a subcommands
+    subcommands=(
+        'finish:Record a merged pull request and close the branch'
+        'version:Show version and build information'
+    )
+
+    if ((CURRENT == 2)); then
+        _describe 'subcommand' subcommands
+        return
+    fi
+
+    case "${words[2]}" in
+        finish)
+            _arguments -s -S \
+                '(-h --help)'{-h,--help}'[Show usage information and exit]' \
+                '--pr[Merged pull request number to record and clean up]:number:' \
+                '--schedule-project[Title of the one Schedule project to look on]:title:' \
+                '(-o --output)'{-o,--output}'[Output format]:format:(json yaml value)' \
+                '--filter[Filter structured output]:expr:' \
+                '--jq[Project structured output using a jq expression]:expr:' \
+                '--silent[Suppress non-error narrative output]' \
+                '(-v --verbose)'{-v,--verbose}'[Show detailed command progress]'
+            ;;
+        version)
+            _arguments -s -S \
+                '(-h --help)'{-h,--help}'[Show usage information and exit]' \
+                '(-o --output)'{-o,--output}'[Output format]:format:(json yaml value)' \
+                '--filter[Filter structured output]:expr:' \
+                '--jq[Project structured output using a jq expression]:expr:' \
+                '--silent[Suppress non-error narrative output]'
+            ;;
+    esac
+}
+
+_git-deliver-pr "$@"

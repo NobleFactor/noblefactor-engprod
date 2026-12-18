@@ -274,23 +274,6 @@ mkdir -p -- "$(dirname "${worktree}")" || error $EX_CANTCREAT "Cannot create '$(
 git worktree add --no-checkout --no-track "${worktree}" -b "${branch}" "origin/${target_branch}" ||
     error $EX_CANTCREAT "Cannot create the worktree '${worktree}'."
 
-# git-crypt reads its key from $GIT_DIR/git-crypt/keys, and a linked worktree's GIT_DIR is
-# .git/worktrees/<name> rather than the common .git -- so the smudge filter finds no key and the checkout
-# dies on the first encrypted file it meets. That is why the checkout is deferred: the link has to exist
-# before any content is written. devlore does the same thing for its snapshot worktrees of this repository,
-# and the link is absolute there, so it is absolute here -- and physical, because `pwd` alone would
-# record the path the caller happened to arrive by. A layer clone is normally reached through
-# ~/Workspace/<org>/<clone>, a symlink outside the repository to the clone under writ's home, and a key link
-# pointing through it would dangle if that convenience ever went away while the repository stayed.
-#
-# A repository without git-crypt has no such directory, and the checkout below simply proceeds.
-common_git_dir="$(cd "$(git rev-parse --git-common-dir)" && pwd -P)"
-worktree_git_dir="$(git -C "${worktree}" rev-parse --absolute-git-dir)"
-
-if [[ -d "${common_git_dir}/git-crypt" ]] && [[ ! -e "${worktree_git_dir}/git-crypt" ]]; then
-    ln -s "${common_git_dir}/git-crypt" "${worktree_git_dir}/git-crypt"
-fi
-
 # A failed checkout used to leave the branch behind, because `worktree add` creates the branch first and
 # cleans up only the directory. Undoing both is the difference between a retry that works and one that
 # refuses because the branch it wants already exists. `-d` rather than `-D`: the branch was created moments

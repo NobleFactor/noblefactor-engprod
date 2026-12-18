@@ -3,7 +3,7 @@ title: "The base layer ships a star gh report skill, and #217's lane table match
 issue: https://github.com/NobleFactor/noblefactor-ops/issues/237
 status: active
 created: 2026-09-24
-updated: 2026-11-15
+updated: 2026-12-11
 documents:
   - kind: "Design"
     path: "docs/guides/agent-rules.md"
@@ -118,7 +118,7 @@ Rule 5. A layer change is not done until the deploy has run and the skill resolv
 
 Not a handover — rule 5.
 
-- [ ] writ's base clone pulled; `writ deploy common`
+- [ ] writ's base clone pulled; `writ deploy`
 - [ ] `~/.claude/skills/star-gh-report/SKILL.md` resolves into the layer
 - [ ] The report re-run against the reformatted #217: **Next** and **Waits on** read as themselves
 

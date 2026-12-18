@@ -456,6 +456,10 @@ commands:
         help: "The model: a file in the form get returns, another account's, a backup, or a reference, by its path"
       - name: account
         help: "The account, an organization or a user; required"
+    flags:
+      - name: client-id
+        type: string
+        help: "Client ID of the account’s GitHub App."
 
   - name: github.model.apply
     help: "Make a model the account's; refused without its token, see docs/reference/issue-tracking-credentials.md"
@@ -466,6 +470,9 @@ commands:
       - name: account
         help: "The account, an organization or a user; required"
     flags:
+      - name: client-id
+        type: string
+        help: "Client ID of the account’s GitHub App."
       - name: prune
         type: bool
         default: "false"
@@ -485,6 +492,9 @@ commands:
         default: "main"
         help: "The backup's revision in the account's .github repository: a commit, a tag or a branch; main when none is named"
     flags:
+      - name: client-id
+        type: string
+        help: "Client ID of the account’s GitHub App."
       - name: prune
         type: bool
         default: "false"
@@ -530,5 +540,6 @@ config:
   type: GitHubConfig
   fields:
     account: "string"
+    client_id: "string"
   defaults:
     account: "NobleFactor"

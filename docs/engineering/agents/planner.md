@@ -2,7 +2,7 @@
 title: "Planner"
 status: draft
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-15
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 role: "planner"
@@ -20,9 +20,9 @@ Keep the plan's transition work distinct from the design's system explanation.
 
 ## 2. Output and handoff
 
-Deliver plans, issues and an ordered schedule with clear results, dependencies and evidence of completion. Each issue links its plans and applicable designs.
+Deliver plans, issues and an ordered schedule with clear results, dependencies and evidence of completion. Link each issue to its implementation plans and to the applicable design, decision records and roadmap. Use [Start a design schedule](../../../Home/common/.config/agents/skills/start-design-schedule/SKILL.md) for the design and roadmap Tasks.
 
-Explain estimates and uncertainty. Record decisions, approvals and approved amendments in the plan and schedule. Give the coder an approved, actionable plan with its acceptance criteria and relevant sources.
+Advise the team throughout implementation. Explain estimates and uncertainty, prepare issue plans and propose schedule amendments when findings change the work. Record decisions and approved amendments in the plan and schedule. Give the coder an approved, actionable plan with its acceptance criteria and relevant sources.
 
 ## 3. Authority and reading
 

@@ -13,6 +13,7 @@ git-close-branch \- close merged feature branches, then sync the main worktree t
 .RB [ \-m | \-\-merged ]
 .RB [ \-n | \-\-dry\-run ]
 .RB [ \-f | \-\-force ]
+.RB [ \-\-local\-only ]
 .RI [ branch ...]
 .SH DESCRIPTION
 .B git-close-branch
@@ -97,6 +98,14 @@ script beside it, it would remove, or the refusal that would stop it. The previe
 rather than executed, so it cannot disagree with the run. A refused branch names no removal, because a
 refusal removes nothing. Then it says how the run would sync the main worktree, or why the sync would fail, as
 far as that can be known without trying: a checkout git would refuse is found only by the run. Changes nothing.
+.TP
+.B \-\-local\-only
+Remove only local traces (linked worktree, local branch, and sibling script) and sync the main worktree without
+deleting any branch on
+.BR origin .
+Used by callers such as
+.BR git-deliver-pr (1)
+that already deleted the remote branch with a commit-OID lease so a concurrently recreated remote ref is never deleted.
 .SH FAILURE HANDLING
 Each branch is closed independently. A branch that cannot be closed is reported and the run continues, so one
 unmerged branch in a set does not strand the rest. The main worktree is synced after them either way. The run
