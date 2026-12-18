@@ -22,7 +22,7 @@ documents:
 
 - [x] Remove from both plans what the plan template no longer allows: the Owner's approvals and the log of reviews and audits. The issues keep those records. In the workflow deprecations plan, they are the "Audit before issue closure" section. In the schedule lookup plan, they are the pre-merge decision box.
 - [x] Tick the schedule lookup plan's after-merge box with the merge and its finish. It names this issue in place of a branch from #551.
-- [x] Narrow the schedule lookup plan's box for PR #695's finish to the finishes the #696 build ran: the #695 retry, devlore.noblefactor.com #556, devlore-cli #1249 and #639. Link the Time comments of the last three.
+- [x] Narrow the schedule lookup plan's box for PR #695's finish to the finishes that ran the #696 worktree's build from the retry on: the #695 retry, devlore.noblefactor.com #556, devlore-cli #1249 and #639. Link the record of the build each finish ran, and the Time comments of the last three as records that they ran.
 - [x] Give the start time in the schedule lookup plan's box for #694 to the minute, 18:34 PST, as the start record does.
 - [x] Set both plans' status to complete.
 - [x] Carry the Owner's presentation, the [workstation funder briefing](../../workstation-funder-briefing.pptx), at the root of `docs`.
