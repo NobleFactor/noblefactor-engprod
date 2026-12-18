@@ -166,85 +166,62 @@ func (c *GitHubClient) FindStepRows(ctx context.Context, owner, scheduleProject 
 		search = "Schedule"
 	}
 
-	query := `query($owner: String!, $search: String!) {
+	query := `query($owner: String!, $search: String!, $after: String) {
   repositoryOwner(login: $owner) {
     ... on ProjectV2Owner {
-      projectsV2(first: 50, query: $search) {
-        nodes {
-          id
-          title
-          status: field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name } } }
-          worktree: field(name: "Worktree") { ... on ProjectV2FieldCommon { id } }
-        }
+      projectsV2(first: 50, query: $search, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes { id title }
       }
     }
   }
 }`
-	raw, err := c.graphQL(ctx, fmt.Sprintf("Listing the Schedule projects of %s", owner), query,
-		map[string]any{"owner": owner, "search": search})
-	if err != nil {
-		return nil, err
-	}
-
-	var resp struct {
-		Data struct {
-			RepositoryOwner struct {
-				ProjectsV2 struct {
-					Nodes []struct {
-						ID     string `json:"id"`
-						Title  string `json:"title"`
-						Status struct {
-							ID      string `json:"id"`
-							Options []struct {
-								ID   string `json:"id"`
-								Name string `json:"name"`
-							} `json:"options"`
-						} `json:"status"`
-						Worktree struct {
-							ID string `json:"id"`
-						} `json:"worktree"`
-					} `json:"nodes"`
-				} `json:"projectsV2"`
-			} `json:"repositoryOwner"`
-		} `json:"data"`
-	}
-
-	if err := json.Unmarshal(raw, &resp); err != nil {
-		return nil, newRefusal("GitHubInvalidResponse", fmt.Sprintf("Invalid projects response for %s: %v", owner, err))
-	}
-
 	var rows []*StepRow
-	for _, project := range resp.Data.RepositoryOwner.ProjectsV2.Nodes {
-		wanted := strings.HasPrefix(project.Title, "Schedule: ")
-		if scheduleProject != "" {
-			wanted = project.Title == scheduleProject
-		}
-
-		if !wanted {
-			continue
-		}
-
-		blank := StepRow{
-			ProjectID:     project.ID,
-			ProjectTitle:  project.Title,
-			StatusFieldID: project.Status.ID,
-			WorktreeField: project.Worktree.ID,
-			StatusOptions: make(map[string]string, len(project.Status.Options)),
-		}
-
-		for _, opt := range project.Status.Options {
-			blank.StatusOptions[opt.Name] = opt.ID
-		}
-
-		found, err := c.projectRows(ctx, blank, links)
+	variables := map[string]any{"owner": owner, "search": search}
+	for {
+		raw, err := c.graphQL(ctx, fmt.Sprintf("Listing the Schedule projects of %s", owner), query, variables)
 		if err != nil {
 			return nil, err
 		}
 
-		rows = append(rows, found...)
-	}
+		var resp struct {
+			Data struct {
+				RepositoryOwner struct {
+					ProjectsV2 struct {
+						PageInfo rawPageInfo `json:"pageInfo"`
+						Nodes    []struct {
+							ID    string `json:"id"`
+							Title string `json:"title"`
+						} `json:"nodes"`
+					} `json:"projectsV2"`
+				} `json:"repositoryOwner"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(raw, &resp); err != nil {
+			return nil, newRefusal("GitHubInvalidResponse", fmt.Sprintf("Invalid projects response for %s: %v", owner, err))
+		}
 
-	return rows, nil
+		projects := resp.Data.RepositoryOwner.ProjectsV2
+		for _, project := range projects.Nodes {
+			wanted := strings.HasPrefix(project.Title, "Schedule: ")
+			if scheduleProject != "" {
+				wanted = project.Title == scheduleProject
+			}
+			if !wanted {
+				continue
+			}
+			found, err := c.projectRows(ctx, StepRow{ProjectID: project.ID, ProjectTitle: project.Title}, links)
+			if err != nil {
+				return nil, err
+			}
+			rows = append(rows, found...)
+		}
+
+		if !projects.PageInfo.HasNextPage {
+			return rows, nil
+		}
+		variables["after"] = projects.PageInfo.EndCursor
+	}
 }
 
 // GetIssueComments reads every comment on an issue or pull request.
@@ -450,12 +427,84 @@ func (c *GitHubClient) graphQL(ctx context.Context, operation, query string, var
 	return res.Stdout, nil
 }
 
+// projectFields reads the available field definitions for one selected project.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - project: project identity and destination for its Worktree field, Status field and Status options.
+//
+// Returns:
+//   - error: non-nil when GitHub cannot be read.
+func (c *GitHubClient) projectFields(ctx context.Context, project *StepRow) error {
+
+	query := `query($id: ID!, $after: String) {
+  node(id: $id) {
+    ... on ProjectV2 {
+      fields(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          ... on ProjectV2FieldCommon { id name dataType }
+          ... on ProjectV2SingleSelectField { options { id name } }
+        }
+      }
+    }
+  }
+}`
+	variables := map[string]any{"id": project.ProjectID}
+	for {
+		raw, err := c.graphQL(ctx, fmt.Sprintf("Reading the fields of %q", project.ProjectTitle), query, variables)
+		if err != nil {
+			return err
+		}
+		var resp struct {
+			Data struct {
+				Node struct {
+					Fields struct {
+						PageInfo rawPageInfo `json:"pageInfo"`
+						Nodes    []struct {
+							ID       string `json:"id"`
+							Name     string `json:"name"`
+							DataType string `json:"dataType"`
+							Options  []struct {
+								ID   string `json:"id"`
+								Name string `json:"name"`
+							} `json:"options"`
+						} `json:"nodes"`
+					} `json:"fields"`
+				} `json:"node"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(raw, &resp); err != nil {
+			return newRefusal("GitHubInvalidResponse",
+				fmt.Sprintf("Invalid fields response for %q: %v", project.ProjectTitle, err))
+		}
+
+		fields := resp.Data.Node.Fields
+		for _, field := range fields.Nodes {
+			switch {
+			case field.Name == "Worktree" && field.DataType == "TEXT":
+				project.WorktreeField = field.ID
+			case field.Name == "Status" && field.DataType == "SINGLE_SELECT":
+				project.StatusFieldID = field.ID
+				project.StatusOptions = make(map[string]string, len(field.Options))
+				for _, option := range field.Options {
+					project.StatusOptions[option.Name] = option.ID
+				}
+			}
+		}
+		if !fields.PageInfo.HasNextPage {
+			return nil
+		}
+		variables["after"] = fields.PageInfo.EndCursor
+	}
+}
+
 // projectRows pages through a project's rows and returns those that hold an issue and whose Worktree link is one of
 // links.
 //
 // Parameters:
 //   - ctx: context carrying optional deadline.
-//   - project: a row holding the project's identity and fields, copied into each row found.
+//   - project: the selected project's identity, used to read its fields before matching rows.
 //   - links: the Worktree links to match.
 //
 // Returns:
@@ -463,7 +512,14 @@ func (c *GitHubClient) graphQL(ctx context.Context, operation, query string, var
 //   - error: non-nil when GitHub cannot be read.
 func (c *GitHubClient) projectRows(ctx context.Context, project StepRow, links []string) ([]*StepRow, error) {
 
-	query := `query($id: ID!, $after: String) {
+	if err := c.projectFields(ctx, &project); err != nil {
+		return nil, err
+	}
+	if project.WorktreeField == "" {
+		return nil, nil
+	}
+
+	query := `query($id: ID!, $after: String, $hasStatus: Boolean!) {
   node(id: $id) {
     ... on ProjectV2 {
       items(first: 100, after: $after) {
@@ -471,7 +527,9 @@ func (c *GitHubClient) projectRows(ctx context.Context, project StepRow, links [
         nodes {
           id
           content { ... on Issue { number state repository { nameWithOwner } } }
-          status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+          status: fieldValueByName(name: "Status") @include(if: $hasStatus) {
+            ... on ProjectV2ItemFieldSingleSelectValue { name }
+          }
           worktree: fieldValueByName(name: "Worktree") { ... on ProjectV2ItemFieldTextValue { text } }
         }
       }
@@ -480,7 +538,7 @@ func (c *GitHubClient) projectRows(ctx context.Context, project StepRow, links [
 }`
 
 	var rows []*StepRow
-	variables := map[string]any{"id": project.ProjectID}
+	variables := map[string]any{"id": project.ProjectID, "hasStatus": project.StatusFieldID != ""}
 	for {
 		raw, err := c.graphQL(ctx, fmt.Sprintf("Reading the rows of %q", project.ProjectTitle), query, variables)
 		if err != nil {
@@ -491,11 +549,8 @@ func (c *GitHubClient) projectRows(ctx context.Context, project StepRow, links [
 			Data struct {
 				Node struct {
 					Items struct {
-						PageInfo struct {
-							HasNextPage bool   `json:"hasNextPage"`
-							EndCursor   string `json:"endCursor"`
-						} `json:"pageInfo"`
-						Nodes []struct {
+						PageInfo rawPageInfo `json:"pageInfo"`
+						Nodes    []struct {
 							ID      string `json:"id"`
 							Content struct {
 								Number     int    `json:"number"`
@@ -549,6 +604,11 @@ func (c *GitHubClient) projectRows(ctx context.Context, project StepRow, links [
 // endregion
 
 // region SUPPORTING TYPES
+
+type rawPageInfo struct {
+	HasNextPage bool   `json:"hasNextPage"`
+	EndCursor   string `json:"endCursor"`
+}
 
 type rawPullRequest struct {
 	Number      int           `json:"number"`
