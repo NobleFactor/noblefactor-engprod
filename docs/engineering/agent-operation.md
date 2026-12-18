@@ -2,7 +2,7 @@
 title: "Agent operation"
 status: draft
 created: 2026-10-28
-updated: 2026-12-11
+updated: 2026-12-16
 ---
 
 # Agent operation
@@ -46,6 +46,14 @@ When code, plans, designs, and issues contradict each other, bring the contradic
 
 The [Standards Auditor](agents/auditor.md) checks work against our engineering standards. Its page says what it checks, which standards it enforces, and when it holds work, and it reports with the [show-review-findings skill](../../Home/common/.config/agents/skills/show-review-findings/SKILL.md). Give it accurate status and cooperate with it; the Owner makes all final calls.
 
+The Owner requests audits when needed. The Coder gives the auditor the exact candidate and base revisions, assignment, relevant approvals and results of checks. The auditor starts with the changed files and follows their effects into other assets, including help, completion scripts, man pages and examples. The report identifies what was checked, when and how, the applicable requirement and its revision, the evidence for each finding, and any limits. Use the actual output for mechanical checks. Distinguish verified violations, missing evidence, and recommendations. Recheck corrections on the revised candidate.
+
+The auditor must use a different model family from every builder. Record the actual provider, model and family for each builder and auditor, including changes during the work. When the assigned auditor contributed to the work or its independence cannot be verified, the Owner may approve an eligible auditor from a different model family for that candidate. Preserve the assigned session and role. Report the audit as unresolved if there is no eligible auditor.
+
+Keep the formal report in the [organization’s reviews directory](work-assets.md#workspace-locations). Report external review findings and corrective verification on the introducing PR within the authority granted to post. A review of a plan or a completion record establishes only what the reviewer checked.
+
+Before adopting an automatic audit gate for every commit, the Owner reviews confirmed findings, false positives and independently known missed defects, with their limitations, and approves acceptance criteria and activation separately. [Decision 63](review/decisions.md#decision-63) records this boundary. [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns trigger wiring and the check on the exact commit.
+
 Agents do not write separate breach narratives for every mistake, and **neither agents nor auditors estimate breach costs**. Honest errors, blockers, corrective work, and completion evidence are still required.
 
 Check prior audits and incident history during every audit to catch recurring patterns. The approved home for recurring findings is an engprod-owned GitHub Project tied to `noblefactor-engprod`, grouping repeats under stable pattern IDs while keeping separate occurrences distinct from duplicate reports of one event. Building and provisioning that project is separate work; see the [adoption review](review/adoption-review.md) and [Decision 57](review/decisions.md#decision-57).
@@ -62,9 +70,13 @@ Read existing decisions and prior findings before treating a question as open. A
 
 <a id="codex-review-comments"></a>
 
-### 3.1 Codex review comments
+<a id="31-codex-review-comments"></a>
 
-End every review comment posted by Codex with one fenced `yaml` block containing `session`, `role`, and `reviewer`, in that order. Use the exact originating session name, assigned role, and reviewer identity — never guess them from the issue or Schedule. Resolve missing details before posting.
+<a id="review-comments"></a>
+
+### 3.1 Review comments
+
+End every review comment an agent posts with one fenced `yaml` block containing `session`, `role`, and `reviewer`, in that order, whatever host the agent runs in. Use the exact originating session name and assigned role, and the host's name as `reviewer`. Never guess them from the issue or Schedule. Resolve missing details before posting.
 
 Example only; use your own values:
 
@@ -76,7 +88,7 @@ reviewer: Codex
 
 This applies to each individual review comment (one block per comment, not one per batch). [PR sign-off and assistance disclosure](procedures/pull-request.md#review-boundary) remain separate requirements.
 
-[Decision: David Noble, 2026-11-19](review/decisions.md#review-comment-origin-2026-11-19).
+[Decision: David Noble, 2026-12-16](review/decisions.md#review-comment-origin-2026-12-16).
 
 <a id="4-owner-supervised-agents-assignment-and-responsibility"></a>
 

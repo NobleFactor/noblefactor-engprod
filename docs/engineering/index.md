@@ -2,7 +2,7 @@
 title: "Engineering handbook"
 status: draft
 created: 2026-10-28
-updated: 2026-12-11
+updated: 2026-12-15
 ---
 
 <a id="engineering-documentation"></a>
@@ -50,9 +50,10 @@ Agents begin with the [common commandments](agents/commandments.md), their assig
 | Resource | Owns |
 | --- | --- |
 | [Agent entry points](agents/commandments.md) | Common context and the designer, planner, coder, reviewer and standards-auditor entry points |
+| [Context contract](agents/context.md) | Assignment fields, identity, resource revisions, reading evidence and handoffs |
 | [Process](process.md) | Work transitions, approvals and completion |
 | [Work organization](work-organization.md) | Issues, schedules, scope, ordering and dependencies |
-| [Work assets](work-assets.md) | Designs, plans, approvals, locations, links and lifecycle |
+| [Work assets](work-assets.md) | Role deliverables, designs, plans, approvals, locations, links and lifecycle |
 | [Agent operation](agent-operation.md) | Agent authority, visibility, coordination, reading and tool routing |
 | [Release and recovery](release-and-recovery.md) | Additional release, signing and recovery requirements |
 | [Documentation standard](../standards/documentation.md) | Writing, metadata, source layout, links and decision-record format |
@@ -70,6 +71,8 @@ Process defines when work proceeds; standards define required content and condit
 ## 5. Effective host instructions
 
 Owner-supervised sessions still using retained personal entrypoints permit one PR in flight for that session and restrict its other repository writes during delivery. Other workers' PRs do not block the session; the Owner coordinates them. This scoped override remains until its approved host cutover is delivered and verified or the Owner explicitly disposes of it.
+
+For Designer assignments, the [role deliverables rule](work-assets.md#role-deliverables) takes precedence over retained instructions that require an implementation plan for every task. The Designer begins from approved scope on a design schedule and produces the design, decisions and roadmap. Implementation planning and Git approval still apply to their respective tasks.
 
 The shared default remains [one active PR per worktree](process.md#pull-request-and-integration). [PR assistance disclosure](procedures/pull-request.md#review-boundary) and [standards auditing without breach-cost estimates](agent-operation.md#standards-auditing) are permanent policy, including for sessions using retained instructions.
 

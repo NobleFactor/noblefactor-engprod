@@ -2,7 +2,7 @@
 title: "Completion review template"
 status: draft
 created: 2026-10-28
-updated: 2026-12-09
+updated: 2026-12-16
 ---
 
 # Completion review template
@@ -61,4 +61,4 @@ updated: 2026-12-09
 
 ## 9. Posted review comments
 
-[For a comment posted by Codex, follow the review-comment origin convention](../engineering/agent-operation.md#codex-review-comments). The [review comment template](review-comment.md) guides individual findings.
+[End each posted comment with the review-comment origin block](../engineering/agent-operation.md#review-comments). The [review comment template](review-comment.md) guides individual findings.

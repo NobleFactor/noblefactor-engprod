@@ -2,7 +2,7 @@
 title: "Documentation standards"
 status: draft
 created: 2026-10-28
-updated: 2026-12-10
+updated: 2026-12-16
 ---
 
 # Documentation standards
@@ -96,6 +96,10 @@ When replacing a document, name its successor and migrate references while retai
 
 ### 4.1 Decision records
 
+<a id="architecture-decisions"></a>
+
+Name the Designer's deliverable *architecture decisions*. Document each significant architectural choice as an *architecture decision record (ADR)*. Expand the abbreviation on first use. The collection explains the choices behind a design; it can be a companion document or linked individual ADRs. The same record format also applies to handbook policy and process decisions, which are not architectural choices.
+
 Apply this format to handbook decisions and architecture decision records. [Arc42](https://docs.arc42.org/section-9/) supplies the decision content; [Google's writing guidance](https://developers.google.com/style) supplies the presentation. Use the [decision template](../templates/decision.md). Templates demonstrate this standard and do not introduce separate requirements.
 
 Lead with a descriptive headline that states the chosen or proposed outcome. Follow it with the decision's scope, context, reasons, considered alternatives and their tradeoffs, consequences, and links to available evidence. Separate observations from assumptions. Identify the reasons for rejecting alternatives when recorded; do not invent alternatives, research or approval evidence to fill a gap. Scale the explanation to the significance of the decision.
@@ -122,4 +126,4 @@ Preserve the substance and approval evidence of accepted records. Record a chang
 
 The handbook's [decision log](../engineering/review/decisions.md) records handbook choices. Architecture companions record their owning design's choices; plans retain transition work. Link these records instead of creating competing definitions. Current instructions belong in their authoritative handbook pages.
 
-A YAML fence makes the data visible, but recognizing and validating a decision footer requires an explicit reader or check; file-frontmatter validation alone does not validate it. This format does not alter the separate [Codex review-comment convention](../engineering/agent-operation.md#codex-review-comments) or [PR sign-off and assistance disclosure](../engineering/procedures/pull-request.md#review-boundary).
+A YAML fence makes the data visible, but recognizing and validating a decision footer requires an explicit reader or check; file-frontmatter validation alone does not validate it. This format does not alter the separate [review-comment origin convention](../engineering/agent-operation.md#review-comments) or [PR sign-off and assistance disclosure](../engineering/procedures/pull-request.md#review-boundary).
