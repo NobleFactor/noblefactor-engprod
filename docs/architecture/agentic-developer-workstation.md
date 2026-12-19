@@ -3,7 +3,7 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-12-15
+updated: 2026-12-19
 ---
 
 # Agentic developer workstation
@@ -75,7 +75,7 @@ These stakeholders need different outcomes from the workstation.
 
 ## 2. Constraints
 
-The initial deployment uses hosted models and existing access. The available machines are a Mac mini and a Minisforum system; the Minisforum shares capacity with centralized logging. Platform support, versions and resource budgets require qualification. Logging-system design is outside this work.
+The initial deployment uses hosted models and existing access. The available machines are a Mac mini and a Minisforum system; the Minisforum, `dockerhost-us-wa.local`, shares capacity with centralized logging. Platform support, versions and resource budgets require qualification. Logging-system design is outside this work, except for agent telemetry ([D7](#d7)).
 
 [Local inference and capacity qualification (#515)](https://github.com/NobleFactor/noblefactor-engprod/issues/515) owns any later model serving, benchmarks, hardware selection or procurement. Those outcomes are separate from this roadmap's completion criteria.
 
@@ -286,7 +286,7 @@ The handbook supplies approved common/role reading sets, and the [shared agent a
 
 ### 5.5 Shared agent assets
 
-The [shared layout](agentic-developer-workstation.decisions.md#w6) gives Antigravity (`agy`), Claude Code, Codex, and OpenCode one source for rules and skills. The source is noblefactor-engprod's `Home/common/.config/agents` in the base layer. Each host reads the paths below. Codex has a separate source for its user rules on the Owner's Mac. The folder holds two things:
+The [shared layout](agentic-developer-workstation.decisions.md#w6) gives Antigravity (`agy`), Claude Code, Codex, and OpenCode one source for rules and skills. The source is noblefactor-engprod's `Home/common/.config/agents` in the base layer. Each host reads the paths below. The folder holds two things:
 
 - `AGENTS.md`, the shared rules. It names the engineering handbook's common commandments and role pages, so the rules lead every host to the handbook.
 - `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `confirm-issue-closure`, `get-schedule-assignment`, `get-schedule-status`, `request-review`, `show-review-findings`, `start-design-schedule`, `submit-owner-script`, and `write-engineering-document`. The assignment and status skills moved here from Claude Code's folder unchanged, so when `NFEP_AGENT_SCHEDULE` is unset, `get-schedule-assignment` still looks for the schedule in Claude Code's session record, and on another host it answers `none`. Reshaping both for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560).
@@ -297,10 +297,10 @@ The hosts discover the following paths on the workstation.
 | --- | --- | --- |
 | Antigravity (`agy`) | `$HOME/.gemini/AGENTS.md` | `$HOME/.gemini/config/skills`, one link for the whole folder |
 | Claude Code | `$HOME/.claude/rules/agents.md` | `$HOME/.claude/skills/<name>`, one link for each skill, because Claude Code keeps its own `synced` folder there |
-| Codex | `$HOME/.codex/AGENTS.md` from the personal layer. [Codex consumption (#563)](https://github.com/NobleFactor/noblefactor-engprod/issues/563) tracks the cutover | `$HOME/.codex/skills/<name>`, one link for each skill, because Codex keeps its own `.system` folder there |
+| Codex | `$HOME/.codex/AGENTS.md` | `$HOME/.codex/skills/<name>`, one link for each skill, because Codex keeps its own `.system` folder there |
 | OpenCode | `$HOME/.config/opencode/AGENTS.md` | `$HOME/.config/opencode/skills`, one link for the whole folder |
 
-A hand-built copy of this layout was tested on 2026-12-09 with agy 1.5.18, Claude Code 2.1.339, Codex 0.174.0, and OpenCode 2.5.0. Each host, started in an empty folder, listed the shared findings skill, then named `report-findings`. Antigravity, Claude Code, and OpenCode also quoted the shared rules file. Codex was not tested with it, because its only user rules file still comes from the personal layer. The test used direct links to `$HOME/.config/agents`. On December 11, 2026, the Owner deployed the earlier writing-skill revision (`43a8b036`) on the Mac. The deploy completed healthy and installed the writing-skill links. The [delivery record](../plans/doc/599-documentation-guidance.md#required-completion-milestones) records that run. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) covers the findings and Owner-script skills after deployment.
+A hand-built copy of this layout was tested on 2026-12-09 with agy 1.5.18, Claude Code 2.1.339, Codex 0.174.0, and OpenCode 2.5.0. Each host, started in an empty folder, listed the shared findings skill, then named `report-findings`. Antigravity, Claude Code, and OpenCode also quoted the shared rules file. Codex was not tested with it, because its user rules file came from the personal layer at the time. The test used direct links to `$HOME/.config/agents`. On December 11, 2026, the Owner deployed the earlier writing-skill revision (`43a8b036`) on the Mac. The deploy completed healthy and installed the writing-skill links. The [delivery record](../plans/doc/599-documentation-guidance.md#required-completion-milestones) records that run. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) covers the findings and Owner-script skills after deployment.
 
 writ deploys each of these links as a link to the layer's own copy of it, so a host reads the shared folder inside the base layer's clone, not `$HOME/.config/agents`. While only the base layer supplies the folder, the two hold the same files. A team or personal layer that adds a skill or replaces the rules file changes `$HOME/.config/agents` but not what the hosts read, until writ deploys a layer's link as the link itself. Until then, every rule and skill that the hosts must load goes in the base layer.
 
@@ -338,6 +338,12 @@ The launcher resolves a Schedule to its environment and shows the available role
 The access service authenticates device connections, selects an editor backend, and routes each connection to that backend inside SBX. It exposes editor access, not native agent-host listeners. Separate backend instances retain their own terminals and client state while their role views resolve the same role binding.
 
 The policy service distributes versioned references to common instructions, role material, and skills. Configuration selects the applicable resources; loading evidence records what a session actually read. The evidence services retain originals and provide scoped retrieval under the archive's independently owned contract.
+
+<a id="language-processors"></a>
+
+### 5.8 Language processors
+
+Language processors, language servers among them, run inside the disposable sandbox with the editor backend and the agents. Language servers reach the editor through its extensions, and the agents through their hosts' plugin interfaces ([W11](agentic-developer-workstation.decisions.md#w11)). A logical language service doesn't mean that every client shares one process. Every agent in a role uses the same language processors from the same source. [D8](#d8) holds the open questions.
 
 <a id="58-interaction-lifecycle"></a>
 
@@ -784,13 +790,21 @@ Record original/successor IDs, binding revision, approval, cutover time and evid
 
 Views resolve the new binding; a returning old runtime does not regain authority. Retain original identity even when its conversation is lost. [Scenario S8](../roadmaps/agentic-developer-workstation.md#s8--disaster-recovery-after-loss-of-a-native-session) qualifies this contract for each host.
 
+<a id="agent-telemetry"></a>
+
+### 8.5 Agent telemetry
+
+Every agent session, in every role, sends its telemetry over OTLP, the OpenTelemetry protocol, to one collector, and each record carries the session's environment, schedule and role. The records show what each agent loads and uses: every agent in a role must load the same rules, skills and tools, language processors included, from the same source. They also supply the pilot's measures, each agent's context on every turn among them.
+
+The collector runs on `dockerhost-us-wa.local`, the Minisforum that runs centralized logging, and the control plane holds its location as configuration. Grafana runs on the same device with hot and warm storage, and the device is the integration test bed ([W10](agentic-developer-workstation.decisions.md#w10)). Antigravity has no OTLP export, so its sessions need another source of the same evidence. [D7](#d7) holds the open questions.
+
 <a id="9-significant-decisions"></a>
 
 ## 9. Architecture decisions
 
 Use the [decision-record standard](../standards/documentation.md#decision-records) and [decision template](../templates/decision.md) for significant choices.
 
-The [decision companion](agentic-developer-workstation.decisions.md) records editor access, native server ownership, session succession, shared agent assets, environment role configuration, one-off independent audits and the storage criteria. It also records proposals for runtime lifetime and shared archive placement, with links to the unresolved D1–D6 questions.
+The [decision companion](agentic-developer-workstation.decisions.md) records editor access, native server ownership, session succession, shared agent assets, environment role configuration, one-off independent audits, the storage criteria, the telemetry collector's placement and language servers in the sandbox. It also records proposals for runtime lifetime and shared archive placement, with links to the unresolved D1–D6 questions.
 
 The [workstation control plane](workstation/1-control-plane.md) and its [accepted architecture decisions](workstation/1-control-plane.decisions.md) specify the DevLore interface under D6.
 
@@ -854,6 +868,8 @@ These open choices require the named owners and evidence.
 | D4 | Original-artifact layout, retention, and recovery acknowledgments | #490/#492/#496; scoped retrieval and a complete restore |
 | D5 | Initial placement and resource budgets | #518/#520; qualify the existing machines and shared-service contention |
 | D6 | DevLore lifecycle interface | DevLore lifecycle owner with #517 and #520 delivers and qualifies the interface specified by the [workstation control plane](workstation/1-control-plane.md) and its [accepted decisions](workstation/1-control-plane.decisions.md) |
+| D7 | Agent telemetry | #707; show, for each host and role, how a session's records identify what it loaded and used |
+| D8 | Language processors | #708; show that every agent in a role uses the same language processors from the same source |
 
 Unknown creation/write outcomes, missing binding state, stale views, capture gaps, shared-server failures and resource contention can compromise continuity. The runtime contracts retain identity and explicit blocked states rather than silently duplicate work. Each chosen host/editor path needs evidence; a documented API does not establish a deployed capability.
 
@@ -861,7 +877,7 @@ Auditor accuracy is unproven. False positives could delay useful work, while mis
 
 An independent auditor may be unavailable when several model families have built a candidate. An Owner-approved one-off audit uses an eligible third family while retaining the assigned binding. Without an eligible auditor, the request remains unresolved; availability cannot establish independence.
 
-The [roadmap](../roadmaps/agentic-developer-workstation.md#8-decisions-and-dependencies-to-resolve) assigns resolution gates and owners to D1–D6. Purchases, implementation plans, schedule commitments and policy adoption retain their own approval processes.
+The [roadmap](../roadmaps/agentic-developer-workstation.md#8-decisions-and-dependencies-to-resolve) assigns resolution gates and owners to D1–D6. D7 and D8 get theirs when their design work, #707 and #708, is scheduled. Purchases, implementation plans, schedule commitments and policy adoption retain their own approval processes.
 
 ### 11.3 Open architecture questions
 
@@ -925,6 +941,31 @@ The final lifecycle implementation belongs to DevLore. Prototypes consume existi
 
 The DevLore lifecycle owner with Developer control (#517) and Operations (#520) resolves the interface early. [Wave 5](../roadmaps/agentic-developer-workstation.md#5-delivery-waves-and-gates) owns the adoption work, including retained identity, pending operations, and evidence for upgrades, recovery, and rollback.
 
+<a id="d7"></a>
+
+#### 11.3.7. D7: Agent telemetry
+
+Design the telemetry that [Agent telemetry](#agent-telemetry) describes, on the collector that [W10](agentic-developer-workstation.decisions.md#w10) places. [Workstation telemetry design (#707)](https://github.com/NobleFactor/noblefactor-engprod/issues/707) owns these questions:
+
+- How the control plane gives each session the collector's location, and how telemetry from a sandbox reaches the collector through the host's allowed routes.
+- How each record gets its session's environment, schedule and role.
+- What each agent host sends, how Antigravity's sessions give the same evidence without OTLP, and whether OpenCode exports OTLP.
+- What a launch record holds: every file and tool a host will read, followed to its target, with its SHA-256 and version.
+- How long telemetry stays in hot and in warm storage, and how it relates to the evidence archive.
+- What stays out of the records, prompt text among it, unless the Owner turns it on.
+
+<a id="d8"></a>
+
+#### 11.3.8. D8: Language processors
+
+Specify the language processors that [Language processors](#language-processors) describes. [Workstation language processor design (#708)](https://github.com/NobleFactor/noblefactor-engprod/issues/708) owns these questions:
+
+- Which language processors each language needs, Go, Bash, PowerShell, Starlark and Markdown among them, and at which versions.
+- Where the sandbox gets them, and how one source serves every role and host.
+- How each agent host reaches the language servers through its plugin interface, and the editor through its extensions.
+- Whether clients share a language server process, and how each pinned host and plugin path is qualified.
+- How a session's records show which language processors each agent used ([D7](#d7)).
+
 ## 12. Glossary
 
 These terms name the environment, role, access, and evidence concepts used in this design.
@@ -943,6 +984,8 @@ These terms name the environment, role, access, and evidence concepts used in th
 | Creation intent | Durable record of a pending native-session creation, used to reconcile an unknown reply |
 | Binding revision | Version of a retained role binding, used to identify the selected mapping |
 | Candidate | Exact asset revisions submitted for a check, review, or commit |
+| Language processor | Tool that reads or checks one language's source, such as a language server |
+| OTLP | OpenTelemetry protocol, over which agent hosts send telemetry to a collector |
 | Session succession | Owner-approved replacement after original-session recovery is exhausted, preserving prior identity and evidence |
 | Native-state restoration | Recovery using the native host's conversation state, distinct from reconstruction using archive evidence |
 | Provenance | Source identity and transformation evidence connecting retained material to its origin |
