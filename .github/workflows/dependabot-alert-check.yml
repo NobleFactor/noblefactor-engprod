@@ -1,0 +1,131 @@
+# The daily check that Dependabot alerts are on in every NobleFactor repository (noblefactor-engprod#705). It turns
+# back on any that are off, and checks that the enforced configuration "NobleFactor dependency alerts" still holds them
+# on. When anything is off, or a manual run asks for a test notice, it comments on noblefactor-engprod#699 mentioning
+# the organization's owners. The noblefactor-automation app posts the comment, so GitHub emails them.
+#
+# The app needs Administration (read and write) on repositories, and Administration and Members (read-only) on the
+# organization.
+name: Dependabot alert check
+on:
+  schedule:
+    - cron: "23 16 * * *"
+  workflow_dispatch:
+    inputs:
+      test_notice:
+        description: Comment on #699 even when nothing is off, to show that the notice reaches the owners
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ORGANIZATION: ${{ github.repository_owner }}
+      CONFIGURATION: NobleFactor dependency alerts
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v3.3.0
+        with:
+          client-id: ${{ vars.ISSUE_TRACKING_CLIENT_ID }}
+          private-key: ${{ secrets.NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-administration: write
+          permission-organization-administration: read
+          permission-members: read
+          permission-issues: write
+      - name: Check the alerts and the configuration
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          set -euo pipefail
+          report="${RUNNER_TEMP}/report.md"
+          : >"${report}"
+
+          # Records something that is off, for the notice.
+          problem() {
+              echo "- $1" >>"${report}"
+              echo "$1"
+          }
+
+          # Prints on or off for one repository's Dependabot alerts, and fails on any other answer.
+          alerts() {
+              local answer
+              if answer="$(gh api "repos/${ORGANIZATION}/$1/vulnerability-alerts" 2>&1)"; then
+                  echo on
+              elif [[ "${answer}" == *'(HTTP 404)'* ]]; then
+                  echo off
+              else
+                  echo "${answer}" >&2
+                  return 1
+              fi
+          }
+
+          names="$(gh api --paginate "orgs/${ORGANIZATION}/repos?per_page=100&type=all" \
+              --jq '.[] | select(.archived | not) | .name')"
+          [[ -n "${names}" ]] || {
+              echo 'The check found no repositories.' >&2
+              exit 1
+          }
+          mapfile -t repositories <<<"${names}"
+
+          for repository in "${repositories[@]}"; do
+              state="$(alerts "${repository}")"
+              [[ "${state}" == off ]] || continue
+              gh api --method PUT "repos/${ORGANIZATION}/${repository}/vulnerability-alerts" --silent
+              state="$(alerts "${repository}")"
+              if [[ "${state}" == on ]]; then
+                  problem "Dependabot alerts were off in ${repository}. This run turned them back on."
+              else
+                  problem "Dependabot alerts are off in ${repository}, and this run could not turn them back on."
+              fi
+          done
+
+          found="$(gh api --paginate "orgs/${ORGANIZATION}/code-security/configurations" \
+              --jq '.[] | select(.name == env.CONFIGURATION) | "\(.id) \(.enforcement) \(.dependency_graph) \(.dependabot_alerts)"')"
+          if [[ -z "${found}" ]]; then
+              problem "The configuration \"${CONFIGURATION}\" is gone."
+          else
+              read -r id enforcement graph dependabot <<<"${found}"
+              [[ "${enforcement}" == enforced ]] || problem "\"${CONFIGURATION}\" is no longer enforced: ${enforcement}."
+              [[ "${graph}" == enabled ]] || problem "\"${CONFIGURATION}\" no longer turns on the dependency graph: ${graph}."
+              [[ "${dependabot}" == enabled ]] || problem "\"${CONFIGURATION}\" no longer turns on Dependabot alerts: ${dependabot}."
+              enforced="$(gh api --paginate "orgs/${ORGANIZATION}/code-security/configurations/${id}/repositories?per_page=100" \
+                  --jq '.[] | select(.status == "enforced") | .repository.name')"
+              for repository in "${repositories[@]}"; do
+                  grep --quiet --line-regexp --fixed-strings -- "${repository}" <<<"${enforced}" ||
+                      problem "\"${CONFIGURATION}\" is not enforced on ${repository}."
+              done
+              default="$(gh api "orgs/${ORGANIZATION}/code-security/configurations/defaults" \
+                  --jq ".[] | select(.configuration.id == ${id}) | .default_for_new_repos")"
+              [[ "${default}" == all ]] || problem "\"${CONFIGURATION}\" is no longer the default for new repositories."
+          fi
+
+          touch "${RUNNER_TEMP}/finished"
+          [[ ! -s "${report}" ]] || exit 1
+          echo "Dependabot alerts are on in all ${#repositories[@]} repositories, and \"${CONFIGURATION}\" holds them on."
+      - name: Tell the owners
+        if: failure() || inputs.test_notice
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          report="${RUNNER_TEMP}/report.md"
+          owners="$(gh api --paginate "orgs/${ORGANIZATION}/members?role=admin" --jq '.[] | "@" + .login' | paste -sd ' ' -)"
+          {
+              if [[ ! -e "${RUNNER_TEMP}/finished" ]]; then
+                  echo "${owners}: the daily Dependabot alert check stopped before it finished. Its log says why."
+              elif [[ -s "${report}" ]]; then
+                  echo "${owners}: the daily Dependabot alert check found something off."
+              else
+                  echo "${owners}: this is a test notice from the daily Dependabot alert check. Nothing is off."
+              fi
+              if [[ -s "${report}" ]]; then
+                  echo
+                  cat "${report}"
+              fi
+              echo
+              echo "Run: ${RUN_URL}"
+          } >"${RUNNER_TEMP}/comment.md"
+          gh issue comment 699 --repo "${GITHUB_REPOSITORY}" --body-file "${RUNNER_TEMP}/comment.md"
