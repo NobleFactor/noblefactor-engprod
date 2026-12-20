@@ -2,7 +2,7 @@
 title: "Agentic developer workstation architecture decisions"
 status: draft
 created: 2026-11-19
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 <a id="agentic-developer-workstation-decisions"></a>
@@ -11,7 +11,7 @@ updated: 2026-12-19
 
 [System design](agentic-developer-workstation.md) · [Roadmap](../roadmaps/agentic-developer-workstation.md) · [Control-plane RFC](workstation/1-control-plane.md) · [Control-plane decisions](workstation/1-control-plane.decisions.md)
 
-These architecture decision records (ADRs) use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record the approved boundaries from the source plan. W6 records shared agent assets, W7 the one-off independent audit, W8 the withdrawal of the storage-uniformity preference, W9 environment role configuration, W10 the telemetry collector's placement, and W11 language servers in the sandbox. The overall design remains Draft. W4 and W5 are proposals. D1–D8 remain open. These records keep the approval of a choice separate from its implementation and qualification.
+These architecture decision records (ADRs) use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record the approved boundaries from the source plan. W6 records shared agent assets, W7 the one-off independent audit, W8 the withdrawal of the storage-uniformity preference, W9 environment role configuration, W10 the telemetry collector's placement, W11 language servers in the sandbox, W12 the three role bindings in each environment, W13 the opening of implementation schedules, W14 design questions during implementation, and W15 the qualification of the four hosts in two environments. The overall design remains Draft. W4 and W5 are proposals. D1–D8 remain open. These records keep the approval of a choice separate from its implementation and qualification.
 
 <a id="w1"></a>
 
@@ -326,3 +326,95 @@ recorded_at: '2026-12-19T22:03:55Z'
 ## 19. Specify the language processors
 
 [Open question D8: Language processors](agentic-developer-workstation.md#d8).
+
+<a id="w12"></a>
+
+## 20. Bind three roles in each environment, with one Developer for each schedule
+
+Each schedule's environment binds three roles: the Developer, the Technical Reviewer and the Standards Auditor. A schedule has one Developer, which wears the designer hat on a design schedule and the implementer hat on an implementation schedule. The Developer can run helpers, such as subagents, under its own session. A helper gets no role binding, so the environment keeps the one binding for each role that [W9](#environment-role-configuration-decision) sets.
+
+On 2026-12-16 the Owner ruled that the five agent roles become three, and on 2026-12-18 that a schedule has one Developer. The handbook's [decision 69](../engineering/review/decisions.md#decision-69) records the change and the Owner's reason for retiring the Planner: a plan isn't complete until its work is complete, so the Developer who does the work keeps the plan. The control plane gives each environment the same three bindings, keyed `developer`, `reviewer` and `auditor`, in [WCP-010](workstation/1-control-plane.decisions.md#10-give-each-environment-three-role-bindings-keyed-developer-reviewer-and-auditor).
+
+The technical review of the [plan for #698](../plans/doc/698-three-roles.md) found that this design binds one session to each role in an environment, so nothing would tell two Developers on one schedule apart. It offered two remedies: tell several Developers apart in session names, handoff addresses and bindings, or allow one Developer for each schedule. The Owner chose one Developer, which leaves the bindings of W9 and the session names unchanged. The Owner's ruling names no alternative to the three roles themselves.
+
+The design's [role table](agentic-developer-workstation.md#41-persistent-specialists), its profiles and its requirement R3 name the three roles. A helper stays under its Developer's session and adds no role.
+
+```yaml
+id: W12
+status: accepted
+supersedes: []
+proposed_by: David Noble and Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-18'
+recorded_at: '2026-12-20T19:13:48Z'
+```
+
+<a id="w13"></a>
+
+## 21. Have the design schedule's Developer open the implementation schedules
+
+As the last step of a design, the design schedule's Developer proposes the implementation schedules and their issues from the roadmap. Once the Owner approves, it opens them with the `open-implementation-schedule` skill and hands each schedule to its own Developer, which plans that schedule's issues.
+
+Before the change, the Planner turned a finished design into implementation issues, plans and schedules, and stayed on as a planning consultant. The technical review of the [plan for #698](../plans/doc/698-three-roles.md) found that retiring the Planner left no one to do that job. On 2026-12-18 the Owner gave it to the design schedule's Developer and added the skill to the change. Each implementation schedule's Developer plans its own issues, because the Developer who does the work keeps its plan ([decision 69](../engineering/review/decisions.md#decision-69)).
+
+Neither the review nor the ruling names an alternative.
+
+[Implementation schedules](../engineering/work-organization.md#implementation-schedules) in the handbook holds the rule, and the design's [design and planning workflow](agentic-developer-workstation.md#43-move-from-designer-to-planner) applies it. [D1](agentic-developer-workstation.md#d1) stays open: it asks how runtime references and evidence carry into the implementation schedules, not who opens them.
+
+```yaml
+id: W13
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-18'
+recorded_at: '2026-12-20T19:13:48Z'
+```
+
+<a id="w14"></a>
+
+## 22. Take a design question found during implementation to the Owner
+
+A Developer who finds the design wrong during implementation stops work on the issue and takes the question to the Owner. If the design must change, a Developer makes the change with the designer hat: on the design's own schedule while that schedule is open, otherwise on a design schedule the Owner opens. The design change's issue blocks the implementation issue until the change merges.
+
+A schedule's class gives its Developer one hat, so an implementation schedule has no designer of its own to answer a design question. The technical review of the [plan for #698](../plans/doc/698-three-roles.md) found that this design didn't say whether such a Developer changes the design itself or sends the question back to a design schedule. Claude Code proposed this rule in the plan, and the Owner approved the plan on 2026-12-19.
+
+The other choice the review named was for the implementation schedule's Developer to change the design itself. Claude Code rejected it because that Developer would wear the designer hat on an implementation schedule, against the class rule of [W12](#w12), and would change the design before the Owner had seen the question.
+
+[Design questions during implementation](../engineering/work-organization.md#design-questions-during-implementation) in the handbook holds the rule, and the design's [scheduled work](agentic-developer-workstation.md#design-questions-during-implementation) applies it. The handbook's [decision 69](../engineering/review/decisions.md#decision-69) records it with the three roles.
+
+```yaml
+id: W14
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-19'
+recorded_at: '2026-12-20T19:13:48Z'
+```
+
+<a id="w15"></a>
+
+## 23. Qualify the four hosts with three roles in two schedules' environments
+
+The workstation qualifies all four hosts with the three roles in two schedules' environments. One schedule's environment binds the three roles to three hosts, and a second schedule's environment binds a role to the fourth host.
+
+Requirement R3 asks for three roles on four hosts, and an environment binds each role once ([W12](#w12)), so one environment uses at most three hosts at a time. The technical review of the [plan for #698](../plans/doc/698-three-roles.md) found that one environment could no longer meet the qualification, which asked for five roles in one environment. Claude Code proposed the two environments in the plan, and the Owner approved the plan on 2026-12-19.
+
+The rejected alternative is moving a role to the fourth host within one environment, through session succession. The design's [environment role configuration](agentic-developer-workstation.md#environment-role-configuration) lets a role change host within an environment only that way, and [W3](#w3) allows a successor only after a disaster exhausts the original session's restoration and the Owner approves the successor. The review also named a second Developer on the schedule, which W12 rules out.
+
+The design's [quality requirements](agentic-developer-workstation.md#10-quality-and-acceptance) set the qualification, and the [roadmap](../roadmaps/agentic-developer-workstation.md) plans it in its first wave. The handbook's [decision 69](../engineering/review/decisions.md#decision-69) records the three roles.
+
+```yaml
+id: W15
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-19'
+recorded_at: '2026-12-20T19:13:48Z'
+```

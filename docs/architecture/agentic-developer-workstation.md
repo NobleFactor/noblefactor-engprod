@@ -3,12 +3,12 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Agentic developer workstation
 
-The workstation gives a developer five persistent agent roles inside a schedule's SBX sandbox. Desktop and iPad editors open views of those roles through shell profiles. Work, conversation identity and evidence survive short PR cycles and device changes.
+The workstation gives an engineer three persistent agent roles inside a schedule's SBX sandbox: a Developer, a Technical Reviewer and a Standards Auditor. Desktop and iPad editors open views of those roles through shell profiles. Work, conversation identity and evidence survive short PR cycles and device changes.
 
 This is a proposed system design. The [roadmap](../roadmaps/agentic-developer-workstation.md) defines delivery and qualification; the [decision companion](agentic-developer-workstation.decisions.md) records significant choices and links to the [open questions in this design](#113-open-architecture-questions); and the [workstation control-plane RFC](workstation/1-control-plane.md) and its [decision companion](workstation/1-control-plane.decisions.md) specify the concrete control-plane resource schemas, wire facade, host recovery boundaries, and DevLore lifecycle interface under D6. The [workstation sandbox RFC](workstation/2-sandbox.md) and its [decision companion](workstation/2-sandbox.decisions.md) specify what a schedule's sandbox holds and the sandbox's side of those interfaces.
 
@@ -24,7 +24,7 @@ A schedule changes as design, implementation and tests reveal work. The develope
 
 Conversation summaries alone cannot preserve the original reasons, rejected alternatives, uncertainty or verification results. The system needs durable work, access to original evidence and a documented development method exercised through realistic scenarios.
 
-The workstation is for an engineer directing several coding agents across work that spans multiple pull requests. Consider a Friday handoff. The designer has recorded a decision, the coder has partially staged a change, and the reviewer is waiting for approval. On Monday, the engineer returning to the schedule should be able to see what was decided, recover the staged work, and identify who can authorize the next action. A team use case to validate is whether an authorized colleague can take over that same work without first reconstructing it with the original engineer.
+The workstation is for an engineer directing several coding agents across work that spans multiple pull requests. Consider a Friday handoff. The schedule's Developer has recorded a decision and partially staged a change, and the Technical Reviewer is waiting for approval. On Monday, the engineer returning to the schedule should be able to see the decision, recover the staged work, and identify who can authorize the next action. A team use case to validate is whether an authorized colleague can take over that same work without first reconstructing it with the original engineer.
 
 <a id="2-goals-and-scope"></a>
 
@@ -40,7 +40,7 @@ David Noble owns the architecture. The [engineering handbook schedule](https://g
 | --- | --- | --- |
 | R1 | Preserve human direction | Assignments, approvals, amendments and consequential actions retain their authority and source |
 | R2 | Keep continuity across a schedule | PR cycles preserve its environment, role identities, unfinished work and useful sessions |
-| R3 | Support five roles on four hosts | Designer, planner, coder, standards auditor and reviewer have separate contexts on Antigravity, Claude, Codex or OpenCode inside SBX |
+| R3 | Support three roles on four hosts | Developer, Technical Reviewer and Standards Auditor have separate contexts on Antigravity, Claude, Codex or OpenCode inside SBX |
 | R4 | Work across devices | Desktop and iPad editors open profiles onto the same running roles |
 | R5 | Use original evidence while working | Scoped retrieval returns exact sources, citations, surrounding context and visible gaps |
 | R6 | Load governing instructions | Roles load the approved common and role reading sets at startup and after compaction |
@@ -112,7 +112,7 @@ Native host servers own their sessions, primary agents and delegated execution. 
 
 The launcher, access routing, policy distribution and private archive run outside schedule sandboxes. Their logical separation permits them to remain available when a sandbox stops; they may share a physical machine with SBX.
 
-A design runs on a schedule with separate design and roadmap issues. The Designer supplies the design, its architecture decisions, and a roadmap directly from the approved problem and scope. The Planner uses these assets to prepare implementation issues, plans, and schedules and remains a consultant throughout. [D1](agentic-developer-workstation.decisions.md#d1) covers continuity from a design schedule into implementation schedules.
+A design runs on a design schedule with separate design and roadmap issues. Its Developer wears the designer hat and supplies the design, its architecture decisions, and a roadmap directly from the approved problem and scope. As the design's last step, that Developer proposes the implementation schedules and their issues from the roadmap, and opens them once the Owner approves. Each implementation schedule's own Developer wears the implementer hat and plans the schedule's issues. [D1](agentic-developer-workstation.decisions.md#d1) covers continuity from a design schedule into implementation schedules.
 
 <a id="5-system-architecture"></a>
 
@@ -155,7 +155,7 @@ flowchart TB
         end
 
         subgraph Managed["Sessions and execution managed by the native host"]
-            Roles["Role sessions created on demand<br/>Designer, Planner, Coder, Auditor, Reviewer"]
+            Roles["Role sessions created on demand<br/>Developer, Technical Reviewer, Standards Auditor"]
             Primary["One primary agent per role session"]
             Children["Optional sub-agents and helper processes"]
             Roles --> Primary
@@ -196,23 +196,21 @@ flowchart TB
     OpenCode --> Models
 ```
 
-The role-session group represents five contexts distributed among selected hosts. It does not require a copy of every role on every host. A native server can serve several roles; its internal mapping of agents to operating-system processes is host-specific.
+The role-session group represents three contexts distributed among selected hosts. It doesn't require a copy of every role on every host. A native server can serve several roles; its internal mapping of agents to operating-system processes is host-specific.
 
 <a id="41-persistent-specialists"></a>
 
 ### 5.1 Roles
 
-Each specialist leads this work within the stated authority.
+Each environment binds three roles, and each role leads this work within the stated authority. A schedule has one Developer, which wears the hat that the schedule's class sets.
 
 | Role | Work it leads | Authority boundary |
 | --- | --- | --- |
-| Designer | Design documents, their architecture decisions, and a roadmap | Proposes design; edits authorized design assets |
-| Planner | Schedules, issue plans, dependencies, amendments, and ongoing planning advice | Proposes commitments; applies only authorized tracker changes |
-| Coder | Implementation, debugging, tests, and correction of findings | Writes the assigned workspace within current authorization |
-| Standards auditor | Standards checks, early findings, and final compliance evidence | Reads identified source and policy and records findings; does not rewrite the implementation it audits |
-| Reviewer | Correctness, regression risk, design fit, and verification | Reviews identified inputs independently and participates in closing review |
+| Developer | With the designer hat, on a design schedule: design documents, their architecture decisions, a roadmap, and the implementation schedules it proposes from that roadmap. With the implementer hat, on an implementation schedule: issue plans, dependencies, amendments, implementation, debugging, tests, and correction of findings | Proposes designs and commitments; edits authorized assets, writes the assigned workspace, and applies only authorized tracker changes, within current authorization |
+| Technical Reviewer | Correctness, regression risk, design fit, and verification | Reviews identified inputs independently and participates in closing review |
+| Standards Auditor | Standards checks, early findings, and final compliance evidence | Reads identified source and policy and records findings; doesn't rewrite the implementation it audits |
 
-Roles remain available for iterative work. A designer can revisit an interface during coding, and a planner can amend proposed work after a test exposes a dependency. [Roles (#460)](https://github.com/NobleFactor/noblefactor-engprod/issues/460) and the closing-review contract define authority and independence.
+Roles remain available for iterative work. When a test exposes a dependency, the Developer amends its plan and proposes the change to its schedule. It can run helpers, such as subagents, under its own session, and a helper has no role binding of its own. A Developer who finds the design wrong during implementation takes the question to the Owner, as [design questions](#design-questions-during-implementation) sets out. [Roles (#460)](https://github.com/NobleFactor/noblefactor-engprod/issues/460) and the closing-review contract define authority and independence.
 
 <a id="53-common-host-driver-contract"></a>
 
@@ -241,7 +239,7 @@ Pin host releases, model and provider settings, instructions, tools, and validat
 
 ### 5.3 Editors and profiles
 
-Designer, planner, coder, auditor and reviewer profiles identify a logical role, guest workspace and common role-view entry point. Bindings resolve mutable host/session IDs; device configuration does not embed those IDs or credentials. Each open creates its own terminal presentation.
+Developer, Technical Reviewer and Standards Auditor profiles identify a logical role, guest workspace and common role-view entry point. The Developer's profile opens the schedule's one Developer, whichever hat it wears. Bindings resolve mutable host/session IDs; device configuration doesn't embed those IDs or credentials. Each open creates its own terminal presentation.
 
 An editor service owns its backend, device connections, terminals and attachment clients. A transient reconnect resolves the intended backend. An additional device can use another independently configured backend inside the same sandbox.
 
@@ -252,11 +250,11 @@ sequenceDiagram
     participant Host as Existing role session
     participant B as Editor server B
     participant Pad as iPad browser editor
-    Mac->>A: Open designer shell profile
+    Mac->>A: Open Developer shell profile
     A->>Host: Guest-side launcher resolves binding and attaches
     Host-->>A: Current history, events and pending questions
     A-->>Mac: Terminal view
-    Pad->>B: Open the same designer profile
+    Pad->>B: Open the same Developer profile
     B->>Host: Another guest-side client attaches to that binding
     Host-->>B: Current history, events and pending questions
     B-->>Pad: Independent terminal view
@@ -289,7 +287,7 @@ The handbook supplies approved common/role reading sets, and the [shared agent a
 The [shared layout](agentic-developer-workstation.decisions.md#w6) gives Antigravity (`agy`), Claude Code, Codex, and OpenCode one source for rules and skills. The source is noblefactor-engprod's `Home/common/.config/agents` in the base layer. Each host reads the paths below. The folder holds two things:
 
 - `AGENTS.md`, the shared rules. It names the engineering handbook's common commandments and role pages, so the rules lead every host to the handbook.
-- `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `confirm-issue-closure`, `get-schedule-assignment`, `get-schedule-status`, `request-review`, `show-review-findings`, `start-design-schedule`, `submit-owner-script`, and `write-engineering-document`. The assignment and status skills moved here from Claude Code's folder unchanged, so when `NFEP_AGENT_SCHEDULE` is unset, `get-schedule-assignment` still looks for the schedule in Claude Code's session record, and on another host it answers `none`. Reshaping both for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560).
+- `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `confirm-issue-closure`, `get-schedule-assignment`, `get-schedule-status`, `open-design-schedule`, `open-implementation-schedule`, `request-review`, `show-review-findings`, `submit-owner-script`, and `write-engineering-document`. The assignment and status skills moved here from Claude Code's folder unchanged, so when `NFEP_AGENT_SCHEDULE` is unset, `get-schedule-assignment` still looks for the schedule in Claude Code's session record, and on another host it answers `none`. Reshaping both for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560).
 
 The hosts discover the following paths on the workstation.
 
@@ -325,7 +323,7 @@ Each environment has a versioned configuration applied to its active SBX sandbox
 
 The control plane uses DevLore to manage the environment and selected native hosts. Within each environment, each role has one authoritative binding. Host selection is a setting in that binding, not a second identity under which another copy of the role can be created. Additional terminal views attach to the same native conversation.
 
-Configuration states the intended model; the host reports the model actually used. Record provider, model identifier, and family against the affected work. The Standards auditor must use a different model family from every builder of the candidate. A distinct host name or role label does not establish that independence. If the configured auditor is ineligible or its model is unknown, report the conflict to the Owner and retain the existing binding. The Owner may authorize a [one-off audit](#compliance-audit-flow) by an eligible third model family for the identified candidate, preserving the assigned auditor's conversation and binding.
+Configuration states the intended model; the host reports the model actually used. Record provider, model identifier, and family against the affected work. The Standards Auditor must use a different model family from every builder of the candidate. A distinct host name or role label doesn't establish that independence. If the configured auditor is ineligible or its model is unknown, report the conflict to the Owner and retain the existing binding. The Owner may authorize a [one-off audit](#compliance-audit-flow) by an eligible third model family for the identified candidate, preserving the assigned auditor's conversation and binding.
 
 Reviewed settings changes follow [I7](#i7-configuration-native-session-controls-and-delegation). Compatible changes preserve conversation identity. A different host preference does not authorize a new role conversation or bypass [session succession](#84-session-succession). The [configuration decision](agentic-developer-workstation.decisions.md#environment-role-configuration-decision) records the responsibilities. [Developer control (#517)](https://github.com/NobleFactor/noblefactor-engprod/issues/517) owns configuration formats, revisions, and durable bindings; [Agent hosts (#459)](https://github.com/NobleFactor/noblefactor-engprod/issues/459) owns application through the native hosts. Their implementation plans define delivery.
 
@@ -361,9 +359,9 @@ The runtime distinguishes environment readiness, editor access, server readiness
 
 #### 6.1.1 Design and planning
 
-The Owner approves a design schedule with at least two issues: design and roadmap. The Designer works from the agreed problem and scope and produces the design, its architecture decisions, and roadmap directly, without a plan for writing them. The Owner reviews these assets. The handoff identifies accepted requirements, remaining proposals, interface owners, dependencies, and the first useful increment.
+The Owner approves a design schedule with at least two issues: design and roadmap. The design schedule's Developer wears the designer hat, works from the agreed problem and scope, and produces the design, its architecture decisions, and roadmap directly, without a plan for writing them. The Owner reviews these assets. The roadmap's handoff identifies accepted requirements, remaining proposals, interface owners, dependencies, and the first useful increment.
 
-The planner proposes Tasks and Bugs under their owning Features, retains cross-owner dependencies, and creates one or more bounded schedules through the approved process. Each implementation issue receives its plan before implementation begins.
+As the design's last step, the same Developer proposes one or more bounded implementation schedules from the roadmap, with their Tasks and Bugs under their owning Features and their cross-owner dependencies. Once the Owner approves, it opens them with the `open-implementation-schedule` skill and hands each to its own Developer, as [implementation schedules](../engineering/work-organization.md#implementation-schedules) sets out. That Developer wears the implementer hat and plans each issue before implementation begins.
 
 A Scenario describes an experience; a Schedule orders the Tasks/Bugs that advance or walk it. [Portable tooling (#152)](https://github.com/NobleFactor/noblefactor-engprod/issues/152) and its [project-membership record](https://github.com/NobleFactor/noblefactor-engprod/issues/152#issuecomment-6661940131) illustrate a journey spanning owners while discovered work moves into Triage or schedules with its origin retained. Apply the [current Scenario model](../issue-standards.md#scenarios).
 
@@ -373,11 +371,15 @@ The first proposed implementation schedule walks selected scenarios and records 
 
 #### 6.1.2 Scheduled work
 
-The developer selects an Owner-approved schedule. The control plane resolves its environment and starts or resumes SBX. Opening a role profile resolves its server and role binding through I1/I2.
+The engineer selects an Owner-approved schedule. The control plane resolves its environment and starts or resumes SBX. Opening a role profile resolves its server and role binding through I1/I2.
 
 Before tool use, the role loads the required common and role instructions. It also loads its source, plan, permissions, and checkpoint. The incident record supplies evidence rather than compulsory startup reading.
 
-The developer opens useful roles, inspects source/diffs and gives bounded assignments. The coder implements/tests; the designer answers design questions; the planner proposes scope changes; the auditor records findings and rechecks corrections; the reviewer assesses identified results independently. Disconnection leaves the same authority and pending approvals in force.
+The engineer opens useful roles, inspects source and diffs, and gives bounded assignments. On an implementation schedule, the Developer plans, implements and tests, and proposes scope changes; the Standards Auditor records findings and rechecks corrections; the Technical Reviewer assesses identified results independently. Disconnection leaves the same authority and pending approvals in force.
+
+<a id="design-questions-during-implementation"></a>
+
+A Developer who finds the design wrong during implementation stops work on the issue and takes the question to the Owner. If the design must change, a Developer makes the change with the designer hat: on the design's own schedule while that schedule is open, otherwise on a design schedule the Owner opens. The design change's issue blocks the implementation issue until the change merges. [Work organization](../engineering/work-organization.md#design-questions-during-implementation) holds this rule, and [W14](agentic-developer-workstation.decisions.md#w14) records it for this design.
 
 <a id="45-leave-the-desktop-and-continue-from-an-ipad"></a>
 
@@ -488,8 +490,8 @@ sequenceDiagram
     participant B as Editor profile B
     participant L as Lifecycle and host driver
     participant H as Native host server
-    A->>L: Open coder
-    B->>L: Open the same coder
+    A->>L: Open Developer
+    B->>L: Open the same Developer
     L->>L: Coordinate server startup and resolve role state
     L->>L: Persist one first-creation intent
     L->>H: Create role for that intent with startup context
@@ -583,13 +585,13 @@ sequenceDiagram
     participant B as iPad editor and profile
     participant D as Role attachment driver
     participant H as Native host server
-    A->>D: Attach to coder
+    A->>D: Attach to Developer
     D->>H: Attach to recorded native ID
     H-->>D: History, current status and pending questions
     D-->>A: Current role view
     A--xD: Connection lost
     Note over D,H: Role work and authority remain unchanged
-    B->>D: Open the same coder profile
+    B->>D: Open the same Developer profile
     D->>H: Resolve current binding and attach
     H-->>D: Current state and available history
     D-->>B: Independent view of the same conversation
@@ -713,7 +715,7 @@ Native delegation creates children under the primary session's assignment and pe
 
 [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns audit routing and commit-trigger implementation under the [handbook compliance policy](../engineering/agent-operation.md#compliance-auditing). The role-context work supplies policy and shared role resources.
 
-An audit is requested on demand or through an enabled commit trigger after the existing pre-commit checks pass. The shared compliance policy governs which requests are required and when blocking is enabled. The request identifies the exact changes, base and candidate versions, builder model evidence, applicable requirements, and check results. The request resolves the environment's Compliance auditor through its existing role binding and checks independence before the assessment begins.
+The Owner or the Developer requests an audit on demand, or an enabled commit trigger requests one after the existing pre-commit checks pass. The shared compliance policy governs which requests are mandatory and when blocking takes effect. The request identifies the exact changes, base and candidate versions, builder model evidence, applicable requirements, and check results. The request resolves the environment's Standards Auditor through its existing role binding and checks independence before the assessment begins.
 
 If that auditor helped build the candidate or its independence cannot be established, report the conflict. The Owner may authorize a one-off audit by an eligible third model family independent of every builder. Give that auditor a request-specific assignment rather than a second persistent environment and role binding. Keep the assigned auditor's conversation and binding unchanged. Record the approval, exact candidate and base, original binding reference, actual auditor and model, and results with the audit request and introducing PR. If no eligible auditor is available, report the audit as unresolved; do not change the binding or claim an independent pass.
 
@@ -806,6 +808,13 @@ Use the [decision-record standard](../standards/documentation.md#decision-record
 
 The [decision companion](agentic-developer-workstation.decisions.md) records editor access, native server ownership, session succession, shared agent assets, environment role configuration, one-off independent audits, the storage criteria, the telemetry collector's placement and language servers in the sandbox. It also records proposals for runtime lifetime and shared archive placement, with links to the unresolved D1–D8 questions.
 
+Four records in the companion carry the handbook's [three-role decision](../engineering/review/decisions.md#decision-69) into this design:
+
+- [W12](agentic-developer-workstation.decisions.md#w12) binds the Developer, the Technical Reviewer and the Standards Auditor in each environment, with one Developer for each schedule.
+- [W13](agentic-developer-workstation.decisions.md#w13) has the design schedule's Developer propose and open the implementation schedules.
+- [W14](agentic-developer-workstation.decisions.md#w14) sends a design question found during implementation to the Owner.
+- [W15](agentic-developer-workstation.decisions.md#w15) qualifies the four hosts in two schedules' environments.
+
 The [workstation control plane](workstation/1-control-plane.md) and its [accepted architecture decisions](workstation/1-control-plane.decisions.md) specify the DevLore interface under D6.
 
 
@@ -828,7 +837,7 @@ The following scenarios measure the identity, authority, evidence, and recovery 
 | Session recovery | Restore original native state, or exhaust that restoration and approve a successor | Retain the original ID and recovery evidence; fence the old authority before cutover | A restored session retains its ID; succession has one active binding, recorded approval, and no active old authorization |
 | Configuration consistency | A role reads revised resources | Record supplied and read revisions separately | Every claimed loaded resource has matching version and read evidence; publication alone yields no loading claim |
 
-Qualify all four host paths and five independent roles in one SBX environment. Demonstrate shared-server context separation, all eight startup combinations, I1–I7 outcomes, simultaneous desktop and iPad views, concurrent creation and lost-response reconciliation, approvals across views, and stop/resume at the intended scope.
+Qualify all four host paths with the three roles in two schedules' environments. One environment binds the three roles to three hosts, and the second binds a role to the fourth host, because a role changes host within an environment only through [session succession](#84-session-succession) ([W15](agentic-developer-workstation.decisions.md#w15)). Demonstrate shared-server context separation, all eight startup combinations, I1–I7 outcomes, simultaneous desktop and iPad views, concurrent creation and lost-response reconciliation, approvals across views, and stop/resume at the intended scope.
 
 Exercise schedule amendments and repeated PR merges, evidence use before compaction, startup/post-compaction reading, original-session restoration, approved succession with visible gaps, and DevLore lifecycle management. Accept the methodology and its use on real assignments alongside the platform.
 
@@ -862,7 +871,7 @@ These open choices require the named owners and evidence.
 
 | ID | Open decision | Resolution owner and evidence |
 | --- | --- | --- |
-| D1 | Continuity from a design schedule into implementation schedules | Designer and Planner under #517; preserve source and evidence identity and one sandbox per schedule |
+| D1 | Continuity from a design schedule into implementation schedules | The Developers of the design schedule and of the implementation schedules, under #517; preserve source and evidence identity and one sandbox per schedule |
 | D2 | Editor/backend product, shell profiles, independent instances, transport, and per-client routing | #517/#520; demonstrate simultaneous desktop and iPad access, all eight startup combinations, and profile-launched role views inside SBX |
 | D3 | Exact host capabilities, shared-server configuration, and input/approval behavior | #459 with #517; qualify session separation, creation discovery, native session-switch handling, and versioned failure behavior |
 | D4 | Original-artifact layout, retention, and recovery acknowledgments | #490/#492/#496; scoped retrieval and a complete restore |
@@ -885,11 +894,11 @@ The [roadmap](../roadmaps/agentic-developer-workstation.md#8-decisions-and-depen
 
 #### 11.3.1. D1: Continuity between design and implementation schedules
 
-Design runs on a schedule with separate design and roadmap issues. The Designer delivers the design, its architecture decisions, and roadmap directly. The [role-deliverables decision](../engineering/review/decisions.md#decision-64) records this requirement.
+Design runs on a design schedule with separate design and roadmap issues. Its Developer delivers the design, its architecture decisions, and roadmap directly, as the [role-deliverables decision](../engineering/review/decisions.md#decision-64) requires. As the design's last step, that Developer opens the implementation schedules from the roadmap once the Owner approves them, and each implementation schedule's own Developer plans its issues ([W13](agentic-developer-workstation.decisions.md#w13)).
 
 The remaining open choice is how runtime references and evidence carry from that design schedule into one or several implementation schedules. Preserve source identities, approved access, and one active sandbox per schedule; do not silently move a role session between schedules.
 
-Designer and Planner work under [Developer control (#517)](https://github.com/NobleFactor/noblefactor-engprod/issues/517) resolves that continuity contract through [S1 and Wave 0](../roadmaps/agentic-developer-workstation.md#6-scenario-walkthroughs-and-qualification-obligations).
+The Developers of the design schedule and of its implementation schedules resolve that continuity contract under [Developer control (#517)](https://github.com/NobleFactor/noblefactor-engprod/issues/517), through [S1 and Wave 0](../roadmaps/agentic-developer-workstation.md#6-scenario-walkthroughs-and-qualification-obligations).
 
 <a id="d2"></a>
 
@@ -974,7 +983,8 @@ These terms name the environment, role, access, and evidence concepts used in th
 | --- | --- |
 | SBX sandbox | Isolated runtime containing the environment's native hosts, editors, and workspace mounts |
 | Schedule | Committed, ordered work in GitHub whose Steps and scope can change through approved amendments |
-| Role | Designer, Planner, Coder, Reviewer, or Standards auditor assignment with its own context |
+| Role | Developer, Technical Reviewer, or Standards Auditor assignment with its own context. Each environment binds each role once |
+| Developer | The role that designs, plans, and implements a schedule's work, one to a schedule. Where this design speaks of the developer or of developer devices, it means the engineer at the workstation and that engineer's devices, not this role |
 | Driver | Adapter that translates common lifecycle operations into a native host's commands and reports its actual capabilities |
 | Profile | Editor configuration that opens a view of one logical role in the assigned environment |
 | Daemon | Background service process that can continue after an editor or terminal view closes |
@@ -992,6 +1002,10 @@ These terms name the environment, role, access, and evidence concepts used in th
 | Qualification | Evidence that a named host, version, and platform meet the assigned requirements on the intended execution path |
 | Environment | Durable schedule-scoped identity and its active SBX binding |
 | Design schedule | Schedule that delivers a design, its architecture decisions, and a roadmap through separate design and roadmap Tasks |
+| Implementation schedule | Schedule that carries out part of an approved design's roadmap; the design schedule's Developer opens it once the Owner approves |
+| Schedule class | Design or implementation; a schedule's class sets the hat its Developer wears |
+| Hat | The kind of work a Developer does: the designer hat on a design schedule, the implementer hat on an implementation schedule |
+| Helper | Agent, such as a subagent, that a Developer runs under its own session, with no role, binding, or session name of its own |
 | One-off audit | Owner-approved audit of one candidate by an eligible independent model family while retaining the assigned auditor's session and binding |
 | Native host | Antigravity, Claude, Codex or OpenCode service owning conversation execution |
 | Native session | Host-owned conversation identified by a persistent native ID |

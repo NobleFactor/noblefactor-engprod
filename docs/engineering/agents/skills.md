@@ -2,7 +2,7 @@
 title: "Shared skills"
 status: draft
 created: 2026-12-11
-updated: 2026-12-19
+updated: 2026-12-20
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---

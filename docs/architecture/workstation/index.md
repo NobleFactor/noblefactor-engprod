@@ -2,7 +2,7 @@
 title: "Workstation architecture"
 status: approved
 created: 2026-12-01
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 <a id="workstation-architecture"></a>
