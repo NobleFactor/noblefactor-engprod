@@ -42,7 +42,7 @@ On 2026-12-18 the Owner added the designs and roadmaps that name or count the ol
 
 On 2026-12-19 the Owner directed that the Developer have a map from each kind of work to its standard. The map stays small: a role keeps the context it spends on tools, techniques and standards small, and the Standards Auditor carries the depth.
 
-Merging closes [#698](https://github.com/NobleFactor/noblefactor-engprod/issues/698). Its parent, [the agent roles (#460)](https://github.com/NobleFactor/noblefactor-engprod/issues/460), stays open: before it closes, a comment on it links each role's definition on `develop` and the closing review that used them, and that review is the work of [#565](https://github.com/NobleFactor/noblefactor-engprod/issues/565). Section 8 lists the open issues that describe five roles, which are revised after this merges.
+Merging closes [#698](https://github.com/NobleFactor/noblefactor-engprod/issues/698). Its parent, [the agent roles (#460)](https://github.com/NobleFactor/noblefactor-engprod/issues/460), stays open: before it closes, a comment on it links each role's definition on `develop` and the closing review that used them, and that review is the work of [#565](https://github.com/NobleFactor/noblefactor-engprod/issues/565). Section 8 lists the open issues that describe five roles, which the Developer revises after this merges.
 
 ## 1. Names
 
@@ -56,8 +56,8 @@ Each role has one name in prose and session names, and one key in role fields an
 
 The names follow these rules:
 
-- The Technical Reviewer and the Standards Auditor keep the keys `reviewer` and `auditor`, so the control plane's `verifier_role` values stay as they are. The keys `designer`, `planner` and `coder` become `developer`.
-- The Technical Reviewer's page keeps its file name, [docs/engineering/agents/reviewer.md](../../engineering/agents/reviewer.md), to match its key.
+- The Technical Reviewer and the Standards Auditor keep the keys `reviewer` and `auditor`, so the control plane's `verifier_role` values don't change. The keys `designer`, `planner` and `coder` become `developer`.
+- The Technical Reviewer's page keeps its filename, [docs/engineering/agents/reviewer.md](../../engineering/agents/reviewer.md), to match its key.
 - A session keeps the form `<schedule> | <title> | <Role>`, with the role's prose name. The review comment's origin block names the role the same way.
 - The Reviewer responsibility in [process](../../engineering/process.md) becomes Technical Reviewer, there and in the plan template's role assignments, so that each role has one name.
 - The workstation design calls the Standards Auditor by three names: Auditor, Standards auditor and Compliance auditor. It uses Standards Auditor throughout.
@@ -69,7 +69,7 @@ The edits write four rules into the handbook and the designs. The Owner decided 
 - **One Developer per schedule.** A schedule has one Developer. The Developer can run helpers, such as subagents, under its own session. A helper has no role or session name of its own.
 - **Opening implementation schedules.** As the last step of a design, the design schedule's Developer proposes the implementation schedules and their issues from the roadmap. Once the Owner approves, it opens them with open-implementation-schedule. Each implementation schedule's Developer plans its own issues.
 - **Design questions during implementation.** An implementer who finds the design wrong stops work on the issue and takes the question to the Owner. If the design must change, a Developer makes the change with the designer hat: on the design's own schedule while that schedule is open, otherwise on a design schedule the Owner opens. The design change's issue blocks the implementation issue until the change merges.
-- **Qualifying four hosts with three roles.** Each schedule has one environment. One schedule's environment binds the three roles to three hosts, and a second schedule's environment binds a role to the fourth host. A second environment is needed because [section 5.6 of the workstation design](../../architecture/agentic-developer-workstation.md#56-environment-role-configuration) lets a role change host within an environment only through session succession.
+- **Qualifying four hosts with three roles.** Each schedule has one environment. One schedule's environment binds the three roles to three hosts, and a second schedule's environment binds a role to the fourth host. Qualification needs the second environment because [section 5.6 of the workstation design](../../architecture/agentic-developer-workstation.md#56-environment-role-configuration) lets a role change host within an environment only through session succession.
 
 ## 3. Edits to the handbook, templates and skills
 
@@ -77,7 +77,7 @@ Each item names the files it changes:
 
 - [ ] Fold `docs/engineering/agents/designer.md`, `planner.md` and `coder.md` into one page, `docs/engineering/agents/developer.md`, with a section for each hat, and remove the three. Retitle [reviewer.md](../../engineering/agents/reviewer.md) as Technical Reviewer.
 - [ ] Give the Developer's page a map from each kind of work to its standard. The map links the standards and holds none of their content, and the Developer opens the one for the work in hand when that work starts:
-  - Go, Bash, PowerShell and Starlark: [go.md](../../standards/coding/go.md), [bash.md](../../standards/coding/bash.md), [powershell.md](../../standards/coding/powershell.md) and [starlark.md](../../standards/coding/starlark.md) in `docs/standards/coding`.
+  - Go, Bash, PowerShell and Starlark: [`go.md`](../../standards/coding/go.md), [`bash.md`](../../standards/coding/bash.md), [`powershell.md`](../../standards/coding/powershell.md) and [`starlark.md`](../../standards/coding/starlark.md) in `docs/standards/coding`.
   - Designs, plans, roadmaps, decision records, issues and other documents: the [documentation standard](../../standards/documentation.md), applied with the [write-engineering-document skill](../../../Home/common/.config/agents/skills/write-engineering-document/SKILL.md).
 - [ ] In plans and review records, point each link to a removed page at a permalink of its last revision. Turn a frontmatter `path:` entry for a removed page into a `url:` entry, with its `text:`, for that permalink. A search on 2026-12-18 found no decision record that links the removed pages.
 - [ ] Rename the roles in [commandments.md](../../engineering/agents/commandments.md), [context.md](../../engineering/agents/context.md), [skills.md](../../engineering/agents/skills.md) and [auditor.md](../../engineering/agents/auditor.md) in `docs/engineering/agents`.
@@ -101,7 +101,7 @@ Each item names the files it changes:
 
 ## 4. Edits to the designs
 
-Each change goes in the arc42 section that holds its topic. Each design states the three roles as its system and leaves the account of the change to this plan and the decision records. Decision records already written stay as they are, and each record added links the handbook decision of section 3.
+Each change goes in the arc42 section that holds its topic. Each design states the three roles as its system and leaves the account of the change to this plan and the decision records. Decision records already written don't change, and each record added links the handbook decision of section 3.
 
 - [ ] In the [workstation design](../../architecture/agentic-developer-workstation.md):
   - Section 1: rewrite the Friday-handoff example, which puts a designer, a coder and a reviewer on one schedule, for one Developer per schedule.
@@ -132,11 +132,11 @@ Each roadmap renames the roles, and changes these passages:
 
 - [ ] In the [workstation roadmap](../../roadmaps/agentic-developer-workstation.md):
   - Change the goal of five persistent roles and the first-wave gate to three role bindings, with the fourth host qualified as section 2 sets out.
-  - Rewrite section 7, "Planner handoff and cross-epic contracts", to say how the design schedule's Developer opens the implementation schedules. The section has no explicit anchor: give it one with its old target, `7-planner-handoff-and-cross-epic-contracts`, which the workstation sandbox roadmap and a review record link.
-- [ ] In the [workstation sandbox roadmap](../../roadmaps/workstation-sandbox.md), rewrite section 9, "Planner handoff", the same way, and keep its anchor `planner-handoff`, which two of its own links use.
+  - Rewrite section 7, "Planner handoff and cross-epic contracts," to say how the design schedule's Developer opens the implementation schedules. The section has no explicit anchor: give it one with its old target, `7-planner-handoff-and-cross-epic-contracts`, which the workstation sandbox roadmap and a review record link.
+- [ ] In the [workstation sandbox roadmap](../../roadmaps/workstation-sandbox.md), rewrite section 9, "Planner handoff," the same way, and keep its anchor `planner-handoff`, which two of its own links use.
 - [ ] In the [control-plane roadmap](../../roadmaps/workstation-control-plane.md), make the first wave's demonstration and work item B1 need three role bindings, not five. In the row for scenario Q5, change four sibling roles to two.
-- [ ] In the [evidence archive roadmap](../../roadmaps/engineering-evidence-archive.md), rewrite section 4, "Planner inputs and Owner choices", for the design schedule's Developer, and keep its anchor `planner-inputs-and-owner-choices`.
-- [ ] In the [workstation kit's README](../../../kits/workstation/README.md), rename the roles, and change the count of five roles that the workspace's tasks attach. The README also says New-CodeWorkspace writes the workspace file from the schedule's role hosts. Check on the branch `feature/sandboxed-workstation` whether the prototype's roles are fixed in its code or come from that input, and make the README match the code.
+- [ ] In the [evidence archive roadmap](../../roadmaps/engineering-evidence-archive.md), rewrite section 4, "Planner inputs and Owner choices," for the design schedule's Developer, and keep its anchor `planner-inputs-and-owner-choices`.
+- [ ] In the [workstation kit's README](../../../kits/workstation/README.md), rename the roles, and change the count of five roles that the workspace's tasks attach. The README also says New-CodeWorkspace writes the workspace file from the schedule's role hosts. Check on the branch `feature/sandboxed-workstation` whether the prototype's code fixes its roles or takes them from that input, and make the README match the code.
 
 ## 6. What keeps the old names
 
@@ -145,14 +145,14 @@ The search in section 8 skips these:
 - History: plans, review records, sources, and the decision records already written, including those in the designs' decision companions. A reading of the companions on 2026-12-18 found only dated attributions of the old roles, and no decision on the five-role set. The source manifest of the 2026-11-19 rewrite names the removed pages and stays as a record.
 - Dated statements of who designed or reviewed a document under the old roles, such as a design's role assignments.
 - Explicit anchors that carry the old names, because links target them.
-- "Coder code-server", the name of a product.
+- "Coder code-server," the name of a product.
 - The issue data model's chapters, which name the old roles only in their decision records.
 
 ## 7. Small fixes left open by the reviews of #616
 
 The Owner keeps or strikes each of these three:
 
-- [ ] In the [show-review-findings skill](../../../Home/common/.config/agents/skills/show-review-findings/SKILL.md), make the evidence step ask for what the review comment template asks for: the reviewed revision and what was checked, the source of a broken rule, and, for a recheck, the disposition and the evidence on the corrected revision.
+- [ ] In the [show-review-findings skill](../../../Home/common/.config/agents/skills/show-review-findings/SKILL.md), make the evidence step ask for what the review comment template asks for: the reviewed revision and what the review checked, the source of a broken rule, and, for a recheck, the disposition and the evidence on the corrected revision.
 - [ ] In the [CI workflow](../../../.github/workflows/ci.yaml), make the comment on the job names also name the [PR script template](../../guides/pr-script-template.md) and the control-plane design, which list the checks, so that renaming a job updates all three.
 - [ ] In the [get-schedule-status skill](../../../Home/common/.config/agents/skills/get-schedule-status/SKILL.md), link the handbook pages on GitHub, as the other skills do. Its relative links work only inside the repository.
 
@@ -161,12 +161,12 @@ The Owner keeps or strikes each of these three:
 The change is complete when each of these holds:
 
 - [ ] `make check` passes. The PR records its reviewed head, the passing CI on that head, and the Technical Reviewer's and the Standards Auditor's verdicts on it.
-- [ ] A search of `docs` outside plans, review records and decision records, and of the README, the shared skills and the workstation kit, finds nothing that section 6 does not keep. Search for these terms and judge each hit:
-  - Designer, Planner and Coder, and the role values `designer`, `planner` and `coder`, apart from "designer hat";
+- [ ] A search of `docs` outside plans, review records and decision records, and of the README, the shared skills and the workstation kit, finds nothing that section 6 doesn't keep. Search for these terms and judge each hit:
+  - Designer, Planner and Coder, and the role values `designer`, `planner` and `coder`, apart from `designer hat`;
   - Reviewer, apart from Technical Reviewer and the role key `reviewer`;
   - Auditor, Standards auditor and Compliance auditor, apart from Standards Auditor and the role key `auditor`;
-  - every "five", and "four sibling";
-  - start-design-schedule.
-- [ ] Following each link to a removed page or a changed heading reaches its target. No check follows links, so this is done by hand.
+  - Every `five`, and `four sibling`;
+  - `start-design-schedule`.
+- [ ] Following each link to a removed page or a changed heading reaches its target. No check follows links, so the Developer follows them by hand.
 - [ ] After merge and deploy, open-design-schedule and open-implementation-schedule open in a fresh session on each of the four hosts, start-design-schedule loads on none of them, and the results go on the PR.
-- [ ] After merge, the open issues that describe five roles are revised for three. A search of open issues on 2026-12-18 found #517, #519, #526, #551, #560, #561, #562, #563, #564, #565, #617, #645, #657 and #665.
+- [ ] After merge, the Developer revises each open issue that describes five roles, to describe three. A search of open issues on 2026-12-18 found #517, #519, #526, #551, #560, #561, #562, #563, #564, #565, #617, #645, #657 and #665.
