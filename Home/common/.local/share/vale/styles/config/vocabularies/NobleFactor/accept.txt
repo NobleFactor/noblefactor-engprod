@@ -1,0 +1,12 @@
+agy
+Antigravity
+[Cc]olocation
+funder
+inspectable
+Minisforum
+readback
+[Rr]eauthenticate
+recoverability
+[Rr]oadmap
+Starlark
+TUIs
