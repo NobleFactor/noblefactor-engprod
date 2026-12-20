@@ -45,7 +45,9 @@ fetches the target, and stops unless the merged commit ends with the
 .B Signed-off-by:
 and
 .B Assisted-by:
-lines, as git reads its trailers;
+lines, as git reads its trailers, above any paragraph of
+.B Co-authored-by:
+lines that a squash merge in GitHub adds below them;
 .IP 3. 4
 writes the
 .B ## Time
