@@ -2,7 +2,7 @@
 title: "Agentic developer workstation architecture decisions"
 status: draft
 created: 2026-11-19
-updated: 2026-12-16
+updated: 2026-12-19
 ---
 
 <a id="agentic-developer-workstation-decisions"></a>
@@ -11,7 +11,7 @@ updated: 2026-12-16
 
 [System design](agentic-developer-workstation.md) · [Roadmap](../roadmaps/agentic-developer-workstation.md) · [Control-plane RFC](workstation/1-control-plane.md) · [Control-plane decisions](workstation/1-control-plane.decisions.md)
 
-These architecture decision records (ADRs) use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record the approved boundaries from the source plan. W6 records shared agent assets, W7 the one-off independent audit, W8 the withdrawal of the storage-uniformity preference, and W9 environment role configuration. The overall design remains Draft. W4 and W5 are proposals. D1–D6 remain open. Approval of a choice is recorded separately from its implementation and qualification.
+These architecture decision records (ADRs) use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record the approved boundaries from the source plan. W6 records shared agent assets, W7 the one-off independent audit, W8 the withdrawal of the storage-uniformity preference, W9 environment role configuration, W10 the telemetry collector's placement, and W11 language servers in the sandbox. The overall design remains Draft. W4 and W5 are proposals. D1–D8 remain open. These records keep the approval of a choice separate from its implementation and qualification.
 
 <a id="w1"></a>
 
@@ -183,7 +183,7 @@ The alternatives and why they were not chosen:
 - A setting that moves a host's whole folder, such as `CLAUDE_CONFIG_DIR` or `OPENCODE_CONFIG_DIR`. It moves the host's login and settings with it.
 - A setting that adds a folder, such as Antigravity's `skills.json` or OpenCode's `skills` setting. Each host has a different setting, or none we confirmed, while links work for all four.
 
-The layer carries one link for each host location, and each new skill adds a link in Claude Code's and Codex's skills folders. A hand-built test on 2026-12-09 showed all four hosts loading the shared skill, and three of them loading the shared rules. Codex's user rules file, `$HOME/.codex/AGENTS.md`, comes from the personal layer today, so Codex gets the shared rules only once one layer owns that file. writ deploys each link as a link to the layer's own copy, so the hosts read the base layer's folder: a rule or skill that another layer adds reaches `$HOME/.config/agents` but not the hosts, until writ deploys a layer's link as the link itself. On Windows the links work only in a checkout with `core.symlinks` on. No `writ deploy` of this layout has run yet; the test's links led to `$HOME/.config/agents` directly.
+The layer carries one link for each host location, and each new skill adds a link in Claude Code's and Codex's skills folders. A hand-built test on 2026-12-09 showed all four hosts loading the shared skill, and three of them loading the shared rules. Codex's user rules file, `$HOME/.codex/AGENTS.md`, came from the personal layer on 2026-12-09, so Codex gets the shared rules only once one layer owns that file. [PR #709](https://github.com/NobleFactor/noblefactor-engprod/pull/709), of 2026-12-19, gives the base layer that file, as a link to the shared rules, which meets the condition. writ deploys each link as a link to the layer's own copy, so the hosts read the base layer's folder: a rule or skill that another layer adds reaches `$HOME/.config/agents` but not the hosts, until writ deploys a layer's link as the link itself. On Windows the links work only in a checkout with `core.symlinks` on. No `writ deploy` of this layout had run on 2026-12-09; the test's links led to `$HOME/.config/agents` directly.
 
 ```yaml
 id: W6
@@ -193,7 +193,7 @@ proposed_by: David Noble
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-09'
-recorded_at: '2026-12-10T00:40:08Z'
+recorded_at: '2026-12-20T04:27:14Z'
 ```
 
 <a id="w7"></a>
@@ -268,3 +268,61 @@ recorded_by: Codex
 decided_at: '2026-11-20T16:35:21.678-08:00'
 recorded_at: '2026-12-15T22:31:15Z'
 ```
+
+<a id="w10"></a>
+
+## 16. Collect agent telemetry on a logging host that the control plane names
+
+Every agent session sends its telemetry over OTLP to one collector on `dockerhost-us-wa.local`, the Minisforum that runs the Owner's centralized logging. The control plane holds the collector's location as configuration. Grafana runs on the same device with hot and warm storage, and the device is the workstation's integration test bed.
+
+The Owner made these choices on 2026-12-19, the day the Owner found that the four-host check of [#690](https://github.com/NobleFactor/noblefactor-engprod/issues/690) had passed although Claude Code's and Codex's rules came from the personal layer. Records of each session show what each agent loads and uses, and supply the pilot's measures, each agent's context on every turn among them.
+
+The Owner chose the device that already runs centralized logging, and weighed no alternatives.
+
+Because the location is configuration, the collector can move without a change to the agent hosts' setup. Antigravity has no built-in OTLP export, so its sessions need another source of the same evidence. [D7](agentic-developer-workstation.md#d7) holds the open questions, and [Workstation telemetry design (#707)](https://github.com/NobleFactor/noblefactor-engprod/issues/707) owns them.
+
+```yaml
+id: W10
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-19'
+recorded_at: '2026-12-19T22:03:55Z'
+```
+
+<a id="w11"></a>
+
+## 17. Run language servers in the sandbox, reached through editor extensions and agent plugins
+
+Language servers run inside the disposable sandbox, with the editor backend and the agents. The editor reaches them through its extensions, and each agent through its host's plugin interface. A logical language service doesn't mean that every client shares one process, and each pinned host and plugin path needs qualification.
+
+The Owner added language servers to the architecture on 2026-12-17, and slide 5 of the [funder briefing](../workstation-funder-briefing.pptx) shows them inside the sandbox. This record carries that addition into the design. Language processors, language servers among them, are tools, so every agent in a role must use the same ones from the same source.
+
+No record of the addition names an alternative.
+
+[D8](agentic-developer-workstation.md#d8) holds the open questions, and [Workstation language processor design (#708)](https://github.com/NobleFactor/noblefactor-engprod/issues/708) owns them.
+
+```yaml
+id: W11
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-17'
+recorded_at: '2026-12-19T22:03:55Z'
+```
+
+<a id="d7"></a>
+
+## 18. Design agent telemetry
+
+[Open question D7: Agent telemetry](agentic-developer-workstation.md#d7).
+
+<a id="d8"></a>
+
+## 19. Specify the language processors
+
+[Open question D8: Language processors](agentic-developer-workstation.md#d8).

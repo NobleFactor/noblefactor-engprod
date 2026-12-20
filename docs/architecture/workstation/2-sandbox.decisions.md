@@ -2,7 +2,7 @@
 title: "Workstation sandbox decisions"
 status: approved
 created: 2026-12-01
-updated: 2026-12-13
+updated: 2026-12-19
 ---
 
 # Workstation sandbox decisions
@@ -281,9 +281,9 @@ The deployment of the base layer ([WSB-004](#wsb-004)) installs the shared agent
 
 **Alternatives:** Those that [W6](../agentic-developer-workstation.decisions.md#w6) lists: a copy for each host, `$HOME/.agents/skills`, a setting that moves the whole folder of a host, and a setting that adds a folder. Keeping the skills under `.claude/skills/`, as WSB-004 has them, leaves Antigravity and Codex without them.
 
-**Consequences:** `sbx` links a shared skills store into the skills directory of each agent by default, and the layer deploys links into the skills folders of all four agent hosts, so a live start has to show whether the two collide, and that each host loads the shared rules and skills. Under the `stop` policy of WSB-004, a collision stops start-up. Codex gets the shared rules only once one layer owns `$HOME/.codex/AGENTS.md`, as [W6](../agentic-developer-workstation.decisions.md#w6) says.
+**Consequences:** `sbx` links a shared skills store into the skills directory of each agent by default, and the layer deploys links into the skills folders of all four agent hosts, so a live start has to show whether the two collide, and that each host loads the shared rules and skills. Under the `stop` policy of WSB-004, a collision stops start-up. Codex gets the shared rules only once one layer owns `$HOME/.codex/AGENTS.md`, as [W6](../agentic-developer-workstation.decisions.md#w6) says. [PR #709](https://github.com/NobleFactor/noblefactor-engprod/pull/709), of 2026-12-19, gives the base layer that file, so a sandbox meets the condition through its deployment of the base layer.
 
-**Evidence:** The shared agent folder is at `Home/common/.config/agents` in the layer of this repository, with links to it in the folders of each agent host. The help for `sbx create` on the Mac of the Owner, `sbx` 0.55.0, read 2026-12-06, says `--skills` defaults to `readonly`, which links the shared store in read-only and leaves the directory writable. A test built by hand on that Mac on 2026-12-09, outside any sandbox, showed all four hosts loading a shared skill through such links, and three of them loading the shared rules. No `writ deploy` of this layout had run when this record was written.
+**Evidence:** The shared agent folder is at `Home/common/.config/agents` in the layer of this repository, with links to it in the folders of each agent host. The help for `sbx create` on the Mac of the Owner, `sbx` 0.55.0, read 2026-12-06, says `--skills` defaults to `readonly`, which links the shared store in read-only and leaves the directory writable. A test built by hand on that Mac on 2026-12-09, outside any sandbox, showed all four hosts loading a shared skill through such links, and three of them loading the shared rules. No `writ deploy` of this layout had run on 2026-12-09, when Claude Code first recorded this decision.
 
 ```yaml
 id: "WSB-011"
@@ -293,7 +293,7 @@ proposed_by: "David Noble"
 approved_by: "David Noble"
 recorded_by: "Claude Code"
 decided_at: "2026-12-09"
-recorded_at: "2026-12-09T20:48:00-08:00"
+recorded_at: "2026-12-19T20:27:00-08:00"
 ```
 
 <a id="wsb-012"></a>
