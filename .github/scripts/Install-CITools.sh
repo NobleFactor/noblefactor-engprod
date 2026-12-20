@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 Noble Factor. All rights reserved.
 
-# install-ci-tools.sh - Install CI tools, each at its pinned version
+# Install-CITools.sh - Install CI tools, each at its pinned version
 #
-# Usage: install-ci-tools.sh TOOL...
+# Usage: Install-CITools.sh TOOL...
 #
 # TOOL is buildifier, codespell, psscriptanalyzer, shellcheck, shfmt or star. This file holds every CI tool's pin
-# (#712). This repository's CI runs it, and so does reusable-lint.yml, which other repositories call: they get the
-# pins of the commit they name. A gate whose tool changes under CI fails on someone else's commit, so each tool is
-# pinned:
+# (#712). This repository's CI runs it, and so do spelling-check.yml, shell-lint.yml and powershell-lint.yml, which
+# other repositories call: they get the pins of the commit they name. A gate whose tool changes under CI fails on
+# someone else's commit, so each tool is pinned:
 #
 # - shfmt, shellcheck and buildifier to a release asset and its SHA-256, checked before the binary is installed. Each
 #   digest is the one GitHub records for its asset, read with gh release view on 2026-12-19. For shfmt and buildifier

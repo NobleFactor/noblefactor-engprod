@@ -47,8 +47,8 @@ jobs:
           go-version: "1.27"
 
       # The gates' tools, shfmt, shellcheck, buildifier, codespell and PSScriptAnalyzer, and star, for the extension's
-      # test, tests/Test-StarGitHub (#436), each at the version .github/scripts/install-ci-tools.sh pins (#712). That
-      # file holds every CI tool's pin, and reusable-lint.yml runs it for other repositories too. jq and findutils come
+      # test, tests/Test-StarGitHub (#436), each at the version .github/scripts/Install-CITools.sh pins (#712). That
+      # file holds every CI tool's pin, and the checks other repositories call run it too. jq and findutils come
       # from apt, and so does tmux, for Start-Claude's test (#312). No zsh: Ubuntu ships none, so Declare-BashScript's
       # test runs its zsh cases on the macOS job alone, and nothing here depends on Ubuntu's archive answering (#478).
       - name: Tools
@@ -56,7 +56,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -y
           sudo apt-get install -y findutils jq tmux
-          ./.github/scripts/install-ci-tools.sh shfmt shellcheck buildifier codespell psscriptanalyzer star
+          ./.github/scripts/Install-CITools.sh shfmt shellcheck buildifier codespell psscriptanalyzer star
 
       - name: make check
         run: make check
@@ -91,7 +91,7 @@ jobs:
 
       # star, for the extension's test, as the Linux job installs it: the same pinned release, by the same script.
       - name: star
-        run: ./.github/scripts/install-ci-tools.sh star
+        run: ./.github/scripts/Install-CITools.sh star
 
       - name: make test
         run: make test
@@ -132,19 +132,25 @@ jobs:
         shell: pwsh
         run: ./bin/Test-Here.ps1
 
-  # reusable-lint.yml, the lint gate other repositories call, called here at this commit (#712), so that a change that
-  # would break a caller fails here first. Its checks are named reusable-lint / Spelling and so on, and no ruleset
-  # requires them. The spelling inputs match the Makefile's spelling target: the files git tracks, less its exclusions,
-  # with no --check-hidden.
-  reusable-lint:
-    uses: ./.github/workflows/reusable-lint.yml
+  # spelling-check.yml, shell-lint.yml and powershell-lint.yml, the checks other repositories call, called here at
+  # this commit (#712), so that a change that would break a caller fails here first. Their checks are named after
+  # these jobs, spelling-check / Spelling and so on, and no ruleset requires them. The spelling inputs match the
+  # Makefile's spelling target: the files git tracks, less its exclusions, with no --check-hidden.
+  spelling-check:
+    uses: ./.github/workflows/spelling-check.yml
     with:
-      spelling-check-hidden: false
-      spelling-exclude-file: .github/codespell-verbatim-lines
-      spelling-exclude: |
+      check-hidden: false
+      exclude-file: .github/codespell-verbatim-lines
+      exclude: |
         :!:*.svg
         :!:*.wasm
         :!:*.lock
         :!:*.exe
         :!:Home/common.*.*/.local/bin/*
         :!:docs/plans/fix/234-prose-is-not-checked-for.md
+
+  shell-lint:
+    uses: ./.github/workflows/shell-lint.yml
+
+  powershell-lint:
+    uses: ./.github/workflows/powershell-lint.yml
