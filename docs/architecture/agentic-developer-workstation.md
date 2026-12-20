@@ -877,7 +877,7 @@ Auditor accuracy is unproven. False positives could delay useful work, while mis
 
 An independent auditor may be unavailable when several model families have built a candidate. An Owner-approved one-off audit uses an eligible third family while retaining the assigned binding. Without an eligible auditor, the request remains unresolved; availability cannot establish independence.
 
-The [roadmap](../roadmaps/agentic-developer-workstation.md#8-decisions-and-dependencies-to-resolve) assigns resolution gates and owners to D1–D6. D7 and D8 get theirs when their design work, #707 and #708, is scheduled. Purchases, implementation plans, schedule commitments and policy adoption retain their own approval processes.
+The [roadmap](../roadmaps/agentic-developer-workstation.md#8-decisions-and-dependencies-to-resolve) assigns resolution gates and owners to D1–D6. D7 and D8 get theirs when their design work, #707 and #708, goes on a schedule. Purchases, implementation plans, schedule commitments and policy adoption retain their own approval processes.
 
 ### 11.3 Open architecture questions
 
@@ -950,7 +950,7 @@ Design the telemetry that [Agent telemetry](#agent-telemetry) describes, on the 
 - How the control plane gives each session the collector's location, and how telemetry from a sandbox reaches the collector through the host's allowed routes.
 - How each record gets its session's environment, schedule and role.
 - What each agent host sends, how Antigravity's sessions give the same evidence without a built-in OTLP export, and whether OpenCode exports OTLP.
-- What a launch record holds: every file and tool a host will read, followed to its target, with its SHA-256 and version.
+- What a launch record holds: every file and tool a host reads, followed to its target, with its SHA-256 and version.
 - How long telemetry stays in hot and in warm storage, and how it relates to the evidence archive.
 - What stays out of the records, prompt text among it, unless the Owner turns it on.
 
@@ -963,7 +963,7 @@ Specify the language processors that [Language processors](#language-processors)
 - Which language processors each language needs, Go, Bash, PowerShell, Starlark and Markdown among them, and at which versions.
 - Where the sandbox gets them, and how one source serves every role and host.
 - How each agent host reaches the language servers through its plugin interface, and the editor through its extensions.
-- Whether clients share a language server process, and how each pinned host and plugin path is qualified.
+- Whether clients share a language server process, and how to qualify each pinned host and plugin path.
 - How a session's records show which language processors each agent used ([D7](#d7)).
 
 ## 12. Glossary

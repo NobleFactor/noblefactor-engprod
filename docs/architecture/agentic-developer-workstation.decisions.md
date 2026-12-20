@@ -277,7 +277,7 @@ Every agent session sends its telemetry over OTLP to one collector on `dockerhos
 
 The Owner made these choices on 2026-12-19, the day the Owner found that the four-host check of [#690](https://github.com/NobleFactor/noblefactor-engprod/issues/690) had passed although Claude Code's and Codex's rules came from the personal layer. Records of each session show what each agent loads and uses, and supply the pilot's measures, each agent's context on every turn among them.
 
-No alternatives were weighed. The Owner chose the device that already runs centralized logging.
+The Owner chose the device that already runs centralized logging, and weighed no alternatives.
 
 Because the location is configuration, the collector can move without a change to the agent hosts' setup. Antigravity has no built-in OTLP export, so its sessions need another source of the same evidence. [D7](agentic-developer-workstation.md#d7) holds the open questions, and [Workstation telemetry design (#707)](https://github.com/NobleFactor/noblefactor-engprod/issues/707) owns them.
 
@@ -300,7 +300,7 @@ Language servers run inside the disposable sandbox, with the editor backend and 
 
 The Owner added language servers to the architecture on 2026-12-17, and slide 5 of the [funder briefing](../workstation-funder-briefing.pptx) shows them inside the sandbox. This record carries that addition into the design. Language processors, language servers among them, are tools, so every agent in a role must use the same ones from the same source.
 
-No alternatives were recorded with the addition.
+No record of the addition names an alternative.
 
 [D8](agentic-developer-workstation.md#d8) holds the open questions, and [Workstation language processor design (#708)](https://github.com/NobleFactor/noblefactor-engprod/issues/708) owns them.
 
