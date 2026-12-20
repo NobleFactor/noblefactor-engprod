@@ -3,7 +3,7 @@ title: Workstation control-plane implementation roadmap
 type: Roadmap
 status: Approved
 created: 2026-12-05
-updated: 2026-12-06
+updated: 2026-12-20
 task: NobleFactor/noblefactor-engprod#645
 ---
 
@@ -26,7 +26,7 @@ This is Step 3 of the control-plane architecture Schedule. The parent workstatio
 | Wave | Deliverable and prerequisites | Evidence the Owner can inspect |
 | --- | --- | --- |
 | 0 · Planning | Reconcile the accepted design, ownership and gate evidence with the two Schedule proposals. | Independent review of [#645](https://github.com/NobleFactor/noblefactor-engprod/issues/645) and separate Owner disposition of the roadmap and proposed Schedules. |
-| 1 · Roles in SBX | A1 qualifies a host and kit, A2 builds the Go core, B1 builds local protected Git and draft recovery. Those three can start independently. A2g joins host and service. A3 then uses A2g and B1 for the first five-role demonstration. | Run the same operation, retry and collection watch over typed gRPC and REST/SSE on a standalone, host-local HTTP/2 cleartext Unix socket. On installed SBX, record five separate role bindings, bounded work, initial creation, restart and reattachment to the original native ID. Recover a staged change, dropped stash and overwritten draft. Record version, evidence and gaps by host. |
+| 1 · Roles in SBX | A1 qualifies a host and kit, A2 builds the Go core, B1 builds local protected Git and draft recovery. Those three can start independently. A2g joins host and service. A3 then uses A2g and B1 for the first three-role demonstration. | Run the same operation, retry and collection watch over typed gRPC and REST/SSE on a standalone, host-local HTTP/2 cleartext Unix socket. On installed SBX, record three separate role bindings, bounded work, initial creation, restart and reattachment to the original native ID. Recover a staged change, dropped stash and overwritten draft. Record version, evidence and gaps by host. |
 | 2 · Multi-device control | A2r builds human access against contract stubs. A5, A7, A8, B4 and B5 exercise the corresponding live handlers during integration. A3n builds native inventory and fencing. A4 consumes A3n’s native inventory and creation-outcome reconciliation. A4 and A5 qualify startup, views, approvals and scoped control with B2/B3 protections where declared. | Desktop and iPad pass the eight startup rows below. Demonstrate concurrent opens, lost replies, cross-view approvals, browser suspension, resize/clipboard and scoped stop. iPad opens an existing role while the laptop sleeps; waking a stopped sandbox is a separate authenticated operation. |
 | 3 · Evidence and continuity | A6 consumes delivered archive capabilities. A7 qualifies whole-runtime replacement. A8 qualifies single-role succession. Wave 3 evidence work can overlap Wave 2 after its own inputs arrive. | Retrieve an original source and rejected approach, correct a checkpoint, restore unfinished work and retain citations and gaps. On runtime replacement verify host artifacts after pause. On single-role succession fence only the lost role while siblings continue. |
 | 4 · Real delivery | A9 consumes multi-device control, succession and B5's trusted publication. | Complete a real assignment across multiple protected PRs and a Schedule amendment. Preserve role and evidence identity across merges. Recheck a stale receipt and record repair effort, independent review and Owner disposition. |
@@ -43,7 +43,7 @@ The first three ready Tasks are A1, A2 and B1. A useful single-worker order is A
 
 | Producer | Consumer | Artifact or behavior crossing the Schedule boundary |
 | --- | --- | --- |
-| B1 | A3 | Protected work, local Git acknowledgments and draft version recovery for the first five-role demonstration |
+| B1 | A3 | Protected work, local Git acknowledgments and draft version recovery for the first three-role demonstration |
 | A2g | B2 | Per-host gateway, runtime identity and local writer routing for both protected repository types |
 | A2g | B3 | Authenticated runtime channel and per-sandbox scope for policy and credentials |
 | B2 | A4 | Protected workspace readiness and recovery evidence for startup from either device |
@@ -87,7 +87,7 @@ Exercise I1 environment readiness, I2 creation and resume, I3 detach and reconne
 | Q2 · WCP-002 | A3n, A4 · G2 | Concurrent opens and a lost native creation reply reconcile to one binding and one native conversation. |
 | Q3 · WCP-003, WCP-009 | B1, B2, B4, B5 · G1/G4 | Recover partial indices, pre-amend commits, dropped stashes and three atomically saved draft versions in both repository layouts. A stale or out-of-scope single-use grant is refused. |
 | Q4 · WCP-002, WCP-009 | A7 · G3 | Fence native writers before export. After pause verify host generations and approvals. Resume after refusal and reject the stale destruction request. |
-| Q5 · WCP-002, WCP-008 | A8 · G3, S8 | After original restoration is exhausted, the Owner authorizes one successor. Revoke old grants, require fresh admission and preserve four sibling roles. |
+| Q5 · WCP-002, WCP-008 | A8 · G3, S8 | With original restoration exhausted, the Owner authorizes one successor. Revoke old grants, require fresh admission and preserve the two sibling roles. |
 | Q6 · WCP-004, WCP-008 | A3n, A5 · G2 | Two views race on one human approval slot. Native or guest-origin answers cannot exercise Operator authority. |
 | Q7 · WCP-001 | A2, A5 · G1/G2 | Resume within a multi-event transaction and, after compaction, recover the full scope of similar approvals by list and watch over both facades. |
 | Q8 · WCP-007 | B3 · G2 | Compare native enforcement with preview for exact paths, same-rank ties, concurrent edits and immutable kit rules. |

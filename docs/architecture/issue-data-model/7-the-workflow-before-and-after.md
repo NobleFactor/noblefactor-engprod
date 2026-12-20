@@ -1,7 +1,7 @@
 ---
 title: "Issue tracking workflow"
 status: draft
-updated: 2026-11-19
+updated: 2026-12-20
 ---
 
 <a id="7-the-workflow-before-and-after"></a>
@@ -36,7 +36,7 @@ Choose Area for the issue's own work. Engineering work can support a Product Fea
 
 ## 2. Plan and commit a Schedule
 
-Designs explain the wanted system. Plans explain the work needed to reach it. The planner turns that work into issues and one or more Schedules, with each executable issue referencing its applicable plans. Follow [Work assets](../../engineering/work-assets.md#plans-and-designs) and the [engineering process](../../engineering/process.md#prepare-and-review) for the approval sequence.
+Designs explain the wanted system. Plans explain the work needed to reach it. A [Developer](../../engineering/agents/developer.md) turns that work into issues and one or more Schedules, with each executable issue referencing its applicable plans. Follow [Work assets](../../engineering/work-assets.md#plans-and-designs) and the [engineering process](../../engineering/process.md#prepare-and-review) for the approval sequence.
 
 Open the collection through `star github schedule open`, using the Schedule form for its deliverable and completion criteria. Its project option and own row identify the collection; its own row has no Step.
 

@@ -2,7 +2,7 @@
 title: "Work organization"
 status: draft
 created: 2026-10-28
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # Work organization
@@ -47,11 +47,23 @@ The [Schedule template](../templates/schedule.md) records deliverable, assignmen
 
 Every design runs on an Owner-approved schedule with at least two issues: one for the design and its architecture decisions, and a separate issue for the roadmap. Preserve each issue's native Feature and Epic ownership. These are ordinary work issues, not new issue types.
 
-Group the design work under an [enabler Feature](../issue-standards.md#enabler-features) belonging to the related Epic. Its deliverables are the design, architecture decisions, and roadmap. The [design-schedule template](../templates/design-schedule.md) demonstrates that Feature and the two common Task bodies with their completion evidence. The [Start a design schedule skill](../../Home/common/.config/agents/skills/start-design-schedule/SKILL.md) applies that template through the existing GitHub commands; the handbook owns the requirements and the account forms own field labels.
+Group the design work under an [enabler Feature](../issue-standards.md#enabler-features) belonging to the related Epic. Its deliverables are the design, architecture decisions, and roadmap. The [design-schedule template](../templates/design-schedule.md) demonstrates that Feature and the two common Task bodies with their completion evidence. The [open-design-schedule skill](../../Home/common/.config/agents/skills/open-design-schedule/SKILL.md) applies that template through the existing GitHub commands; the handbook owns the requirements and the account forms own field labels.
 
-The design schedule identifies the problem, scope, assigned Designer, and completion evidence. The Designer produces those assets directly; a plan for writing the design is not a prerequisite. The Planner helps establish the schedule, then uses the accepted design and roadmap to propose implementation issues, their plans, and one or more implementation schedules. The Planner remains a consultant as the work evolves.
+The design schedule identifies the problem, scope, assigned Developer, and completion evidence. Its Developer wears the designer hat and produces those assets directly, without a plan for writing the design. As the design's last step, the Developer opens the implementation schedules that section 2.2 describes.
 
-The design Task covers the agreed subsystem boundaries, components, interfaces, behavior, integrity, security, recovery, and quality requirements, with significant architecture decisions and their reasons. The roadmap Task identifies capabilities, dependencies, delivery increments, acceptance evidence, and choices for the Planner. Both Tasks need technical review, a standards audit, Owner approval, and merged artifacts; the issues link the exact delivered revisions and introducing PR. The template demonstrates these requirements rather than creating separate policy.
+The design Task covers the agreed subsystem boundaries, components, interfaces, behavior, integrity, security, recovery, and quality requirements, with significant architecture decisions and their reasons. The roadmap Task identifies capabilities, dependencies, delivery increments, acceptance evidence, and the open choices that shape the implementation schedules. Both Tasks need technical review, a standards audit, Owner approval, and merged artifacts; the issues link the exact delivered revisions and introducing PR. The template demonstrates these requirements rather than creating separate policy.
+
+<a id="implementation-schedules"></a>
+
+### 2.2. Implementation schedules
+
+An implementation schedule carries out part of a design's roadmap. Its Developer wears the implementer hat and plans the schedule's own issues.
+
+As the last step of a design, the design schedule's Developer proposes the implementation schedules and their issues from the roadmap. Once the Owner approves, it opens them with the [open-implementation-schedule skill](../../Home/common/.config/agents/skills/open-implementation-schedule/SKILL.md) and hands each schedule to its Developer.
+
+<a id="design-questions-during-implementation"></a>
+
+An implementer who finds the design wrong stops work on the issue and takes the question to the Owner. If the design must change, a Developer makes the change with the designer hat: on the design's own schedule while that schedule is open, otherwise on a design schedule the Owner opens. The design change's issue blocks the implementation issue until the change merges.
 
 <a id="changing-scheduled-work"></a>
 
@@ -88,6 +100,10 @@ Do not evade an external blocking defect to claim progress. Obtain approval befo
 ## 6. Persistent assignments
 
 An Owner-supervised worker receives a Schedule as its mission. Its assignment identifies the current issue, applicable plan, repository, and worktree. Resume that assignment with its approvals and state; advancing issues does not require a new conversation.
+
+<a id="one-developer-per-schedule"></a>
+
+A schedule has one Developer, with a Technical Reviewer and a Standards Auditor. The Developer can run helpers, such as subagents, under its own session. A helper has no role or session name of its own.
 
 Role, assignment, native conversation, and terminal view have separate identities. The [shared context contract](agents/context.md) defines resources, assignment, and source evidence, and the [role entry points](agents/commandments.md) define specialist work; the [workstation architecture](../architecture/agentic-developer-workstation.md#41-persistent-specialists) describes persistent runtime roles. Role assets, host loading, and runtime qualification are separate milestones.
 

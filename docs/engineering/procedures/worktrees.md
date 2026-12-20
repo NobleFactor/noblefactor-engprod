@@ -2,7 +2,7 @@
 title: "Worktree procedure"
 status: draft
 created: 2026-11-15
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # Worktree procedure
@@ -13,7 +13,7 @@ updated: 2026-12-15
 
 Start with a classified issue and its approved schedule assignment where applicable. The issue states the intended result and links its applicable designs. Work assets owns [locations and identities](../work-assets.md#workspace-locations); the canonical clone remains read-only for development.
 
-Open the worktree with the [open-branch command](../../../Home/common/.local/share/man/man1/git-open-branch.1) for the issue and chosen PR target. Follow the [first publication steps](../../guides/pr-script-template.md#a-worktrees-first-script) to commit and push the implementation plan or the [Designer’s deliverables](../work-assets.md#role-deliverables), record the Schedule row and link the documents. The Owner runs the commands unless an explicit exception covers one agent run.
+Open the worktree with the [open-branch command](../../../Home/common/.local/share/man/man1/git-open-branch.1) for the issue and chosen PR target. Follow the [first publication steps](../../guides/pr-script-template.md#a-worktrees-first-script) to commit and push the implementation plan or the [design schedule’s deliverables](../work-assets.md#role-deliverables), record the Schedule row and link the documents. The Owner runs the commands unless an explicit exception covers one agent run.
 
 <a id="2-review-the-committed-plan"></a>
 

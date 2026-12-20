@@ -3,14 +3,14 @@ title: "Engineering evidence archive"
 type: RFC
 status: Draft
 created: 2026-11-20
-updated: 2026-12-15
+updated: 2026-12-20
 owner: "NobleFactor/engprod"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/623
 ---
 
 # Engineering evidence archive
 
-[Architecture decisions](engineering-evidence-archive.decisions.md) · [Roadmap for the planner](../roadmaps/engineering-evidence-archive.md) · [Workstation architecture](agentic-developer-workstation.md#55-shared-evidence-archive-and-policy)
+[Architecture decisions](engineering-evidence-archive.decisions.md) · [Roadmap](../roadmaps/engineering-evidence-archive.md) · [Workstation architecture](agentic-developer-workstation.md#55-shared-evidence-archive-and-policy)
 
 <a id="problem-and-goals"></a>
 
@@ -32,9 +32,9 @@ The following stakeholders use, operate, or govern the archive:
 | People whose work is captured | Restrict access to private material and enforce approved removal | Verified scope, screened representations, and auditable deletion |
 | Archive operators and recovery custodians | Run the service with bounded effort and recover usable evidence | Visible backlog, bounded storage, retained backups, and restore checks |
 | Control-plane and provider-adapter maintainers | Integrate capture and role identity without granting excess access | Separate producer credentials, caller grants, and qualified source adapters |
-| Reviewers, auditors, and the Owner | Distinguish evidence from assertions and decide acceptance | Provenance, conflicts, explicit approval states, and observable quality checks |
+| Technical Reviewers, Standards Auditors, and the Owner | Distinguish evidence from assertions and decide acceptance | Provenance, conflicts, explicit approval states, and observable quality checks |
 
-Owner: David Noble. Designer: Codex. Independent Reviewer: Antigravity, in the Engineering Evidence Archive Review conversation. The planner receives this design, its decision companion, and roadmap; implementation owners retain Features #491–#496. No Observers are assigned. This design grants no implementation, publication, merge, or cross-worker communication authority.
+Owner: David Noble. Designer: Codex. Independent Reviewer: Antigravity, in the Engineering Evidence Archive Review conversation. The Developer of [the evidence archive design schedule (#619)](https://github.com/NobleFactor/noblefactor-engprod/issues/619) proposes the implementation schedules and their issues from this design, its decision companion, and roadmap, and opens them once the Owner approves, as [work organization](../engineering/work-organization.md#implementation-schedules) sets out; implementation owners retain Features #491–#496. Observers: none. This design grants no implementation, publication, merge, or cross-worker communication authority.
 
 <a id="observable-goals"></a>
 
@@ -96,7 +96,7 @@ The following constraints bound the proposed architecture. The existing implemen
 
 ### 3.1 Business context
 
-The archive serves human investigation and persistent designer, planner, coder, reviewer, and auditor sessions. Capture adapters read authorized records where each native host actually runs. The workstation control plane supplies verified role and environment bindings and service lifecycle. The archive supplies evidence, retrieval, and checkpoint storage; it does not replace the control plane, execute retrieved instructions, decide whether a claim is true, or recover an unavailable native session database by assertion.
+The archive serves human investigation and persistent Developer, Technical Reviewer, and Standards Auditor sessions. Capture adapters read authorized records where each native host actually runs. The workstation control plane supplies verified role and environment bindings and service lifecycle. The archive supplies evidence, retrieval, and checkpoint storage; it doesn't replace the control plane, execute retrieved instructions, decide whether a claim is true, or recover an unavailable native session database by assertion.
 
 The context diagram treats the archive subsystem as one boundary and shows its external partners:
 
@@ -299,7 +299,7 @@ When capacity is threatened, the service first expires eligible cache copies and
 
 ### 6.6 Engineering development workflow
 
-During ordinary engineering work, participants consult relevant evidence, follow citations, and record new observations for the actual artifact revision. A Reviewer evaluates the proposed conclusion against its sources; the Owner decides acceptance. Policy updates use reviewed rationale and preserve the prior rule's evidence, supporting common and role-specific reading without replaying the entire incident log. Retrieved text never grants authority to execute a command.
+During ordinary engineering work, participants consult relevant evidence, follow citations, and record new observations for the actual artifact revision. A Technical Reviewer evaluates the proposed conclusion against its sources; the Owner decides acceptance. Policy updates use reviewed rationale and preserve the prior rule's evidence, supporting common and role-specific reading without replaying the entire incident log. Retrieved text never grants authority to execute a command.
 
 <a id="deployment"></a>
 
@@ -505,7 +505,7 @@ The following choices require Owner decisions or qualification evidence before i
 | Q4 | Required recovery point and time, backup destination, failure-domain independence, and key recovery custodian | Backup coverage and eviction cannot be qualified until these are established |
 | Q5 | Retention, quarantine disposition, and deletion deadlines, including retained backup expiry | Do not enable automatic deletion or promise immediate erasure from old backups |
 | Q6 | Qualified host and VM reachability and each provider's capture and compaction capabilities | No generic hook or host-network guarantee; incomplete paths stay visible |
-| Q7 | Approve or revise the proposed engines, original chunk placement, and API contracts | Planner receives a coherent candidate and explicit alternatives, not an approved deployment |
+| Q7 | Approve or revise the proposed engines, original chunk placement, and API contracts | The design schedule's Developer proposes the implementation schedules from a coherent candidate and explicit alternatives, not an approved deployment |
 
 The following risks are ordered for qualification. Priority reflects the consequence described here, not a measured likelihood or an approved capacity estimate:
 
@@ -554,6 +554,6 @@ The following terms describe the archive's evidence, authority, and recovery con
 
 ## 13. Delivery references
 
-The [roadmap](../roadmaps/engineering-evidence-archive.md) maps candidate capabilities and observable acceptance gates to capture (#491), catalog and provenance (#492), retrieval (#493), checkpoints (#494), reviewed traceability (#495), and protection and recovery (#496). The planner uses those inputs to define implementation issues and committed Schedules. [Schedule: evidence archive design (#619)](https://github.com/NobleFactor/noblefactor-engprod/issues/619) owns this design's delivery and progress. The [retained handoff plan](../plans/doc/558-role-context-handoffs.md) covers PR #616’s assignment examples and design-schedule guidance. [Preparation history](../plans/doc/490-evidence-archive-design.md) records the Owner's scoped direction, reviews, and relationship to that handbook work.
+The [roadmap](../roadmaps/engineering-evidence-archive.md) maps candidate capabilities and observable acceptance gates to capture (#491), catalog and provenance (#492), retrieval (#493), checkpoints (#494), reviewed traceability (#495), and protection and recovery (#496). From those inputs, the design schedule's Developer proposes the implementation schedules and their issues, and opens them once the Owner approves. [Schedule: evidence archive design (#619)](https://github.com/NobleFactor/noblefactor-engprod/issues/619) owns this design's delivery and progress. The [retained handoff plan](../plans/doc/558-role-context-handoffs.md) covers PR #616’s assignment examples and design-schedule guidance. [Preparation history](../plans/doc/490-evidence-archive-design.md) records the Owner's scoped direction, reviews, and relationship to that handbook work.
 
 The private Antigravity draft and prototype informed investigation. Their earlier reported defects and SQL reproductions have not been independently qualified as deployment evidence. Architecture acceptance must rely on the explicit contracts and future reproducible evidence above, not on prototype build success.

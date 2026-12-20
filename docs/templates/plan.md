@@ -2,7 +2,7 @@
 title: "Plan template"
 status: draft
 created: 2026-10-28
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # Plan template
@@ -35,7 +35,7 @@ The plan is the authority for the issue's document table. The worktree's first s
 
 ## 1. Role assignments
 
-[Role assignments](../engineering/process.md#roles-and-responsibilities): Owner [name]; Participants [names and scopes]; Reviewers [names and review scopes]; Observers [stakeholders or none]. A reference to the schedule’s assignments may supply this record.
+[Role assignments](../engineering/process.md#roles-and-responsibilities): Owner [name]; Participants [names and scopes]; Technical Reviewers [names and review scopes]; Observers [stakeholders or none]. A reference to the schedule’s assignments may supply this record.
 
 <a id="summary-and-promised-result"></a>
 

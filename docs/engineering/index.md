@@ -2,7 +2,7 @@
 title: "Engineering handbook"
 status: draft
 created: 2026-10-28
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 <a id="engineering-documentation"></a>
@@ -37,7 +37,7 @@ A repository variation identifies the requirement, affected scope, reason and ap
 
 ## 3. Responsibilities and specialist roles
 
-[Process](process.md#roles-and-responsibilities) defines Owner, Reviewer, Participant and Observer responsibilities. The engineer is the Owner and retains final decision authority.
+[Process](process.md#roles-and-responsibilities) defines Owner, Technical Reviewer, Standards Auditor, Participant and Observer responsibilities. The engineer is the Owner and retains final decision authority.
 
 Agents begin with the [common commandments](agents/commandments.md), their assigned specialist role, mandatory repository/host instructions and their assignment, as the [context contract](agents/context.md) sets out. Follow the linked guidance and the applicable [shared skills](agents/skills.md) for the task. A role identifies work and reading; it grants no additional authority.
 
@@ -49,7 +49,7 @@ Agents begin with the [common commandments](agents/commandments.md), their assig
 
 | Resource | Owns |
 | --- | --- |
-| [Agent entry points](agents/commandments.md) | Common context and the designer, planner, coder, reviewer and standards-auditor entry points |
+| [Agent entry points](agents/commandments.md) | Common context and the Developer, Technical Reviewer and Standards Auditor entry points |
 | [Context contract](agents/context.md) | Assignment fields, identity, resource revisions, reading evidence and handoffs |
 | [Process](process.md) | Work transitions, approvals and completion |
 | [Work organization](work-organization.md) | Issues, schedules, scope, ordering and dependencies |
@@ -72,7 +72,7 @@ Process defines when work proceeds; standards define required content and condit
 
 Owner-supervised sessions still using retained personal entrypoints permit one PR in flight for that session and restrict its other repository writes during delivery. Other workers' PRs do not block the session; the Owner coordinates them. This scoped override remains until its approved host cutover is delivered and verified or the Owner explicitly disposes of it.
 
-For Designer assignments, the [role deliverables rule](work-assets.md#role-deliverables) takes precedence over retained instructions that require an implementation plan for every task. The Designer begins from approved scope on a design schedule and produces the design, decisions and roadmap. Implementation planning and Git approval still apply to their respective tasks.
+For a Developer on a design schedule, the [role deliverables rule](work-assets.md#role-deliverables) takes precedence over retained instructions that require an implementation plan for every task. Under the designer hat, the Developer begins from approved scope on a design schedule and produces the design, decisions and roadmap. Implementation planning and Git approval still apply to their respective tasks.
 
 The shared default remains [one active PR per worktree](process.md#pull-request-and-integration). [PR assistance disclosure](procedures/pull-request.md#review-boundary) and [standards auditing without breach-cost estimates](agent-operation.md#standards-auditing) are permanent policy, including for sessions using retained instructions.
 

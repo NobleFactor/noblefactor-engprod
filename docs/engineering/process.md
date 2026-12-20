@@ -2,7 +2,7 @@
 title: "Engineering process"
 status: draft
 created: 2026-10-28
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # Engineering process
@@ -28,14 +28,14 @@ RACI means responsible, accountable, consulted, and informed.
 | Role | RACI responsibility | Work |
 | --- | --- | --- |
 | Owner | Accountable | Owns the outcome and retains final decision authority |
-| Reviewer | Consulted | Challenges proposals and evaluates the substance of results, progress and risks |
+| Technical Reviewer | Consulted | Challenges proposals and evaluates the substance of results, progress and risks |
 | Standards Auditor | Consulted | Audits adherence to the plan, to our standards and to the authority granted |
 | Participant | Responsible | Performs the work and provides evidence of its quality and completion |
 | Observer | Informed | Receives updates as a stakeholder affected by the outcome |
 
-The engineer is the Owner. Agents can be Reviewers, Standards Auditors, Participants or Observers. Evaluating the substance of Participants' work is review work; checking it against the plan, our standards and their authority is audit work. Observer assignments are optional; the Owner already receives updates through accountability.
+The engineer is the Owner. Agents can be Technical Reviewers, Standards Auditors, Participants or Observers, and a Developer is a Participant. Evaluating the substance of Participants' work is review work; checking it against the plan, the engineering standards and their authority is audit work. Observer assignments are optional; the Owner already receives updates through accountability.
 
-Controllers can support the Owner as Reviewers or Standards Auditors, with design, planning, code review or audit assigned separately. Persistent workers are Participants with schedules. These execution arrangements do not transfer the Owner's authority.
+Controllers can support the Owner as Technical Reviewers or Standards Auditors, with design, planning, code review or audit assigned separately. Persistent workers are Participants with schedules. These execution arrangements don't transfer the Owner's authority.
 
 Participants exercise judgment, challenge proposals from the Owner or other agents, identify risks and propose alternatives. They develop review judgment while working; review authority is explicitly assigned.
 
@@ -55,7 +55,7 @@ A plan covers one or more issues in a schedule and targets one or more pull requ
 
 For implementation, follow this order: issue → issue-bound branch and worktree → committed plan → Owner review → explicit direction to implement.
 
-A Designer begins from an Owner-approved problem and scope on a [design schedule](work-organization.md#design-schedules), then produces the [design, architecture decisions, and roadmap](work-assets.md#role-deliverables) for review. Do not require an implementation plan for writing those assets. Owner review of the design and roadmap precedes planning their implementation. Git, publication, and acceptance still require their applicable authority.
+Under the designer hat, a Developer begins from an Owner-approved problem and scope on a [design schedule](work-organization.md#design-schedules), then produces the [design, architecture decisions, and roadmap](work-assets.md#role-deliverables) for review. Don't require an implementation plan for writing those assets. Owner review of the design and roadmap precedes planning their implementation. Git, publication, and acceptance still require their applicable authority.
 
 For implementation, prepare the [required assets](work-assets.md). Review the committed proposal, resolve the Owner's questions one at a time, and explain alternatives and disagreements. Obtain the Owner's direction to begin after approval. Approval of a structure alone does not approve unspecified implementation choices. The Owner approves every pull request, and that approval is the record; a plan records no approvals.
 
@@ -85,7 +85,7 @@ The plan identifies required implementation, merge, deployment and verification 
 
 ## 7. Pull request and integration
 
-One worktree serves one PR and can resolve several approved issues. PR readiness requires implementation, documentation, tests and review for all included work. CI/lint must pass; the Owner visually checks code for clear, coherent implementation and style. Participants, Reviewers and the Owner agree on additional tests and report their results in the PR.
+One worktree serves one PR and can resolve several approved issues. PR readiness requires implementation, documentation, tests and review for all included work. CI/lint must pass; the Owner visually checks code for clear, coherent implementation and style. Participants, Technical Reviewers and the Owner agree on additional tests and report their results in the PR.
 
 The shared limit is one active PR per worktree. Independent workers can proceed in their own worktrees. During integration, only review/CI corrections belong there. Never change another worker's worktree. Apply any [effective host override](index.md#temporary-live-entrypoint-overrides) for the affected session.
 

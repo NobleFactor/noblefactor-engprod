@@ -2,7 +2,7 @@
 title: "Role context coverage and author walkthrough"
 status: draft
 created: 2026-11-21
-updated: 2026-12-16
+updated: 2026-12-20
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -25,11 +25,11 @@ This map traces each promised result to its source and delivered evidence.
 
 | Required result | Authoritative source | Delivered asset or evidence |
 | --- | --- | --- |
-| Five roles, inputs, outputs, authority, and escalation | [Role deliverables](../work-assets.md#role-deliverables) and [process](../process.md) | [Designer](../agents/designer.md), [Planner](../agents/planner.md), [Coder](../agents/coder.md), [Reviewer](../agents/reviewer.md), [Standards Auditor](../agents/auditor.md), with common obligations and Owner escalation |
+| Five roles, inputs, outputs, authority, and escalation | [Role deliverables](../work-assets.md#role-deliverables) and [process](../process.md) | [Designer](https://github.com/NobleFactor/noblefactor-engprod/blob/e6762731fb489cae96b94be4d6fc1162a28ab51b/docs/engineering/agents/designer.md), [Planner](https://github.com/NobleFactor/noblefactor-engprod/blob/e6762731fb489cae96b94be4d6fc1162a28ab51b/docs/engineering/agents/planner.md), [Coder](https://github.com/NobleFactor/noblefactor-engprod/blob/e6762731fb489cae96b94be4d6fc1162a28ab51b/docs/engineering/agents/coder.md), [Reviewer](../agents/reviewer.md), [Standards Auditor](../agents/auditor.md), with common obligations and Owner escalation |
 | Specialist roles distinct from responsible, accountable, consulted, and informed (RACI) responsibilities and runtime identities | [Responsibilities](../process.md#roles-and-responsibilities) and [workstation design](../../architecture/agentic-developer-workstation.md#41-persistent-specialists) | [Context contract](../agents/context.md), section 2; Owner accountability, role, host service, native conversation, and attachment stay distinct |
 | Overview, common context, role material, skills, and assignment | [Context contract](../agents/context.md), sections 1–2 | Linked resource categories, small startup reading set, and structured assignment example |
 | Actual authority, source revisions, and reading evidence | [Authority](../agent-operation.md#owner-supervised-agents-authority-and-progression) and [shared obligations](../agent-operation.md#all-agents-shared-obligations) | Context contract, sections 3–4; example fields distinguish actual grants, unknowns, and inapplicable values |
-| Design assets lead to planning | [Design schedules](../work-organization.md#design-schedules), [enabler features](../../issue-standards.md#enabler-features) | [Two-Task template](../../templates/design-schedule.md) and [starter skill](../../../Home/common/.config/agents/skills/start-design-schedule/SKILL.md); Epic → Feature → Task ownership |
+| Design assets lead to planning | [Design schedules](../work-organization.md#design-schedules), [enabler features](../../issue-standards.md#enabler-features) | [Two-Task template](../../templates/design-schedule.md) and [starter skill](https://github.com/NobleFactor/noblefactor-engprod/blob/e6762731fb489cae96b94be4d6fc1162a28ab51b/Home/common/.config/agents/skills/start-design-schedule/SKILL.md); Epic → Feature → Task ownership |
 | Audit scope, independence, evidence, and accuracy | [Standards auditing](../agent-operation.md#compliance-auditing) | Auditor entry point and [finding template](../../templates/review-comment.md), referring to the shared policy |
 | Context handoff and maintenance | [Lifecycle and freshness](../work-assets.md#lifecycle-and-freshness) | Resource source, revision, and reading state, exact session identity, model changes, actual authority, outputs, and unresolved questions |
 | Review, approval, merge, and closure | [Completion](../process.md#completion-and-progression) and [PR procedure](../procedures/pull-request.md) | Retained plan, PR #616 and separate publication and delivery records |

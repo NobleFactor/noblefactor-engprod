@@ -3,12 +3,12 @@ title: "Workstation sandbox kit"
 description: "How a schedule's workstation sandbox starts, what it holds, and the code command line that opens its workspace"
 status: draft
 created: 2026-11-29
-updated: 2026-12-13
+updated: 2026-12-20
 ---
 
 # Workstation sandbox kit
 
-This directory is the sbx sandbox kit for the agentic developer workstation's prototype (#514). Each schedule gets a sandbox of its own, named for the schedule, holding the schedule's VS Code workspace file. Every client opens that workspace through the sandbox's VS Code tunnel, and the workspace's tasks attach each of the schedule's five roles to its agent session. `make Build-Sandbox`, run from the repository's root on the branch `feature/sandboxed-workstation`, builds the kit and checks it with `sbx kit validate`.
+This directory is the `sbx` sandbox kit for the agentic developer workstation's prototype (#514). Each schedule gets a sandbox of its own, named for the schedule, holding the schedule's VS Code workspace file. Every client opens that workspace through the sandbox's VS Code tunnel, and the workspace's tasks attach each role to its agent session. `make Build-Sandbox`, run from the repository's root on the branch `feature/sandboxed-workstation`, builds the kit and checks it with `sbx kit validate`.
 
 This document describes how the prototype's sandbox starts and what it holds today. The design for what a schedule's sandbox should be is [Workstation sandbox](../../docs/architecture/workstation/2-sandbox.md), with its [decision records](../../docs/architecture/workstation/2-sandbox.decisions.md), which the Owner accepted on 2026-12-05; where the prototype differs from that design, this document says so. [Section 7](#7-open-items) lists what the trial of 2026-11-30 and the live test of 2026-12-05 verified, and what is still to verify or decide. The kit's other files are on the branch `feature/sandboxed-workstation` until that branch merges; this document is on `develop` ahead of them.
 
@@ -77,7 +77,7 @@ In the live test of 2026-12-05 this command line opened the workspace, as `code 
 2. **An environment file** that declares the sandbox: its name, the kit, its workspaces, its environment, and the schedule as an argument. An argument is declared under `args` with exactly one of `default` or `required: true`, and may carry an `enum` or a `pattern`. A value refers to it as `${{ env.args.NAME }}`, and `sbx env run --env-arg NAME=VALUE` supplies it. One file can then serve every schedule. The design has no environment file: the control plane launches sbx from configuration it keeps on the host, outside every directory a sandbox can write (WSB-005).
 3. **The schedule, inside the sandbox**, for the startup to write the workspace file. The environment file's `env` sets variables inside the sandbox, and a kit entry's `args` passes values to the arguments a kit declares. The trial passed the schedule as `NFEP_AGENT_SCHEDULE`.
 4. **The tunnel's name**, handed to the startup, since the hostname cannot supply it.
-5. **The workspace file**, written by New-CodeWorkspace from the schedule, its repositories and its role hosts.
+5. **The workspace file**, written by New-CodeWorkspace from the schedule, its repositories and the host of each role. New-CodeWorkspace names the roles in its own code, and its input chooses only the host each role runs on ([section 7](#7-open-items)).
 6. **The repositories**, at `/home/agent/Workspace/<github-account>/<repository>`, where the workspace file expects them.
 7. **The sign-ins**: GitHub for the tunnel, the four agents' subscriptions, and GitHub for star, which the design drops.
 8. **Network access** through the kit's allow list: GitHub, the tunnel relay, and each agent's sign-in and service hosts.
@@ -115,6 +115,7 @@ To correct in the prototype:
 - The startup's tunnel takes its name from the hostname.
 - The image lacks the `en_US.UTF-8` locale, which makes `bash` print `bash: warning: setlocale`. The kit's Dockerfile has to generate it. Found in the live test of 2026-12-05.
 - `staging/` and the build steps that fill it and copy from it, which the design removes.
+- The roles. New-CodeWorkspace names five roles in its code and writes a task for each. Start-AgentSession accepts only those five roles, and its first prompt includes each role's page from the handbook's agents directory. A schedule has three roles: the [Developer](../../docs/engineering/agents/developer.md), the [Technical Reviewer](../../docs/engineering/agents/reviewer.md) and the [Standards Auditor](../../docs/engineering/agents/auditor.md), with the role keys `developer`, `reviewer` and `auditor`.
 
 Decided by the Owner on 2026-12-05, in the design's decision records:
 

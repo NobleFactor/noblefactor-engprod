@@ -1,20 +1,23 @@
 ---
 name: write-engineering-document
 title: "Write engineering document"
-description: "Write, revise, or review an engineering document, such as a design, decision record, plan, roadmap, handbook page, procedure, README, or skill, so that its reader can act on it without the conversation that produced it. Applies Google's writing guidance and our documentation standard. Use before you write or revise such a document, and whenever you review one."
+description: "Write, revise, or review an engineering document, such as a design, decision record, plan, roadmap, issue, handbook page, procedure, README, or skill, so that its reader can act on it without the conversation that produced it. Applies Google's writing guidance, arc42 and the documentation standard. Use before you write or revise such a document, and whenever you review one."
 ---
 
 # Write an engineering document
 
-A document is done when its reader can act on it without asking what we meant. This skill applies Google's writing guidance to our documents. The rules themselves live in the handbook, which this skill links to; where the two differ, the handbook wins, and you report the difference. Read the handbook in the noblefactor-engprod layer when it is on disk, or on GitHub.
+A document is complete when its reader can act on it without asking what its author meant. This skill applies Google's writing guidance to the engineering documents, and [arc42](https://arc42.org/overview/) to their architecture. The rules themselves live in the handbook, which this skill links to; where the two differ, the handbook wins, and you report the difference. Read the handbook in the noblefactor-engprod layer when it's on disk, or on GitHub.
 
 ## 1. Before you write
 
 1. **Name the kind of document.** Each kind holds different things ([work assets](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/work-assets.md#identity-and-relationships)):
-   - A design describes the system we want: what people can do, how its parts fit together, the rules it meets, and its significant choices with their reasons and alternatives. It follows the [design template](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/templates/design.md).
+   - A design describes the wanted system: what people can do, how its parts fit together, the rules it meets, and its significant choices with their reasons and alternatives. It follows arc42's sections, as the [design template](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/templates/design.md) lays them out.
    - A decision record states its outcome in its headline, then its context, reasons, alternatives, and consequences, and ends with its YAML footer ([decision records](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/standards/documentation.md#decision-records)).
    - A plan starts from what exists and says how to reach the design: the changes, phases, transitions, migration steps, and checks. It links the design instead of repeating it.
    - A schedule orders the issues that carry out the plans.
+   - An issue states a problem, its scope and its intended result, and ends with its table of plan and design documents. It follows the [issue template](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/templates/issue.md).
+
+   A plan, a roadmap or an issue that changes a design names the arc42 section of each change.
 2. **Name the reader,** and what they must be able to do when they finish ([audience](https://developers.google.com/tech-writing/one/audience)).
 3. **Find the one home of each rule you rely on,** and link to it instead of restating it ([duplication is evil](https://google.github.io/styleguide/docguide/best_practices.html#duplication-is-evil)).
 
@@ -42,7 +45,7 @@ Google's advice to delete dead documentation covers text that is no longer true.
 Review meaning first, then completeness, then prose. Repository checks cover format and spelling; passing them says nothing about whether a reader can act on the document.
 
 1. **Meaning.** Read the document as its reader would, without the conversation behind it. State in your own words what it decides or delivers, who does what next, and why. Wherever you can't, you have a finding.
-2. **Completeness.** It holds what its kind needs: a design covers the concerns of the design template that apply to it, a decision record has its footer, and a plan has its template's sections. It neither contradicts nor repeats another document.
+2. **Completeness.** It holds what its kind needs: a design covers the concerns of the design template that apply to it, a decision record has its footer, and a plan and an issue have their templates' sections. It neither contradicts nor repeats another document.
 3. **Evidence.** Each claim is backed or marked as assumed, and nothing proposed reads as done.
 4. **Prose.** Walk through section 2. Read the document aloud, or come back to it later: each catches what a first pass misses ([editing](https://developers.google.com/tech-writing/two/editing)).
 5. **Links.** Follow every link and anchor. No check does it for you.

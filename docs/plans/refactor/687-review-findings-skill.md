@@ -3,7 +3,7 @@ title: "Publish the shared skills catalog, rename the findings skill, define wor
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/687
 status: active
 created: 2026-12-10
-updated: 2026-12-13
+updated: 2026-12-20
 documents:
   - kind: Handbook
     path: docs/engineering/work-assets.md
@@ -12,7 +12,7 @@ documents:
     path: docs/engineering/procedures/pull-request.md
     text: "Pull request procedure"
   - kind: Handbook
-    path: docs/engineering/agents/coder.md
+    url: https://github.com/NobleFactor/noblefactor-engprod/blob/e6762731fb489cae96b94be4d6fc1162a28ab51b/docs/engineering/agents/coder.md
     text: "Coder"
   - kind: Handbook
     path: docs/engineering/agents/commandments.md
@@ -269,7 +269,7 @@ The Owner’s script exited successfully on `0dc61ba1`, all four CI jobs passed 
 
 ### 9.8 Issue-closure skill
 
-- [x] Add the Coder’s closure check to [Closure and delivery records](../../engineering/procedures/pull-request.md#issue-closure). Link the rule and the new skill from [Coder handoff](../../engineering/agents/coder.md#2-output-and-handoff). Before handoff, compare each scheduled issue’s acceptance evidence with the proposed revision and GitHub’s closing list. Ask the Owner in chat about a missed closure. Record the answer on the issue or in the move’s `--reason`, and revise the plan’s scope and remaining work to match. After merge, verify the issue and schedule state, correct discrepancies within the authority granted and read them back.
+- [x] Add the Coder’s closure check to [Closure and delivery records](../../engineering/procedures/pull-request.md#issue-closure). Link the rule and the new skill from [Coder handoff](https://github.com/NobleFactor/noblefactor-engprod/blob/e6762731fb489cae96b94be4d6fc1162a28ab51b/docs/engineering/agents/coder.md#2-output-and-handoff). Before handoff, compare each scheduled issue’s acceptance evidence with the proposed revision and GitHub’s closing list. Ask the Owner in chat about a missed closure. Record the answer on the issue or in the move’s `--reason`, and revise the plan’s scope and remaining work to match. After merge, verify the issue and schedule state, correct discrepancies within the authority granted and read them back.
 - [x] Publish `confirm-issue-closure` in the shared skills folder. Add its Claude Code and Codex links, list it in the shared catalog and workstation design, and verify those links. Add the skill to this plan’s document list when the file exists.
 - [x] Run the handoff trial with only the steps PR #685’s own description promised (2, 5 and 6) and GitHub’s list of issues it closes (#558 and #600). Withhold the scoring criteria from the Coder and use records available at that merge. Pass only if the skill finds the missing catalog entry, identifies the affected issue’s absence from the closing list, and drafts the Owner a chat message naming the missed closure and asking for a decision. For the after-merge check, verify the merge SHA, issue state and schedule row for #558 or #600. Keep both checks read-only and run the repository checks.
 

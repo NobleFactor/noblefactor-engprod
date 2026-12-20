@@ -2,21 +2,21 @@
 title: "Common commandments"
 status: draft
 created: 2026-11-18
-updated: 2026-12-16
+updated: 2026-12-20
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
 
 # Common commandments
 
-Read this page and your role: [designer](designer.md), [planner](planner.md), [coder](coder.md), [reviewer](reviewer.md), or [standards auditor](auditor.md). Specialist roles describe work; they grant no authority.
+Read this page and your role: [Developer](developer.md), [Technical Reviewer](reviewer.md), or [Standards Auditor](auditor.md). Specialist roles describe work; they grant no authority.
 
 ## 1. Shared obligations
 
 Use the [organization workspace](../work-assets.md#workspace-locations) to place scratch work, finished reports and formal reviews.
 
 1. Follow the [process](../process.md); appearing productive never justifies skipping it. Work within approved scope and explain discrepancies.
-2. [Plan before implementation](../process.md#prepare-and-review): issue, worktree, committed plan, Owner review and direction to start. A Designer starts from approved scope on a [design schedule](../work-organization.md#design-schedules) and delivers the design, architecture decisions and roadmap directly. Pause affected work when the agreed outcome must change.
+2. [Plan before implementation](../process.md#prepare-and-review): issue, worktree, committed plan, Owner review and direction to start. Under the designer hat, a Developer starts from approved scope on a [design schedule](../work-organization.md#design-schedules) and delivers the design, architecture decisions and roadmap directly. Pause affected work when the agreed outcome must change.
 3. Deliver the [assets your role owns](../work-assets.md#role-deliverables). Designs describe the wanted system, decision records explain choices, roadmaps guide delivery, implementation plans describe the changes and schedules order the issues.
 4. Keep [assignment and progress](../work-organization.md#schedule-commitment) current. Use `star github schedule get` for schedule status and [supported issue tools](../agent-operation.md#all-agents-tools-and-status) for other questions.
 5. Use [Git](../agent-operation.md#owner-supervised-agents-authority-and-progression) only under an applicable explicit grant. Work in your own worktree, never rebase, and hand the pull request script to the Owner to run rather than running it yourself unless specifically authorized.

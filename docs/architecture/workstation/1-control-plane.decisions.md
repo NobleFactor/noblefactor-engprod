@@ -2,7 +2,7 @@
 title: "Workstation control plane decisions"
 status: approved
 created: 2026-11-29
-updated: 2026-12-10
+updated: 2026-12-20
 ---
 
 # Workstation control plane decisions
@@ -10,6 +10,8 @@ updated: 2026-12-10
 [Index](index.md) · [Design](1-control-plane.md) · [Parent workstation decisions](../agentic-developer-workstation.decisions.md)
 
 These records follow the [decision-record standard](../../standards/documentation.md#decision-records). All nine records (`WCP-001` through `WCP-009`) were accepted by Owner David Noble on 2026-12-05 in [Design the workstation control plane and record its decisions (`NobleFactor/noblefactor-engprod#644`)](https://github.com/NobleFactor/noblefactor-engprod/issues/644) following independent Codex reviews (rounds 1 through 8, including the 2026-12-01 reconciliation reviews against sibling sandbox design `#649`/`#650`), incorporating Owner simplifications and restatements to `WCP-003`, `WCP-006`, and `WCP-008`. Explicit implementation-qualification choices (such as the REST library in `WCP-001`, per-host interactive OAuth durability in `WCP-006`, and local-port vs. virtio-vsock transport in `WCP-008`) remain clearly noted for Wave 1–2 testing.
+
+A tenth record, [`WCP-010`](#10-give-each-environment-three-role-bindings-keyed-developer-reviewer-and-auditor), records the role bindings and keys that the Owner approved on 2026-12-19 in the [plan for `NobleFactor/noblefactor-engprod#698`](../../plans/doc/698-three-roles.md).
 
 <a id="1-serve-a-protobuf-first-dual-grpc-and-rest-sse-facade-on-devlores-local-http2-broker-listener"></a>
 
@@ -236,4 +238,29 @@ approved_by: "David Noble"
 recorded_by: "Antigravity"
 decided_at: "2026-12-05"
 recorded_at: "2026-12-05T17:25:00-08:00"
+```
+
+<a id="10-give-each-environment-three-role-bindings-keyed-developer-reviewer-and-auditor"></a>
+
+## 10. Give each environment three role bindings, keyed `developer`, `reviewer`, and `auditor`
+
+Each `Environment` holds three `RoleBinding`s, one for each role: the Developer, the Technical Reviewer, and the Standards Auditor. Role fields, the keys of `EnvironmentSpec.role_hosts`, resource URIs, and REST paths name each role by its key: `developer` for the Developer, `reviewer` for the Technical Reviewer, and `auditor` for the Standards Auditor. `VerificationReceipt.verifier_role` keeps its values, `auditor` and `reviewer`.
+
+**Context and reasons:** [Decision 69](../../engineering/review/decisions.md#decision-69) replaces the five agent roles (Designer, Planner, Coder, Reviewer, and Standards Auditor) with three: the Developer, the Technical Reviewer, and the Standards Auditor. A Developer wears the designer hat or the implementer hat, as its schedule's class sets, and planning is part of its work. A schedule has one Developer, and that Developer runs its helpers, such as subagents, under its own session. Each schedule has one environment ([W4](../agentic-developer-workstation.decisions.md#w4)), and each role has one authoritative binding in it ([section 5.2 of the design](1-control-plane.md#52-resource-and-identity-model)). An environment therefore holds one binding for each of the three roles. The Developer's binding serves whichever hat its schedule's class sets, so a hat takes no binding of its own. A helper has no role, so it takes no binding either. The key `developer` replaces the keys `designer`, `planner`, and `coder`.
+
+**Alternatives:** Several Developers on one schedule would each need a binding of their own. The plan's technical review asked how many Developers a schedule has, and on 2026-12-18 the Owner answered one ([the plan's Issue 698 section](../../plans/doc/698-three-roles.md#issue-698)), so an environment needs no second Developer binding. Renaming the `reviewer` and `auditor` keys after the roles' prose names would change the `verifier_role` values of verification receipts, so both keys stay.
+
+**Consequences:** One environment binds at most three of the four agent hosts at once, one for each role. A role changes host within an environment only through session succession, so qualifying all four hosts takes a second schedule's environment ([the plan's section 2](../../plans/doc/698-three-roles.md#2-how-the-roles-work)). The Host-Isolated Verifier Runner keeps the Standards Auditor's and the Technical Reviewer's gates outside the Developer's microVM write boundary.
+
+**Evidence:** The [plan for `NobleFactor/noblefactor-engprod#698`](../../plans/doc/698-three-roles.md) proposed these bindings and keys in its sections 1 and 2, and the Owner approved it on 2026-12-19. The Owner ruled the three roles on 2026-12-16 and one Developer per schedule on 2026-12-18, and [Decision 69](../../engineering/review/decisions.md#decision-69) records both rulings. No test or prototype result supports this record.
+
+```yaml
+id: "WCP-010"
+status: accepted
+supersedes: []
+proposed_by: "David Noble and Claude Code"
+approved_by: "David Noble"
+recorded_by: "Claude Code"
+decided_at: "2026-12-19"
+recorded_at: "2026-12-19T23:47:37-08:00"
 ```

@@ -19,7 +19,7 @@ The [control-plane implementation roadmap](../../roadmaps/workstation-control-pl
 
 | Subsystem | Design specification | Decision companion | Status |
 | --- | --- | --- | --- |
-| Workstation control plane | [Workstation control plane](1-control-plane.md) | [Workstation control plane decisions](1-control-plane.decisions.md) | Accepted RFC (`WCP-001`–`WCP-009` `accepted` 2026-12-05) |
+| Workstation control plane | [Workstation control plane](1-control-plane.md) | [Workstation control plane decisions](1-control-plane.decisions.md) | Accepted RFC (`WCP-001`–`WCP-009` `accepted` 2026-12-05, `WCP-010` `accepted` 2026-12-19) |
 | Workstation sandbox | [Workstation sandbox](2-sandbox.md) | [Workstation sandbox decisions](2-sandbox.decisions.md) | Accepted RFC (`WSB-001`–`WSB-010` `accepted` 2026-12-05) |
 
 ## 2. Authoritative boundaries
