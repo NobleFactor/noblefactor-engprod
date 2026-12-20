@@ -1,0 +1,167 @@
+# The lint gate other repositories call (#712): their spelling with codespell, their shell scripts with shfmt and
+# shellcheck, and their PowerShell with PSScriptAnalyzer and this repository's rules. Each job checks out this
+# repository into .base, at the commit of this workflow the caller named, and takes three things from it: the tools'
+# pins, in .github/scripts/install-ci-tools.sh; the gate scripts; and Declare-BashScript, which shellcheck follows
+# through -P. A caller keeps a copy of none of them, and a caller that names @develop moves with this repository.
+#
+# A caller's job calls the workflow whole:
+#
+#   jobs:
+#     lint:
+#       uses: NobleFactor/noblefactor-engprod/.github/workflows/reusable-lint.yml@develop
+#       with:
+#         spelling-exclude: |
+#           :!:*.svg
+#
+# The checks are then named after the caller's job: lint / Spelling, lint / Shell format & lint, and lint / PowerShell
+# format & lint. A ruleset that requires a check by another name never sees it arrive. A repository whose rulesets
+# require its own job names, as this one's require quality-gate, keeps its jobs and runs install-ci-tools.sh in them.
+# This repository's CI calls this workflow at each commit, in ci.yaml's reusable-lint job, so a change that would
+# break a caller fails here first.
+#
+# Each job first stops when GitHub gives it no repository or commit for this workflow. Given neither, actions/checkout
+# would check out the caller's own repository as .base, and a call from this repository would pass without testing
+# the checkout at all.
+
+name: Lint
+
+on:
+  workflow_call:
+    inputs:
+      spelling-exclude:
+        description: Git pathspecs, one to a line, that remove tracked files from the spelling check, such as :!:*.svg.
+        type: string
+        default: ""
+      spelling-check-hidden:
+        description: Whether the spelling check reads files whose names start with a dot.
+        type: boolean
+        default: true
+      spelling-exclude-file:
+        description: A file of whole lines codespell ignores, as its --exclude-file reads it; empty for none.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  # The files git tracks, as this repository's Makefile spelling target checks them, less the caller's exclusions.
+  # The builtin dictionaries are all named, because naming one replaces the builtin list rather than adding to it:
+  # naming only en-GB_to_en-US would drop codespell's ordinary typo dictionaries. Words that are right in the caller's
+  # prose go in its .github/codespell-ignore.
+  spelling:
+    name: Spelling
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Name the base layer's commit
+        env:
+          REPOSITORY: ${{ job.workflow_repository }}
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [[ -z "${REPOSITORY}" || -z "${SHA}" ]]; then
+            echo "::error::GitHub gave this job no job.workflow_repository or job.workflow_sha to check the base layer out at."
+            exit 1
+          fi
+          echo "The base layer: ${REPOSITORY} at ${SHA}"
+
+      - uses: actions/checkout@v6
+
+      - name: Check out the base layer at this workflow's commit
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .base
+
+      - name: Tools
+        run: .base/.github/scripts/install-ci-tools.sh codespell
+
+      - name: Spelling
+        env:
+          EXCLUDE: ${{ inputs.spelling-exclude }}
+          CHECK_HIDDEN: ${{ inputs.spelling-check-hidden }}
+          EXCLUDE_FILE: ${{ inputs.spelling-exclude-file }}
+        run: |
+          set -euo pipefail
+          pathspecs=()
+          while IFS= read -r pathspec; do
+            if [[ -n "${pathspec}" ]]; then
+              pathspecs+=("${pathspec}")
+            fi
+          done <<<"${EXCLUDE}"
+          options=(--builtin "clear,rare,en-GB_to_en-US" --ignore-words .github/codespell-ignore)
+          if [[ "${CHECK_HIDDEN}" == true ]]; then
+            options+=(--check-hidden)
+          fi
+          if [[ -n "${EXCLUDE_FILE}" ]]; then
+            options+=(--exclude-file "${EXCLUDE_FILE}")
+          fi
+          git ls-files -z -- . "${pathspecs[@]}" | xargs --null --no-run-if-empty codespell "${options[@]}"
+
+  # The base layer's shell-lint.sh, run in the caller's tree: it checks the shell scripts git tracks there. Scripts
+  # that source Declare-BashScript name it in a source directive, which shellcheck resolves through -P, pointed here
+  # at the base layer's copy.
+  shell-lint:
+    name: Shell format & lint
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Name the base layer's commit
+        env:
+          REPOSITORY: ${{ job.workflow_repository }}
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [[ -z "${REPOSITORY}" || -z "${SHA}" ]]; then
+            echo "::error::GitHub gave this job no job.workflow_repository or job.workflow_sha to check the base layer out at."
+            exit 1
+          fi
+          echo "The base layer: ${REPOSITORY} at ${SHA}"
+
+      - uses: actions/checkout@v6
+
+      - name: Check out the base layer at this workflow's commit
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .base
+
+      - name: Tools
+        run: .base/.github/scripts/install-ci-tools.sh shfmt shellcheck
+
+      - name: Shell format & lint (shfmt + shellcheck)
+        env:
+          DECLARE_BASHSCRIPT_DIR: ${{ github.workspace }}/.base/Home/common/.local/bin
+        run: .base/.github/scripts/shell-lint.sh
+
+  # The base layer's Test-PowerShell.ps1, run in the caller's tree. It finds its settings beside itself, under
+  # .base/Home/common/.config/PSScriptAnalyzer/, and lists the scripts to check with git ls-files in the working
+  # directory, which it never changes, so it checks the caller's scripts with the base layer's rules.
+  powershell-lint:
+    name: PowerShell format & lint
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Name the base layer's commit
+        env:
+          REPOSITORY: ${{ job.workflow_repository }}
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [[ -z "${REPOSITORY}" || -z "${SHA}" ]]; then
+            echo "::error::GitHub gave this job no job.workflow_repository or job.workflow_sha to check the base layer out at."
+            exit 1
+          fi
+          echo "The base layer: ${REPOSITORY} at ${SHA}"
+
+      - uses: actions/checkout@v6
+
+      - name: Check out the base layer at this workflow's commit
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .base
+
+      - name: Tools
+        run: .base/.github/scripts/install-ci-tools.sh psscriptanalyzer
+
+      - name: PowerShell format & lint (Test-PowerShell.ps1)
+        run: pwsh -NoProfile -File .base/.github/scripts/Test-PowerShell.ps1
