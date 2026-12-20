@@ -1,0 +1,57 @@
+# The shell format and lint check other repositories call (#712): this repository's .github/scripts/shell-lint.sh, run
+# in the caller's tree, checks the shell scripts git tracks there with shfmt and shellcheck. The job checks this
+# repository out into .base, at the commit of this workflow the caller named, and takes three things from it: the
+# tools, at the versions .github/scripts/Install-CITools.sh pins; shell-lint.sh; and Declare-BashScript, which
+# shellcheck follows through -P for the scripts that source it. A caller keeps a copy of none of them, and a caller
+# that names @develop moves with this repository. A caller's job:
+#
+#   jobs:
+#     shell-lint:
+#       uses: NobleFactor/noblefactor-engprod/.github/workflows/shell-lint.yml@develop
+#
+# Its check is named after the caller's job and this one: shell-lint / Shell format & lint. A ruleset that requires a
+# check by another name never sees it arrive, so a repository whose rulesets require its own job names, as this one's
+# require quality-gate, keeps those jobs and runs Install-CITools.sh in them.
+
+name: Shell lint
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  shell-lint:
+    name: Shell format & lint
+    runs-on: ubuntu-26.04
+    steps:
+      # Given no repository or commit, actions/checkout would check out the caller's own repository as .base, and a
+      # call from this repository would pass without testing the checkout at all.
+      - name: Name the base layer's commit
+        env:
+          REPOSITORY: ${{ job.workflow_repository }}
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [[ -z "${REPOSITORY}" || -z "${SHA}" ]]; then
+            echo "::error::GitHub gave this job no job.workflow_repository or job.workflow_sha to check the base layer out at."
+            exit 1
+          fi
+          echo "The base layer: ${REPOSITORY} at ${SHA}"
+
+      - uses: actions/checkout@v6
+
+      - name: Check out the base layer at this workflow's commit
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .base
+
+      - name: Tools
+        run: .base/.github/scripts/Install-CITools.sh shfmt shellcheck
+
+      - name: Shell format & lint (shfmt + shellcheck)
+        env:
+          DECLARE_BASHSCRIPT_DIR: ${{ github.workspace }}/.base/Home/common/.local/bin
+        run: .base/.github/scripts/shell-lint.sh
