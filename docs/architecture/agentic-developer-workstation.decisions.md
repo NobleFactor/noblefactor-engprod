@@ -11,7 +11,7 @@ updated: 2026-12-20
 
 [System design](agentic-developer-workstation.md) · [Roadmap](../roadmaps/agentic-developer-workstation.md) · [Control-plane RFC](workstation/1-control-plane.md) · [Control-plane decisions](workstation/1-control-plane.decisions.md)
 
-These architecture decision records (ADRs) use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record the approved boundaries from the source plan. W6 records shared agent assets, W7 the one-off independent audit, W8 the withdrawal of the storage-uniformity preference, W9 environment role configuration, W10 the telemetry collector's placement, W11 language servers in the sandbox, W12 the three role bindings in each environment, W13 the opening of implementation schedules, W14 design questions during implementation, and W15 the qualification of the four hosts in two environments. The overall design remains Draft. W4 and W5 are proposals. D1–D8 remain open. These records keep the approval of a choice separate from its implementation and qualification.
+These architecture decision records (ADRs) use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record the approved boundaries from the source plan. W6 records shared agent assets, W7 the one-off independent audit, W8 the withdrawal of the storage-uniformity preference, W9 environment role configuration, W10 the telemetry collector's placement, W11 language servers in the sandbox, W12 the three role bindings in each environment, W13 the opening of implementation schedules, W14 design questions during implementation, W15 the qualification of the four hosts in two environments, and W16 the host that serves two roles in the second. The overall design remains Draft. W4 and W5 are proposals. D1–D8 remain open. These records keep the approval of a choice separate from its implementation and qualification.
 
 <a id="w1"></a>
 
@@ -417,4 +417,27 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-19'
 recorded_at: '2026-12-20T19:13:48Z'
+```
+
+<a id="w16"></a>
+
+## 24. Run two of the second environment's roles on one host
+
+The second schedule's environment of [W15](#w15) runs two of its roles on one host, so that qualification shows that roles sharing a host server keep separate contexts. A user picks any host and model for any role, as the environment's [role configuration](agentic-developer-workstation.md#environment-role-configuration) allows, so this record names neither the shared host nor the two roles on it.
+
+The design's quality requirements ask qualification to demonstrate shared-server context separation, and five more passages require it: the design's host table and its open choice D3, and the roadmap's scenario S2, its host capability matrix and its D3 row. W15's first environment binds its three roles to three hosts, and W15 says only that the second binds a role to the fourth host, so no environment that qualification requires had to put two roles on one host. The qualification that W15 replaced, five roles on four hosts in one environment, always did. Claude Code found the gap while carrying W15 into the design, the technical review of pull request #715 reached the same conclusion, and the Owner ruled on 2026-12-20 that the second environment runs two of its roles on one host.
+
+The alternative put to the Owner was to leave the environments as W15 has them and take the demonstration out of those six passages. Then no environment that qualification requires would put two roles on any host, and qualification would show a shared server on no host.
+
+One shared host shows a shared server on that host alone, as five roles on four hosts did. The design's host table asks for the demonstration on Codex, and the roadmap's capability matrix asks for it on each of the four hosts. The roadmap records each capability as demonstrated, documented but untested, unsupported or inconclusive, and open choice [D3](agentic-developer-workstation.md#d3) owns the capability matrix. The design's [quality requirements](agentic-developer-workstation.md#10-quality-and-acceptance) set the qualification, and the handbook's [decision 69](../engineering/review/decisions.md#decision-69) records the three roles.
+
+```yaml
+id: W16
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-20'
+recorded_at: '2026-12-20T21:40:24Z'
 ```

@@ -32,7 +32,7 @@ documents:
 
 # Replace the five agent roles with Developer, Technical Reviewer and Standards Auditor
 
-This plan replaces the five agent roles with Developer, Technical Reviewer and Standards Auditor throughout the handbook, its templates and skills, and the designs and roadmaps that name or count the old roles. It gives the Developer a short map to the standards for its work, and widens the writing skill to arc42 and issues. It also makes three small fixes, listed in section 7. The [engineering handbook schedule (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551) names the Developer, Technical Reviewer and Standards Auditor for this work. This branch also completes the [plan of the role-context pull request (#616)](558-role-context-handoffs.md): its last box links the records it reports.
+This plan replaces the five agent roles with Developer, Technical Reviewer and Standards Auditor throughout the handbook, its templates and skills, and the designs and roadmaps that name or count the old roles. It gives the Developer a short map to the standards for its work, makes strict enforcement of every style guide the Standards Auditor's first job, and widens the writing skill to arc42 and issues. It also makes three small fixes, listed in section 7. The [engineering handbook schedule (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551) names the Developer, Technical Reviewer and Standards Auditor for this work. This branch also completes the [plan of the role-context pull request (#616)](558-role-context-handoffs.md): its last box links the records it reports.
 
 ## Issue 698
 
@@ -65,12 +65,13 @@ The names follow these rules:
 
 ## 2. How the roles work
 
-The edits write four rules into the handbook and the designs. The Owner decided the first two on 2026-12-18. The technical review raised the other two, and the Owner approved them with this plan on 2026-12-19.
+The edits write five rules into the handbook and the designs. The Owner decided the first two on 2026-12-18. The technical review raised the next two, and the Owner approved them with this plan on 2026-12-19. The Owner ruled the fifth on 2026-12-20, after the edits showed that no environment the qualification required would put two roles on one host.
 
 - **One Developer per schedule.** A schedule has one Developer. The Developer can run helpers, such as subagents, under its own session. A helper has no role or session name of its own.
 - **Opening implementation schedules.** As the last step of a design, the design schedule's Developer proposes the implementation schedules and their issues from the roadmap. Once the Owner approves, it opens them with open-implementation-schedule. Each implementation schedule's Developer plans its own issues.
 - **Design questions during implementation.** An implementer who finds the design wrong stops work on the issue and takes the question to the Owner. If the design must change, a Developer makes the change with the designer hat: on the design's own schedule while that schedule is open, otherwise on a design schedule the Owner opens. The design change's issue blocks the implementation issue until the change merges.
 - **Qualifying four hosts with three roles.** Each schedule has one environment. One schedule's environment binds the three roles to three hosts, and a second schedule's environment binds a role to the fourth host. Qualification needs the second environment because [section 5.6 of the workstation design](../../architecture/agentic-developer-workstation.md#56-environment-role-configuration) lets a role change host within an environment only through session succession.
+- **A shared host in the second environment.** The second schedule's environment runs two of its roles on one host, so that qualification shows that roles sharing a host server keep separate contexts.
 
 ## 3. Edits to the handbook, templates and skills
 
@@ -100,6 +101,7 @@ Each item names the files it changes:
   - [Decision 24](../../engineering/review/decisions.md#decision-24): the Reviewer responsibility becomes Technical Reviewer.
   - [Decision 64](../../engineering/review/decisions.md#decision-64): the Designer's and the Coder's deliverables become the Developer's, by hat. The design schedule's Developer opens the implementation schedules, which the Planner delivered, and no one stays on as planning consultant. Every design still runs on a design schedule.
   - [Decision 65](../../engineering/review/decisions.md#decision-65): the architecture decisions become the designer hat's deliverable.
+- [x] Make strict enforcement of every style guide, in every language, the Standards Auditor's first job, as the Owner directed on 2026-12-20. State it in the [common commandments](../../engineering/agents/commandments.md), [agent operation](../../engineering/agent-operation.md#role-assignments), the Developer's and the Technical Reviewer's pages, and the [coding standards](../../standards/coding/index.md#style-guides), which name the style guide for each language and gain rules for JSON and YAML. Record it in a second decision in the handbook's decision log.
 
 ## 4. Edits to the designs
 
@@ -114,7 +116,7 @@ Each change goes in the arc42 section that holds its topic. Each design states t
   - Section 10: qualify the four hosts with three roles in two schedules' environments, as section 2 sets out.
   - Section 11, open choice D1: assign continuity between design and implementation schedules to the Developers of the two schedules, under #517.
   - Section 12: redefine Role, and define Schedule class, Implementation schedule, Hat and Helper.
-- [x] In the workstation design's [decision companion](../../architecture/agentic-developer-workstation.decisions.md), add decision records for the three role bindings, the opening of implementation schedules, design questions during implementation, and qualification in two environments. The record on qualification gives the alternative it rejects: moving a role to the fourth host within one environment, through session succession.
+- [x] In the workstation design's [decision companion](../../architecture/agentic-developer-workstation.decisions.md), add decision records for the three role bindings, the opening of implementation schedules, design questions during implementation, qualification in two environments, and the shared host in the second. The record on qualification gives the alternative it rejects: moving a role to the fourth host within one environment, through session succession. The record on the shared host gives the alternative put to the Owner: taking the demonstration of a shared server out of the design and the roadmap.
 - [x] In the [control-plane design](../../architecture/workstation/1-control-plane.md):
   - Change each count of the roles to three, such as the five persistent specialist roles in the introduction.
   - Section 3: place the verifier runner outside the Developer's microVM write boundary.
@@ -135,7 +137,7 @@ Each change goes in the arc42 section that holds its topic. Each design states t
 Each roadmap renames the roles, and changes these passages:
 
 - [x] In the [workstation roadmap](../../roadmaps/agentic-developer-workstation.md):
-  - Change the goal of five persistent roles and the first-wave gate to three role bindings, with the fourth host qualified as section 2 sets out.
+  - Change the goal of five persistent roles, the first-wave gate, and scenario S2 with its walkthrough to three role bindings, with the fourth host and the shared host qualified as section 2 sets out.
   - Rewrite section 7, "Planner handoff and cross-epic contracts," to say how the design schedule's Developer opens the implementation schedules. The section has no explicit anchor: give it one with its old target, `7-planner-handoff-and-cross-epic-contracts`, which the workstation sandbox roadmap and a review record link.
 - [x] In the [workstation sandbox roadmap](../../roadmaps/workstation-sandbox.md), rewrite section 9, "Planner handoff," the same way, and keep its anchor `planner-handoff`, which two of its own links use.
 - [x] In the [control-plane roadmap](../../roadmaps/workstation-control-plane.md), make the first wave's demonstration and work item B1 need three role bindings, not five. In the row for scenario Q5, change four sibling roles to two.

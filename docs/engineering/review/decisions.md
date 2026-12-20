@@ -1249,3 +1249,24 @@ recorded_by: Claude Code
 decided_at: '2026-12-19'
 recorded_at: '2026-12-20T07:41:27Z'
 ```
+
+<a id="decision-70"></a>
+
+## 70. Enforce every style guide strictly, in every language
+
+The Standards Auditor's first job is to enforce every style guide strictly, in every language: Go, Bash, PowerShell, Starlark, Markdown, JSON, YAML and any other. It holds any file that breaks the style guide for its language, however small the change, and passing linters doesn't clear a file. The Developer writes every file to its guide, and the Technical Reviewer's clearance covers substance, not style. The [coding standards](../../standards/coding/index.md#style-guides) name the guide for each language, and the [common commandments](../agents/commandments.md) and the [Standards Auditor's page](../agents/auditor.md) hold the rule.
+
+Before this decision, the Standards Auditor's mission listed style as one of five things it enforces, and the handbook had no style guide for JSON or YAML. The rules for JSON and YAML take the form that the repository's files have: two-space indentation without tabs, no trailing whitespace, a final newline, and JSON in the form that `jq .` writes. Nine of the 11 JSON files have that form. The 18 YAML files indent each level by two spaces, apart from one file's two wrapped flow mappings, whose second lines sit four spaces deeper. Two fragments of workflow steps start six spaces deep, the depth of the steps they join. A language with no style guide keeps the form of the repository's files in that language until the Owner adopts a guide for it. The Owner named no alternative.
+
+Evidence: on 2026-12-20 David Noble asked whether the Standards Auditor knows "that its primary mission is to ensure that ALL style guidelines are strictly enforced" in every language the Owner listed: Go, Bash, PowerShell, Starlark, Markdown, JSON, YAML and more. Told that the Standards Auditor's page didn't say so, the Owner directed: "this needs to be clear in the engineering documents. Check that NOW and put it in NOW, if it's not sufficiently clear to the developer, reviewer, and auditor." [Issue #698](https://github.com/NobleFactor/noblefactor-engprod/issues/698) carries the change.
+
+```yaml
+id: '70'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-20'
+recorded_at: '2026-12-20T22:15:09Z'
+```

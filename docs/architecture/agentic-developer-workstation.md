@@ -808,12 +808,13 @@ Use the [decision-record standard](../standards/documentation.md#decision-record
 
 The [decision companion](agentic-developer-workstation.decisions.md) records editor access, native server ownership, session succession, shared agent assets, environment role configuration, one-off independent audits, the storage criteria, the telemetry collector's placement and language servers in the sandbox. It also records proposals for runtime lifetime and shared archive placement, with links to the unresolved D1–D8 questions.
 
-Four records in the companion carry the handbook's [three-role decision](../engineering/review/decisions.md#decision-69) into this design:
+Five records in the companion carry the handbook's [three-role decision](../engineering/review/decisions.md#decision-69) into this design:
 
 - [W12](agentic-developer-workstation.decisions.md#w12) binds the Developer, the Technical Reviewer and the Standards Auditor in each environment, with one Developer for each schedule.
 - [W13](agentic-developer-workstation.decisions.md#w13) has the design schedule's Developer propose and open the implementation schedules.
 - [W14](agentic-developer-workstation.decisions.md#w14) sends a design question found during implementation to the Owner.
 - [W15](agentic-developer-workstation.decisions.md#w15) qualifies the four hosts in two schedules' environments.
+- [W16](agentic-developer-workstation.decisions.md#w16) runs two of the second environment's roles on one host, so that qualification shows separate contexts on a shared server.
 
 The [workstation control plane](workstation/1-control-plane.md) and its [accepted architecture decisions](workstation/1-control-plane.decisions.md) specify the DevLore interface under D6.
 
@@ -837,7 +838,7 @@ The following scenarios measure the identity, authority, evidence, and recovery 
 | Session recovery | Restore original native state, or exhaust that restoration and approve a successor | Retain the original ID and recovery evidence; fence the old authority before cutover | A restored session retains its ID; succession has one active binding, recorded approval, and no active old authorization |
 | Configuration consistency | A role reads revised resources | Record supplied and read revisions separately | Every claimed loaded resource has matching version and read evidence; publication alone yields no loading claim |
 
-Qualify all four host paths with the three roles in two schedules' environments. One environment binds the three roles to three hosts, and the second binds a role to the fourth host, because a role changes host within an environment only through [session succession](#84-session-succession) ([W15](agentic-developer-workstation.decisions.md#w15)). Demonstrate shared-server context separation, all eight startup combinations, I1–I7 outcomes, simultaneous desktop and iPad views, concurrent creation and lost-response reconciliation, approvals across views, and stop/resume at the intended scope.
+Qualify all four host paths with the three roles in two schedules' environments. One environment binds the three roles to three hosts. The second binds a role to the fourth host and runs two of its roles on one host. A role changes host within an environment only through [session succession](#84-session-succession) ([W15](agentic-developer-workstation.decisions.md#w15)), and the shared host lets qualification show separate contexts on one server ([W16](agentic-developer-workstation.decisions.md#w16)). Demonstrate shared-server context separation, all eight startup combinations, I1–I7 outcomes, simultaneous desktop and iPad views, concurrent creation and lost-response reconciliation, approvals across views, and stop/resume at the intended scope.
 
 Exercise schedule amendments and repeated PR merges, evidence use before compaction, startup/post-compaction reading, original-session restoration, approved succession with visible gaps, and DevLore lifecycle management. Accept the methodology and its use on real assignments alongside the platform.
 

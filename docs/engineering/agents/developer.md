@@ -48,7 +48,7 @@ Under either hat, use the [request-review skill](../../../Home/common/.config/ag
 
 ## 5. Standards for the work in hand
 
-Open the standard for the work in hand when that work starts:
+Write every file to the style guide for its language, strictly. The [Standards Auditor](auditor.md) holds any file that breaks its guide, however small the change, so check each file against its guide before you ask for review. Open the standard for the work in hand when that work starts:
 
 | Work | Standard |
 | --- | --- |
@@ -56,7 +56,9 @@ Open the standard for the work in hand when that work starts:
 | Bash | [Bash standards](../../standards/coding/bash.md) |
 | PowerShell | [PowerShell standards](../../standards/coding/powershell.md) |
 | Starlark | [Starlark standards](../../standards/coding/starlark.md) |
-| Designs, plans, roadmaps, decision records, issues and other documents | The [documentation standard](../../standards/documentation.md), applied with the [write-engineering-document skill](../../../Home/common/.config/agents/skills/write-engineering-document/SKILL.md) |
+| Markdown: designs, plans, roadmaps, decision records, issues and other documents | The [documentation standard](../../standards/documentation.md), applied with the [write-engineering-document skill](../../../Home/common/.config/agents/skills/write-engineering-document/SKILL.md) |
+| JSON and YAML | [JSON and YAML](../../standards/coding/index.md#json-and-yaml) in the coding standards |
+| Any other language | The style guide that the [coding standards](../../standards/coding/index.md#style-guides) name for it |
 
 ## 6. Authority and reading
 

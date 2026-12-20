@@ -18,7 +18,7 @@ updated: 2026-12-20
 Keep technical review and standards auditing separate from building and from each other:
 
 - The **[Technical Reviewer](agents/reviewer.md)** evaluates **technical substance**, including completeness, correctness, consistency, and verification.
-- The **[Standards Auditor](agents/auditor.md)** enforces **engineering standards**, including required content, content placement, structure, style, and process boundaries across designs, plans, schedules, code, documentation, and the engineering handbook itself.
+- The **[Standards Auditor](agents/auditor.md)** enforces **engineering standards** across designs, plans, schedules, code, documentation, and the engineering handbook itself. Its first job is to enforce every style guide strictly, in every language. It also enforces required content, content placement, structure, and process boundaries.
 
 Titles and role prompts describe the job; they grant no authority. Participants should challenge weak proposals and raise risks early, without taking over review authority or bypassing approval rules.
 
