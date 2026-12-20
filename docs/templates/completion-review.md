@@ -2,7 +2,7 @@
 title: "Completion review template"
 status: draft
 created: 2026-10-28
-updated: 2026-12-16
+updated: 2026-12-20
 ---
 
 # Completion review template
@@ -13,7 +13,7 @@ updated: 2026-12-16
 
 ## 1. Role assignments
 
-[Role assignments](../engineering/process.md#roles-and-responsibilities): Owner [name]; Participants [names and scopes]; Reviewers [names and review scopes]; Observers [stakeholders or none]. A reference to the schedule’s assignments may supply this record.
+[Role assignments](../engineering/process.md#roles-and-responsibilities): Owner [name]; Participants [names and scopes]; Technical Reviewers [names and review scopes]; Observers [stakeholders or none]. A reference to the schedule’s assignments may supply this record.
 
 <a id="approved-outcome"></a>
 

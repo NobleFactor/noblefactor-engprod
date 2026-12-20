@@ -2,7 +2,7 @@
 title: "Shared agent context contract"
 status: draft
 created: 2026-11-21
-updated: 2026-12-15
+updated: 2026-12-20
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -18,7 +18,7 @@ Every agent starts with four things, whatever its role: the common commandments,
 | Context | What it holds | Where it lives |
 | --- | --- | --- |
 | Common commandments | The obligations every role shares | [Common commandments](commandments.md) |
-| Role page | The role's purpose, inputs, outputs, authority, and reading | [Designer](designer.md), [Planner](planner.md), [Coder](coder.md), [Reviewer](reviewer.md), or [Standards auditor](auditor.md) |
+| Role page | The role's purpose, inputs, outputs, authority, and reading | [Developer](developer.md), [Technical Reviewer](reviewer.md), or [Standards Auditor](auditor.md) |
 | Repository and host instructions | The rules of the repository and of the agent host, such as `AGENTS.md` and `CLAUDE.md` | The repository and the host |
 | Assignment | The work the agent does now, as section 2 sets out | Given to the agent when it starts |
 
@@ -26,7 +26,7 @@ An agent reads these four at startup and again after compaction. It reads the re
 
 ## 2. The assignment
 
-Record the assignment using the [Coder and Designer examples](../../templates/agent-context.md). Each assignment names the following.
+Record the assignment using the [assignment examples](../../templates/agent-context.md). Each assignment names the following.
 
 - the Owner, the role, and the repository;
 - the Schedule, the current issue, the native issue key and type of its parent, and any applicable implementation plan;
@@ -36,11 +36,11 @@ Record the assignment using the [Coder and Designer examples](../../templates/ag
 - the approved scope, and any authority granted beyond the role page;
 - each input’s source, revision, purpose and evidence, the expected output paths, and each recipient’s full schedule issue key and role.
 
-Include the parent Epic when verified. A Designer records the companion roadmap Task in `roadmap_issue` and marks the implementation plan inapplicable when producing the design, decisions and roadmap.
+Include the parent Epic when verified. Under the designer hat, a Developer records the companion roadmap Task in `roadmap_issue` and marks the implementation plan inapplicable when producing the design, decisions and roadmap.
 
 A missing value is marked unknown, with the reason and the work it blocks. An agent never infers a missing value from a branch, a folder, or a title, and it holds the work that needs the value until the Owner supplies it. A value that does not apply to the role is marked not applicable.
 
-A specialist role is not one of the process's [responsibilities](../process.md#roles-and-responsibilities): a Reviewer or Standards auditor agent does not take on the Owner's accountability. An assignment grants nothing by itself. Git, pull request scripts, merges, and another worker's files each need their own grant ([authority](../agent-operation.md#owner-supervised-agents-authority-and-progression)). Talking to another worker needs the Owner's approval, naming the participants and the topic. Messages between a controller and its worker inside an approved assignment need no approval, but they must stay observable ([conversations](../agent-operation.md#owner-supervised-agents-conversations)).
+A specialist role isn't one of the process's [responsibilities](../process.md#roles-and-responsibilities): a Technical Reviewer or Standards Auditor agent doesn't take on the Owner's accountability. An assignment grants nothing by itself. Git, pull request scripts, merges, and another worker's files each need their own grant ([authority](../agent-operation.md#owner-supervised-agents-authority-and-progression)). Talking to another worker needs the Owner's approval, naming the participants and the topic. Messages between a controller and its worker inside an approved assignment need no approval, but they must stay observable ([conversations](../agent-operation.md#owner-supervised-agents-conversations)).
 
 ## 3. Identity
 
@@ -48,13 +48,13 @@ The workstation design defines the identities an assignment keeps apart ([identi
 
 | Identity | What it is |
 | --- | --- |
-| Role | The specialist an agent acts as, such as the Designer or the Reviewer. |
+| Role | The specialist an agent acts as: the Developer, the Technical Reviewer or the Standards Auditor. |
 | Host server | One running Antigravity, Claude, Codex, or OpenCode instance: the host's daemon. It manages its sessions, can serve several roles, and can outlive the views attached to it. |
 | Session | The host's own conversation: the primary conversation a role works in. Routine recovery keeps its identity. |
 | Assignment | The bounded work a role is given: its objective, its issue or step, its sources and permissions, and the outcome recorded when it ends. |
 | View | One client attached to a session, such as a terminal or an editor window. A view can close and open again without changing the session. |
 
-Within a schedule's environment, each role has at most one authoritative session. A second view attaches to that session: it works in the session's role, with the session's authority, and it opens no new assignment. When an assignment ends, the role and its session continue.
+Within a schedule's environment, each role has at most one authoritative session. A schedule has [one Developer](../work-organization.md#one-developer-per-schedule), which can run helpers, such as subagents, under its own session; a helper has no role or session name of its own. A second view attaches to that session: it works in the session's role, with the session's authority, and it opens no new assignment. When an assignment ends, the role and its session continue.
 
 An agent records its host and the host's version, its model's provider, identifier, and family, and its session's native identity and name, and it records any change to them when the change happens. Audit independence rests on the model actually used, never on the host's name ([standards auditing](../agent-operation.md#standards-auditing)).
 

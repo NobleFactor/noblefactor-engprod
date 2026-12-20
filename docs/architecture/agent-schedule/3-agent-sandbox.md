@@ -1,7 +1,7 @@
 ---
 title: "Claude sessions in an SBX sandbox"
 status: draft
-updated: 2026-11-19
+updated: 2026-12-20
 ---
 
 <a id="3-shared-claude-session-with-private-terminals-in-docker-sbx"></a>
@@ -19,7 +19,7 @@ This deployment proposal places a shared Claude background session and each clie
 
 The proposal applies the [standalone session model](1-session-model.md) to an SBX environment. Client tmux layouts stay outside the sandbox; no guest tmux server is required. SBX supplies the execution and PTY transport, while Claude supplies its native session and attachment protocol.
 
-The [agentic developer workstation](../agentic-developer-workstation.md) defines the broader five-role environment, editor access and durable Schedule workspace. This proposal does not substitute its single-session topology for that workstation architecture.
+The [agentic developer workstation](../agentic-developer-workstation.md) defines the broader three-role environment, editor access and durable Schedule workspace. This proposal doesn't substitute its single-session topology for that workstation architecture.
 
 <a id="architecture"></a>
 

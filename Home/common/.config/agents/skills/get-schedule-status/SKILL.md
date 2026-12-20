@@ -8,7 +8,7 @@ title: "Get schedule status"
 
 # Report GitHub work status
 
-Follow [Agent operation's tool routing](../../../../../../docs/engineering/agent-operation.md#all-agents-tools-and-status). Use collection reads for Schedules/Scenarios and the broad report for questions across issues or repositories. Read an identified issue's full body only after the appropriate star command identifies it.
+Follow [Agent operation's tool routing](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/agent-operation.md#all-agents-tools-and-status). Use collection reads for Schedules/Scenarios and the broad report for questions across issues or repositories. Read an identified issue's full body only after the appropriate star command identifies it.
 
 <a id="the-invocations"></a>
 
@@ -23,7 +23,7 @@ Follow [Agent operation's tool routing](../../../../../../docs/engineering/agent
 | Epic, Feature, Bugs, symptoms or issue searches | `star github schedule report` |
 | Classification faults | `star github triage sweep`, which requires mutation authority |
 
-Collection keys are `<owner>/<repository>#<number>`. Lists take an account; `--team <slug>` restricts an organization's results and is refused for a user account. [Schedule](../../../../../../docs/architecture/issue-data-model/8-the-schedule-commands.md) and [Scenario](../../../../../../docs/architecture/issue-data-model/9-the-scenario-commands.md) references own the contracts.
+Collection keys are `<owner>/<repository>#<number>`. Lists take an account; `--team <slug>` restricts an organization's results, and star refuses it for a user account. [Schedule](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/architecture/issue-data-model/8-the-schedule-commands.md) and [Scenario](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/architecture/issue-data-model/9-the-scenario-commands.md) references own the contracts.
 
 <a id="status"></a>
 
@@ -49,7 +49,7 @@ For “what's next,” identify the next open Step, its issue and Worktree in on
 
 The Schedule's own row comes first with no Step, followed by numbered Steps and then rows missing a Step. Records include step, issue, type, title, state, status, worktree, iteration and open blocked_by relationships. The same command reads closed Schedules.
 
-**When planning scheduled work**, start with the assigned step and inspect the other open steps for work that can ship with it or build on it. Check dependencies, existing plans and worktrees, and the evidence each issue needs for closure. For each proposed pull request, name its issues, the work each agent owns, and what each agent needs before starting. If you propose a single-issue plan, explain why the strongest companion belongs elsewhere. Once implementation is authorized, assign independent issues to separate agents and start as many in parallel as the ready work and available agents allow, including across pull requests. For each issue that must wait, name the dependency.
+**When planning scheduled work**, start with the assigned step and inspect the other open steps for work that can ship with it or build on it. Check dependencies, existing plans and worktrees, and the evidence each issue needs for closure. For each proposed pull request, name its issues, the work each of the Developer's helpers owns, and what each helper needs before starting. If you propose a single-issue plan, explain why the strongest companion belongs elsewhere. Once the Owner authorizes implementation, give independent issues to separate helpers under the Developer's session, and start as many in parallel as the ready work allows, including across pull requests. For each issue that must wait, name the dependency.
 
 ## Show a scenario
 

@@ -2,7 +2,7 @@
 title: "Agent operation"
 status: draft
 created: 2026-10-28
-updated: 2026-12-16
+updated: 2026-12-20
 ---
 
 # Agent operation
@@ -13,12 +13,12 @@ updated: 2026-12-16
 
 ## 1. Role assignments
 
-[Process](process.md#roles-and-responsibilities) defines the project's roles. The engineer is the **Owner** and holds final decision, merge, and completion authority. Persistent workers act as **Participants** assigned to Schedules, with helper subagents staying inside their parent's approved boundary. A **controller** is an agent coordinating a worker for the Owner inside an approved assignment. **Observers** are informed stakeholders.
+[Process](process.md#roles-and-responsibilities) defines the project's roles. The engineer is the **Owner** and holds final decision, merge, and completion authority. Persistent workers act as **Participants** assigned to Schedules. A schedule's [Developer](agents/developer.md) is its Participant, and the Developer's helpers stay inside its approved boundary. A **controller** is an agent coordinating a worker for the Owner inside an approved assignment. **Observers** are stakeholders who receive updates.
 
 Keep technical review and standards auditing separate from building and from each other:
 
-- The **[Reviewer](agents/reviewer.md)** evaluates **technical substance**, including completeness, correctness, consistency, and verification.
-- The **[Standards Auditor](agents/auditor.md)** enforces **engineering standards**, including required content, content placement, structure, style, and process boundaries across designs, plans, code, documentation, and the engineering handbook itself.
+- The **[Technical Reviewer](agents/reviewer.md)** evaluates **technical substance**, including completeness, correctness, consistency, and verification.
+- The **[Standards Auditor](agents/auditor.md)** enforces **engineering standards** across designs, plans, schedules, code, documentation, and the engineering handbook itself. Its first job is to enforce every style guide strictly, in every language. It also enforces required content, content placement, structure, and process boundaries.
 
 Titles and role prompts describe the job; they grant no authority. Participants should challenge weak proposals and raise risks early, without taking over review authority or bypassing approval rules.
 
@@ -46,7 +46,7 @@ When code, plans, designs, and issues contradict each other, bring the contradic
 
 The [Standards Auditor](agents/auditor.md) checks work against our engineering standards. Its page says what it checks, which standards it enforces, and when it holds work, and it reports with the [show-review-findings skill](../../Home/common/.config/agents/skills/show-review-findings/SKILL.md). Give it accurate status and cooperate with it; the Owner makes all final calls.
 
-The Owner requests audits when needed. The Coder gives the auditor the exact candidate and base revisions, assignment, relevant approvals and results of checks. The auditor starts with the changed files and follows their effects into other assets, including help, completion scripts, man pages and examples. The report identifies what was checked, when and how, the applicable requirement and its revision, the evidence for each finding, and any limits. Use the actual output for mechanical checks. Distinguish verified violations, missing evidence, and recommendations. Recheck corrections on the revised candidate.
+The Owner requests audits when needed. The Developer gives the Standards Auditor the exact candidate and base revisions, assignment, relevant approvals and results of checks. The auditor starts with the changed files and follows their effects into other assets, including help, completion scripts, man pages and examples. The report identifies what the Standards Auditor checked, when and how, the applicable requirement and its revision, the evidence for each finding, and any limits. Use the actual output for mechanical checks. Distinguish verified violations, missing evidence, and recommendations. Recheck corrections on the revised candidate.
 
 The auditor must use a different model family from every builder. Record the actual provider, model and family for each builder and auditor, including changes during the work. When the assigned auditor contributed to the work or its independence cannot be verified, the Owner may approve an eligible auditor from a different model family for that candidate. Preserve the assigned session and role. Report the audit as unresolved if there is no eligible auditor.
 
@@ -82,7 +82,7 @@ Example only; use your own values:
 
 ```yaml
 session: "NobleFactor/noblefactor-engprod#346 | Schedule: issue tracking, iteration 2"
-role: "NobleFactor engineering Reviewer"
+role: "NobleFactor engineering Technical Reviewer"
 reviewer: Codex
 ```
 

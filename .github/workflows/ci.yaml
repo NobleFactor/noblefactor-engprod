@@ -22,6 +22,10 @@ name: CI
 # "Cross-platform required checks" requires test-macos, test-windows (windows-11-arm) and
 # test-windows (windows-2025) since 2026-12-10. Renaming a job or changing a runner renames its
 # check, so change the ruleset with it.
+#
+# Two documents also name all four checks: the PR script template, docs/guides/pr-script-template.md,
+# and the control-plane design, docs/architecture/workstation/1-control-plane.md. Whoever renames a
+# check changes both in the same pull request.
 
 on:
   push:

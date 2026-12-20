@@ -2,7 +2,7 @@
 title: "Issue template"
 status: draft
 created: 2026-10-28
-updated: 2026-11-21
+updated: 2026-12-20
 ---
 
 # Issue template
@@ -24,7 +24,7 @@ Use the forms in [NobleFactor's account repository](https://github.com/NobleFact
 <a id="role-assignments"></a>
 <a id="1-role-assignments"></a>
 
-Record the [role assignments](../engineering/process.md#roles-and-responsibilities): Owner [name], Participants [names and scopes], Reviewers [names and scopes], and Observers [stakeholders or none]. The schedule's assignments may supply that record.
+Record the [role assignments](../engineering/process.md#roles-and-responsibilities): Owner [name], Participants [names and scopes, such as the schedule's Developer], Technical Reviewers [names and scopes], and Observers [stakeholders or none]. The schedule's assignments may supply that record.
 
 <a id="problem-and-intended-outcome"></a>
 <a id="2-problem-and-intended-outcome"></a>
@@ -50,4 +50,4 @@ Use the selected form's Evidence of completion section where its type requires o
 
 <a id="plan-and-design-documents"></a>
 
-Every filed issue carries its Plan and design documents table under [Work assets](../engineering/work-assets.md#plans-and-designs), with a plan placeholder where required and links to applicable designs. Designer Tasks use the [design-schedule template](design-schedule.md), record their plan as not required, and link the design, architecture decisions, and roadmap. Plans subsequently supply the authoritative rows through plan linking. Verify native metadata and project records through the supported filing path as well as checking the Markdown body.
+Every filed issue carries its Plan and design documents table under [Work assets](../engineering/work-assets.md#plans-and-designs), with a plan placeholder where required and links to applicable designs. Tasks on a design schedule use the [design-schedule template](design-schedule.md), record their plan as not required, and link the design, architecture decisions, and roadmap. Plans subsequently supply the authoritative rows through plan linking. Verify native metadata and project records through the supported filing path as well as checking the Markdown body.

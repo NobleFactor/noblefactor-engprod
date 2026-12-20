@@ -2,7 +2,7 @@
 title: "Agent Rules \u2014 retained entry point"
 type: Reference
 status: "Superseded by docs/engineering/agent-operation.md"
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # Agent Rules
@@ -156,3 +156,13 @@ The notification rule is in [Schedule commitment](../engineering/work-organizati
 After PR #685 merged on December 10, 2026, Claude Code left step 5 of the engineering handbook schedule (#551) open. The writing skill (#599) still lacked its catalog entry. Claude Code recorded the deferral in the plan and pull request description and did not tell the Owner in chat. On December 11 the Owner assigned the entry to [PR #689](https://github.com/NobleFactor/noblefactor-engprod/pull/689).
 
 The Owner judged Claude Code’s failure to complete and close step 5 at the scheduled merge a very serious infraction. The [progress comment on the writing-skill issue](https://github.com/NobleFactor/noblefactor-engprod/issues/599#issuecomment-7630267639) documented the published skill, its installation and the document trial. It also identified the catalog entry still due.
+
+<a id="24-load-the-writing-skill-before-writing"></a>
+
+## 24. Recorded incident: the Developer wrote the plan for three roles without the writing skill
+
+The writing rules are in the [write-engineering-document skill](../../Home/common/.config/agents/skills/write-engineering-document/SKILL.md) and in [Agent operation: writing for publication](../engineering/agent-operation.md#all-agents-writing-for-publication).
+
+Claude Code, as the Developer, wrote the [plan to replace the five agent roles](../plans/doc/698-three-roles.md) (#698) without loading the writing skill. On 2026-12-18 the Technical Reviewer held the plan, with one High, five Medium and four Low findings. On 2026-12-19 the Standards Auditor held it again, with one High, four Medium and three Low findings, and its findings on readability cite the skill's own rules. The Owner wrote that day that "more needs to be done right the first time by a developer," and that complaints from the auditors "should be an exception, not the norm."
+
+Its rule: load the writing skill before writing a document or an issue, and review the draft with it before asking for a technical review.

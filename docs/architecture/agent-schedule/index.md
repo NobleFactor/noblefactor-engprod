@@ -1,7 +1,7 @@
 ---
 title: "Agent schedules"
 status: draft
-updated: 2026-11-19
+updated: 2026-12-20
 ---
 
 <a id="agent-schedules--one-conversation-for-each-schedule-opened-from-anywhere"></a>
@@ -14,7 +14,7 @@ An agent schedule binds a GitHub Schedule to a persistent agent conversation. A 
 
 The Schedule issue defines the intended result and completion criteria. Its team's Schedules project owns the ordered Step rows. Read those rows with `star github schedule get <owner>/<repository>#<number>`; a local launcher does not keep a second work list.
 
-This architecture covers the standalone Claude launcher, a proposed assignment command interface, and a proposed SBX deployment of that launcher. The [agentic developer workstation](../agentic-developer-workstation.md) defines the broader environment with five role sessions and editor-based access.
+This architecture covers the standalone Claude launcher, a proposed assignment command interface, and a proposed SBX deployment of that launcher. The [agentic developer workstation](../agentic-developer-workstation.md) defines the broader environment with three role sessions and editor-based access.
 
 | Part | Responsibility | Design |
 | --- | --- | --- |

@@ -1,7 +1,7 @@
 ---
 title: "noblefactor-engprod"
 description: "NobleFactor engineering process, standards and deployed base-layer tools"
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # noblefactor-engprod
@@ -54,7 +54,7 @@ The [issue-model command references](docs/architecture/issue-data-model/index.md
 
 ## Shared skills
 
-The [Start a design schedule skill](Home/common/.config/agents/skills/start-design-schedule/SKILL.md) helps Planners and Designers set up the design and roadmap Tasks under their enabler Feature. See the [shared skills catalog](docs/engineering/agents/skills.md) for the other skills.
+The [open-design-schedule skill](Home/common/.config/agents/skills/open-design-schedule/SKILL.md) helps a Developer set up a design schedule's design and roadmap Tasks under their enabler Feature. The [open-implementation-schedule skill](Home/common/.config/agents/skills/open-implementation-schedule/SKILL.md) opens the implementation schedules that follow a design. See the [shared skills catalog](docs/engineering/agents/skills.md) for the other skills.
 
 ## Product and repository tools
 

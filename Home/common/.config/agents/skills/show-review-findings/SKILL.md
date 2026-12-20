@@ -16,7 +16,7 @@ Open the report with its verdict, `cleared` or `held`, and one sentence saying w
 2. **Problem:** one plain sentence saying what is wrong.
 3. **Impact:** what goes wrong if it stays, and for whom.
 4. **Fix:** the smallest change that removes the problem.
-5. **Evidence:** where it is and what shows it: files, lines, quotes, and identifiers. An audit also names the rule the problem breaks.
+5. **Evidence:** the place and what shows the problem: files, lines, quotes, and identifiers, with the reviewed revision and what you checked. An audit also names the rule the problem breaks and its source. A recheck gives the disposition and the evidence on the corrected revision.
 
 ## What we are looking for
 

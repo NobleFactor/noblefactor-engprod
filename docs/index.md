@@ -2,7 +2,7 @@
 title: "Engineering documentation"
 status: draft
 created: 2026-10-29
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 <a id="engineering-handbook"></a>
@@ -41,7 +41,7 @@ Use the [engineering handbook](engineering/index.md) for NobleFactor's shared pr
 - [Docker SBX proxy capabilities](reference/sbx-proxy-capabilities.md): native enforcement, credential injection and qualification evidence.
 - [Workstation sandbox](architecture/workstation/2-sandbox.md): what a schedule's sandbox holds, how it starts, and how its work reaches the host that protects it ([decisions](architecture/workstation/2-sandbox.decisions.md), [kit](../kits/workstation/README.md)).
 - [Workstation sandbox roadmap](roadmaps/workstation-sandbox.md): how the sandbox gets built, in two Schedules, and what it needs from the control plane.
-- [Workstation roadmap](roadmaps/agentic-developer-workstation.md): delivery dependencies and planner handoff.
+- [Workstation roadmap](roadmaps/agentic-developer-workstation.md): delivery dependencies and the opening of implementation schedules.
 - [Workstation control-plane implementation roadmap](roadmaps/workstation-control-plane.md): delivery increments and qualification criteria for the control-plane design.
 - [Engineering evidence archive](architecture/engineering-evidence-archive.md): capture, shared retention, retrieval, provenance and recovery.
 - [Evidence archive roadmap](roadmaps/engineering-evidence-archive.md): candidate capabilities, dependencies and acceptance evidence for planning.

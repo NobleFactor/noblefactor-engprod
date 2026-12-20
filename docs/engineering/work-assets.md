@@ -2,7 +2,7 @@
 title: "Work assets"
 status: draft
 created: 2026-10-28
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # Work assets
@@ -21,7 +21,7 @@ Each asset answers a distinct engineering question.
 | Design | The system we want: behavior, structure, requirements and significant choices |
 | Architecture decisions | Significant architectural choices documented as architecture decision records (ADRs), with context, alternatives, reasons, status, and consequences |
 | Decision record | A significant policy or process choice, its reasons, alternatives, consequences, and attribution |
-| Roadmap | Useful delivery increments, dependencies, and outcomes handed to the planner |
+| Roadmap | Useful delivery increments, dependencies, and outcomes that the implementation schedules carry out |
 | Plan | How to reach that system from what exists: approach, changes, phases, transitions and verification |
 | Schedule | The committed before → after outcome, ordered issues, dependencies, work locations, progress and approved amendments |
 | Issue | A defined problem, scope and intended result, with parent, applicable schedule and document links |
@@ -44,13 +44,12 @@ Each role owes these deliverables.
 
 | Role | Deliverables |
 | --- | --- |
-| Designer | One or more design documents, [architecture decisions](../standards/documentation.md#architecture-decisions), and a roadmap |
-| Planner | A schedule of ordered issues, dependencies, completion criteria, and links to implementation plans; planning advice and proposed amendments throughout the work |
-| Coder | The implemented change, appropriate tests, updated affected assets, and verification evidence |
-| Reviewer | Findings, corrective rechecks, and an acceptance recommendation covering designs, architecture decisions, roadmaps, plans, code, and affected artifacts, including help, man pages, and completions |
+| Developer, designer hat | One or more design documents, [architecture decisions](../standards/documentation.md#architecture-decisions), a roadmap, and the implementation schedules opened from that roadmap, with their ordered issues, dependencies and completion criteria |
+| Developer, implementer hat | Implementation plans kept current until the work merges, proposed schedule amendments, the implemented change, appropriate tests, updated affected assets, and verification evidence |
+| Technical Reviewer | Findings, corrective rechecks, and an acceptance recommendation covering designs, architecture decisions, roadmaps, plans, schedules, code, and affected artifacts, including help, man pages, and completions |
 | Standards Auditor | An assessment of those assets against applicable adopted requirements, with cited evidence, findings, corrective rechecks, and unresolved departures from those requirements |
 
-A Designer owes a design, its architecture decisions, and a roadmap, not a plan for writing a design. Work starts from the Owner-approved problem and scope on a [design schedule](work-organization.md#design-schedules). The planner uses the delivered assets to prepare implementation work and remains available as a planning consultant.
+Under the designer hat, a Developer owes a design, its architecture decisions, and a roadmap, not a plan for writing a design. Work starts from the Owner-approved problem and scope on a [design schedule](work-organization.md#design-schedules). The design schedule's Developer uses the delivered assets to open the [implementation schedules](work-organization.md#implementation-schedules), and each implementation schedule's Developer plans its own issues.
 
 <a id="workspace-locations"></a>
 
@@ -104,7 +103,7 @@ The Owner approves every pull request, and that approval is the record: a plan r
 
 Plans use `docs/plans/<type>/<issue>-<name>.md`, matching the branch that began the work. Additional issue plans name those issues. A shared plan has stable `## Issue NNN` headings: number only, without a title or `#` prefix. Preserve incoming links and completed historical plans unless an explicit migration authorizes changes.
 
-Every issue ends with `## Plan and design documents` and a two-column Kind and Document table. For work requiring an implementation plan, include a plan row, using “Not yet opened” until that plan exists. For a Designer assignment, the plan row states “Not required: Designer deliverables” and the table links the design, architecture decisions, and roadmap. Include all required plans and applicable designs. State design impact in the issue and any applicable implementation plan, including when no separate design is needed. A Designer records the design scope in the design issue without creating a plan for it.
+Every issue ends with `## Plan and design documents` and a two-column Kind and Document table. For work requiring an implementation plan, include a plan row, using “Not yet opened” until that plan exists. For a Task on a design schedule, the plan row states “Not required: design deliverables” and the table links the design, architecture decisions, and roadmap. Include all required plans and applicable designs. State design impact in the issue and any applicable implementation plan, including when the work needs no separate design. Under the designer hat, a Developer records the design scope in the design issue without creating a plan for it.
 
 Open issues link committed files on the default branch and stable issue anchors. Issues closed by a merged PR link documents at its merge commit. If the file is absent there, is in another repository, or closure had no such PR, retain a default-branch link and the linking command's explanation. Before merge, provide the committed review revision too.
 
