@@ -11,7 +11,7 @@ updated: 2026-12-19
 
 [System design](agentic-developer-workstation.md) · [Roadmap](../roadmaps/agentic-developer-workstation.md) · [Control-plane RFC](workstation/1-control-plane.md) · [Control-plane decisions](workstation/1-control-plane.decisions.md)
 
-These architecture decision records (ADRs) use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record the approved boundaries from the source plan. W6 records shared agent assets, W7 the one-off independent audit, W8 the withdrawal of the storage-uniformity preference, W9 environment role configuration, W10 the telemetry collector's placement, and W11 language servers in the sandbox. The overall design remains Draft. W4 and W5 are proposals. D1–D8 remain open. Approval of a choice is recorded separately from its implementation and qualification.
+These architecture decision records (ADRs) use the [shared decision format](../standards/documentation.md#decision-records). W1–W3 record the approved boundaries from the source plan. W6 records shared agent assets, W7 the one-off independent audit, W8 the withdrawal of the storage-uniformity preference, W9 environment role configuration, W10 the telemetry collector's placement, and W11 language servers in the sandbox. The overall design remains Draft. W4 and W5 are proposals. D1–D8 remain open. These records keep the approval of a choice separate from its implementation and qualification.
 
 <a id="w1"></a>
 
