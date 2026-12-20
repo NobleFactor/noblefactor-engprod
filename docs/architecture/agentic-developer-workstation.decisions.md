@@ -183,7 +183,7 @@ The alternatives and why they were not chosen:
 - A setting that moves a host's whole folder, such as `CLAUDE_CONFIG_DIR` or `OPENCODE_CONFIG_DIR`. It moves the host's login and settings with it.
 - A setting that adds a folder, such as Antigravity's `skills.json` or OpenCode's `skills` setting. Each host has a different setting, or none we confirmed, while links work for all four.
 
-The layer carries one link for each host location, and each new skill adds a link in Claude Code's and Codex's skills folders. A hand-built test on 2026-12-09 showed all four hosts loading the shared skill, and three of them loading the shared rules. Codex's user rules file, `$HOME/.codex/AGENTS.md`, comes from the personal layer today, so Codex gets the shared rules only once one layer owns that file. writ deploys each link as a link to the layer's own copy, so the hosts read the base layer's folder: a rule or skill that another layer adds reaches `$HOME/.config/agents` but not the hosts, until writ deploys a layer's link as the link itself. On Windows the links work only in a checkout with `core.symlinks` on. No `writ deploy` of this layout has run yet; the test's links led to `$HOME/.config/agents` directly.
+The layer carries one link for each host location, and each new skill adds a link in Claude Code's and Codex's skills folders. A hand-built test on 2026-12-09 showed all four hosts loading the shared skill, and three of them loading the shared rules. Codex's user rules file, `$HOME/.codex/AGENTS.md`, came from the personal layer on 2026-12-09, so Codex gets the shared rules only once one layer owns that file. [PR #709](https://github.com/NobleFactor/noblefactor-engprod/pull/709), of 2026-12-19, gives the base layer that file, as a link to the shared rules, which meets the condition. writ deploys each link as a link to the layer's own copy, so the hosts read the base layer's folder: a rule or skill that another layer adds reaches `$HOME/.config/agents` but not the hosts, until writ deploys a layer's link as the link itself. On Windows the links work only in a checkout with `core.symlinks` on. No `writ deploy` of this layout had run on 2026-12-09; the test's links led to `$HOME/.config/agents` directly.
 
 ```yaml
 id: W6
@@ -193,7 +193,7 @@ proposed_by: David Noble
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-09'
-recorded_at: '2026-12-10T00:40:08Z'
+recorded_at: '2026-12-20T04:27:14Z'
 ```
 
 <a id="w7"></a>

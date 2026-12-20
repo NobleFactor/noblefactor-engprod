@@ -75,7 +75,7 @@ These stakeholders need different outcomes from the workstation.
 
 ## 2. Constraints
 
-The initial deployment uses hosted models and existing access. The available machines are a Mac mini and a Minisforum system; the Minisforum, `dockerhost-us-wa.local`, shares capacity with centralized logging. Platform support, versions and resource budgets require qualification. Logging-system design is outside this work, except for agent telemetry ([D7](#d7)).
+The initial deployment uses hosted models and existing access. The available machines are a Mac mini and a Minisforum system; the Minisforum, `dockerhost-us-wa.local`, shares capacity with centralized logging, the agents' telemetry and the integration test bed. Platform support, versions and resource budgets require qualification. Logging-system design is outside this work, except for agent telemetry ([D7](#d7)).
 
 [Local inference and capacity qualification (#515)](https://github.com/NobleFactor/noblefactor-engprod/issues/515) owns any later model serving, benchmarks, hardware selection or procurement. Those outcomes are separate from this roadmap's completion criteria.
 
@@ -728,7 +728,7 @@ Record the reviewed versions, actual auditor model, requirement revisions, findi
 | Machine | Candidate placement | Qualification |
 | --- | --- | --- |
 | Mac mini | SBX and colocated shared services | Platform support and combined role/editor/build/service load |
-| Minisforum | Shared services or SBX if supported | CPU, memory, storage capacity, and input and output capacity alongside centralized logging |
+| Minisforum | Shared services or SBX if supported, beside the agents' telemetry collector, Grafana and the integration test bed that [W10](agentic-developer-workstation.decisions.md#w10) places there | CPU, memory, storage capacity, and input and output capacity alongside centralized logging, the agents' telemetry and integration testing |
 | Developer devices | Desktop editor and iPad browser clients | Authentication, supported input/clipboard behavior and reconnect |
 
 The first proof uses a qualified existing machine. Logical services do not require dedicated hardware. Resolve platform support, network access, quotas, backup destination, and resource reservations before relying on the placement. The SBX machine must remain awake and reachable for live remote work.
@@ -852,7 +852,7 @@ The ordering reflects the consequence of failure. Qualification must establish l
 | 2 | Duplicate or stale role authority | Competing sessions could act on one assignment; retain one role binding, reconcile lost replies, and fence succession | Developer control (#517) and Agent hosts (#459) |
 | 3 | Unproven auditor accuracy | False positives delay work and missed defects give false assurance; use observed findings and misses before approving universal blocking | Continuous compliance (#519) |
 | 4 | No eligible independent auditor | A candidate built by several model families can leave an audit unresolved; use the approved one-off path when an eligible family exists | Continuous compliance (#519), with Owner assignment |
-| 5 | Shared-machine contention | Sandbox and archive load can interfere with centralized logging; qualify placement and resource budgets | Protected workspaces (#518) and Operations (#520) |
+| 5 | Shared-machine contention | Sandbox and archive load can interfere with centralized logging, the agents' telemetry and integration testing; qualify placement and resource budgets | Protected workspaces (#518) and Operations (#520) |
 
 ### 11.2 Technical debt and open choices
 
@@ -927,7 +927,7 @@ Archive owners (#490/#492/#496), integrated with continuity and checkpoints, est
 
 Select qualified placement on the existing Mac mini and Minisforum and establish capacity budgets for CPU, memory, storage, and input and output. Define quotas, the backup destination, and acceptance thresholds.
 
-Colocation avoids an initial hardware purchase, but shared load must leave capacity for the Minisforum's centralized logging. Logical service boundaries do not require separate machines. Platform support and actual workloads determine whether each candidate placement is usable.
+Colocation avoids an initial hardware purchase, but shared load must leave capacity for the Minisforum's centralized logging, and for the agents' telemetry collector, Grafana and the integration test bed that [W10](agentic-developer-workstation.decisions.md#w10) places there. Logical service boundaries don't require separate machines. Platform support and actual workloads determine whether each candidate placement is usable.
 
 Protected workspaces (#518) and Operations (#520) own qualification for the first deployment and repeat it at G6. The [deployment view](agentic-developer-workstation.md#57-initial-physical-deployment) preserves the candidates without assuming machine specifications.
 
