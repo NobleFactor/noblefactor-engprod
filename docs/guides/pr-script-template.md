@@ -49,7 +49,7 @@ For a [design schedule](../engineering/work-organization.md#design-schedules), p
 6. Opens the pull request with `gh pr create`, unless the branch already has an open one, which the push has just updated.
 7. Waits until GitHub shows the pushed commit as the pull request's head and lists every check CI runs on it, then waits for the checks with `gh pr checks --watch --fail-fast`, which returns when every check on the pull request has finished and fails as soon as one fails. Watched any sooner, the checks can be the previous commit's, or none at all.
 
-The description says AI assisted and ends with the sign-off lines, as [rule 2](#rules) says. A `Closes #<n>` line names each issue the change completes, and GitHub closes those issues when the pull request merges into the default branch. Run again after a failure, the script skips the commit it already made and finishes the rest.
+Below a horizontal rule, the description says it was written with AI assistance and ends with the sign-off lines, as [rule 2](#rules) says. A `Closes #<n>` line names each issue the change completes, and GitHub closes those issues when the pull request merges into the default branch. Run again after a failure, the script skips the commit it already made and finishes the rest.
 
 This repository's `.pre-commit-config.yaml` runs the quick CI gates, `make frontmatter`, `make spelling`, and `make shell-lint`, so a commit that would fail them stops before anything is pushed. Git copies no hooks with a repository, so each clone installs them once with `pre-commit install --allow-missing-config`, and every worktree of that clone then runs them. No hook comes from a global setting: `pre-commit install` refuses while `core.hooksPath` is set.
 
@@ -88,6 +88,8 @@ if [[ -z "$(gh pr list --head "$(git branch --show-current)" --state open --json
     gh pr create --base <target> --title "${subject}" --body-file - <<'EOF'
 <Summary and test plan.>
 
+---
+
 Written with AI assistance.
 
 Signed-off-by: <name> <<email>>
@@ -122,7 +124,7 @@ Replace `<checks>` with the names of the checks CI runs on a pull request, as JS
 After the Owner merges, the Owner runs `git deliver-pr finish --pr <number>` from the clone's main worktree, `~/Workspace/<org>/<clone>`, since it removes the topic worktree. It keeps no state of its own: each step asks git or GitHub where things stand, so running it again completes what an interrupted run left.
 
 1. Reads the pull request with `gh pr view`, and stops unless it is merged.
-2. Fetches `<target>`, and stops unless the merged commit ends with the `Signed-off-by:` and `Assisted-by:` lines as `git log --format=%(trailers:only,unfold)` reads them.
+2. Fetches `<target>`, and stops unless the merged commit ends with the `Signed-off-by:` and `Assisted-by:` lines, as `git interpret-trailers --parse --no-divider` reads them. A squash merge in GitHub can add a paragraph of `Co-authored-by:` lines below them, with or without a line of dashes above it, and `finish` reads the lines above that paragraph.
 3. Writes the `## Time` table, computed from the pull request's timestamps, as one comment on it between `<!-- pr-script:time:begin -->` and `<!-- pr-script:time:end -->`. A later run edits that comment, or leaves an identical one alone. The description is never edited.
 4. Finds the rows whose Worktree link is the branch or the pull request, on the owner's projects titled `Schedule: …`, or on the one project `--schedule-project <title>` names. On each row's issue it posts ``Merged in #<n> as `<sha>` on <date> (UTC).`` once, naming the pull request `<owner>/<repo>#<n>` on an issue in another repository. It sets the row's Status to `Closed` or `In progress`, as GitHub reports the issue, and its Worktree link to the pull request. When no row links the branch, it says so and records no issue.
 5. Deletes the branch on origin, when it is there, with `git push --force-with-lease=refs/heads/<branch>:<head>`, only while it points at the merged head. It stops when the branch has moved.
@@ -139,7 +141,7 @@ After the Owner merges, the Owner runs `git deliver-pr finish --pr <number>` fro
 The rule numbers are stable references used across the handbook and plans.
 
 1. **Commit only what was reviewed.** Stage changes by name, and stop unless `git status` lists exactly them.
-2. **Disclose assistance and sign off.** Follow the [PR disclosure requirements](../engineering/procedures/pull-request.md#review-boundary). The description says AI assisted, outside code blocks, and ends with `Signed-off-by:` for the person accountable and `Assisted-by: <host> (<model ID>)`, as the [shared agent rules](../../Home/common/.config/agents/AGENTS.md) say. Branch commits carry neither line. We add both lines to the commit message when we complete the merge, whatever the merge type, and `finish` checks that the merged commit ends with them.
+2. **Disclose assistance and sign off.** Follow the [PR disclosure requirements](../engineering/procedures/pull-request.md#review-boundary). Below a horizontal rule, `---`, the description says `Written with AI assistance.`, outside code blocks, and ends with `Signed-off-by:` for the person accountable and `Assisted-by: <host> (<model ID>)`, as the [shared agent rules](../../Home/common/.config/agents/AGENTS.md) say. Branch commits carry neither line. We add both lines to the commit message when we complete the merge, whatever the merge type, and `finish` checks that the merged commit ends with them, above any `Co-authored-by:` lines GitHub adds when it squashes.
 3. **Pass text through files.** Commit messages and descriptions go through here-documents or files, `git commit --file=-` and `gh pr create --body-file -`, never through interpolated arguments.
 4. **Wait for every check, and let GitHub hold the merge.** The script waits until GitHub lists the checks for the pushed commit, then waits with `gh pr checks --watch --fail-fast` and fails when a check fails. GitHub's branch rules hold the merge until the checks and reviews they require pass.
 5. **Stop at the open pull request.** Once the checks pass, the script stops for the Owner's review and merge in GitHub. A pull request waiting only for that review can be reported ready for it. Administrative bypass needs separate explicit approval from the Owner.

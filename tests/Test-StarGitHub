@@ -2130,7 +2130,7 @@ expect "11.1: the pull request says AI assisted and ends with both trailers, and
     [$calls[] | select(.[0:2] == ["pr", "create"]) | .[index("--body") + 1]] as $bodies
     | [$calls[] | select(.[0:2] == ["pr", "merge"]) | .[(index("--body") // -2) + 1]] as $merged
     | ($bodies | length) == 1 and $merged == $bodies
-    and ($bodies[0] | test("\\n\\nWritten with AI assistance\\.\\n\\nSigned-off-by: [^\\n]+ <[^>]+>\\nAssisted-by: Claude Code$"))'
+    and ($bodies[0] | test("\\n\\n---\\n\\nWritten with AI assistance\\.\\n\\nSigned-off-by: [^\\n]+ <[^>]+>\\nAssisted-by: Claude Code$"))'
 expect "11.1: backup waits for the head commit's workflow run to start and to finish, then merges" ok '
     ($calls | map((.[1] // "") | test("/actions/runs\\?head_sha=")) | indices(true)) as $runs
     | ($calls | map(.[0:2] == ["pr", "merge"]) | index(true)) as $merge
@@ -2478,7 +2478,7 @@ expect "29: every pull request apply opens says AI assisted and ends with both t
     [$calls[] | select(.[0:2] == ["pr", "create"]) | .[index("--body") + 1]] as $bodies
     | [$calls[] | select(.[0:2] == ["pr", "merge"]) | .[(index("--body") // -2) + 1]] as $merged
     | ($bodies | length) == 4 and ($merged | sort) == ($bodies | sort)
-    and ($bodies | all(test("\\n\\nWritten with AI assistance\\.\\n\\nSigned-off-by: [^\\n]+ <[^>]+>\\nAssisted-by: Claude Code$")))'
+    and ($bodies | all(test("\\n\\n---\\n\\nWritten with AI assistance\\.\\n\\nSigned-off-by: [^\\n]+ <[^>]+>\\nAssisted-by: Claude Code$")))'
 check "29: Acme/.github holds NobleFactor/.github's issue form" shows Acme/.github .github/ISSUE_TEMPLATE/task.yml "name: Task"
 check "29: Acme/.github's files name Acme where NobleFactor's name NobleFactor" shows Acme/.github CONTRIBUTING.md "# Contributing to Acme"
 check "29: Acme/.github holds no copy of NobleFactor's model" lacks Acme/.github model.yaml

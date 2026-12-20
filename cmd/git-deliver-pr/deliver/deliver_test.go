@@ -265,6 +265,46 @@ func TestFinish(t *testing.T) {
 	}
 }
 
+// TestConfirmSignOffLines reads the sign-off lines above the block GitHub adds to a squash merge, and nowhere else.
+func TestConfirmSignOffLines(t *testing.T) {
+
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	for _, who := range []string{"GIT_AUTHOR", "GIT_COMMITTER"} {
+		t.Setenv(who+"_NAME", "Test Owner")
+		t.Setenv(who+"_EMAIL", "owner@example.com")
+	}
+
+	dir := t.TempDir()
+	runGit(t, dir, "init", "--quiet")
+
+	const (
+		body     = "Subject (#7)\n\nWhat changes.\n\n---\n\nWritten with AI assistance.\n\n"
+		signOff  = "Signed-off-by: Test Owner <owner@example.com>\nAssisted-by: Claude Code (claude-opus-5-5)\n"
+		coAuthor = "Co-authored-by: Test Owner <owner@example.org>\n"
+	)
+	for _, tc := range []struct {
+		name, message, want string
+	}{
+		{"the sign-off lines last", body + signOff, ""},
+		{"GitHub's block below them, after a line of dashes", body + signOff + "\n---------\n\n" + coAuthor, ""},
+		{"GitHub's block below them, without the dashes", body + signOff + "\n" + coAuthor + coAuthor, ""},
+		{"a Co-authored-by line in the sign-off paragraph", body + signOff + coAuthor, ""},
+		{"GitHub's block and no sign-off lines", body + "---------\n\n" + coAuthor, "TrailersMissing"},
+		{"GitHub's block below Signed-off-by alone",
+			body + "Signed-off-by: Test Owner <owner@example.com>\n\n---------\n\n" + coAuthor, "TrailersMissing"},
+		{"another paragraph below them", body + signOff + "\nA closing remark.\n", "TrailersMissing"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			runGit(t, dir, "commit", "--quiet", "--allow-empty", "--cleanup=verbatim", "--message", tc.message)
+			err := (&GitClient{dir: dir}).ConfirmSignOffLines(context.Background(), runGit(t, dir, "rev-parse", "HEAD"))
+			if got := refusalID(err); got != tc.want {
+				t.Errorf("want refusal %q, got %q: %v", tc.want, got, err)
+			}
+		})
+	}
+}
+
 // TestParseGitHubRepository reads owner/repo from the remote URLs GitHub hands out, and refuses others.
 func TestParseGitHubRepository(t *testing.T) {
 
