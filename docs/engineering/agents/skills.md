@@ -2,7 +2,7 @@
 title: "Shared skills"
 status: draft
 created: 2026-12-11
-updated: 2026-12-15
+updated: 2026-12-19
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -11,7 +11,7 @@ change_process: "../process.md#prepare-and-review"
 
 [Up: Common commandments](commandments.md)
 
-The base layer supplies these skills from `Home/common/.config/agents/skills/`. On the workstation, Antigravity and OpenCode link the whole folder. Claude Code and Codex link individual skills. These links resolve into the base clone. Codex reads its user rules separately from the personal layer. See the [workstation host paths](../../architecture/agentic-developer-workstation.md#shared-agent-assets) and the [process for changing a skill](../process.md#prepare-and-review).
+The base layer supplies these skills from `Home/common/.config/agents/skills/`. On the workstation, Antigravity and OpenCode link the whole folder. Claude Code and Codex link individual skills. These links resolve into the base clone. Each host also reaches the shared rules, `Home/common/.config/agents/AGENTS.md`, through a link of its own. See the [workstation host paths](../../architecture/agentic-developer-workstation.md#shared-agent-assets) and the [process for changing a skill](../process.md#prepare-and-review).
 
 | Skill | What it does | Who uses it |
 | --- | --- | --- |

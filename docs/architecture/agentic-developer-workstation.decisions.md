@@ -279,7 +279,7 @@ The Owner made these choices on 2026-12-19, the day the Owner found that the fou
 
 No alternatives were weighed. The Owner chose the device that already runs centralized logging.
 
-Because the location is configuration, the collector can move without a change to the agent hosts' setup. Antigravity has no OTLP export, so its sessions need another source of the same evidence. [D7](agentic-developer-workstation.md#d7) holds the open questions, and [Workstation telemetry design (#707)](https://github.com/NobleFactor/noblefactor-engprod/issues/707) owns them.
+Because the location is configuration, the collector can move without a change to the agent hosts' setup. Antigravity has no built-in OTLP export, so its sessions need another source of the same evidence. [D7](agentic-developer-workstation.md#d7) holds the open questions, and [Workstation telemetry design (#707)](https://github.com/NobleFactor/noblefactor-engprod/issues/707) owns them.
 
 ```yaml
 id: W10
@@ -314,3 +314,15 @@ recorded_by: Claude Code
 decided_at: '2026-12-17'
 recorded_at: '2026-12-19T22:03:55Z'
 ```
+
+<a id="d7"></a>
+
+## 18. Design agent telemetry
+
+[Open question D7: Agent telemetry](agentic-developer-workstation.md#d7).
+
+<a id="d8"></a>
+
+## 19. Specify the language processors
+
+[Open question D8: Language processors](agentic-developer-workstation.md#d8).

@@ -796,7 +796,7 @@ Views resolve the new binding; a returning old runtime does not regain authority
 
 Every agent session, in every role, sends its telemetry over OTLP, the OpenTelemetry protocol, to one collector, and each record carries the session's environment, schedule and role. The records show what each agent loads and uses: every agent in a role must load the same rules, skills and tools, language processors included, from the same source. They also supply the pilot's measures, each agent's context on every turn among them.
 
-The collector runs on `dockerhost-us-wa.local`, the Minisforum that runs centralized logging, and the control plane holds its location as configuration. Grafana runs on the same device with hot and warm storage, and the device is the integration test bed ([W10](agentic-developer-workstation.decisions.md#w10)). Antigravity has no OTLP export, so its sessions need another source of the same evidence. [D7](#d7) holds the open questions.
+The collector runs on `dockerhost-us-wa.local`, the Minisforum that runs centralized logging, and the control plane holds its location as configuration. Grafana runs on the same device with hot and warm storage, and the device is the integration test bed ([W10](agentic-developer-workstation.decisions.md#w10)). Antigravity has no built-in OTLP export, so its sessions need another source of the same evidence. [D7](#d7) holds the open questions.
 
 <a id="9-significant-decisions"></a>
 
@@ -804,7 +804,7 @@ The collector runs on `dockerhost-us-wa.local`, the Minisforum that runs central
 
 Use the [decision-record standard](../standards/documentation.md#decision-records) and [decision template](../templates/decision.md) for significant choices.
 
-The [decision companion](agentic-developer-workstation.decisions.md) records editor access, native server ownership, session succession, shared agent assets, environment role configuration, one-off independent audits, the storage criteria, the telemetry collector's placement and language servers in the sandbox. It also records proposals for runtime lifetime and shared archive placement, with links to the unresolved D1–D6 questions.
+The [decision companion](agentic-developer-workstation.decisions.md) records editor access, native server ownership, session succession, shared agent assets, environment role configuration, one-off independent audits, the storage criteria, the telemetry collector's placement and language servers in the sandbox. It also records proposals for runtime lifetime and shared archive placement, with links to the unresolved D1–D8 questions.
 
 The [workstation control plane](workstation/1-control-plane.md) and its [accepted architecture decisions](workstation/1-control-plane.decisions.md) specify the DevLore interface under D6.
 
@@ -949,7 +949,7 @@ Design the telemetry that [Agent telemetry](#agent-telemetry) describes, on the 
 
 - How the control plane gives each session the collector's location, and how telemetry from a sandbox reaches the collector through the host's allowed routes.
 - How each record gets its session's environment, schedule and role.
-- What each agent host sends, how Antigravity's sessions give the same evidence without OTLP, and whether OpenCode exports OTLP.
+- What each agent host sends, how Antigravity's sessions give the same evidence without a built-in OTLP export, and whether OpenCode exports OTLP.
 - What a launch record holds: every file and tool a host will read, followed to its target, with its SHA-256 and version.
 - How long telemetry stays in hot and in warm storage, and how it relates to the evidence archive.
 - What stays out of the records, prompt text among it, unless the Owner turns it on.
