@@ -1,0 +1,91 @@
+# The spelling check other repositories call (#712): codespell over the files git tracks in the caller's tree, less
+# the caller's exclusions. The job checks this repository out into .base, at the commit of this workflow the caller
+# named, and installs codespell at the version its .github/scripts/Install-CITools.sh pins, so a caller keeps no pin
+# of its own, and a caller that names @develop moves with this repository. A caller's job:
+#
+#   jobs:
+#     spelling-check:
+#       uses: NobleFactor/noblefactor-engprod/.github/workflows/spelling-check.yml@develop
+#       with:
+#         exclude: |
+#           :!:*.svg
+#
+# Its check is named after the caller's job and this one: spelling-check / Spelling. A ruleset that requires a check
+# by another name never sees it arrive, so a repository whose rulesets require its own job names, as this one's
+# require quality-gate, keeps those jobs and runs Install-CITools.sh in them.
+
+name: Spelling check
+
+on:
+  workflow_call:
+    inputs:
+      exclude:
+        description: Git pathspecs, one to a line, that remove tracked files from the check, such as :!:*.svg.
+        type: string
+        default: ""
+      check-hidden:
+        description: Whether the check reads files whose names start with a dot.
+        type: boolean
+        default: true
+      exclude-file:
+        description: A file of whole lines codespell ignores, as its --exclude-file reads it; empty for none.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  # The builtin dictionaries are all named, because naming one replaces the builtin list rather than adding to it:
+  # naming only en-GB_to_en-US would drop codespell's ordinary typo dictionaries. Words that are right in the caller's
+  # prose go in its .github/codespell-ignore.
+  spelling:
+    name: Spelling
+    runs-on: ubuntu-26.04
+    steps:
+      # Given no repository or commit, actions/checkout would check out the caller's own repository as .base, and a
+      # call from this repository would pass without testing the checkout at all.
+      - name: Name the base layer's commit
+        env:
+          REPOSITORY: ${{ job.workflow_repository }}
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [[ -z "${REPOSITORY}" || -z "${SHA}" ]]; then
+            echo "::error::GitHub gave this job no job.workflow_repository or job.workflow_sha to check the base layer out at."
+            exit 1
+          fi
+          echo "The base layer: ${REPOSITORY} at ${SHA}"
+
+      - uses: actions/checkout@v6
+
+      - name: Check out the base layer at this workflow's commit
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .base
+
+      - name: Tools
+        run: .base/.github/scripts/Install-CITools.sh codespell
+
+      - name: Spelling
+        env:
+          EXCLUDE: ${{ inputs.exclude }}
+          CHECK_HIDDEN: ${{ inputs.check-hidden }}
+          EXCLUDE_FILE: ${{ inputs.exclude-file }}
+        run: |
+          set -euo pipefail
+          pathspecs=()
+          while IFS= read -r pathspec; do
+            if [[ -n "${pathspec}" ]]; then
+              pathspecs+=("${pathspec}")
+            fi
+          done <<<"${EXCLUDE}"
+          options=(--builtin "clear,rare,en-GB_to_en-US" --ignore-words .github/codespell-ignore)
+          if [[ "${CHECK_HIDDEN}" == true ]]; then
+            options+=(--check-hidden)
+          fi
+          if [[ -n "${EXCLUDE_FILE}" ]]; then
+            options+=(--exclude-file "${EXCLUDE_FILE}")
+          fi
+          git ls-files -z -- . "${pathspecs[@]}" | xargs --null --no-run-if-empty codespell "${options[@]}"
