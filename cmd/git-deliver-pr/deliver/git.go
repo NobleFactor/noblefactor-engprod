@@ -11,8 +11,10 @@ import (
 )
 
 var (
-	reAssistedBy  = regexp.MustCompile(`^Assisted-by:[ \t]+\S+`)
-	reSignedOffBy = regexp.MustCompile(`^Signed-off-by:[ \t]+\S+`)
+	reAssistedBy   = regexp.MustCompile(`^Assisted-by:[ \t]+\S+`)
+	reCoAuthoredBy = regexp.MustCompile(`(?i)^Co-authored-by:[ \t]+\S+`)
+	reDashes       = regexp.MustCompile(`^-{3,}$`)
+	reSignedOffBy  = regexp.MustCompile(`^Signed-off-by:[ \t]+\S+`)
 )
 
 // GitClient runs git, without a shell, in one working directory.
@@ -62,7 +64,8 @@ func (g *GitClient) CloseBranch(ctx context.Context, branch, target string) erro
 }
 
 // ConfirmSignOffLines confirms that commit ends with the sign-off lines, Signed-off-by and Assisted-by, as git reads
-// its trailers.
+// its trailers. A squash merge on GitHub can end with a block GitHub adds below them: a line of dashes, then a
+// Co-authored-by line for each commit author other than the person who merged. The lines are read above that block.
 //
 // Parameters:
 //   - ctx: context carrying optional deadline.
@@ -72,8 +75,22 @@ func (g *GitClient) CloseBranch(ctx context.Context, branch, target string) erro
 //   - error: TrailersMissing when either line is absent.
 func (g *GitClient) ConfirmSignOffLines(ctx context.Context, commit string) error {
 
-	res, err := runCommand(ctx, g.dir, fmt.Sprintf("Reading the trailers of %s", commit), false,
-		"git", "log", "--max-count=1", "--format=%(trailers:only,unfold)", commit, "--")
+	res, err := runCommand(ctx, g.dir, fmt.Sprintf("Reading the message of %s", commit), false,
+		"git", "log", "--max-count=1", "--format=%B", commit, "--")
+	if err != nil {
+		return err
+	}
+
+	path, cleanup, err := writeTempFile("git-deliver-pr-message", ".txt",
+		[]byte(withoutGitHubCoAuthors(string(res.Stdout))))
+	if err != nil {
+		return newRefusal("TempFileError",
+			fmt.Sprintf("Cannot write the message of %s to a temporary file: %v", commit, err))
+	}
+	defer cleanup()
+
+	res, err = runCommand(ctx, g.dir, fmt.Sprintf("Reading the trailers of %s", commit), false,
+		"git", "interpret-trailers", "--parse", "--no-divider", path)
 	if err != nil {
 		return err
 	}

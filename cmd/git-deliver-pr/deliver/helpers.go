@@ -208,6 +208,44 @@ func splitGitNulRecords(raw []byte) []string {
 	return records
 }
 
+// withoutGitHubCoAuthors removes the block GitHub adds to the end of a squash merge's message: a paragraph of
+// Co-authored-by lines, with the line of dashes GitHub can put above it. A message that does not end with such a
+// paragraph comes back unchanged, so Co-authored-by lines in the sign-off paragraph itself stay where they are.
+//
+// Parameters:
+//   - message: the commit message.
+//
+// Returns:
+//   - string: the message without that block.
+func withoutGitHubCoAuthors(message string) string {
+
+	lines := strings.Split(strings.TrimRight(normalizeNewlines(message), "\n"), "\n")
+	blank := func(i int) bool { return strings.TrimSpace(lines[i]) == "" }
+
+	// The Co-authored-by lines: a paragraph of their own, at the end.
+	start := len(lines)
+	for start > 0 && reCoAuthoredBy.MatchString(strings.TrimSpace(lines[start-1])) {
+		start--
+	}
+	if start == len(lines) || start == 0 || !blank(start-1) {
+		return message
+	}
+
+	// The blank lines above them, then GitHub's line of dashes and the blank lines above it.
+	end := start
+	for end > 0 && blank(end-1) {
+		end--
+	}
+	if end > 0 && reDashes.MatchString(strings.TrimSpace(lines[end-1])) {
+		end--
+		for end > 0 && blank(end-1) {
+			end--
+		}
+	}
+
+	return strings.Join(lines[:end], "\n") + "\n"
+}
+
 // writeTempFile writes content to a private temporary file and returns its path and a function that removes it.
 //
 // Parameters:

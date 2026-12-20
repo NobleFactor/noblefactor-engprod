@@ -98,7 +98,7 @@ def signer():
     return sh("git config user.name").strip() + " <" + sh("git config user.email").strip() + ">"
 
 def disclose(body, signed_off_by):
-    """A pull request's description, ended as every one is: AI assistance disclosed, then the two trailers.
+    """A pull request's description, ended as every one is: a horizontal rule, AI assistance disclosed, then the two trailers.
 
     pr-script-template.md, rule 2: a pull request says AI assisted and ends with Signed-off-by and Assisted-by, and its
     squash merge writes the description into the commit that lands, which land does (#536).
@@ -110,7 +110,7 @@ def disclose(body, signed_off_by):
     Returns:
       The description, ended with the disclosure and the trailers.
     """
-    return (body.rstrip("\n") + "\n\nWritten with AI assistance.\n\nSigned-off-by: " + signed_off_by +
+    return (body.rstrip("\n") + "\n\n---\n\nWritten with AI assistance.\n\nSigned-off-by: " + signed_off_by +
             "\nAssisted-by: Claude Code")
 
 def land(repository, base, branch, title, body, sha, what):
