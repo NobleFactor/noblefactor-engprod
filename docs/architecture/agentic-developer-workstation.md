@@ -946,7 +946,7 @@ Protected workspaces (#518) and Operations (#520) own qualification for the firs
 
 Identify the reviewed DevLore resource and control-plane interface and the product-side owners and dependencies for environments and shared services.
 
-The final lifecycle implementation belongs to DevLore. Prototypes consume existing host and SBX contracts and must preserve an adoption path rather than become a competing permanent manager. The [workstation control plane](workstation/1-control-plane.md) and its [accepted decisions](workstation/1-control-plane.decisions.md) establish WCP-001 through WCP-009. Delivery and qualification of the product interface remain open. The [control-plane implementation roadmap](../roadmaps/workstation-control-plane.md) identifies the prerequisites for adoption.
+The final lifecycle implementation belongs to DevLore. Prototypes consume existing host and SBX contracts and must preserve an adoption path rather than become a competing permanent manager. The [workstation control plane](workstation/1-control-plane.md) and its [accepted decisions](workstation/1-control-plane.decisions.md) establish WCP-001 through WCP-010. Delivery and qualification of the product interface remain open. The [control-plane implementation roadmap](../roadmaps/workstation-control-plane.md) identifies the prerequisites for adoption.
 
 The DevLore lifecycle owner with Developer control (#517) and Operations (#520) resolves the interface early. [Wave 5](../roadmaps/agentic-developer-workstation.md#5-delivery-waves-and-gates) owns the adoption work, including retained identity, pending operations, and evidence for upgrades, recovery, and rollback.
 

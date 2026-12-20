@@ -33,7 +33,7 @@ This roadmap uses these short names:
 | Names that start with A or B, such as A2g and B1 | Tasks of the control plane, in its Schedules [A (`#657`)](https://github.com/NobleFactor/noblefactor-engprod/issues/657) and [B (`#659`)](https://github.com/NobleFactor/noblefactor-engprod/issues/659) | The [control-plane roadmap](workstation-control-plane.md) |
 | SB1 to SB9 | The goals of the sandbox design | [Design, section 1.2](../architecture/workstation/2-sandbox.md#12-goals-and-traceability) |
 | WSB-001 to WSB-012 | The decision records of the sandbox | [Sandbox decisions](../architecture/workstation/2-sandbox.decisions.md) |
-| WCP-001 to WCP-009 | The decision records of the control plane | [Control-plane decisions](../architecture/workstation/1-control-plane.decisions.md) |
+| WCP-001 to WCP-010 | The decision records of the control plane | [Control-plane decisions](../architecture/workstation/1-control-plane.decisions.md) |
 | Q1 to Q11 | The scenarios of the quality requirements of the sandbox design. A scenario of the control plane is always named as one, as in "the control-plane scenario Q3" | [Design, section 10](../architecture/workstation/2-sandbox.md#10-quality-requirements) |
 | V1 to V8 | The checks of the editor integration in the sandbox design | [Design, section 5.6](../architecture/workstation/2-sandbox.md#56-editor-access-and-vs-code-integration) |
 | O1 to O30 | The open items of the sandbox design, from its section 11 | [Section 8](#open-items) |

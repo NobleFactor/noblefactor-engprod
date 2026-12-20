@@ -123,7 +123,7 @@ Each change goes in the arc42 section that holds its topic. Each design states t
   - Section 12: give an environment three role bindings. Define Developer, and separate the role from the developer's laptop, command-line tools and SSH key, which the design also names.
   - Role keys and examples throughout: change `coder` to `developer`.
 - [x] In the control-plane design's [decision companion](../../architecture/workstation/1-control-plane.decisions.md), add a decision record for three role bindings per environment and the role keys of section 1.
-- [x] In the [workstation architecture index](../../architecture/workstation/index.md), list that record, WCP-010, with the control plane's accepted records.
+- [x] List that record, WCP-010, with the control plane's accepted records wherever a document lists them: the [workstation architecture index](../../architecture/workstation/index.md), the workstation design's open choice D6, the control-plane roadmap's design baseline and the sandbox roadmap's table of short names.
 - [x] In the [sandbox design](../../architecture/workstation/2-sandbox.md) and the [agent schedule design](../../architecture/agent-schedule/index.md) with its [page on the agent sandbox](../../architecture/agent-schedule/3-agent-sandbox.md), rename the roles, and change their counts to three.
 - [x] In the [evidence archive design](../../architecture/engineering-evidence-archive.md):
   - Section 1.1: keep the attribution of who designed and reviewed it, and give the handoff rule beside it to the Developer who opens the implementation schedules.
@@ -146,7 +146,7 @@ Each roadmap renames the roles, and changes these passages:
 
 The search in section 8 skips these:
 
-- History: plans, review records, sources, and the decision records already written, including those in the designs' decision companions. A reading of the companions on 2026-12-18 found only dated attributions of the old roles, and no decision on the five-role set. The source manifest of the 2026-11-19 rewrite names the removed pages and stays as a record.
+- History: plans, review records, sources, the incidents recorded in the [agent rules](../../guides/agent-rules.md), and the decision records already written, including those in the designs' decision companions. An index entry that says what such a record holds stays with it, such as the documentation index's entry for the role-context review. A reading of the companions on 2026-12-18 found only dated attributions of the old roles, and no decision on the five-role set. The source manifest of the 2026-11-19 rewrite names the removed pages and stays as a record.
 - Statements of who designed or reviewed a document under the old roles, such as the role assignments of a design or a roadmap. Renaming them would restate assignments that the Owner made under the old roles.
 - Explicit anchors that carry the old names, because links target them.
 - "Coder code-server," the name of a product.
