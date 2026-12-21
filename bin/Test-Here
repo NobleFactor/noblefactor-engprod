@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 Noble Factor. All rights reserved.
 
-# Test-Here - Runs every test under tests/ that macOS and Linux run, each as a program: every test but the PowerShell
-# ones, which Test-Here.ps1 runs on Windows (#312). make test runs it, and Test-OnHosts runs it on each macOS and Linux
-# host it is handed.
+# Test-Here - Runs every test under tests/ that macOS and Linux run, each as a program, as many at once as this machine
+# has processors (#718): every test but the PowerShell ones, which Test-Here.ps1 runs on Windows (#312). make test runs
+# it, and Test-OnHosts runs it on each macOS and Linux host it is handed.
 
 [[ -r "$(dirname "$0")/../Home/common/.local/bin/Declare-BashScript" ]] || {
     printf '%s: cannot find Declare-BashScript in %s\n' "${0##*/}" "$(dirname "$0")/../Home/common/.local/bin" >&2
@@ -18,17 +18,109 @@ XDG_DATA_HOME="$(cd "$(dirname "$0")/../Home/common/.local/share" && pwd)" || ex
 export XDG_DATA_HOME
 
 # shellcheck source=Declare-BashScript
-source "$(dirname "$0")/../Home/common/.local/bin/Declare-BashScript" "$0" "help" "h" "$@"
+source "$(dirname "$0")/../Home/common/.local/bin/Declare-BashScript" "$0" "help,jobs:,share:" "hj:s:" "$@"
 require_nix
+
+###########
+# Functions
+###########
+
+# cleanup stops each test still running, prints what it wrote, and removes the folder that holds the tests' output.
+#
+# A test still runs here only when Test-Here ends early, as when it is interrupted. Each test runs in a process group of
+# its own, which an interrupt at the terminal does not reach, so cleanup sends TERM to the group: to the test and to
+# every program it started. The test's own traps then remove what it made.
+#
+# Returns:
+#   - 0.
+function cleanup {
+    local pid
+
+    stop_ticker
+    for pid in "${!test_of[@]}"; do
+        kill -TERM -- "-${pid}" 2>/dev/null || true
+    done
+
+    for pid in "${!test_of[@]}"; do
+        wait "${pid}" 2>/dev/null || true
+        error 0 "${test_of[${pid}]} did not finish; what it wrote before it stopped:"
+        cat -- "${output_directory}/${test_of[${pid}]}" 2>/dev/null || true
+    done
+
+    [[ -z ${output_directory} ]] || rm -rf -- "${output_directory}" || true
+}
+
+# duration prints a span of seconds in minutes and seconds, as "6 min 1 s", or in seconds alone below a minute.
+#
+# Parameters:
+#   - `$1`: the seconds.
+#
+# Returns:
+#   - stdout: the span; 0.
+function duration {
+    if (($1 < 60)); then
+        printf '%d s' "$1"
+    else
+        printf '%d min %d s' $(($1 / 60)) $(($1 % 60))
+    fi
+}
+
+# progress prints where the run stands, as the loop does once a minute: the run's time, how many tests are done, failed
+# and waiting, and each test still running, with its time and how many cases it has reported. A case is a line of a
+# test's output that begins with the test's name and a mark, ✔ or ✘, as the helper's success and error print them.
+#
+# Returns:
+#   - 0.
+function progress {
+    local pid name cases failed_names="" running=""
+
+    for name in "${share_list[@]}"; do
+        [[ -z ${failed_with[${name}]:-} ]] || failed_names+="${failed_names:+, }${name}"
+    done
+
+    for pid in "${!test_of[@]}"; do
+        name="${test_of[${pid}]}"
+        cases="$(grep -c -E "^\[${name}\] \[[^]]*(✔|✘)" "${output_directory}/${name}" || true)"
+        running+="${running:+, }${name} ($(duration $((SECONDS - started_at[${pid}]))), ${cases} cases)"
+    done
+
+    note "at $(duration "${SECONDS}"): ${finished} of ${#share_list[@]} tests done, ${#failed_with[@]} failed" \
+        "${failed_names:+(${failed_names}) }and $((${#share_list[@]} - next)) waiting; running ${running:-none}"
+}
+
+# stop_ticker stops the sleep that times the next line of progress, when one is running.
+#
+# Returns:
+#   - 0.
+function stop_ticker {
+    if [[ -n ${ticker} ]]; then
+        kill "${ticker}" 2>/dev/null || true
+        wait "${ticker}" 2>/dev/null || true
+        ticker=""
+    fi
+}
 
 ###########
 # Arguments
 ###########
 
-declare -r synopsis="${script_name} [-h|--help]
+declare -A test_of=()
+output_directory=""
+ticker=""
+Set-Traps cleanup
+
+declare -r synopsis="${script_name} [-h|--help] [-j|--jobs <count>] [-s|--share <part>/<parts>]
 
 Runs every test under tests/ that macOS and Linux run, each as a program, from the repository's root, and fails when
-any test fails, naming each that did. The PowerShell tests are Test-Here.ps1's, on Windows."
+any test fails, naming each that did. It runs as many tests at once as --jobs says, by default as many as this machine
+has processors, and prints each test's output whole when the test ends. --share runs every <parts>-th test in name
+order, starting at the <part>-th, so that the shares 1/<parts> to <parts>/<parts> together run every test once. The
+PowerShell tests are Test-Here.ps1's, on Windows."
+
+jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || true)"
+[[ ${jobs} =~ ^[1-9][0-9]*$ ]] || jobs=1
+part=1
+parts=1
 
 eval set -- "$script_arguments"
 
@@ -36,6 +128,19 @@ while :; do
     case $1 in
         -h | --help)
             usage "$synopsis"
+            ;;
+        -j | --jobs)
+            [[ $2 =~ ^[1-9][0-9]*$ ]] || error $EX_USAGE "--jobs takes a whole number above 0, not: $2"
+            jobs=$2
+            shift 2
+            ;;
+        -s | --share)
+            if [[ ! $2 =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || ((BASH_REMATCH[1] > BASH_REMATCH[2])); then
+                error $EX_USAGE "--share takes <part>/<parts>, whole numbers, 1 <= part <= parts, not: $2"
+            fi
+            part=${BASH_REMATCH[1]}
+            parts=${BASH_REMATCH[2]}
+            shift 2
             ;;
         --)
             shift 1
@@ -45,6 +150,8 @@ while :; do
     esac
 done
 
+(($# == 0)) || error $EX_USAGE "Takes no operands: $*"
+
 ######
 # Main
 ######
@@ -52,12 +159,88 @@ done
 # From the repository's root, as make runs each test.
 cd "$(dirname "$0")/.." || error $EX_OSFILE "Cannot enter the repository's root."
 
-failed_list=()
+# The tests are the files directly under tests/ but the PowerShell ones, in the C locale's order, so that every machine
+# divides the same list into shares. A folder, such as a library the tests share, is not a test. A file that cannot run
+# is, and fails.
+names="$(
+    for test in tests/*; do
+        [[ -d ${test} || ${test} == *.ps1 ]] || printf '%s\n' "${test#tests/}"
+    done | LC_ALL=C sort
+)"
+test_list=()
+[[ -z ${names} ]] || mapfile -t test_list <<<"${names}"
 
-for test in tests/*; do
-    [[ ${test} != *.ps1 ]] || continue
-    "./${test}" || failed_list+=("${test#tests/}")
+share_list=()
+for ((index = part - 1; index < ${#test_list[@]}; index += parts)); do
+    share_list+=("${test_list[index]}")
+done
+
+# Each test writes to a file of its own, printed whole when the test ends, so that the tests' output never mixes. Once a
+# minute, a line says where the run stands.
+output_directory="$(mktemp -d)"
+declare -A started_at=() failed_with=()
+finished=0
+next=0
+
+if ((parts > 1)); then
+    note "share ${part}/${parts}: ${#share_list[@]} of the ${#test_list[@]} tests, up to ${jobs} at once"
+else
+    note "${#share_list[@]} tests, up to ${jobs} at once"
+fi
+note "each test's output builds up in ${output_directory} until the test ends"
+
+while ((next < ${#share_list[@]} || ${#test_of[@]} > 0)); do
+    while ((next < ${#share_list[@]} && ${#test_of[@]} < jobs)); do
+        test="${share_list[next]}"
+        next=$((next + 1))
+
+        # Job control, on only while the test starts, gives it a process group of its own for cleanup to stop. Off, it
+        # hands the terminal to no command that runs in the foreground.
+        set -o monitor
+        "./tests/${test}" </dev/null >"${output_directory}/${test}" 2>&1 &
+        set +o monitor
+
+        test_of[$!]="${test}"
+        started_at[$!]=${SECONDS}
+    done
+
+    # A minute's sleep, waited for with the tests, times the next line of progress.
+    if [[ -z ${ticker} ]]; then
+        sleep 60 &
+        ticker=$!
+    fi
+
+    status=0
+    wait -n -p pid || status=$?
+
+    if [[ ${pid:-} == "${ticker}" ]]; then
+        ticker=""
+        progress
+        continue
+    fi
+
+    [[ -n ${test_of[${pid:-0}]:-} ]] || error $EX_SOFTWARE "wait returned no test of this run: ${pid:-none}"
+
+    test="${test_of[${pid}]}"
+    seconds=$((SECONDS - started_at[${pid}]))
+    unset "test_of[${pid}]" "started_at[${pid}]"
+    finished=$((finished + 1))
+
+    cat -- "${output_directory}/${test}"
+    if ((status == 0)); then
+        note "${test} passed in $(duration "${seconds}")"
+    else
+        error 0 "${test} failed, with status ${status}, in $(duration "${seconds}")"
+        failed_with[${test}]=${status}
+    fi
+done
+
+stop_ticker
+
+failed_list=()
+for test in "${share_list[@]}"; do
+    [[ -z ${failed_with[${test}]:-} ]] || failed_list+=("${test}")
 done
 
 ((${#failed_list[@]} == 0)) || error $EX_SOFTWARE "Failed: ${failed_list[*]}"
-success "every test passed"
+success "every test passed, in $(duration "${SECONDS}")"
