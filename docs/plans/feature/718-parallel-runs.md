@@ -1,7 +1,7 @@
 ---
 title: "Run the tests, gates, builds and host runs in parallel"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/718
-status: draft
+status: active
 created: 2026-12-20
 updated: 2026-12-20
 documents:
@@ -24,10 +24,10 @@ Two pull requests make everything in this repository's checks that can run at on
 ## 1. Where the work stands
 
 - **Branch and worktree.** `feature/718-parallel-runs`, in `~/Workspace/NobleFactor/noblefactor-engprod.718-parallel-runs`, opened from `develop` at `e320c0b` on 2026-12-20. It carries this plan and becomes pull request 1. Pull request 2 gets its own branch, `feature/718-star-tests-in-parts`, opened from `develop` with `git open-branch 718 --name star-tests-in-parts` after pull request 1 merges.
-- **Progress.** No box starts until the Owner, having reviewed this plan, directs the work. The boxes in sections 3 and 4 then record what is done: a successor reads them, the branch's commits and #718, and continues with the first open box. Line numbers are those of `develop` at `e320c0b`.
+- **Progress.** The Owner reviewed this plan, committed as `094098e`, and directed the work on 2026-12-20: "The plan is well formed and at the right level of detail. let's continue." The boxes in sections 3 and 4 record what is done: a successor reads them, the branch's commits and #718, and continues with the first open box. Line numbers are those of `develop` at `e320c0b`.
 - **Roles.** Owner: David Noble. Developer: Claude Code (claude-opus-5-5). The Owner assigns the Technical Reviewer and the Standards Auditor.
 - **Placement.** #718 is in Triage and on no schedule, so no Schedule row tracks it.
-- **Owner decisions, 2026-12-20.** The rule above. Work starts "after all current PRs are in": #715 and #717, both merged that day. Windows is held back for reasons outside this issue. A plan articulates each pull request's commits, detailed enough to convince a reviewer and for a successor to pick up the work.
+- **Owner decisions, 2026-12-20.** The rule above. Work starts "after all current PRs are in": #715 and #717, both merged that day. Windows is held back for reasons outside this issue. A plan articulates each pull request's commits, detailed enough to convince a reviewer and for a successor to pick up the work. During pull request 1, after a run of the tests printed nothing for minutes, the Owner directed that a run say once a minute where the testing stands, not only that it is still running.
 - **Proposals awaiting the Owner.** Leaving the Go tests and Windows as they are, and splitting Test-StarGitHub before #474 (section 5). Running the macOS tests as two shares on two Macs, which amends #718's change 3 and its third evidence item: they promise a macOS job for each part (section 4).
 
 ## 2. Baseline and how to measure
@@ -36,31 +36,37 @@ Two pull requests make everything in this repository's checks that can run at on
 - **The six other scripts on the Mac.** Test-CredentialsCheck 72 s, Test-GitCloseBranch 26 s, Test-StartClaude 23 s, Test-GitOpenBranch 4 s, Test-DeclareBashScript 3 s, Test-TriageTemplates 2 s.
 - **Test-StarGitHub.** 763 cases, in scenarios numbered up to 261 and not in numeric order, run one after another in one run directory (line 1910). No scenario dominates: the median took 1.8 s on the Mac and 1.0 s on Linux.
 - **How to time a script or a scenario.** Save a job's log with `gh run view --repo NobleFactor/noblefactor-engprod --job <id> --log`, and take the differences between the timestamps of its `[Test-…]` lines.
-- **The Owner's workstation.** One run of `bin/Test-Here` by an agent, made while the agent ran other commands, took 12 min 53 s, about as long as GitHub's slower Mac. That is unexplained. Before and after this work, time `bin/Test-Here` there with nothing else running.
+- **The Owner's workstation.** It has 16 CPUs. On 2026-12-20 the agent ran pull request 1's `bin/Test-Here` there at 16, 3, 2 and 1 scripts at a time: the runs took 11 min 13 s, 11 min 12 s, 11 min 33 s and 13 min 4 s. `Test-StarGitHub` took from 11 min 3 s to 11 min 13 s in each, about as long as on GitHub's Mac, so it sets the length of every run. The 12 min 53 s that an earlier run took, one script at a time, fits. Other work ran on the machine meanwhile, at a load average of 2.5 to 3.9. Before and after this work, time `bin/Test-Here` there with nothing else running.
 - **Running side by side.** On 2026-12-20, on the workstation, four loops of eight `star github issue open --help` calls at once took 4.6 s, against 4.0 s for one loop. Four loops of 400 `jq` and `git` calls took 5.4 s, against 4.3 s. The programs the tests run lose little when they run beside each other, which is what the estimates assume. GitHub's Mac has 3 CPUs, and pull request 1's run there measures it (section 4's first box).
 
 ## 3. Pull request 1: the scripts, gates, builds and hosts at once
 
-Branch `feature/718-parallel-runs`. Its description says it is part of #718 and closes nothing.
+Branch `feature/718-parallel-runs`. Its description says it is part of #718 and closes nothing. It holds three commits, one for each of the first three boxes: `feat(test-here): run the tests under tests/ at once`, `feat(make): run the gates, the tests and the builds at once`, and `feat(test-onhosts): test the hosts at once, and record pull request 1 in the plan`, which also brings this plan up to date.
 
-- [ ] **Test-Here runs the test scripts at once.** In `bin/Test-Here`:
-  - It runs each executable file directly under `tests/`, except the `*.ps1` ones, as before. It skips directories, so `tests/lib/` can hold pull request 2's library.
-  - It runs up to `--jobs <n>` scripts at a time, by default the CPU count from `getconf _NPROCESSORS_ONLN`. Each script writes its output to its own file in a temporary directory. As each finishes, which `wait -n -p` reports (bash 5.1 or later; Declare-BashScript requires 5.3), its output prints whole and its status is recorded.
-  - It fails as before, naming every script that failed.
+- [x] **Test-Here runs the test scripts at once.** In `bin/Test-Here`:
+  - It runs every file directly under `tests/`, except the `*.ps1` ones, in name order in the C locale, and a file that cannot run fails. It skips directories, so `tests/lib/` can hold pull request 2's library.
+  - It runs up to `--jobs <n>` scripts at a time, by default the CPU count from `getconf _NPROCESSORS_ONLN`. Each script reads `/dev/null` and writes its output to its own file, in a temporary folder that the run names at the start. As each finishes, which `wait -n -p` reports (bash 5.1 or later; Declare-BashScript requires 5.3), its output prints whole, then a line with its result and time.
+  - Once a minute, as the Owner directed, a line says where the run stands: its time, how many scripts are done, failed and waiting, and each script still running, with its time and the cases it has reported, such as `at 1 min 0 s: 1 of 2 tests done, 0 failed and 0 waiting; running Test-Slow (1 min 0 s, 12 cases)`.
+  - Each script runs in a process group of its own, so an interrupt stops every running script and its children, and prints what each wrote before it stopped.
+  - It fails as before, with status 70, naming every script that failed. Its manual said 1, which the script never returned, and now says 70.
   - `--share <k>/<n>` runs every n-th script of the sorted list, starting at the k-th, so `--share 1/2` and `--share 2/2` together run every script exactly once, including one added later. Pull request 2's CI uses it.
-  - `share/man/man1/Test-Here.1` describes the options and the output order.
-  - Verify: `bin/Test-Here` and `bin/Test-Here --jobs 1` pass. In a scratch export of the branch, made with `git archive`, add a test that exits 1 and a test that prints, sleeps and prints again: the run fails naming the first, and the second's lines print together. `--share 1/2` and `--share 2/2` together run every script once.
-- [ ] **make runs the gates, the tests and the builds at once.** In `Makefile`:
-  - `JOBS` defaults to the CPU count, and `MAKEFLAGS += --jobs=$(JOBS) --output-sync=target` runs `check`'s six prerequisites at once, each one's output printed whole when it finishes. `make check JOBS=1` runs them one at a time. GNU make 4.4.1 honors both flags when the Makefile sets them: on 2026-12-20, three two-second targets took 2 s.
-  - `test` gets a second prerequisite beside `go-test`: a new target, `script-test`, that holds the recipe `test` has at line 128 (`HOSTS`, Windows or `bin/Test-Here`). The Go tests and the script tests then run at once.
+  - `share/man/man1/Test-Here.1` describes the options, the output and the minute lines, and `share/bash-completion/completions/Test-Here` completes the options.
+  - Verified on 2026-12-20. On the workstation, `bin/Test-Here` passed at 16, 3, 2 and 1 scripts at a time (section 2). On stand-in scripts in a scratch folder: with `--jobs 2`, a script that exits 3 and a file that cannot run both failed, named in name order, with status 70; a script's lines printed together; `--share 1/2` and `--share 2/2` ran every script once; a TERM mid-run exited 143, printed the running script's partial output and stopped its child; and a 130-second script drew a line at 1 and at 2 minutes, with its case count.
+- [x] **make runs the gates, the tests and the builds at once.** In `Makefile`:
+  - `JOBS` defaults to the CPU count, and `MAKEFLAGS += --jobs=$(JOBS) --output-sync=target` runs `check`'s six prerequisites at once, each one's output printed whole when it finishes. `JOBS=1` runs them one at a time, and Test-Here's scripts too, since `script-test` passes `--jobs $(JOBS)` on. GNU make 4.4.1 honors both flags when the Makefile sets them: on 2026-12-20, three two-second targets took 2 s. An older make warns that it runs the targets one at a time.
+  - `test` gets a second prerequisite beside `go-test`: a new target, `script-test`, that holds the recipe `test` has at line 128 (`HOSTS`, Windows or `bin/Test-Here`). The Go tests and the script tests then run at once. `check` lists `test` first, so that its longest prerequisite starts first.
+  - `script-test`'s recipe line is marked `+`, whose output `--output-sync=target` does not hold, so the scripts' output and the minute lines show as they come. `make -n`, `-t` and `-q` run a line marked `+`, so there the line runs `:` instead.
   - `build` depends on one target per platform in `$(call select,host)`, such as `build-darwin-arm64`, each running the loop body at line 68 for its platform. `make build PLATFORM=all` then builds the five executables at once.
-  - Verify: `make check` passes, and its log shows the gates starting together. In a scratch export, `make build PLATFORM=all` writes the five executables, each for its OS and architecture as `file` reports, and this worktree's tracked executables stay unchanged. `make check JOBS=1` passes.
-  - CI needs no change: `quality-gate` runs `make check`, and `test-macos` runs `make test`.
+  - The comment in `.github/workflows/ci.yaml` on `make check` says that it runs the gates and the tests at once. CI needs no other change: `quality-gate` runs `make check`, and `test-macos` runs `make test`.
+  - Verified on 2026-12-20, on the workstation. The five gates and the Go tests passed, in 13 s at once and 25 s with `JOBS=1`. Through `make script-test`, the minute lines arrived as they were printed, not when the scripts ended. With a stand-in `bin/Test-Here`, `make -n`, `-t` and `-q`, alone or with other flags, did not run it, and a plain `make` did. In a scratch export, `make build PLATFORM=all` wrote the five executables, each for its OS and architecture as `file` reports, and this worktree's tracked executables stayed unchanged. `make check` as a whole runs on this pull request's `quality-gate`.
 - [ ] **Test-OnHosts tests the hosts at once.** In `bin/Test-OnHosts`, the loop at line 231:
-  - Each host's run starts in the background, whether this machine's `bin/Test-Here`, `run_on_unix` or `run_on_windows`, and writes to its own file. When a host finishes, its output prints whole under its name. It fails as before, naming every host that failed.
+  - Each host's run starts in the background, in a process group of its own, whether this machine's `bin/Test-Here`, `run_on_unix` or `run_on_windows`, and writes to its own file, in a folder that the run names at the start. When a host finishes, its output prints whole under its name. A host named twice runs twice. An interrupt stops every host's run and prints what each wrote.
+  - It fails as before, with status 70, naming every host that failed, in the order given. Its manual said 1, and now says 70.
+  - Once a minute from 70 s, lines say how many hosts are done and failed and, for each host still running, its time and the last minute line its Test-Here printed. `Test-Here.ps1` prints none, so a Windows host's line gives its time alone.
   - Nothing local is shared. Each run makes its own folder on its host, with `mktemp -d` there or a GUID on Windows, and streams the tree over ssh with `tree_archive` (line 92). The runs share the ssh agent, which ssh supports.
   - `share/man/man1/Test-OnHosts.1` describes the change.
-  - Verify: the Owner runs `make test HOSTS='<two test hosts>'`. Both hosts report, and the run takes about as long as the slower host.
+  - Verified on 2026-12-20, on stand-in scripts in a scratch folder. `localhost localhost no-such-host.invalid` ran both localhost runs at once, failed the unreachable host in 0 s, named it alone, and exited 70. A 130-second script drew lines at 70 s and 130 s that carried its Test-Here line. A TERM mid-run exited 143, printed the partial output, and left nothing running.
+  - Open: the Owner runs `make test HOSTS='<two test hosts>'`. Both hosts report, and the run takes about as long as the slower host.
 - [ ] **Deliver.** All seven checks pass, and the description records each check's time on the last run. Expected: `quality-gate` falls to about 7 minutes, the time of `Test-StarGitHub` on Linux plus setup. `test-macos` hardly moves, since `Test-StarGitHub` alone is 706 s of it; pull request 2 removes that floor.
 
 ## 4. Pull request 2: Test-StarGitHub in six parts, on two Macs

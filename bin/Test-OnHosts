@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 Noble Factor. All rights reserved.
 
-# Test-OnHosts - Runs every test under tests/ on each host named (#312): here, through Test-Here, when a name is this
-# machine's; on any other, over ssh, on a copy of this working tree in a folder of its own, through Test-Here on macOS
-# and Linux and Test-Here.ps1 on Windows. make test HOSTS="<host> ..." runs it.
+# Test-OnHosts - Runs every test under tests/ on each host named, every host at once (#312, #718): here, through
+# Test-Here, when a name is this machine's; on any other, over ssh, on a copy of this working tree in a folder of its
+# own, through Test-Here on macOS and Linux and Test-Here.ps1 on Windows. make test HOSTS="<host> ..." runs it.
 
 [[ -r "$(dirname "$0")/../Home/common/.local/bin/Declare-BashScript" ]] || {
     printf '%s: cannot find Declare-BashScript in %s\n' "${0##*/}" "$(dirname "$0")/../Home/common/.local/bin" >&2
@@ -24,6 +24,84 @@ require_command base64 git hostname ssh tar
 ###########
 # Functions
 ###########
+
+# cleanup stops each host's run still going, prints what it wrote, and removes the folder that holds the runs' output.
+#
+# A run still goes here only when Test-OnHosts ends early, as when it is interrupted. Each run is a process group of
+# its own, which an interrupt at the terminal does not reach, so cleanup sends TERM to the group: to ssh, which drops
+# the host, or to Test-Here, which stops its own tests. It waits up to 30 seconds for the group to end.
+#
+# Returns:
+#   - 0.
+function cleanup {
+    local pid tries
+
+    stop_ticker
+    for pid in "${!host_of[@]}"; do
+        kill -TERM -- "-${pid}" 2>/dev/null || true
+    done
+
+    for pid in "${!host_of[@]}"; do
+        for ((tries = 0; tries < 300; tries++)); do
+            kill -0 -- "-${pid}" 2>/dev/null || break
+            sleep 0.1
+        done
+        wait "${pid}" 2>/dev/null || true
+        error 0 "${host_of[${pid}]}: did not finish; what its run wrote before it stopped:"
+        cat -- "${output_directory}/${number_of[${pid}]}" 2>/dev/null || true
+    done
+
+    [[ -z ${output_directory} ]] || rm -rf -- "${output_directory}" || true
+}
+
+# duration prints a span of seconds in minutes and seconds, as "6 min 1 s", or in seconds alone below a minute.
+#
+# Parameters:
+#   - `$1`: the seconds.
+#
+# Returns:
+#   - stdout: the span; 0.
+function duration {
+    if (($1 < 60)); then
+        printf '%d s' "$1"
+    else
+        printf '%d min %d s' $(($1 / 60)) $(($1 % 60))
+    fi
+}
+
+# progress prints where the run stands, as the loop does once a minute: the run's time and how many hosts are done and
+# failed, then a line for each host still running, with its time and the last line of progress its Test-Here printed.
+# Test-Here.ps1, on Windows, prints none, so a Windows host's line gives its time alone.
+#
+# Returns:
+#   - 0.
+function progress {
+    local pid host latest summary number=0 failed_names=""
+
+    for host in "${host_list[@]}"; do
+        number=$((number + 1))
+        [[ -z ${failed[${number}]:-} ]] || failed_names+="${failed_names:+, }${host}"
+    done
+    summary="at $(duration "${SECONDS}"): ${finished} of ${#host_list[@]} hosts done, ${#failed[@]} failed"
+    note "${summary}${failed_names:+ (${failed_names})}"
+
+    for pid in "${!host_of[@]}"; do
+        latest="$(grep -E '^\[Test-Here\] \[\+\] at ' "${output_directory}/${number_of[${pid}]}" | tail -n 1 || true)"
+        note "    ${host_of[${pid}]}, $(duration $((SECONDS - started_at[${pid}])))${latest:+: ${latest#*: }}"
+    done
+}
+
+# stop_ticker stops the sleep that times the next line of progress, when one is running.
+#
+# Returns:
+#   - 0.
+function stop_ticker {
+    if [[ -n ${ticker} ]]; then
+        kill "${ticker}" 2>/dev/null || true
+        wait "${ticker}" 2>/dev/null || true
+        ticker=""
+    fi
+}
 
 # use_console_agent points ssh at the console's ssh-agent when no agent answers, as in a session started over ssh on
 # macOS, where launchd keeps the console's.
@@ -187,17 +265,50 @@ POWERSHELL
     ssh "${ssh_options[@]}" "${host}" "Remove-Item -LiteralPath '${directory}' -Recurse -Force" </dev/null
 }
 
+# test_host runs every test under tests/ on one host: here, through Test-Here, when the name is this machine's, and
+# otherwise on the copy run_on_unix or run_on_windows makes there, as the host answers which it is.
+#
+# Parameters:
+#   - `$1`: the host.
+#
+# Returns:
+#   - 0 when every test passed there; else 1.
+function test_host {
+    local host="$1" platform
+
+    if is_this_machine "${host}"; then
+        "${repository_root}/bin/Test-Here"
+        return
+    fi
+
+    if ! platform="$(platform_of "${host}")"; then
+        error 0 "${host}: not reached, or neither macOS, Linux nor Windows."
+        return 1
+    fi
+
+    case ${platform} in
+        unix) run_on_unix "${host}" ;;
+        windows) run_on_windows "${host}" ;;
+    esac
+}
+
 ###########
 # Arguments
 ###########
 
+declare -A host_of=()
+output_directory=""
+ticker=""
+Set-Traps cleanup
+
 declare -r synopsis="${script_name} [-h|--help] <host>...
 
-Runs every test under tests/ on each host named, in turn, and fails when any host's tests fail, naming each. A name
-that is this machine's, by its short host name or localhost, runs here. Any other host gets a copy of this working
-tree's Home, bin and tests, what git tracks and what is new and not ignored, in a folder of its own under
-~/.local/state/noblefactor-engprod-tests, and runs its tests there over ssh, straight to its login shell. The folder goes
-when its tests pass, and stays, named, when they fail. Whether a host is Windows is asked of it."
+Runs every test under tests/ on each host named, every host at once, prints each host's output whole when its run
+ends, and fails when any host's tests fail, naming each. A name that is this machine's, by its short host name or
+localhost, runs here. Any other host gets a copy of this working tree's Home, bin and tests, what git tracks and what
+is new and not ignored, in a folder of its own under ~/.local/state/noblefactor-engprod-tests, and runs its tests there
+over ssh, straight to its login shell. The folder goes when its tests pass, and stays, named, when they fail. Whether a
+host is Windows is asked of it."
 
 eval set -- "$script_arguments"
 
@@ -226,26 +337,76 @@ ssh_options=(-T -o BatchMode=yes -o ConnectTimeout=10)
 readonly ssh_options
 
 use_console_agent
-failed_list=()
+
+# Each host's run writes to a file of its own, printed whole when the run ends, so that the hosts' output never mixes.
+# The runs are numbered, so that a host named twice runs twice. Once a minute, lines say where the run stands.
+output_directory="$(mktemp -d)"
+host_list=("$@")
+declare -A number_of=() started_at=() failed=()
+finished=0
+number=0
+tick=70
+
+note "every test under tests/, on every host at once: $*"
+note "each host's output builds up in ${output_directory} until its run ends"
 
 for host in "$@"; do
+    number=$((number + 1))
+
+    # Job control, on only while the run starts, gives it a process group of its own for cleanup to stop. The || keeps
+    # errexit off in the run, as it was when the hosts ran in turn, so that a step that fails reports itself.
+    set -o monitor
+    { test_host "${host}" || exit 1; } </dev/null >"${output_directory}/${number}" 2>&1 &
+    set +o monitor
+
+    host_of[$!]="${host}"
+    number_of[$!]=${number}
+    started_at[$!]=${SECONDS}
+done
+
+while ((${#host_of[@]} > 0)); do
+    # A sleep, waited for with the runs, times the next lines of progress: the first at 70 s, ten seconds after each
+    # Test-Here's own first line, so that it can pass that line on, and the rest a minute apart.
+    if [[ -z ${ticker} ]]; then
+        sleep "${tick}" &
+        ticker=$!
+        tick=60
+    fi
+
+    status=0
+    wait -n -p pid || status=$?
+
+    if [[ ${pid:-} == "${ticker}" ]]; then
+        ticker=""
+        progress
+        continue
+    fi
+
+    [[ -n ${host_of[${pid:-0}]:-} ]] || error $EX_SOFTWARE "wait returned no host's run: ${pid:-none}"
+
+    host="${host_of[${pid}]}"
+    number="${number_of[${pid}]}"
+    seconds=$((SECONDS - started_at[${pid}]))
+    unset "host_of[${pid}]" "number_of[${pid}]" "started_at[${pid}]"
+    finished=$((finished + 1))
+
     note "${host}: every test under tests/"
-
-    if is_this_machine "${host}"; then
-        "${repository_root}/bin/Test-Here" || failed_list+=("${host}")
-        continue
+    cat -- "${output_directory}/${number}"
+    if ((status == 0)); then
+        note "${host}: every test passed, in $(duration "${seconds}")"
+    else
+        error 0 "${host}: tests failed, in $(duration "${seconds}")"
+        failed[${number}]=1
     fi
+done
 
-    if ! platform="$(platform_of "${host}")"; then
-        error 0 "${host}: not reached, or neither macOS, Linux nor Windows."
-        failed_list+=("${host}")
-        continue
-    fi
+stop_ticker
 
-    case ${platform} in
-        unix) run_on_unix "${host}" || failed_list+=("${host}") ;;
-        windows) run_on_windows "${host}" || failed_list+=("${host}") ;;
-    esac
+failed_list=()
+number=0
+for host in "$@"; do
+    number=$((number + 1))
+    [[ -z ${failed[${number}]:-} ]] || failed_list+=("${host}")
 done
 
 ((${#failed_list[@]} == 0)) || error $EX_SOFTWARE "Tests failed on: ${failed_list[*]}"

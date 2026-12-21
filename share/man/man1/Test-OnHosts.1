@@ -1,8 +1,8 @@
 .\" SPDX-License-Identifier: Apache-2.0
 .\" Copyright (c) 2026 Noble Factor. All rights reserved.
-.TH TEST-ONHOSTS 1 "October 2026" "Noble Factor" "User Commands"
+.TH TEST-ONHOSTS 1 "December 2026" "Noble Factor" "User Commands"
 .SH NAME
-Test-OnHosts \- run every test under tests/ on each host named
+Test-OnHosts \- run every test under tests/ on each host named, every host at once
 .SH SYNOPSIS
 .B Test-OnHosts
 .RB [ \-h | \-\-help ]
@@ -11,7 +11,7 @@ Test-OnHosts \- run every test under tests/ on each host named
 .B Test-OnHosts
 runs every test under
 .I tests/
-on each host named, in turn, and fails when any host's tests fail, naming each.
+on each host named, every host at once, and fails when any host's tests fail, naming each.
 A name that is this machine's, by its short host name or localhost, runs here, through
 .BR Test-Here (1).
 Any other host gets a copy of this working tree's
@@ -27,8 +27,27 @@ on macOS and Linux, and
 .B Test-Here.ps1
 on Windows, which is asked of the host.
 The folder goes when its tests pass, and stays, named, when they fail.
+.PP
+Each host's run writes its output to a file of its own.
+When the run ends,
+.B Test-OnHosts
+prints that file whole under the host's name, then a line that says whether the host's tests passed and how long they
+took.
+So the hosts' output never mixes, and it comes in the order the runs end.
+A host named twice runs twice.
+.PP
+At the start,
+.B Test-OnHosts
+names the folder where each host's output builds up.
+Once a minute, it prints where the run stands: its time and how many hosts are done and failed, then a line for each
+host still running, with its time and the last line of progress its
+.B Test-Here
+printed.
+.B Test-Here.ps1
+prints none, so a Windows host's line gives its time alone.
+.PP
 .B make test HOSTS=\(dq\fIhost\fR ...\(dq
-runs it.
+runs it, and passes its output on as it comes.
 .SH OPTIONS
 .TP
 .BR \-h ", " \-\-help
@@ -38,14 +57,19 @@ Show this manual page and exit.
 .B 0
 Every host's tests passed.
 .TP
-.B 1
-A host's tests failed; each is named.
-.TP
 .B 64
 Usage error \- no host named.
 .TP
+.B 70
+A host's tests failed, or a host was not reached; each such host is named.
+.TP
 .B 72
 Critical file missing \- \fBDeclare-BashScript\fR is not in the repository's \fIHome/common/.local/bin\fR, or the repository's root cannot be entered.
+.TP
+.B 128 + \fIsignal\fR
+Interrupted, as 130 for INT and 143 for TERM.
+Each run still going is stopped, ssh and the connection to its host, or Test-Here here with its tests, and what it
+wrote is printed.
 .SH EXAMPLES
 .nf
 bin/Test-OnHosts danoble-mbp-a danoble-ud24-1 danoble-wd11-3
