@@ -105,7 +105,7 @@ flowchart TB
 The first build increment is Wave 1. Decompose these packages under their existing owners, with plans and Owner review:
 
 1. Qualify an existing machine and pinned SBX setup. Provision permanent private work storage, protect canonical clones and establish basic supervision.
-2. Establish stable schedule/environment/role bindings and selected servers. Open profiles to create the three role sessions on demand in two schedule environments: one binds the three roles to three of Antigravity, Claude, Codex and OpenCode, and the second binds a role to the fourth. Record versions, server/session identities, model access, instructions, permissions and bounded work outcomes.
+2. Establish stable schedule/environment/role bindings and selected servers. Open profiles to create the three role sessions on demand in two schedule environments: one binds the three roles to three of Antigravity, Claude, Codex and OpenCode, and the second binds a role to the fourth and runs two of its roles on one host ([W16](../architecture/agentic-developer-workstation.decisions.md#w16)). Record versions, server/session identities, model access, instructions, permissions and bounded work outcomes.
 3. Exercise each host through an editor-launched guest profile and the common role-view launcher. Disconnect and reattach to the recorded session, preserving bounded work and pending questions.
 4. Capture originals, results and a source-linked checkpoint on permanent storage. State coverage and unsupported hooks; a complete search UI can follow later.
 5. Deliver a capability/failure record and measured gaps that make the editor and evidence work actionable.
