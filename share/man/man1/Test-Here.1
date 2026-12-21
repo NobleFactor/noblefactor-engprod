@@ -71,23 +71,34 @@ Numbering the tests from 1 in name order, in the C locale, share \fIpart\fR/\fIp
 The shares 1/\fIparts\fR to \fIparts\fR/\fIparts\fR together run every test once, a test added later included, so that
 several machines can divide the tests between them.
 .SH EXIT STATUS
+Each status is named as in sysexits.h, which \fBDeclare-BashScript\fR follows, or by the signal that stopped the run.
 .TP
-.B 0
+.BR "0 EX_OK" " (successful termination)"
 Every test passed.
 .TP
-.B 64
-Usage error \- an option or operand it does not take, a count that is not a whole number above 0, or a share whose part
-is not between 1 and its parts.
+.BR "64 EX_USAGE" " (command line usage error)"
+An option or operand it does not take, a count that is not a whole number above 0, or a share whose part is not
+between 1 and its parts.
 .TP
-.B 70
-A test failed; each that did is named.
+.BR "70 EX_SOFTWARE" " (internal software error)"
+A test failed, and each that did is named; or
+.B Test-Here
+found a fault in itself, and names it.
 .TP
-.B 72
-Critical file missing \- \fBDeclare-BashScript\fR is not in the repository's \fIHome/common/.local/bin\fR, or the repository's root cannot be entered.
+.BR "72 EX_OSFILE" " (critical OS file missing)"
+\fBDeclare-BashScript\fR is not in the repository's \fIHome/common/.local/bin\fR, or the repository's root cannot be
+entered.
 .TP
-.B 128 + \fIsignal\fR
-Interrupted, as 130 for INT and 143 for TERM.
+.BR "129 SIGHUP" " (hangup), " "130 SIGINT" " (interrupt), " "143 SIGTERM" " (terminated)"
+A signal stopped the run, and the status is 128 plus its number.
 Each test still running is stopped, with every program it started, and what it wrote is printed.
+.TP
+.I Any other status
+A command that
+.B Test-Here
+runs failed with that status, and
+.B Test-Here
+names the command and its line.
 .SH EXAMPLES
 .nf
 bin/Test-Here
