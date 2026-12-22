@@ -5,7 +5,7 @@ type: Process
 audience: Engineers, agents
 status: Draft
 created: 2026-03-16
-updated: 2026-12-16
+updated: 2026-12-22
 ---
 
 <a id="pr-script-template"></a>
@@ -41,13 +41,14 @@ For a [design schedule](../engineering/work-organization.md#design-schedules), p
 
 ## 2. What a pull request script does
 
-1. Merges the latest `origin/<target>` into the branch when it is behind, never rebasing: `git fetch origin <target>`, then `git merge --no-edit origin/<target>`.
-2. Stages the change by name, `git add -- <files>` and `git rm -- <files>`, never `git add -A`.
-3. Stops unless `git status --porcelain=v1 --untracked-files=all` lists exactly the expected changes, so nothing unreviewed is committed and nothing is left behind.
-4. Commits with `git commit --file=-` from a here-document, which runs the repository's hooks.
-5. Pushes the branch with `git push --set-upstream origin HEAD`.
-6. Opens the pull request with `gh pr create`, unless the branch already has an open one, which the push has just updated.
-7. Waits until GitHub shows the pushed commit as the pull request's head and lists every check CI runs on it, then waits for the checks with `gh pr checks --watch --fail-fast`, which returns when every check on the pull request has finished and fails as soon as one fails. Watched any sooner, the checks can be the previous commit's, or none at all.
+1. Writes everything it prints to `~/Workspace/<org>/scratch/<worktree>.log` as well as to the screen, and prints that path first, so that the Owner can follow the run from any terminal ([rule 14](#rules)).
+2. Fetches `origin/<target>` and merges it into the branch when the branch is behind, never rebasing: `git fetch origin <target>`, then `git merge --no-edit origin/<target>`.
+3. Stages the change by name, `git add -- <files>` and `git rm -- <files>`, never `git add -A`.
+4. Stops unless `git status --porcelain=v1 --untracked-files=all` lists exactly the expected changes, so the script commits nothing unreviewed and leaves nothing behind.
+5. Commits with `git commit --file=-` from a here-document, which runs the repository's hooks.
+6. Pushes the branch with `git push --set-upstream origin HEAD`.
+7. Opens the pull request with `gh pr create`, unless the branch already has an open one, which the push has just updated.
+8. Waits until GitHub shows the pushed commit as the pull request's head and lists every check CI runs on it, then waits for the checks with `gh pr checks --watch --fail-fast`, which returns when every check on the pull request has finished, or fails at the first one that fails. Watched any sooner, the checks can be the previous commit's, or none at all.
 
 Below a horizontal rule, the description says it was written with AI assistance and ends with the sign-off lines, as [rule 2](#rules) says. A `Closes #<n>` line names each issue the change completes, and GitHub closes those issues when the pull request merges into the default branch. Run again after a failure, the script skips the commit it already made and finishes the rest.
 
@@ -61,7 +62,12 @@ This repository's `.pre-commit-config.yaml` runs the quick CI gates, `make front
 set -euo pipefail
 
 readonly worktree='/Users/<you>/Workspace/<org>/<worktree>'
+readonly log='/Users/<you>/Workspace/<org>/scratch/<worktree>.log'
 readonly subject='<type>(<scope>): <summary>'
+
+# The Owner can follow this run in any terminal: tail -f <the log's path>.
+exec > >(tee -a -- "${log}") 2>&1
+echo "$(date '+%Y-%m-%d %H:%M:%S %Z') Log: ${log}"
 
 cd "${worktree}"
 
@@ -153,6 +159,7 @@ The rule numbers are stable references used across the handbook and plans.
 11. **Record time in a command-owned PR comment.** `finish` writes `## Time` as one marked comment and never edits the description.
 12. **Integrate by merge, never rebase.** Merge `origin/<target>` into the branch before staging. GitHub reports a conflict, and its branch rules can require an up-to-date branch.
 13. **Record progress as it happens.** Link the plan after pushing the branch, and let `finish` record the merge on each issue whose Schedule row links the branch.
+14. **Let the Owner follow every run.** The script adds everything it prints to its log and prints the log's path first. An agent's host can move a long run to the background, and from then on the run's output and its result reach the agent alone. The agent says so at once and gives the Owner the command that follows the log, `tail -f <log>`. When the run ends, the agent reports its result.
 
 <a id="on-windows-powershell"></a>
 
@@ -160,4 +167,4 @@ The rule numbers are stable references used across the handbook and plans.
 
 ## 5. On Windows
 
-On Windows the script is PowerShell, `<worktree>.ps1`, written to the [PowerShell style guide](powershell-style-guidelines.md), and runs the same `git` and `gh` commands. `git deliver-pr finish` is the same compiled binary on macOS, Linux, and Windows: with `~/.local/bin` and Git for Windows' `Git/cmd/git.exe` on `PATH`, Git launches `git-deliver-pr.exe` directly. `finish` calls `git close-branch`, a Bash script, which needs Git Bash.
+On Windows the script is PowerShell, `<worktree>.ps1`, written to the [PowerShell style guide](powershell-style-guidelines.md), and runs the same `git` and `gh` commands. It keeps the same log by sending every stream of its script block through `Tee-Object -Append`, `& { … } *>&1 | Tee-Object -FilePath <log> -Append`, and `Get-Content <log> -Wait` follows it. `git deliver-pr finish` is the same compiled binary on macOS, Linux, and Windows: with `~/.local/bin` and Git for Windows' `Git/cmd/git.exe` on `PATH`, Git launches `git-deliver-pr.exe` directly. `finish` calls `git close-branch`, a Bash script, which needs Git Bash.

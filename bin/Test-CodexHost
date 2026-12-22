@@ -16,7 +16,7 @@
 
 # Codex runs in the environment this script started in. The helper's XDG_DATA_HOME, set below, is this checkout's.
 codex_environment=(env -u XDG_DATA_HOME)
-[[ ! -v XDG_DATA_HOME ]] || codex_environment=(env "XDG_DATA_HOME=${XDG_DATA_HOME}")
+[[ -z ${XDG_DATA_HOME+set} ]] || codex_environment=(env "XDG_DATA_HOME=${XDG_DATA_HOME}")
 readonly codex_environment
 
 # The helper sources Set-Environment from ${XDG_DATA_HOME:-$HOME/.local/share}/shell/functions: this checkout's.
@@ -138,10 +138,15 @@ answer="$(<"${run_directory}/answer.md")"
 readonly answer
 failure_list=()
 
-# A session that ran a command or a tool could have read the files, so its answer wouldn't show what it loaded.
-tool_list="$(jq -r 'select((.type // "") | startswith("item.")) | .item.type
-    | select(. != "agent_message" and . != "reasoning")' "${run_directory}/events.jsonl" | sort -u | paste -s -d ' ' -)"
-[[ -z ${tool_list} ]] || failure_list+=("It used ${tool_list} to answer, so its answer doesn't show what it loaded.")
+# A session that ran a command or a tool could have read the files, so its answer wouldn't show what it loaded. A log
+# that doesn't hold the answer itself, such as an empty one, can't show that it ran neither.
+item_list="$(jq -r 'select((.type // "") | startswith("item.")) | .item.type' "${run_directory}/events.jsonl" | sort -u)"
+tool_list="$(sed -E '/^(agent_message|reasoning)?$/d' <<<"${item_list}" | paste -s -d ' ' -)"
+if ! grep -Fxq agent_message <<<"${item_list}"; then
+    failure_list+=("Its event log doesn't hold its answer, so nothing shows whether it used a tool.")
+elif [[ -n ${tool_list} ]]; then
+    failure_list+=("It used ${tool_list} to answer, so its answer doesn't show what it loaded.")
+fi
 
 grep -Fq -- "${heading}" <<<"${answer}" ||
     failure_list+=("It doesn't quote the shared rules' first heading, ${heading}, so it loaded no shared rules.")
