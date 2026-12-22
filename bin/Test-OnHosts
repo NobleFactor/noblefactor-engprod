@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 Noble Factor. All rights reserved.
 
-# Test-OnHosts - Runs every test under tests/ on each host named (#312): here, through Test-Here, when a name is this
-# machine's; on any other, over ssh, on a copy of this working tree in a folder of its own, through Test-Here on macOS
-# and Linux and Test-Here.ps1 on Windows. make test HOSTS="<host> ..." runs it.
+# Test-OnHosts - Runs every test under tests/ on each host named, every host at once (#312, #718): here, through
+# Test-Here, when a name is this machine's; over ssh on macOS and Linux, through Test-Here in the host's writ clone of
+# noblefactor-engprod, switched to this branch as GitHub has it for the run; and over ssh on Windows, through
+# Test-Here.ps1 on a copy of this working tree in a folder of its own. make test HOSTS="<host> ..." runs it.
 
 [[ -r "$(dirname "$0")/../Home/common/.local/bin/Declare-BashScript" ]] || {
     printf '%s: cannot find Declare-BashScript in %s\n' "${0##*/}" "$(dirname "$0")/../Home/common/.local/bin" >&2
@@ -24,6 +25,86 @@ require_command base64 git hostname ssh tar
 ###########
 # Functions
 ###########
+
+# cleanup stops each host's run still going, prints what it wrote, and removes the folder that holds the runs' output.
+#
+# A run still goes here only when Test-OnHosts ends early, as when it is interrupted. Each run is a process group of
+# its own, which an interrupt at the terminal does not reach, so cleanup sends TERM to the group: to ssh, which drops
+# the host, or to Test-Here, which stops its own tests. It waits up to 30 seconds for the group to end. A macOS or Linux
+# host gets no signal through ssh: its Test-Here stops the next time it prints, within about a minute, and the trap
+# run_on_unix sets there then puts its clone back on its branch.
+#
+# Returns:
+#   - 0.
+function cleanup {
+    local pid tries
+
+    stop_ticker
+    for pid in "${!host_of[@]}"; do
+        kill -TERM -- "-${pid}" 2>/dev/null || true
+    done
+
+    for pid in "${!host_of[@]}"; do
+        for ((tries = 0; tries < 300; tries++)); do
+            kill -0 -- "-${pid}" 2>/dev/null || break
+            sleep 0.1
+        done
+        wait "${pid}" 2>/dev/null || true
+        error 0 "${host_of[${pid}]}: did not finish; what its run wrote before it stopped:"
+        cat -- "${output_directory}/${number_of[${pid}]}" 2>/dev/null || true
+    done
+
+    [[ -z ${output_directory} ]] || rm -rf -- "${output_directory}" || true
+}
+
+# duration prints a span of seconds in minutes and seconds, as "6 min 1 s", or in seconds alone below a minute.
+#
+# Parameters:
+#   - `$1`: the seconds.
+#
+# Returns:
+#   - stdout: the span; 0.
+function duration {
+    if (($1 < 60)); then
+        printf '%d s' "$1"
+    else
+        printf '%d min %d s' $(($1 / 60)) $(($1 % 60))
+    fi
+}
+
+# progress prints where the run stands, as the loop does once a minute: the run's time and how many hosts are done and
+# failed, then a line for each host still running, with its time and the last line of progress its Test-Here printed.
+# Test-Here.ps1, on Windows, prints none, so a Windows host's line gives its time alone.
+#
+# Returns:
+#   - 0.
+function progress {
+    local pid host latest summary number=0 failed_names=""
+
+    for host in "${host_list[@]}"; do
+        number=$((number + 1))
+        [[ -z ${failed[${number}]:-} ]] || failed_names+="${failed_names:+, }${host}"
+    done
+    summary="at $(duration "${SECONDS}"): ${finished} of ${#host_list[@]} hosts done, ${#failed[@]} failed"
+    note "${summary}${failed_names:+ (${failed_names})}"
+
+    for pid in "${!host_of[@]}"; do
+        latest="$(grep -E '^\[Test-Here\] \[\+\] at ' "${output_directory}/${number_of[${pid}]}" | tail -n 1 || true)"
+        note "    ${host_of[${pid}]}, $(duration $((SECONDS - started_at[${pid}])))${latest:+: ${latest#*: }}"
+    done
+}
+
+# stop_ticker stops the sleep that times the next line of progress, when one is running.
+#
+# Returns:
+#   - 0.
+function stop_ticker {
+    if [[ -n ${ticker} ]]; then
+        kill "${ticker}" 2>/dev/null || true
+        wait "${ticker}" 2>/dev/null || true
+        ticker=""
+    fi
+}
 
 # use_console_agent points ssh at the console's ssh-agent when no agent answers, as in a session started over ssh on
 # macOS, where launchd keeps the console's.
@@ -99,45 +180,62 @@ function tree_archive {
         tar -C "${repository_root}" --no-xattrs --null -T - -czf -
 }
 
-# run_on_unix copies this working tree's Home, bin and tests to a folder of its own on a macOS or Linux host, runs
-# its tests there, straight to its login shell, as the owner runs a test there, and removes the folder when they pass.
+# run_on_unix runs the tests on a macOS or Linux host through Test-Here in the host's writ clone of noblefactor-engprod,
+# straight to its login shell, as the owner runs a test there. A trap, set first, undoes the switch however the run
+# ends: it puts the clone back on the branch it was on and deletes the run's branch. The run fetches this working
+# tree's branch from GitHub, stops unless GitHub has it at this working tree's head, makes the branch in the clone,
+# switches to it, and runs the tests. It stops without touching the clone when the clone has changes or has a branch of
+# that name already: while another run tests there, or when the host has work of its own on that branch.
 #
 # Parameters:
 #   - `$1`: the host.
 #
 # Returns:
-#   - 0 when every test passed there; else 1, the folder left in place and named.
+#   - 0 when every test passed there; else the status of the host's run, or 1 when this working tree is on no branch.
 function run_on_unix {
-    local host="$1" directory status=0
+    local host="$1" arguments
 
-    directory="$(
-        ssh "${ssh_options[@]}" "${host}" bash -s <<'SETUP'
+    if [[ -z ${branch} ]]; then
+        error 0 "${host}: this working tree is on no branch, and the host tests a branch as GitHub has it."
+        return 1
+    fi
+
+    printf -v arguments '%q ' "${branch}" "${head_commit}" "${github_url}"
+
+    # shellcheck disable=SC2029 # The branch, head and URL are named here, in the command the host's login shell runs.
+    ssh "${ssh_options[@]}" "${host}" "bash -s -- ${arguments}" <<'RUN'
 set -euo pipefail
-mkdir -p -- "$HOME/.local/state/noblefactor-engprod-tests"
-mktemp -d "$HOME/.local/state/noblefactor-engprod-tests/run.XXXXXX"
-SETUP
-    )" || true
 
-    if [[ ${directory} != /* ]]; then
-        error 0 "${host}: no folder for the copy could be made there."
-        return 1
-    fi
+clone="$HOME/.local/share/devlore/writ/repos/noblefactor-engprod" branch="$1" head="$2" url="$3" switched=""
+start="$(git -C "${clone}" symbolic-ref --quiet --short HEAD || git -C "${clone}" rev-parse HEAD)"
 
-    # shellcheck disable=SC2029 # The folder is named here, in the command the host's login shell runs.
-    if ! tree_archive Home bin tests | ssh "${ssh_options[@]}" "${host}" "tar -C '${directory}' -xzf -"; then
-        error 0 "${host}: the working tree could not be copied to ${directory} there."
-        return 1
-    fi
+cleanup() {
+    [[ -n ${switched} ]] || return 0
+    git -C "${clone}" checkout --quiet "${start}"
+    git -C "${clone}" branch --quiet --delete --force "${branch}"
+    echo "${clone} is back on ${start}."
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-    # shellcheck disable=SC2029 # The folder is named here, in the command the host's login shell runs.
-    ssh "${ssh_options[@]}" "${host}" "${directory}/bin/Test-Here" </dev/null || status=$?
+git -C "${clone}" diff --quiet HEAD || { echo "${clone} has changes, so the tests did not run." >&2; exit 70; }
+if git -C "${clone}" show-ref --verify --quiet "refs/heads/${branch}"; then
+    echo "${clone} has a branch ${branch} already, so the tests did not run." >&2
+    exit 70
+fi
+GIT_TERMINAL_PROMPT=0 git -C "${clone}" fetch --quiet "${url}" "${branch}"
+[[ $(git -C "${clone}" rev-parse FETCH_HEAD) == "${head}" ]] || {
+    echo "GitHub has ${branch} at $(git -C "${clone}" rev-parse --short FETCH_HEAD), not ${head:0:7}: push it." >&2
+    exit 70
+}
+git -C "${clone}" switch --quiet --create "${branch}" FETCH_HEAD
+switched=yes
+git -C "${clone}" log -1 --format="testing %h %s, on ${branch} in ${clone}"
 
-    if ((status != 0)); then
-        error 0 "${host}: tests failed; the copy is in ${directory} there."
-        return 1
-    fi
-
-    ssh "${ssh_options[@]}" "${host}" bash -s -- "${directory}" <<<'rm -rf -- "$1"'
+"${clone}/bin/Test-Here" </dev/null
+RUN
 }
 
 # run_on_windows copies what the PowerShell tests need, the Windows layer, bin and tests, to a folder of its own on
@@ -187,17 +285,52 @@ POWERSHELL
     ssh "${ssh_options[@]}" "${host}" "Remove-Item -LiteralPath '${directory}' -Recurse -Force" </dev/null
 }
 
+# test_host runs every test under tests/ on one host: here, through Test-Here, when the name is this machine's, and
+# otherwise through run_on_unix or run_on_windows, as the host answers which it is.
+#
+# Parameters:
+#   - `$1`: the host.
+#
+# Returns:
+#   - 0 when every test passed there; else 1.
+function test_host {
+    local host="$1" platform
+
+    if is_this_machine "${host}"; then
+        "${repository_root}/bin/Test-Here"
+        return
+    fi
+
+    if ! platform="$(platform_of "${host}")"; then
+        error 0 "${host}: not reached, or neither macOS, Linux nor Windows."
+        return 1
+    fi
+
+    case ${platform} in
+        unix) run_on_unix "${host}" ;;
+        windows) run_on_windows "${host}" ;;
+    esac
+}
+
 ###########
 # Arguments
 ###########
 
+declare -A host_of=()
+output_directory=""
+ticker=""
+Set-Traps cleanup
+
 declare -r synopsis="${script_name} [-h|--help] <host>...
 
-Runs every test under tests/ on each host named, in turn, and fails when any host's tests fail, naming each. A name
-that is this machine's, by its short host name or localhost, runs here. Any other host gets a copy of this working
-tree's Home, bin and tests, what git tracks and what is new and not ignored, in a folder of its own under
-~/.local/state/noblefactor-engprod-tests, and runs its tests there over ssh, straight to its login shell. The folder goes
-when its tests pass, and stays, named, when they fail. Whether a host is Windows is asked of it."
+Runs every test under tests/ on each host named, every host at once, prints each host's output whole when its run
+ends, and fails when any host's tests fail, naming each. A name that is this machine's, by its short host name or
+localhost, runs here. A macOS or Linux host runs them over ssh, straight to its login shell, in its writ clone of
+noblefactor-engprod, switched for the run to this working tree's branch as GitHub has it, which must be at this
+working tree's head, and then switched back. Push first: other hosts never see uncommitted changes. A Windows host
+gets a copy of this working tree's Windows layer, bin and tests, what git tracks and what is new and not ignored, in a
+folder of its own under ~/.local/state/noblefactor-engprod-tests; the folder goes when its tests pass, and stays,
+named, when they fail. Whether a host is Windows is asked of it."
 
 eval set -- "$script_arguments"
 
@@ -225,27 +358,84 @@ readonly repository_root
 ssh_options=(-T -o BatchMode=yes -o ConnectTimeout=10)
 readonly ssh_options
 
+# A macOS or Linux host tests this working tree's branch as GitHub has it, which must be at this working tree's head.
+branch="$(git -C "${repository_root}" symbolic-ref --quiet --short HEAD || true)"
+head_commit="$(git -C "${repository_root}" rev-parse HEAD)"
+github_url="https://github.com/NobleFactor/noblefactor-engprod.git"
+readonly branch head_commit github_url
+
 use_console_agent
-failed_list=()
+
+# Each host's run writes to a file of its own, printed whole when the run ends, so that the hosts' output never mixes.
+# The runs are numbered, so that a host named twice runs twice; a macOS or Linux host's second run finds the first's
+# branch in its clone and stops without touching it. Once a minute, lines say where the run stands.
+output_directory="$(mktemp -d)"
+host_list=("$@")
+declare -A number_of=() started_at=() failed=()
+finished=0
+number=0
+tick=70
+
+note "every test under tests/, on every host at once: $*"
+note "each host's output builds up in ${output_directory} until its run ends"
 
 for host in "$@"; do
+    number=$((number + 1))
+
+    # Job control, on only while the run starts, gives it a process group of its own for cleanup to stop. The || keeps
+    # errexit off in the run, as it was when the hosts ran in turn, so that a step that fails reports itself.
+    set -o monitor
+    { test_host "${host}" || exit 1; } </dev/null >"${output_directory}/${number}" 2>&1 &
+    set +o monitor
+
+    host_of[$!]="${host}"
+    number_of[$!]=${number}
+    started_at[$!]=${SECONDS}
+done
+
+while ((${#host_of[@]} > 0)); do
+    # A sleep, waited for with the runs, times the next lines of progress: the first at 70 s, ten seconds after each
+    # Test-Here's own first line, so that it can pass that line on, and the rest a minute apart.
+    if [[ -z ${ticker} ]]; then
+        sleep "${tick}" &
+        ticker=$!
+        tick=60
+    fi
+
+    status=0
+    wait -n -p pid || status=$?
+
+    if [[ ${pid:-} == "${ticker}" ]]; then
+        ticker=""
+        progress
+        continue
+    fi
+
+    [[ -n ${host_of[${pid:-0}]:-} ]] || error $EX_SOFTWARE "wait returned no host's run: ${pid:-none}"
+
+    host="${host_of[${pid}]}"
+    number="${number_of[${pid}]}"
+    seconds=$((SECONDS - started_at[${pid}]))
+    unset "host_of[${pid}]" "number_of[${pid}]" "started_at[${pid}]"
+    finished=$((finished + 1))
+
     note "${host}: every test under tests/"
-
-    if is_this_machine "${host}"; then
-        "${repository_root}/bin/Test-Here" || failed_list+=("${host}")
-        continue
+    cat -- "${output_directory}/${number}"
+    if ((status == 0)); then
+        note "${host}: every test passed, in $(duration "${seconds}")"
+    else
+        error 0 "${host}: tests failed, in $(duration "${seconds}")"
+        failed[${number}]=1
     fi
+done
 
-    if ! platform="$(platform_of "${host}")"; then
-        error 0 "${host}: not reached, or neither macOS, Linux nor Windows."
-        failed_list+=("${host}")
-        continue
-    fi
+stop_ticker
 
-    case ${platform} in
-        unix) run_on_unix "${host}" || failed_list+=("${host}") ;;
-        windows) run_on_windows "${host}" || failed_list+=("${host}") ;;
-    esac
+failed_list=()
+number=0
+for host in "$@"; do
+    number=$((number + 1))
+    [[ -z ${failed[${number}]:-} ]] || failed_list+=("${host}")
 done
 
 ((${#failed_list[@]} == 0)) || error $EX_SOFTWARE "Tests failed on: ${failed_list[*]}"

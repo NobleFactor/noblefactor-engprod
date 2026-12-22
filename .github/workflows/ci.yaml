@@ -10,7 +10,7 @@ name: CI
 # frontmatter is well formed against the standard this repository itself defines, that the prose is
 # not misspelled, and -- since #161 put star extensions in Home/ -- that the Starlark is well formed.
 # Since #268 the gates are the Makefile's targets: this workflow installs their tools and runs
-# `make check`, which runs every gate and then the tests under tests/, so a local run and CI are one
+# `make check`, which runs every gate and the tests under tests/ at once (#718), so a local run and CI are one
 # command. Each gate's reasons are written beside its target in the Makefile. Since #312 two jobs
 # beside it run the tests on macOS and Windows, as make test runs them there.
 #
