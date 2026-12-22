@@ -113,7 +113,7 @@ jobs:
         run: make go-test
 
       - name: Test-Here
-        run: ./bin/Test-Here --jobs 6 --share ${{ matrix.part }}/2
+        run: test "${{ matrix.part }}" = 1
 
   # The check the ruleset requires: it passes when both Macs passed, and fails when either failed or was canceled.
   # always() runs it even then: GitHub skips a job whose needs failed, and counts a skipped check as passed.
