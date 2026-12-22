@@ -60,7 +60,7 @@ The [open-design-schedule skill](Home/common/.config/agents/skills/open-design-s
 
 [devlore-cli](https://github.com/NobleFactor/devlore-cli) owns the `star` and `writ` binaries and their product documentation. This repository owns the extension and base-layer assets it deploys.
 
-Repository-only tools live in `bin/`, with manuals in `share/man/man1/` and completions in `share/bash-completion/completions/`. They include `Test-Here`, `Test-OnHosts` and the Windows `Test-Here.ps1` entry point. Site-hosting tools belong to their owning site repository.
+Repository-only tools live in `bin/`, with manuals in `share/man/man1/` and completions in `share/bash-completion/completions/`. They include `Test-Here`, `Test-OnHosts`, the Windows `Test-Here.ps1` entry point, and `Test-CodexHost`, which tests what a fresh Codex session loads. Site-hosting tools belong to their owning site repository.
 
 `workflow-templates/` holds the source of the workflow templates each account's `.github` repository publishes: the Triage workflow and the credentials check, with the check's script and permissions file, and the steps a job that signs in ends with, to report its own failure. They are tested here, by `tests/Test-CredentialsCheck` and `tests/Test-TriageTemplates`, and landed in each participating repository from the account's copy.
 
@@ -77,6 +77,8 @@ Verify the installed product's supported registration/deployment syntax rather t
 ## Verification
 
 Use the repository's `Makefile` targets for its checks and tests. [CI](.github/workflows/ci.yaml) runs `make check` on Linux, `make test` on macOS and PowerShell tests on Windows arm64/amd64. Preserve the `quality-gate` check name required by protection policy.
+
+After each `writ deploy`, run `make test-codex`. It starts a fresh, read-only Codex session in an empty folder and fails unless the session loads the shared rules and every shared skill, and no retired skill. It needs a signed-in Codex, so neither `make check` nor CI runs it.
 
 [The frontmatter checker](.github/scripts/Test-Frontmatter.sh) is the reference implementation for the shared document families. Repositories adopting that gate use the same script. Spelling, shell/Starlark checks and tests follow the current `Makefile` and CI configuration.
 
