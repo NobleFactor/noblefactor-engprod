@@ -47,7 +47,7 @@ PLATFORM ?=
 expand = $(if $(filter all,$(1)),$(ALL_PLATFORMS),$(if $(filter host,$(1)),$(HOST_GOOS)/$(HOST_GOARCH),$(1)))
 select = $(call expand,$(if $(PLATFORM),$(PLATFORM),$(1)))
 
-.PHONY: build check devlore-sync frontmatter go-test help powershell shell-lint spelling starlark test
+.PHONY: build check devlore-sync frontmatter go-test help powershell shell-lint spelling starlark test test-codex
 
 help: ## Show the targets
 	awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -133,3 +133,8 @@ else ifeq ($(OS),Windows_NT)
 else
 	./bin/Test-Here
 endif
+
+# What a fresh Codex session loads from the shared agent folder, as writ deployed it on this machine (#729). It needs
+# a signed-in Codex, so check and CI don't run it: run it after each writ deploy.
+test-codex: ## Test that a fresh Codex session loads the shared rules and skills
+	./bin/Test-CodexHost
