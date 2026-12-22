@@ -63,7 +63,7 @@ select = $(call expand,$(if $(PLATFORM),$(PLATFORM),$(1)))
 build_targets := $(addprefix build-,$(subst /,-,$(call select,host)))
 
 .PHONY: build check devlore-sync frontmatter go-test help powershell script-test shell-lint spelling starlark test \
-	$(build_targets)
+	test-codex $(build_targets)
 
 help: ## Show the targets
 	awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -156,3 +156,8 @@ else ifeq ($(OS),Windows_NT)
 else
 	+$(dry_run) ./bin/Test-Here --jobs $(JOBS)
 endif
+
+# What a fresh Codex session loads from the shared agent folder, as writ deployed it on this machine (#729). It needs
+# a signed-in Codex, so check and CI don't run it: run it after each writ deploy.
+test-codex: ## Test that a fresh Codex session loads the shared rules and skills
+	./bin/Test-CodexHost

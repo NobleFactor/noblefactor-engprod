@@ -2,7 +2,7 @@
 title: "Workstation sandbox decisions"
 status: approved
 created: 2026-12-01
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Workstation sandbox decisions
@@ -13,7 +13,7 @@ These records follow the [decision-record standard](../../standards/documentatio
 
 WSB-011 applies to a sandbox the shared agent folder that the Owner ruled for every workstation on 2026-12-09, and it leaves WSB-004 as he accepted it. [WSB-012](#wsb-012) amends the launch values in [WSB-005](#wsb-005) for the organization workspace rule.
 
-Each record keeps its identifier. "The Step 1 draft" means the draft of 2026-12-01 that pull request `#654` merged as `e60dae1`. "The `#655` revision" means the records as pull request `#655` merged them on 2026-12-05 as `9b1ec2f`, all `proposed`, which is the text the walkthrough reviewed. Where a record now says something different from either, the earlier direction is kept among its alternatives with its date. Each record names the control-plane records that own the other side of its interface; those are in the [control-plane decisions](1-control-plane.decisions.md). The Owner accepted those nine records on 2026-12-05 as well, and the closing revision of [Design the workstation control plane and record its decisions (`NobleFactor/noblefactor-engprod#644`)](https://github.com/NobleFactor/noblefactor-engprod/issues/644), which pull request `#678` merged on 2026-12-09, records that. Three rulings here change what the control plane's records describe: one tunnel for a sandbox, where WCP-005 also allows a device a backend of its own; independent clones, where WCP-003 keeps a source that is never pruned; and snapshots before destructive commands, with read-only commands passed through, which WCP-009 does not list. A fourth, of 2026-12-06, reaches them: every tool in a sandbox runs without prompting, where WCP-008 keeps an agent host's native approval as a separate qualification for the workflows that depend on it. Applying them on that side is the work of the control plane's Designer.
+Each record keeps its identifier. "The Step 1 draft" means the draft of 2026-12-01 that pull request `#654` merged as `e60dae1`. "The `#655` revision" means the records as pull request `#655` merged them on 2026-12-05 as `9b1ec2f`, all `proposed`, which is the text the walkthrough reviewed. Where a record now says something different from either, it keeps the earlier direction among its alternatives, with its date. Each record names the control-plane records that own the other side of its interface; those are in the [control-plane decisions](1-control-plane.decisions.md). The Owner accepted the first nine of those records on 2026-12-05 as well, and the closing revision of [Design the workstation control plane and record its decisions (`NobleFactor/noblefactor-engprod#644`)](https://github.com/NobleFactor/noblefactor-engprod/issues/644), which pull request `#678` merged on 2026-12-09, records that. A tenth, [`WCP-010`](1-control-plane.decisions.md#10-give-each-environment-three-role-bindings-keyed-developer-reviewer-and-auditor), records the role bindings and keys that the Owner approved on 2026-12-19. Three rulings here change what the control plane's records describe: one tunnel for a sandbox, where WCP-005 also allows a device a backend of its own; independent clones, where WCP-003 keeps a source that it never prunes; and snapshots before destructive commands, with read-only commands passed through, which WCP-009 doesn't list. A fourth, of 2026-12-06, reaches them: every tool in a sandbox runs without prompting, where WCP-008 keeps an agent host's native approval as a separate qualification for the workflows that depend on it. Applying them on that side is the work of the control plane's Designer.
 
 "The trial" means the sandbox trial for `NobleFactor/noblefactor-engprod#551`, run on the Owner's Mac on 2026-11-30, and a throwaway clone-mode sandbox used the same day to test Git storage. The host ran `sbx` 0.54.1 that day. "The live test" means the test of VS Code tunnels that the Owner and the Reviewer ran on the sandbox `NobleFactor.noblefactor-engprod.551` on 2026-12-05 with `sbx` 0.55.0, during the walkthrough. The Designer did not observe it and records it as the Reviewer's summary states it. Dates are in Pacific time.
 
@@ -119,7 +119,7 @@ recorded_at: "2026-12-06T13:26:00-08:00"
 
 <a id="wsb-005"></a>
 
-## 5. Do all set-up when the sandbox runs, and report when it is ready
+## 5. Do all set-up when the sandbox runs, and report when it's ready
 
 One command to the control plane, given a schedule key and the schedule's repositories, produces a working sandbox with no manual step other than signing in. The kit's image holds what is slow to install and changes rarely: the agent hosts, DevLore, the VS Code CLI, and `Start-AgentSession`. The control plane launches `sbx` from configuration that it keeps on the host, so no launch file sits in a directory that an agent can write. At launch it passes the sandbox four values, none of them a secret of the Owner's: the gateway's address, the gateway token issued to that VM, the schedule key, and the reserved tunnel name. The kit's start-up, inside the sandbox, fetches everything else over `workstation-gateway`: the repositories attached, the base layer's path, and the details of the workspace. Start-up runs on every start and is safe to repeat. It does not upgrade DevLore to the newest release: DevLore's version is pinned, and a start that cannot reach the network continues with the copy already installed. It writes a workspace file that links only the schedule's protected worktrees: neither the read-only base repository nor an unprotected clone. A schedule that works on noblefactor-engprod names it among the repositories of its run and has its own clone of it ([WSB-003](#wsb-003)), and that clone's worktree is one of the file's folders. It ends by reporting readiness: the commit of the base layer it deployed, its tool versions, and where its log is, or the step that failed. Protected work waits for that report after every start.
 
@@ -139,7 +139,7 @@ proposed_by: "David Noble"
 approved_by: "David Noble"
 recorded_by: "Claude Code"
 decided_at: "2026-12-05"
-recorded_at: "2026-12-06T22:48:00-08:00"
+recorded_at: "2026-12-22T12:39:39-08:00"
 ```
 
 <a id="wsb-006"></a>
