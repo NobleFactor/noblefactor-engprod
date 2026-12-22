@@ -14,18 +14,29 @@ runs every test under
 on each host named, every host at once, and fails when any host's tests fail, naming each.
 A name that is this machine's, by its short host name or localhost, runs here, through
 .BR Test-Here (1).
-Any other host gets a copy of this working tree's
-.IR Home ,
+Whether any other host is Windows is asked of the host.
+.PP
+A macOS or Linux host runs its tests over ssh, through
+.BR Test-Here ,
+in its writ clone of noblefactor-engprod,
+.IR ~/.local/share/devlore/writ/repos/noblefactor-engprod .
+The run first sets a trap that, however the run ends, puts the clone back on the branch it was on and deletes the
+branch the run made.
+It then fetches this working tree's branch from GitHub, stops unless GitHub has it at this working tree's head, makes
+the branch in the clone, switches to it, and runs the tests.
+It stops without touching the clone when the clone has changes, or has a branch of that name already: while another
+run tests there, or when the host has work of its own on that branch.
+So push first: other hosts never see uncommitted changes.
+.PP
+A Windows host gets a copy of this working tree's
+.IR Home/common.Windows ,
 .I bin
 and
 .IR tests ,
 what git tracks and what is new and not ignored, in a folder of its own under
 .IR ~/.local/state/noblefactor-engprod-tests ,
-and runs its tests there over ssh: through
-.B Test-Here
-on macOS and Linux, and
-.B Test-Here.ps1
-on Windows, which is asked of the host.
+and runs its tests there over ssh, through
+.BR Test-Here.ps1 .
 The folder goes when its tests pass, and stays, named, when they fail.
 .PP
 Each host's run writes its output to a file of its own.
@@ -34,7 +45,8 @@ When the run ends,
 prints that file whole under the host's name, then a line that says whether the host's tests passed and how long they
 took.
 So the hosts' output never mixes, and it comes in the order the runs end.
-A host named twice runs twice.
+A host named twice runs twice, except that a macOS or Linux host's second run finds the first's branch in its clone
+and stops.
 .PP
 At the start,
 .B Test-OnHosts
@@ -62,7 +74,9 @@ Every host's tests passed.
 No host named.
 .TP
 .BR "70 EX_SOFTWARE" " (internal software error)"
-A host's tests failed, or a host was not reached, and each such host is named; or
+A host's tests failed or could not run, as when its clone has changes or GitHub does not have this working tree's
+head, or a host was not reached; each such host is named.
+Or
 .B Test-OnHosts
 found a fault in itself, and names it.
 .TP
@@ -74,6 +88,8 @@ entered.
 A signal stopped the run, and the status is 128 plus its number.
 Each run still going is stopped, ssh and the connection to its host, or Test-Here here with its tests, and what it
 wrote is printed.
+A macOS or Linux host gets no signal through ssh: its Test-Here stops the next time it prints, within about a minute,
+and the trap then puts its clone back on its branch.
 .TP
 .I Any other status
 A command that
@@ -83,8 +99,8 @@ runs here failed with that status, and
 names the command and its line.
 .SH EXAMPLES
 .nf
-bin/Test-OnHosts danoble-mbp-a danoble-ud24-1 danoble-wd11-3
-make test HOSTS=\(dqdanoble-mbp-a danoble-ud24-1\(dq
+bin/Test-OnHosts localhost Media-Server.local danoble-ud24-1.local
+make test HOSTS=\(dqMedia-Server.local danoble-ud24-1.local\(dq
 .fi
 .SH SEE ALSO
 .BR Test-Here (1),
