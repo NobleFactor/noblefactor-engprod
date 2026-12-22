@@ -20,7 +20,7 @@ _git-open-branch() {
         '(-i --issue)'{-i,--issue}'[Issue this branch resolves]:issue:((${issues}))'
         '--name[Readable half of the branch name, replacing the one derived from the title]:name:'
         '(-t --target)'{-t,--target}'[Branch to branch from]:branch:($branches)'
-        '(-T --type)'{-T,--type}'[Branch prefix, overriding the one derived from the issue's type]:type:($types)'
+        '(-T --type)'{-T,--type}'[Branch prefix, overriding the one derived from the issue type]:type:($types)'
         '(-W --no-worktree)'{-W,--no-worktree}'[Create the branch in the current worktree, adding none]'
         '(-n --dry-run)'{-n,--dry-run}'[Print what would be opened, or refused, and exit]'
         '1:issue:((${issues}))'

@@ -119,7 +119,7 @@ recorded_at: "2026-12-06T13:26:00-08:00"
 
 <a id="wsb-005"></a>
 
-## 5. Do all set-up when the sandbox runs, and report when it is ready
+## 5. Do all set-up when the sandbox runs, and report when it's ready
 
 One command to the control plane, given a schedule key and the schedule's repositories, produces a working sandbox with no manual step other than signing in. The kit's image holds what is slow to install and changes rarely: the agent hosts, DevLore, the VS Code CLI, and `Start-AgentSession`. The control plane launches `sbx` from configuration that it keeps on the host, so no launch file sits in a directory that an agent can write. At launch it passes the sandbox four values, none of them a secret of the Owner's: the gateway's address, the gateway token issued to that VM, the schedule key, and the reserved tunnel name. The kit's start-up, inside the sandbox, fetches everything else over `workstation-gateway`: the repositories attached, the base layer's path, and the details of the workspace. Start-up runs on every start and is safe to repeat. It does not upgrade DevLore to the newest release: DevLore's version is pinned, and a start that cannot reach the network continues with the copy already installed. It writes a workspace file that links only the schedule's protected worktrees: neither the read-only base repository nor an unprotected clone. A schedule that works on noblefactor-engprod names it among the repositories of its run and has its own clone of it ([WSB-003](#wsb-003)), and that clone's worktree is one of the file's folders. It ends by reporting readiness: the commit of the base layer it deployed, its tool versions, and where its log is, or the step that failed. Protected work waits for that report after every start.
 
@@ -139,7 +139,7 @@ proposed_by: "David Noble"
 approved_by: "David Noble"
 recorded_by: "Claude Code"
 decided_at: "2026-12-05"
-recorded_at: "2026-12-06T22:48:00-08:00"
+recorded_at: "2026-12-22T12:39:39-08:00"
 ```
 
 <a id="wsb-006"></a>
