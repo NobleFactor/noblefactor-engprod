@@ -19,7 +19,7 @@
 # - PSScriptAnalyzer to a version. The PowerShell Gallery publishes no digest, so the pin is the version alone.
 # - star to a devlore-cli release, installed by that release's install.sh, which checks the archive against the
 #   release's checksums before it extracts anything. The release must carry devlore-cli#1215: before it, star wrote an
-#   empty list as null, and the cases in tests/Test-StarGitHub on the report's home and the sweep's lists fail.
+#   empty list as null, and the cases in tests/Test-StarGitHub-1 on the report's home and the sweep's lists fail.
 #
 # shfmt, shellcheck and buildifier are Linux x86-64 binaries, the platform of GitHub's Ubuntu runners; the script
 # refuses them anywhere else. star, codespell and PSScriptAnalyzer install wherever their installers run. The tools go

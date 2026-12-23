@@ -1,0 +1,616 @@
+#!/usr/bin/env bash
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+# Test-StarGitHub-6 - Tests the com.noblefactor.ops.GitHub star extension against a stand-in gh, part 6 of 6, cases 195
+# to 255 and 258 to 261: the token each account's Triage workflow signs in with, and star github token make, which makes
+# it (#451); an organization's App and its public ID (#688); and the access check every command makes first (#621, #626)
+
+[[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
+    printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
+    exit 72 # EX_OSFILE
+}
+
+# shellcheck source=SCRIPTDIR/lib/StarGitHub.bash
+source "$(dirname "$0")/lib/StarGitHub.bash"
+
+# 195 to 205 (#451). Every account identifies the token its Triage workflow signs in with, and apply and restore refuse
+# one that doesn't, or whose token isn't where its record says, before they write anything. NobleFactor's alpha and
+# beta take part; its token is recorded as held. held_nf is NobleFactor's own model with that record. NobleFactor's
+# .github holds the Triage workflow template of an organization, and David-Noble-at-work's a user account's.
+model_accounts
+repository NobleFactor/.github "workflow-templates/triage.yml=${org_template}" "CONTRIBUTING.md=# Contributing to NobleFactor"
+repository David-Noble-at-work/.github "workflow-templates/triage.yml=${user_template}"
+for participating in NobleFactor/alpha NobleFactor/beta Acme/site Acme/app Acme/docs test-user/personal; do
+    repository "${participating}"
+done
+held_token='{kind: "github-app", secrets: {NOBLEFACTOR_AUTOMATION_APP_ID: "held", NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY: "held"}}'
+jq ".token = ${held_token}" <<<"${model_nf}" >"${run_directory}/work/held-nf.json"
+secrets="${run_directory}/remotes/secrets"
+nf_secrets=$'secret NobleFactor NOBLEFACTOR_AUTOMATION_APP_ID 1\nsecret NobleFactor NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY k'
+
+# 195 (#451). An organization whose model, a reference, names no source, and whose secrets GitHub doesn't hold: refused,
+# each secret named, with how to make the app and the guide.
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme
+expect "195 (#451): an organization's unidentified token is refused, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'NOBLEFACTOR_AUTOMATION_APP_ID has no source: the model.s token record names none, and --token names none' text
+expect "195 (#451): the refusal names the second secret too" error "" 'NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY has no source' text
+expect "195 (#451): the refusal says how to make the app, and names the guide" error "" \
+    'star github token make Acme --vault <vault>; or by hand.*Developer settings, GitHub Apps and New GitHub App.*issue-tracking-credentials' text
+
+# 196 (#451). A user account's unidentified token is refused the same way, with how to make a classic token.
+run_star "${data}" github model apply "${reference}/user.yaml" test-user
+expect "196 (#451): a user account's unidentified token is refused, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'ADD_TO_PROJECT_PAT has no source' text
+expect "196 (#451): the refusal says how to make a classic token" error "" 'settings/tokens/new with the repo and project scopes' text
+
+# 197 (#451). A secret recorded as held, held in one participating repository and not the other: refused, the other named.
+printf 'secret NobleFactor/alpha NOBLEFACTOR_AUTOMATION_APP_ID 1\nsecret NobleFactor/alpha NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY k\n' >>"${secrets}"
+run_star "${data}" github model apply held-nf.json NobleFactor
+expect "197 (#451): held in alpha alone is refused, beta named, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'NOBLEFACTOR_AUTOMATION_APP_ID is recorded as held, and GitHub doesn.t hold it at NobleFactor/beta/NOBLEFACTOR_AUTOMATION_APP_ID' text
+sed -i '/^secret NobleFactor\/alpha /d' "${secrets}"
+
+# 198 (#451). An organization secret visible to selected repositories that leave one out: refused, that one named.
+printf '%s\n' "${nf_secrets}" >>"${secrets}"
+printf 'NobleFactor NOBLEFACTOR_AUTOMATION_APP_ID selected NobleFactor/alpha\n' >"${run_directory}/remotes/secret-visibility"
+run_star "${data}" github model apply held-nf.json NobleFactor
+expect "198 (#451): a secret shared with alpha alone is refused, beta named, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'GitHub doesn.t hold it at NobleFactor/beta/NOBLEFACTOR_AUTOMATION_APP_ID' text
+printf 'NobleFactor NOBLEFACTOR_AUTOMATION_APP_ID selected NobleFactor/alpha,NobleFactor/beta\n' >"${run_directory}/remotes/secret-visibility"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "198 (#451): shared with every participating repository, the secret is no difference" ok '[.[] | select(.kind == "secret" or .kind == "token")] == []'
+rm -f -- "${run_directory}/remotes/secret-visibility"
+
+# 199 (#451). A listing GitHub refuses is unreadable, reported apart from a missing secret.
+printf 'NobleFactor\nNobleFactor/beta\n' >"${run_directory}/remotes/secrets-refused"
+run_star "${data}" github model apply held-nf.json NobleFactor
+expect "199 (#451): a refused listing is refused as unreadable, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'NOBLEFACTOR_AUTOMATION_APP_ID: GitHub refused to list the secrets at NobleFactor/alpha/NOBLEFACTOR_AUTOMATION_APP_ID, NobleFactor/beta/NOBLEFACTOR_AUTOMATION_APP_ID' text
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "199 (#451): diff records the organization secret as unreadable" ok '
+    any(.[]; .kind == "secret" and .path == "NobleFactor/NOBLEFACTOR_AUTOMATION_APP_ID" and .change == "unreadable")'
+rm -f -- "${run_directory}/remotes/secrets-refused"
+
+# 200 (#451). restore of a backup that records the token as held, one secret now missing: refused, nothing written.
+commit_model NobleFactor "$(cat "${run_directory}/work/held-nf.json")" >/dev/null
+sed -i '/^secret NobleFactor NOBLEFACTOR_AUTOMATION_APP_ID /d' "${secrets}"
+run_star "${data}" github model restore NobleFactor
+expect "200 (#451): restore of a held backup with a secret missing is refused, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'NOBLEFACTOR_AUTOMATION_APP_ID is recorded as held, and GitHub doesn.t hold it at NobleFactor/alpha' text
+printf 'secret NobleFactor NOBLEFACTOR_AUTOMATION_APP_ID 1\n' >>"${secrets}"
+
+# 201 (#451). A token held everywhere passes: apply sets no secret.
+run_star "${data}" github model apply held-nf.json NobleFactor
+expect "201 (#451): a token held everywhere passes the preflight, and apply sets no secret" ok '
+    [.[] | select(.kind == "secret" or .kind == "token")] == []
+    and ([$calls[] | select(.[0:2] == ["secret", "set"])] | length) == 0'
+
+# 258 to 261 (#688). NobleFactor’s backup records its numeric credential as held. Its installed App, its public
+# metadata and the account-wide Actions variable identify the client ID independently of the caller’s setting.
+declare -r client_clean='[.[] | select(.kind == "client-id" or .kind == "organization-variable")] == []'
+client_config="${run_directory}/config/star/config.yaml"
+mkdir -p -- "$(dirname "${client_config}")"
+printf 'github:\n  client_id: Iv1.other-account\n' >"${client_config}"
+STAR_GITHUB_CLIENT_ID=Iv1.other-app run_star "${data}" github model diff held-nf.json NobleFactor --client-id Iv1.noblefactor
+expect "258: the flag overrides both the environment and the configuration" ok "${client_clean}"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "258: the environment overrides the configuration" ok "${client_clean}"
+unset STAR_GITHUB_CLIENT_ID
+printf 'github:\n  client_id: Iv1.noblefactor\n' >"${client_config}"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "258: configuration alone supplies the client ID" ok "${client_clean}"
+rm -f -- "${client_config}"
+
+# Give a second legitimate installation and its own client ID to the same account.
+printf 'installation NobleFactor 72 other-app\n' >>"${run_directory}/remotes/installations"
+printf '%s\n' '[{"id":72,"slug":"other-app","owner":{"login":"NobleFactor"},"client_id":"Iv1.other-app"}]' \
+    >"${app_fixtures}/other-app.json"
+for identity in missing other-app other-account unavailable; do
+    change=different
+    case "${identity}" in
+        missing)
+            unset STAR_GITHUB_CLIENT_ID
+            change=missing
+            ;;
+        other-app) export STAR_GITHUB_CLIENT_ID=Iv1.other-app ;;
+        other-account) export STAR_GITHUB_CLIENT_ID=Iv1.acme ;;
+        unavailable)
+            export STAR_GITHUB_CLIENT_ID=Iv1.noblefactor
+            touch "${run_directory}/remotes/installations-unavailable"
+            change=unverified
+            ;;
+    esac
+    run_star "${data}" github model diff held-nf.json NobleFactor
+    expect "259: diff identifies ${identity} with a reason and writes nothing" ok "${writes}"'
+        (writes | length) == 0 and any(.[]; .kind == "client-id" and .path == "NobleFactor/ISSUE_TRACKING_CLIENT_ID"
+            and .change == "'${change}'" and (.reason | type == "string" and length > 0))'
+    run_star "${data}" github model apply held-nf.json NobleFactor
+    expect "259: apply refuses ${identity} before any write" error "${writes}"'(writes | length) == 0' 'client ID|client-id|CLIENT_ID|App installations' text
+    run_star "${data}" github model restore NobleFactor
+    expect "259: restore refuses ${identity} before any write" error "${writes}"'(writes | length) == 0' 'client ID|client-id|CLIENT_ID|App installations' text
+done
+rm -f -- "${run_directory}/remotes/installations-unavailable"
+
+# A readable numeric locator identifies an App even under a different slug. Held credentials instead rely on the
+# documented slug, and GitHub must confirm both the App owner and its installation target.
+jq '.token.secrets.NOBLEFACTOR_AUTOMATION_APP_ID = "env:NUMERIC_APP_ID"' "${run_directory}/work/held-nf.json" \
+    >"${run_directory}/work/numeric-app.json"
+NUMERIC_APP_ID=72 STAR_GITHUB_CLIENT_ID=Iv1.other-app run_star "${data}" github model diff numeric-app.json NobleFactor
+expect "259: the model’s readable numeric App ID identifies its installation" ok '
+    all(.[]; .kind != "client-id") and any(.[]; .kind == "organization-variable" and .model.value == "Iv1.other-app")'
+jq '.[0].owner.login = "Acme"' "${app_fixtures}/noblefactor-automation.json" |
+    override "${data}" rest/apps/noblefactor-automation.json
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "259: the expected slug and client ID still require the correct App owner" ok '
+    any(.[]; .kind == "client-id" and .change == "unverified" and (.reason | length > 0))'
+rm -f -- "${data}/fixtures/rest/apps/noblefactor-automation.json"
+sed -i 's/^installation NobleFactor 2791147 noblefactor-automation$/& Acme Organization/' "${run_directory}/remotes/installations"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "259: a matching App installed on another account cannot verify identity" ok '
+    any(.[]; .kind == "client-id" and .change == "unverified" and (.reason | length > 0))'
+sed -i 's/ Acme Organization$/ NobleFactor Organization Iv1.other-app/' "${run_directory}/remotes/installations"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "259: conflicting client IDs on the installation and App leave the identity unverified" ok '
+    any(.[]; .kind == "client-id" and .change == "unverified" and (.reason | length > 0))'
+sed -i 's/ NobleFactor Organization Iv1.other-app$/ NobleFactor Organization Iv1.noblefactor/' "${run_directory}/remotes/installations"
+
+# Even a selection containing every deployed workflow leaves future and nonparticipating repositories out.
+client_selection='{"repositories":[{"name":"noblefactor-engprod"},{"name":".github"},{"name":"devlore-cli"},
+    {"name":"devlore-registry"},{"name":"devlore.noblefactor.com"}],"total_count":5}'
+selection_path='rest/orgs/NobleFactor/actions/variables/ISSUE_TRACKING_CLIENT_ID/repositories.json'
+jq -cn --argjson selection "${client_selection}" '[$selection]' | override "${data}" "${selection_path}"
+for drift in wrong-value private selected; do
+    value=Iv1.noblefactor visibility=all
+    if [[ "${drift}" == wrong-value ]]; then value=Iv1.acme; else visibility="${drift}"; fi
+    jq -cn --arg v "${value}" --arg s "${visibility}" \
+        '{name:"ISSUE_TRACKING_CLIENT_ID",value:$v,visibility:$s}' >"${client_variable}"
+    run_star "${data}" github model diff held-nf.json NobleFactor
+    expect "260: diff reports ${drift} on the organization variable" ok '
+        any(.[]; .kind == "organization-variable" and .path == "NobleFactor/ISSUE_TRACKING_CLIENT_ID" and .change == "different"
+            and .model == {value:"Iv1.noblefactor",visibility:"all"} and .github.value == "'${value}'" and .github.visibility == "'${visibility}'")'
+    if [[ "${drift}" == selected ]]; then
+        run_star "${data}" github model restore NobleFactor --client-id Iv1.noblefactor
+    else
+        run_star "${data}" github model apply held-nf.json NobleFactor --client-id Iv1.noblefactor
+    fi
+    expect "260: repair of ${drift} reads the variable again after PATCH" ok '
+        [$calls[] | select(index("orgs/NobleFactor/actions/variables/ISSUE_TRACKING_CLIENT_ID"))
+            | if index("PATCH") then "write" else "read" end] | contains(["write","read"]) and last == "read"'
+    check "260: repair persisted both the desired value and visibility" jq -e \
+        '.value == "Iv1.noblefactor" and .visibility == "all"' "${client_variable}"
+    run_star "${data}" github model diff held-nf.json NobleFactor
+    expect "260: the second diff is clean for ${drift}" ok "${client_clean}"
+done
+
+# GitHub accepts the write but fails to retain it. Both mutating entry points must stop after readback.
+touch "${run_directory}/remotes/drop-variable-write"
+rm -f -- "${client_variable}"
+run_star "${data}" github model diff held-nf.json NobleFactor
+expect "261: a missing organization variable is drift" ok '
+    any(.[]; .kind == "organization-variable" and .change == "missing" and .model == {value:"Iv1.noblefactor",visibility:"all"})'
+for op in apply restore; do
+    if [[ "${op}" == apply ]]; then
+        run_star "${data}" github model apply held-nf.json NobleFactor
+    else
+        run_star "${data}" github model restore NobleFactor
+    fi
+    expect "261: ${op} stops after a failed readback, before installing any workflow" error "${writes}"'
+        (writes | length) == 1 and wrote("^orgs/NobleFactor/actions/variables$")' 'client ID|client-id|CLIENT_ID|App installations' text
+done
+rm -f -- "${run_directory}/remotes/drop-variable-write"
+printf '%s\n' '{"name":"ISSUE_TRACKING_CLIENT_ID","value":"Iv1.noblefactor","visibility":"all"}' >"${client_variable}"
+
+# 202 (#451). get writes the token record: held, or the source the current backup records; a secret not held everywhere
+# is left out.
+run_star "${data}" github model get NobleFactor
+expect "202 (#451): get records NobleFactor's token as held" ok ".token == ${held_token}"
+commit_model NobleFactor "$(jq '.token.secrets.NOBLEFACTOR_AUTOMATION_APP_ID = "vault:kv-nf-engprod-prd/NobleFactor--NOBLEFACTOR-AUTOMATION-APP-ID"' \
+    "${run_directory}/work/held-nf.json")" >/dev/null
+run_star "${data}" github model get NobleFactor
+expect "202 (#451): get keeps the source the backup records for a secret GitHub holds" ok '
+    .token.secrets == {NOBLEFACTOR_AUTOMATION_APP_ID: "vault:kv-nf-engprod-prd/NobleFactor--NOBLEFACTOR-AUTOMATION-APP-ID",
+        NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY: "held"}'
+sed -i '/^secret NobleFactor NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY /d' "${secrets}"
+run_star "${data}" github model get NobleFactor
+expect "202 (#451): get leaves out a secret GitHub doesn't hold everywhere" ok '.token.secrets | has("NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY") | not'
+printf 'secret NobleFactor NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY k\n' >>"${secrets}"
+
+# 203 (#451). diff of a model with no token record reports each secret as unidentified.
+run_star "${data}" github model diff noblefactor.json NobleFactor
+expect "203 (#451): diff reports each secret the model names no source for" ok '
+    [.[] | select(.kind == "token") | {path, change}] == [
+        {path: "NobleFactor/NOBLEFACTOR_AUTOMATION_APP_ID", change: "unidentified"},
+        {path: "NobleFactor/NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY", change: "unidentified"}]'
+
+# 204 (#451). A token record of the wrong kind is refused.
+jq '.token.kind = "classic-token"' "${run_directory}/work/held-nf.json" >"${run_directory}/work/wrong-kind.json"
+run_star "${data}" github model apply wrong-kind.json NobleFactor
+expect "204 (#451): a token record of the wrong kind is refused, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'token record says its kind is classic-token; an organization.s token is github-app' text
+
+# 205 (#451). A recorded source that can't be read is refused, the source named.
+jq '.token.secrets.NOBLEFACTOR_AUTOMATION_APP_ID = "env:STAR_TEST_NOT_SET"' "${run_directory}/work/held-nf.json" \
+    >"${run_directory}/work/unset-source.json"
+run_star "${data}" github model apply unset-source.json NobleFactor
+expect "205 (#451): a recorded source that can't be read is refused, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'the token record.s source env:STAR_TEST_NOT_SET: the environment variable STAR_TEST_NOT_SET is not set' text
+
+# 206 to 210 (#451). A secret's value can come from Azure Key Vault, vault:<vault>/<name>, read with az in the same
+# pipeline as env: and file:, so its value never enters a record or a call.
+vault="${run_directory}/remotes/vault"
+printf 'vault kv-nf-engprod-dev Acme--NOBLEFACTOR-AUTOMATION-APP-ID 67890\n' >"${vault}"
+sed -i 's/installation Acme 12345 /installation Acme 67890 /' "${run_directory}/remotes/installations"
+sed -i 's/12345/67890/' "${app_fixtures}/acme-automation.json"
+printf 'vault kv-nf-engprod-dev Acme--NOBLEFACTOR-AUTOMATION-APP-PRIVATE-KEY -----BEGIN KEY-----\\nvault\\n-----END KEY-----\n' >>"${vault}"
+acme_vault="NOBLEFACTOR_AUTOMATION_APP_ID=vault:kv-nf-engprod-dev/Acme--NOBLEFACTOR-AUTOMATION-APP-ID"
+acme_vault+=",NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY=vault:kv-nf-engprod-dev/Acme--NOBLEFACTOR-AUTOMATION-APP-PRIVATE-KEY"
+
+# 206 (#451). --token names each secret's vault source: set on the organization, its fingerprint shown, its value in no
+# record and no call.
+vault_id="$(printf %s 67890 | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-12)"
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "${acme_vault}"
+expect "206 (#451): each secret is set from Key Vault, its fingerprint shown" ok "
+    any(.[]; .kind == \"secret\" and .path == \"Acme/NOBLEFACTOR_AUTOMATION_APP_ID\" and .fingerprint == \"${vault_id}\")
+    and (tostring | test(\"67890\") | not)"
+check "206 (#451): the App's ID is the vault's" grep -qxF "secret Acme NOBLEFACTOR_AUTOMATION_APP_ID 67890" "${secrets}"
+check "206 (#451): the private key keeps its lines" \
+    grep -qxF 'secret Acme NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY -----BEGIN KEY-----\nvault\n-----END KEY-----' "${secrets}"
+check "206 (#451): no call carries a value the vault holds" bash -c "! grep -qE '67890|BEGIN KEY' '${run_directory}/calls.jsonl'"
+
+# 207 (#451). The model's token record names a vault source, and a binding lacks the secret: apply sets it from the vault.
+sed -i '/^secret NobleFactor NOBLEFACTOR_AUTOMATION_APP_ID /d' "${secrets}"
+printf 'vault kv-nf-engprod-prd NobleFactor--NOBLEFACTOR-AUTOMATION-APP-ID 2791147\n' >>"${vault}"
+jq '.token.secrets.NOBLEFACTOR_AUTOMATION_APP_ID = "vault:kv-nf-engprod-prd/NobleFactor--NOBLEFACTOR-AUTOMATION-APP-ID"' \
+    "${run_directory}/work/held-nf.json" >"${run_directory}/work/vault-nf.json"
+run_star "${data}" github model apply vault-nf.json NobleFactor
+expect "207 (#451): a missing secret is set from the vault source the token record names" ok '
+    any(.[]; .kind == "secret" and .path == "NobleFactor/NOBLEFACTOR_AUTOMATION_APP_ID" and .action == "created")'
+check "207 (#451): NobleFactor's App ID is the vault's" grep -qxF "secret NobleFactor NOBLEFACTOR_AUTOMATION_APP_ID 2791147" "${secrets}"
+
+# 208 (#451). A vault source the vault doesn't hold is refused, named, and nothing written.
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
+    --token "NOBLEFACTOR_AUTOMATION_APP_ID=vault:kv-nf-engprod-dev/No-Such-Secret,NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY=vault:kv-nf-engprod-dev/Acme--NOBLEFACTOR-AUTOMATION-APP-PRIVATE-KEY"
+expect "208 (#451): a secret the vault doesn't hold is refused, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'Key Vault kv-nf-engprod-dev holds no secret No-Such-Secret' text
+
+# 209 (#451). With az signed out, a vault source is refused, az login named, and nothing written.
+touch "${run_directory}/remotes/az-signed-out"
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "${acme_vault}"
+expect "209 (#451): with az signed out, a vault source is refused, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'az is not signed in to Azure; run az login' text
+rm -f -- "${run_directory}/remotes/az-signed-out"
+
+# 210 (#451). A vault source that breaks Key Vault's naming rules is refused before anything is read.
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token "NOBLEFACTOR_AUTOMATION_APP_ID=vault:kv/a_b"
+expect "210 (#451): a malformed vault source is refused, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'names no Key Vault secret' text
+
+# 211 to 220 (#451). star github token make makes an account's token where GitHub allows it, stores it in Key Vault, and
+# adopts one already there; it asks nothing at a prompt, each value coming from a source on its command line.
+state_dir="${run_directory}/state-home/star/token-make"
+
+# 211 (#451). An organization's first run writes the app's manifest and a page that posts it to GitHub, and opens it.
+run_star "${data}" github token make Acme --vault kv-acme-test
+expect "211 (#451): the first run starts the manifest flow and names the next command" ok '
+    .[0].action == "started" and (.[0].next | test("--code env:CODE"))'
+check "211 (#451): the page posts the manifest to Acme's new-app page, its state with it" grep -qE \
+    'action="https://github.com/organizations/Acme/settings/apps/new\?state=[0-9a-f]{32}"' "${state_dir}/Acme/manifest.html"
+check "211 (#451): the manifest asks for the extension's permissions, and names the app for Acme" bash -c \
+    "grep -q '&quot;organization_projects&quot;:&quot;write&quot;' '${state_dir}/Acme/manifest.html' && grep -q 'acme-automation' '${state_dir}/Acme/manifest.html'"
+check "211 (#451): the page was opened" bash -c "jq -e 'select(.[0] == \"open\" or .[0] == \"xdg-open\")' '${run_directory}/calls.jsonl' >/dev/null"
+
+# 212 (#451). A redirect whose state isn't the first run's is refused, and the code is not spent.
+printf 'code c0de 4242 acme-automation\n' >"${run_directory}/remotes/manifest-codes"
+export CODE="https://github.com/Acme?code=c0de&state=0123456789abcdef0123456789abcdef"
+run_star "${data}" github token make Acme --vault kv-acme-test --code env:CODE
+expect "212 (#451): a redirect from another start is refused" error "" 'state isn.t the one the first run made' text
+
+# 213 (#451). The redirect's code is exchanged for the app; its ID and key are stored, the key file gone, the install
+# page opened, and no value in any call.
+CODE="https://github.com/Acme?code=c0de&state=$(cat "${state_dir}/Acme/state" 2>/dev/null || true)"
+export CODE
+run_star "${data}" github token make Acme --vault kv-acme-test --code env:CODE
+unset CODE
+expect "213 (#451): the code is exchanged, the app created, and its install page named" ok '
+    .[0].action == "created" and .[0].app == "acme-automation"
+    and .[0].install == "https://github.com/apps/acme-automation/installations/new"'
+check "213 (#451): the vault holds the App's ID" grep -qxF "vault kv-acme-test Acme--NOBLEFACTOR-AUTOMATION-APP-ID 4242" "${vault}"
+check "213 (#451): the vault holds the private key, its lines kept" grep -qxF \
+    'vault kv-acme-test Acme--NOBLEFACTOR-AUTOMATION-APP-PRIVATE-KEY -----BEGIN RSA PRIVATE KEY-----\nmanifest\n-----END RSA PRIVATE KEY-----' "${vault}"
+check "213 (#451): no key file is left behind" bash -c "! ls '${state_dir}/Acme/'*.pem 2>/dev/null"
+check "213 (#451): no call carries the key" bash -c "! grep -q 'BEGIN RSA' '${run_directory}/calls.jsonl'"
+
+# 214 (#451). Before the app is installed, a run says so; once it is, the token is adopted and its record printed.
+run_star "${data}" github token make Acme --vault kv-acme-test
+expect "214 (#451): an app not yet installed is named, with its install link" ok '
+    .[0].action == "not-installed" and (.[0].next | test("apps/acme-automation/installations/new"))'
+printf 'installation Acme 4242 acme-automation\n' >"${run_directory}/remotes/installations"
+run_star "${data}" github token make Acme --vault kv-acme-test
+expect "214 (#451): an installed app is adopted, and its token record printed" ok '
+    .[0].action == "adopted" and .[0].token == {kind: "github-app", secrets: {
+        NOBLEFACTOR_AUTOMATION_APP_ID: "vault:kv-acme-test/Acme--NOBLEFACTOR-AUTOMATION-APP-ID",
+        NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY: "vault:kv-acme-test/Acme--NOBLEFACTOR-AUTOMATION-APP-PRIVATE-KEY"}}'
+
+# 215 (#451). A key the vault lacks is named, with how to store a new one; --from stores it.
+sed -i '/^vault kv-acme-test Acme--NOBLEFACTOR-AUTOMATION-APP-PRIVATE-KEY /d' "${vault}"
+run_star "${data}" github token make Acme --vault kv-acme-test
+expect "215 (#451): a missing key is named, with the command that stores a new one" ok '
+    .[0].action == "incomplete" and .[0].missing == "NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY" and (.[0].next | test("--from file:"))'
+printf -- '-----BEGIN RSA PRIVATE KEY-----\nnew\n-----END RSA PRIVATE KEY-----\n' >"${run_directory}/work/new.pem"
+chmod 600 "${run_directory}/work/new.pem"
+run_star "${data}" github token make Acme --vault kv-acme-test --from file:new.pem
+expect "215 (#451): --from stores the new key, and the token record is printed" ok '.[0].action == "stored" and .[0].token.kind == "github-app"'
+check "215 (#451): the vault holds the new key" grep -qxF \
+    'vault kv-acme-test Acme--NOBLEFACTOR-AUTOMATION-APP-PRIVATE-KEY -----BEGIN RSA PRIVATE KEY-----\nnew\n-----END RSA PRIVATE KEY-----' "${vault}"
+
+# 216 (#451). A user account's first run opens GitHub's new-token page with its note and scopes filled in.
+run_star "${data}" github token make test-user --vault kv-user-test
+expect "216 (#451): the first run opens the new-token page, its scopes repo and project" ok '
+    .[0].action == "started" and (.[0].page | test("^https://github.com/settings/tokens/new\\?scopes=repo,project&description="))
+    and (.[0].next | test("--from env:TOKEN"))'
+
+# 217 (#451). A token is checked before it is stored: another account's and one short of a scope are refused.
+printf 'token tok-other someone-else repo,project 2027-01-01 00:00:00 UTC\n' >"${run_directory}/remotes/tokens"
+printf 'token tok-short test-user repo 2027-01-01 00:00:00 UTC\n' >>"${run_directory}/remotes/tokens"
+printf 'token tok-good test-user repo,project 2027-01-01 00:00:00 UTC\n' >>"${run_directory}/remotes/tokens"
+export TOKEN=tok-other
+run_star "${data}" github token make test-user --vault kv-user-test --from env:TOKEN
+expect "217 (#451): another account's token is refused, and nothing stored" error "" 'belongs to someone-else, not test-user' text
+export TOKEN=tok-short
+run_star "${data}" github token make test-user --vault kv-user-test --from env:TOKEN
+expect "217 (#451): a token short of a scope is refused, the scope named" error "" 'lacks the project scope' text
+check "217 (#451): neither was stored" bash -c "! grep -q 'kv-user-test' '${vault}'"
+
+# 218 (#451). A good token is stored with its expiry, and its record printed; run again, it is adopted.
+export TOKEN=tok-good
+run_star "${data}" github token make test-user --vault kv-user-test --from env:TOKEN
+unset TOKEN
+expect "218 (#451): a good token is stored, its expiry and record shown" ok '
+    .[0].action == "stored" and .[0].expires == "2027-01-01 00:00:00 UTC"
+    and .[0].token == {kind: "classic-token", secrets: {ADD_TO_PROJECT_PAT: "vault:kv-user-test/test-user--ADD-TO-PROJECT-PAT"}}'
+check "218 (#451): the vault holds the token, and its expiry" bash -c \
+    "grep -qxF 'vault kv-user-test test-user--ADD-TO-PROJECT-PAT tok-good' '${vault}' && grep -qxF 'expires kv-user-test test-user--ADD-TO-PROJECT-PAT 2027-01-01T00:00:00Z' '${run_directory}/remotes/vault-tags'"
+check "218 (#451): no call carries the token" bash -c "! grep -q 'tok-good' '${run_directory}/calls.jsonl'"
+run_star "${data}" github token make test-user --vault kv-user-test
+expect "218 (#451): run again, the token in the vault is adopted" ok '.[0].action == "adopted" and .[0].token.kind == "classic-token"'
+
+# 219 (#451). With az signed out, token make is refused before it does anything.
+touch "${run_directory}/remotes/az-signed-out"
+run_star "${data}" github token make test-user --vault kv-user-test
+expect "219 (#451): with az signed out, token make is refused" error "" 'az is not signed in to Azure; run az login' text
+rm -f -- "${run_directory}/remotes/az-signed-out"
+
+# 220 (#451). --code is an organization's, and a vault is no source for a value going into one.
+run_star "${data}" github token make test-user --vault kv-user-test --code env:HOME
+expect "220 (#451): --code on a user account is refused" error "" 'code is an organization.s: a user account.s token comes with' text
+run_star "${data}" github token make Acme --vault kv-acme-test --from vault:kv-acme-test/Acme--X
+expect "220 (#451): a vault source for --from is refused" error "" 'the value is going into the vault' text
+
+# 221 (#451). An organization's app, its ID named, that isn't installed on the organization is refused, nothing written.
+printf -- '-----BEGIN KEY-----\nabc\n-----END KEY-----\n' >"${run_directory}/work/app.pem"
+chmod 600 "${run_directory}/work/app.pem"
+export APP_ID=55555
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
+    --token NOBLEFACTOR_AUTOMATION_APP_ID=env:APP_ID,NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY=file:app.pem
+unset APP_ID
+expect "221 (#451): an app not installed on the organization is refused, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'NOBLEFACTOR_AUTOMATION_APP_ID: the app whose ID it names isn.t installed on Acme' text
+
+# 222 to 241 (#621), and 242 to 255 (#626). The access check every command makes first: a connection failure is named as
+# one, never as a rejected token, and only a 401 is a rejected token; a missing login, a missing scope and a spent rate
+# limit are as before. Each stops before any other GitHub call. star github model get makes the check here.
+auth="${run_directory}/remotes/auth-status"
+failed_login() {
+    printf '%s\n' "github.com" "  X Failed to log in to github.com account tester (${2:-keyring})" \
+        "  - Active account: true" "  - The token in keyring is invalid." \
+        "  - To re-authenticate, run: gh auth refresh -h github.com" ${1:+"  - Error: $1"} >"${auth}"
+}
+declare -r stopped='([$calls[] | select(.[0] == "api" and .[1] != "rate_limit")] | length) == 0'
+
+# 222 (#621). No login.
+printf '%s\n' "You are not logged into any GitHub hosts. To log in, run: gh auth login" >"${auth}"
+run_star "${data}" github model get NobleFactor
+expect "222 (#621): no login is named, and nothing else is called" error "${stopped}" \
+    'not signed in to github.com with gh' text
+expect "222 (#621): the fix is gh auth login" error "" 'Sign in:  gh auth login' text
+
+# 223 (#621). An actual 401: a rejected token, renewed with gh auth refresh.
+failed_login 'Get "https://api.github.com/": HTTP 401: Bad credentials (https://api.github.com/)'
+run_star "${data}" github model get NobleFactor
+expect "223 (#621): an actual 401 is a rejected token" error "${stopped}" \
+    'refused gh.s token for tester \(401: bad credentials\)' text
+expect "223 (#621): its fix is gh auth refresh" error "" 'Renew your login:  gh auth refresh' text
+
+# 224 (#621). A refusal with no error line, as older gh prints it, is a rejected token, as before.
+failed_login
+run_star "${data}" github model get NobleFactor
+expect "224 (#621): a refusal with no error line is a rejected token" error "${stopped}" \
+    'refused gh.s token for tester' text
+
+# 225 (#621). A 401 for the token in GH_TOKEN names the variable to replace.
+failed_login 'HTTP 401: Bad credentials' GH_TOKEN
+run_star "${data}" github model get NobleFactor
+expect "225 (#621): a rejected GH_TOKEN is named" error "${stopped}" 'refused the token in GH_TOKEN' text
+expect "225 (#621): its fix is to replace it or unset it" error "" 'Replace it, or unset GH_TOKEN' text
+
+# 226 to 229 (#621). GitHub not reached: DNS, a timeout, a refused connection, TLS. Each is named, gh's line quoted, no
+# credential blamed.
+api='Get "https://api.github.com/"'
+for failure in "${api}: dial tcp: lookup api.github.com: no such host|226|no such host" \
+    "${api}: dial tcp 140.82.112.6:443: i/o timeout|227|i/o timeout" \
+    "${api}: proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused|228|connection refused" \
+    "${api}: tls: failed to verify certificate: x509: certificate signed by unknown authority|229|x509"; do
+    IFS='|' read -r line number word <<<"${failure}"
+    failed_login "${line}"
+    run_star "${data}" github model get NobleFactor
+    expect "${number} (#621): ${word} is named as GitHub not reached, and nothing else is called" error "${stopped}" \
+        "can.t be reached from this machine.*${word}" text
+    expect "${number} (#621): no credential is at fault" error "" 'No credential is at fault: check the network' text
+    check "${number} (#621): ${word} blames no token and advises no renewal" bash -c \
+        "! grep -qE 'GitHub refused|expired or been revoked|gh auth refresh' '${run_directory}/errors'"
+done
+
+# 230 (#621). An error of no known kind is quoted, with no fix claimed.
+failed_login 'something unexpected happened'
+run_star "${data}" github model get NobleFactor
+expect "230 (#621): an unknown error is quoted" error "${stopped}" \
+    'couldn.t check its login for tester: Error: something unexpected happened' text
+expect "230 (#621): no fix is claimed" error "" 'No fix is known for that answer' text
+rm -f -- "${auth}"
+
+# 231 (#621). A token value in gh's line is never quoted.
+failed_login "${api}: dial tcp: lookup api.github.com: no such host for ghp_0123456789abcdefghijABCDEFGHIJ012345"
+run_star "${data}" github model get NobleFactor
+expect "231 (#621): a token in gh's line is scrubbed from the message" error "" 'no such host for <token>' text
+check "231 (#621): the token appears nowhere in the message" \
+    bash -c "! grep -q 'ghp_0123456789' '${run_directory}/errors'"
+rm -f -- "${auth}"
+
+# 232 (#621). A missing scope is named, as before.
+printf '%s\n' "github.com" "  ✓ Logged in to github.com account tester (keyring)" "  - Active account: true" \
+    "  - Git operations protocol: https" "  - Token scopes: 'repo'" >"${auth}"
+run_star "${data}" github model get NobleFactor
+expect "232 (#621): a missing scope is named" error "${stopped}" 'lacks the scope .* needs: read:project' text
+expect "232 (#621): its fix adds the scope" error "" 'gh auth refresh --hostname github.com --scopes read:project' text
+rm -f -- "${auth}"
+
+# 233 (#621). A spent rate limit is named, with when it resets, as before.
+printf '0 1893456000\n' >"${run_directory}/remotes/rate-limit"
+run_star "${data}" github model get NobleFactor
+expect "233 (#621): a spent rate limit is named, with its reset" error "${stopped}" \
+    'rate limit for tester is spent; it resets at' text
+
+# 234 (#621). The rate limit's call failing to connect is GitHub not reached, not a rate limit or a token.
+printf '%s\n' 'Get "https://api.github.com/rate_limit": dial tcp: lookup api.github.com: no such host' \
+    >"${run_directory}/remotes/rate-limit"
+touch "${run_directory}/remotes/rate-limit-fails"
+run_star "${data}" github model get NobleFactor
+expect "234 (#621): the rate limit's call failing to connect is GitHub not reached" error "${stopped}" \
+    'can.t be reached from this machine.*no such host' text
+rm -f -- "${run_directory}/remotes/rate-limit" "${run_directory}/remotes/rate-limit-fails"
+
+# 235 to 240 (#621). A token is scrubbed wherever it starts: in an assignment, quotes and brackets, after a tab, and in
+# a URL's credentials, for each of GitHub's prefixes, the text around it kept.
+value=0123456789abcdefghijABCDEFGHIJ012345
+number=235
+for prefix in ghp_ gho_ ghu_ ghs_ ghr_ github_pat_; do
+    token="${prefix}${value}"
+    failed_login "token=${token}; \"${token}\" (${token}),"$'\t'"${token} https://x-access-token:${token}@github.com/"
+    run_star "${data}" github model get NobleFactor
+    expect "${number} (#621): a ${prefix} token is scrubbed in place, the text around it kept" error "" \
+        'token=<token>; "<token>" \(<token>\),.<token> https://x-access-token:<token>@github\.com/' text
+    check "${number} (#621): no ${prefix} token appears in the message" \
+        bash -c "! grep -q '${value}' '${run_directory}/errors'"
+    number=$((number + 1))
+done
+
+# 241 (#621). A token's characters never decide the diagnosis: one holding "eof" and "401" is neither a connection
+# failure nor a rejected token.
+failed_login "the request was canceled for ghp_eof401${value}"
+run_star "${data}" github model get NobleFactor
+expect "241 (#621): a token's characters never decide the diagnosis" error "" 'No fix is known for that answer' text
+check "241 (#621): nor do they make it GitHub not reached" \
+    bash -c "! grep -q 'No credential is at fault' '${run_directory}/errors'"
+rm -f -- "${auth}"
+
+# 242 to 247 (#626). The access check reads the account a command names: that GitHub has it, and, for an organization,
+# that this login can reach it. No command asked for that before, so an organization that refused the login was found
+# only by the command's first real request. Each failure stops before any other request.
+declare -r account_stopped='([$calls[] | select(.[0] == "api" and .[1] != "rate_limit"
+    and (any(.[]; test("starOwner|^orgs/[A-Za-z0-9-]+$")) | not))] | length) == 0'
+remotes="${run_directory}/remotes"
+
+# 242. An organization that refuses the login, as one enforcing single sign-on does.
+refuses() {
+    printf '%s\n' 'HTTP/2.0 403 Forbidden' '' \
+        '{"message": "Resource protected by organization SAML enforcement."}' >"${remotes}/org-answer"
+}
+refuses
+run_star "${data}" github model get NobleFactor
+expect "242 (#626): an organization that refuses the login stops the command, naming the boundary" error \
+    "${account_stopped}" 'tester cannot see the organization NobleFactor \(GitHub answered 403 Forbidden\)' text
+expect "242 (#626): and who must grant access" error "" 'an owner of NobleFactor must grant tester access' text
+
+# 243. A server error there proves nothing about the token: quoted, no fix claimed.
+printf '%s\n' 'HTTP/2.0 503 Service Unavailable' '' '{"message": "Service Unavailable"}' >"${remotes}/org-answer"
+run_star "${data}" github model get NobleFactor
+expect "243 (#626): a server error reading the organization stops the command, quoted" error "${account_stopped}" \
+    'couldn.t read the organization NobleFactor: GitHub answered 503 Service Unavailable' text
+expect "243 (#626): no fix is claimed for it" error "" 'No fix is known for that answer' text
+
+# 244. Every command that names an account makes the check.
+refuses
+for command in "model get NobleFactor" "model diff noblefactor.json NobleFactor" \
+    "model apply changed.json NobleFactor" "model backup NobleFactor" "model restore NobleFactor" \
+    "token make NobleFactor --vault kv-acme-test"; do
+    read -r -a words <<<"${command}"
+    run_star "${data}" github "${words[@]}"
+    expect "244 (#626): star github ${words[0]} ${words[1]} checks the organization it names" error "" \
+        'tester cannot see the organization NobleFactor' text
+done
+rm -f -- "${remotes}/org-answer"
+
+# 245. A user account makes no organization request.
+run_star "${data}" github model get test-user
+expect "245 (#626): a user account makes no organization request" ok \
+    '([$calls[] | select(any(.[]; test("^orgs/")))] | length) == 0'
+
+# 246. An account GitHub doesn't have.
+jq -n '[{data: {repositoryOwner: null}}]' >"${run_directory}/fixtures/starOwner/nobody.json"
+run_star "${data}" github model get nobody
+expect "246 (#626): an account GitHub doesn't have is named" error "${account_stopped}" \
+    'GitHub has no account named nobody that tester can see' text
+
+# 247. A name that can't be an account's is refused before any request is made of it.
+run_star "${data}" github model get no_such_account
+expect "247 (#626): a name that can't be an account's is refused" error "${account_stopped}" \
+    'no_such_account isn.t a GitHub account.s name' text
+
+# 248 to 250. A rate limit reading the organization, secondary, primary or a 429, is named as one, with how long to
+# wait when GitHub says, and asks for no access.
+for answer in '403 Forbidden|Retry-After: 60|You have exceeded a secondary rate limit|248|, for 60 seconds' \
+    '403 Forbidden|X-RateLimit-Remaining: 0|API rate limit exceeded|249|' \
+    '429 Too Many Requests|Retry-After: 30|Too many requests|250|, for 30 seconds'; do
+    IFS='|' read -r code header message number pause <<<"${answer}"
+    printf '%s\n' "HTTP/2.0 ${code}" "${header}" '' "{\"message\": \"${message}\"}" >"${remotes}/org-answer"
+    run_star "${data}" github model get NobleFactor
+    expect "${number} (#626): a rate limit reading the organization is named as one" error "${account_stopped}" \
+        "rate limit stopped the check reading the organization NobleFactor${pause}\\." text
+    check "${number} (#626): and asks for no access" bash -c "! grep -q 'must grant' '${run_directory}/errors'"
+done
+
+# 255. A rate limit that gives its reset time and no Retry-After names that time.
+printf '%s\n' "HTTP/2.0 403 Forbidden" "X-RateLimit-Remaining: 0" "X-RateLimit-Reset: 1893456000" '' \
+    '{"message": "API rate limit exceeded"}' >"${remotes}/org-answer"
+run_star "${data}" github model get NobleFactor
+expect "255 (#626): a rate limit reading the organization names the reset time GitHub gives" error "${account_stopped}" \
+    'rate limit stopped the check reading the organization NobleFactor, until 20(29-12-31|30-01-01) ' text
+expect "255 (#626): and says to rerun after it" error "" 'rerun star github model get after that\.' text
+rm -f -- "${remotes}/org-answer"
+
+# 251 to 254. token make runs the access check before any request of its own: a name that can't be an account's, no
+# login, and GitHub not reached each stop it before it looks the account up, and the check comes first when it does.
+declare -r no_owner='([$calls[] | select(any(.[]; test("starOwner")))] | length) == 0'
+run_star "${data}" github token make no_such_account --vault kv-acme-test
+expect "251 (#626): token make refuses a name that can't be an account's before any request of its own" error \
+    "${no_owner}" 'no_such_account isn.t a GitHub account.s name' text
+printf '%s\n' "You are not logged into any GitHub hosts. To log in, run: gh auth login" >"${auth}"
+run_star "${data}" github token make Acme --vault kv-acme-test
+expect "252 (#626): token make with no login says so before any request of its own" error "${no_owner}" \
+    'not signed in to github.com with gh' text
+failed_login "${api}: dial tcp: lookup api.github.com: no such host"
+run_star "${data}" github token make Acme --vault kv-acme-test
+expect "253 (#626): token make with GitHub not reached says so before any request of its own" error "${no_owner}" \
+    'can.t be reached from this machine' text
+rm -f -- "${auth}"
+refuses
+run_star "${data}" github token make Acme --vault kv-acme-test
+expect "254 (#626): token make checks the login before it looks the account up" error \
+    '[$calls[] | if .[0] == "auth" then "auth" elif any(.[]; test("starOwner")) then "owner" else empty end] as $o
+        | ($o | index("auth")) != null and ($o | index("auth")) < ($o | index("owner"))' \
+    'tester cannot see the organization Acme' text
+rm -f -- "${remotes}/org-answer"
+
+report_cases

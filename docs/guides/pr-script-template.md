@@ -48,7 +48,7 @@ For a [design schedule](../engineering/work-organization.md#design-schedules), p
 5. Commits with `git commit --file=-` from a here-document, which runs the repository's hooks.
 6. Pushes the branch with `git push --set-upstream origin HEAD`.
 7. Opens the pull request with `gh pr create`, unless the branch already has an open one, which the push has just updated.
-8. Waits until GitHub shows the pushed commit as the pull request's head and lists every check CI runs on it, then waits for the checks with `gh pr checks --watch --fail-fast`, which returns when every check on the pull request has finished, or fails at the first one that fails. Watched any sooner, the checks can be the previous commit's, or none at all.
+8. Waits until GitHub shows the pushed commit as the pull request's head and lists every check CI runs on it, then waits for the checks with `gh pr checks --watch --fail-fast`, which returns when every check on the pull request has finished, or fails at the first one that fails. Watched any sooner, the checks can be the previous commit's, or none at all. GitHub lists a job that needs others, as this repository's `test-macos` needs the two Macs' parts, only once they have ended, so the script waits for that check, and watches, again.
 
 Below a horizontal rule, the description says it was written with AI assistance and ends with the sign-off lines, as [rule 2](#rules) says. A `Closes #<n>` line names each issue the change completes, and GitHub closes those issues when the pull request merges into the default branch. Run again after a failure, the script skips the commit it already made and finishes the rest.
 
@@ -103,25 +103,27 @@ Assisted-by: <host> (<model ID>)
 EOF
 fi
 
-# GitHub takes a few seconds to show a push. Wait until the pull request's head is the pushed
-# commit and every check CI runs is listed for it, so the watch follows this commit's checks.
+# watch_checks waits until the pull request's head is the pushed commit and every check named is listed for it, so that
+# the watch follows this commit's checks: GitHub takes a few seconds to show a push.
 head="$(git rev-parse HEAD)"
-checks='[<checks>]'
-for ((i = 0; i < 60; i++)); do
-    if [[ "$(gh pr view --json headRefOid,statusCheckRollup \
-        --jq ".headRefOid == \"${head}\" and (${checks} - [.statusCheckRollup[].name] | length) == 0")" == true ]]; then
-        break
-    fi
-    sleep 5
-done
-((i < 60)) || {
+function watch_checks {
+    local checks="$1" i
+    for ((i = 0; i < 60; i++)); do
+        if [[ "$(gh pr view --json headRefOid,statusCheckRollup \
+            --jq ".headRefOid == \"${head}\" and (${checks} - [.statusCheckRollup[].name] | length) == 0")" == true ]]; then
+            gh pr checks --watch --fail-fast
+            return
+        fi
+        sleep 5
+    done
     echo 'GitHub has not shown the pushed commit and its checks after five minutes.' >&2
     exit 1
 }
-gh pr checks --watch --fail-fast
+watch_checks '[<checks>]'
+watch_checks '[<checks that need others>]'
 ```
 
-Replace `<checks>` with the names of the checks CI runs on a pull request, as JSON strings. In this repository they are `"quality-gate","test-macos","test-windows (windows-11-arm)","test-windows (windows-2025)"`.
+Replace `<checks>` with the names of the checks that start with the push, as JSON strings, and `<checks that need others>` with those whose jobs wait for others, or leave its line out where there are none. In this repository they are `"quality-gate","test-macos-part (1)","test-macos-part (2)","test-windows (windows-11-arm)","test-windows (windows-2025)"`, and `"test-macos"`.
 
 <a id="what-finish-does"></a>
 

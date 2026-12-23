@@ -1,7 +1,7 @@
 ---
 title: "Model command decisions"
 status: draft
-updated: 2026-11-21
+updated: 2026-12-22
 ---
 
 # Model command decisions
@@ -152,7 +152,7 @@ Scope: the model record, get, backup, diff, apply and restore, in organizations 
 
 **Consequence:** Get reads the account's Triage workflow template, the secret listings of each binding, and its current backup. A backup keeps a recorded locator while GitHub holds the secret everywhere, and drops a secret GitHub doesn't hold everywhere, so restoring that backup is refused until the secret is set again.
 
-Evidence: [#451's plan, § 5.1](../../plans/feature/451-credentials.md#the-token-record), and the cases 195 to 205 in `tests/Test-StarGitHub`.
+Evidence: [#451's plan, § 5.1](../../plans/feature/451-credentials.md#the-token-record), and the cases 195 to 205 in `tests/Test-StarGitHub-6`.
 
 ```yaml
 id: MODEL-007
@@ -181,7 +181,7 @@ This amends [MODEL-005](#model-005) in part. MODEL-005 stays as recorded: token 
 
 **Consequence:** Apply and restore depend on `az` and an Azure sign-in when a source names a vault, and refuse, naming `az login`, when there is none. A model's token record can name a vault secret, and a backup keeps that locator ([MODEL-007](#model-007)).
 
-Evidence: [#451's plan, § 5.3](../../plans/feature/451-credentials.md#vault-sources), and the cases 206 to 210 in `tests/Test-StarGitHub`.
+Evidence: [#451's plan, § 5.3](../../plans/feature/451-credentials.md#vault-sources), and the cases 206 to 210 in `tests/Test-StarGitHub-6`.
 
 ```yaml
 id: MODEL-008
@@ -208,7 +208,7 @@ Scope: the token command, for organizations and user accounts.
 
 **Consequence:** Making an organization's token takes three runs and two clicks; a user account's, two runs and the token page. A lost key is replaced by generating a new one on the app's page and storing it with `--from`.
 
-Evidence: [#451's plan, § 5.4](../../plans/feature/451-credentials.md#making-a-token), and the cases 211 to 220 in `tests/Test-StarGitHub`.
+Evidence: [#451's plan, § 5.4](../../plans/feature/451-credentials.md#making-a-token), and the cases 211 to 220 in `tests/Test-StarGitHub-6`.
 
 ```yaml
 id: MODEL-009
