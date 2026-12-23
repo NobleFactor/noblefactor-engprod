@@ -3,7 +3,7 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 
 # Agentic developer workstation
@@ -298,7 +298,7 @@ The hosts discover the following paths on the workstation.
 | Codex | `$HOME/.codex/AGENTS.md` | `$HOME/.codex/skills/<name>`, one link for each skill, because Codex keeps its own `.system` folder there |
 | OpenCode | `$HOME/.config/opencode/AGENTS.md` | `$HOME/.config/opencode/skills`, one link for the whole folder |
 
-A test on 2026-12-09 ran a hand-built copy of this layout with agy 1.5.18, Claude Code 2.1.339, Codex 0.174.0, and OpenCode 2.5.0. Each host, started in an empty folder, listed the shared findings skill, then named `report-findings`. Antigravity, Claude Code, and OpenCode also quoted the shared rules file. The test didn't check Codex with that file, because Codex's user rules file came from the personal layer at the time. The test used direct links to `$HOME/.config/agents`. On December 11, 2026, the Owner deployed the earlier writing-skill revision (`43a8b036`) on the Mac. The deploy completed healthy and installed the writing-skill links. The [delivery record](../plans/doc/599-documentation-guidance.md#required-completion-milestones) records that run. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) covers the findings and Owner-script skills after deployment. The Owner runs `make test-codex` after each deploy ([#729](https://github.com/NobleFactor/noblefactor-engprod/issues/729)). It starts a fresh, read-only Codex session in an empty folder and fails unless the session loaded the shared rules and every shared skill, and no retired skill.
+A test on 2026-12-09 ran a hand-built copy of this layout with agy 1.5.18, Claude Code 2.1.339, Codex 0.174.0, and OpenCode 2.5.0. Each host, started in an empty folder, listed the shared findings skill, then named `report-findings`. Antigravity, Claude Code, and OpenCode also quoted the shared rules file. The test didn't check Codex with that file, because Codex's user rules file came from the personal layer at the time. The test used direct links to `$HOME/.config/agents`. On December 11, 2026, the Owner deployed the earlier writing-skill revision (`43a8b036`) on the Mac. The deploy completed healthy and installed the writing-skill links. The [delivery record](../plans/doc/599-documentation-guidance.md#required-completion-milestones) records that run. [Four-host verification (#690)](https://github.com/NobleFactor/noblefactor-engprod/issues/690) covers the findings and Owner-script skills after deployment. The Owner runs `make test-codex` after each deploy ([#729](https://github.com/NobleFactor/noblefactor-engprod/issues/729)). It starts a fresh, read-only Codex session in an empty folder and fails unless the session loaded the shared rules and every shared skill, and none of the retired skills the test names.
 
 writ deploys each of these links as a link to the layer's own copy of it, so a host reads the shared folder inside the base layer's clone, not `$HOME/.config/agents`. While only the base layer supplies the folder, the two hold the same files. A team or personal layer that adds a skill or replaces the rules file changes `$HOME/.config/agents` but not what the hosts read, until writ deploys a layer's link as the link itself. Until then, every rule and skill that the hosts must load goes in the base layer.
 

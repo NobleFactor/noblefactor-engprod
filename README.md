@@ -1,7 +1,7 @@
 ---
 title: "noblefactor-engprod"
 description: "NobleFactor engineering process, standards and deployed base-layer tools"
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 
 # noblefactor-engprod
@@ -78,7 +78,7 @@ Verify the installed product's supported registration/deployment syntax rather t
 
 Use the repository's `Makefile` targets for its checks and tests. `make check` runs the gates and the tests at once, `make test` runs the scripts under `tests/` and the Go tests at once, and `make build PLATFORM=all` builds for every platform at once; `JOBS=1` runs everything one at a time. `make test HOSTS="<host> <host>"` tests every host named at once. [CI](.github/workflows/ci.yaml) runs `make check` on Linux, the tests `make test` runs on two Macs at once, each with half of the scripts, and PowerShell tests on Windows arm64/amd64. Preserve the `quality-gate` check name required by protection policy.
 
-After each `writ deploy`, run `make test-codex`. It starts a fresh, read-only Codex session in an empty folder and fails unless the session loads the shared rules and every shared skill, and no retired skill. It needs a signed-in Codex, so neither `make check` nor CI runs it.
+After each `writ deploy`, run `make test-codex`. It starts a fresh, read-only Codex session in an empty folder and fails unless the session loads the shared rules and every shared skill, and none of the retired skills the test names. It needs a signed-in Codex, so neither `make check` nor CI runs it.
 
 [The frontmatter checker](.github/scripts/Test-Frontmatter.sh) is the reference implementation for the shared document families. Repositories adopting that gate use the same script. Spelling, shell/Starlark checks and tests follow the current `Makefile` and CI configuration.
 
