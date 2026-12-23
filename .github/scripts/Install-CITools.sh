@@ -45,10 +45,16 @@ usage() {
     exit 64
 }
 
+# download saves a URL to a file. Each try has a time limit, since retrying handles a download that fails, not one that
+# stalls: devlore-cli's gate once hung for more than 20 minutes on one (devlore-cli#439).
+download() {
+    curl -sSfL --retry 3 --retry-all-errors --connect-timeout 15 --max-time 120 -o "$2" "$1"
+}
+
 # fetch downloads a URL to a file and checks the file against its SHA-256.
 fetch() {
     local url="$1" file="$2" digest="$3"
-    curl -sSfL --retry 3 -o "${file}" "${url}"
+    download "${url}" "${file}"
     printf '%s  %s\n' "${digest}" "${file}" | sha256sum --check --strict
 }
 
@@ -76,9 +82,12 @@ install_tool() {
             codespell --version
             ;;
         psscriptanalyzer)
+            # Install-PSResource ships with PowerShell 7.4 and later, with the PowerShell Gallery already registered.
+            # The older module installer once found no gallery in devlore-cli's CI (devlore-cli#1110).
             env PSSCRIPTANALYZER_VERSION="${PSSCRIPTANALYZER_VERSION}" pwsh -NoProfile -NonInteractive -Command '
                 $ErrorActionPreference = "Stop"
-                Install-Module PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION -Scope CurrentUser -Force
+                Install-PSResource -Name PSScriptAnalyzer -Version $env:PSSCRIPTANALYZER_VERSION `
+                    -Repository PSGallery -TrustRepository -Scope CurrentUser
                 $module = Get-Module -ListAvailable PSScriptAnalyzer | Where-Object Version -EQ $env:PSSCRIPTANALYZER_VERSION
                 "PSScriptAnalyzer $($module.Version)"'
             ;;
@@ -99,8 +108,9 @@ install_tool() {
             ;;
         star)
             # install.sh installs the release DEVLORE_VERSION names in its environment, and the newest without it.
-            curl -sSfL --retry 3 "https://raw.githubusercontent.com/NobleFactor/devlore-cli/${DEVLORE_VERSION}/install.sh" |
-                env DEVLORE_VERSION="${DEVLORE_VERSION}" bash
+            download "https://raw.githubusercontent.com/NobleFactor/devlore-cli/${DEVLORE_VERSION}/install.sh" \
+                "${work}/install.sh"
+            env DEVLORE_VERSION="${DEVLORE_VERSION}" bash "${work}/install.sh"
             star version --output value --silent
             ;;
     esac
