@@ -1,7 +1,7 @@
 ---
 title: "Issue attributes"
 status: draft
-updated: 2026-11-20
+updated: 2026-12-22
 ---
 
 <a id="2-attributes"></a>
@@ -96,7 +96,7 @@ Declining an issue during triage follows this same contract. Collection closure 
 
 ## 4. Validation and sweep
 
-The sweep contract checks open issues for missing Area, missing Evidence of completion except on Scenarios, invalid Severity, Resolution on an open issue, conflicting attribute labels and invalid use of `good first issue`. It also checks classification and collection structure.
+The sweep contract checks open issues for missing Area, missing Evidence of completion except on Scenarios, invalid Severity, Resolution on an open issue, conflicting attribute labels and invalid use of `good first issue`. It also checks classification and collection structure. An open issue that has no home and isn't in Triage is a fault too, whatever its type, because it missed its intake or lost its row. A Schedule's or a Scenario's own issue is exempt.
 
 Epics and Features are permitted in Backlog and prohibited in Schedules and Scenarios. An issue has at most one Backlog, Schedule or Scenario home across the account, with a temporary Triage fault row allowed under the [placement rule](../../issue-standards.md#placement). It belongs to at most one Schedule or Scenario.
 

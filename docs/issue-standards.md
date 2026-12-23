@@ -2,7 +2,7 @@
 title: "Issue standards"
 type: Process
 status: Approved
-updated: 2026-12-15
+updated: 2026-12-22
 ---
 
 <a id="issue-standards"></a>
@@ -237,10 +237,11 @@ The sweep reads open work against the account's live model. It reports faults ra
 | Dependency order | An open prerequisite on the same Schedule precedes the blocked Step |
 | First-issue label | Good first issue only on Task/Bug |
 | Membership | At most one Backlog/Schedule/Scenario home; a temporary Triage fault row is allowed |
+| Home | A Backlog/Schedule/Scenario home, or a Triage row until triage gives one; a Schedule's or Scenario's own issue is exempt |
 
 Triage exempts Type/parent validation while classification is pending. A Scenario finding receives only the two structural checks described above. A model type without a valid level/collection description is a model fault; model get stops on it, and diff/apply report the model difference.
 
-The sweep adds a Triage row beside the existing home and comments with the violated rule. It removes no row, blocks no filing and repairs no classification. Triage resolves the fault and removes its row. The automation design calls for a daily account-level run using intake credentials; the command's existence alone does not establish that a scheduled workflow is deployed. Its dry run currently reads nothing and does not prove live behavior.
+The sweep adds a Triage row beside the existing home and comments with the violated rule. It removes no row, blocks no filing and repairs no classification. Triage resolves the fault and removes its row. `.github/workflows/triage-sweep.yml` in noblefactor-engprod runs it every day for NobleFactor with the intake credentials, and another account's `.github` repository calls that workflow for its own account. A sweep that fails raises an alert, one issue assigned to the Owner, which closes when a sweep passes. Its dry run currently reads nothing and does not prove live behavior.
 
 ### 6.2. Supported operations
 

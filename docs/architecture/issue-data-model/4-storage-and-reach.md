@@ -80,6 +80,7 @@ The diagram shows responsibilities and data access. It does not grant the CLI, a
 | PR and community-health templates | Account `.github` repository |
 | Installed intake workflow | Each participating repository's `.github/workflows/triage.yml` |
 | Installed credentials check | Each participating repository's `.github/workflows/credentials-check.yml`, which calls noblefactor-engprod's own `credentials-check.yml`, and the credentials-check steps of its Triage workflow and of any job that ends with them, which check out noblefactor-engprod's `workflow-templates/` at `develop`. Both run noblefactor-engprod's script and configuration, and the repository holds a copy of neither ([ACCESS-009](4-storage-and-reach.decisions.md#access-009)) |
+| Daily Triage sweep | noblefactor-engprod's `.github/workflows/triage-sweep.yml`, which runs for NobleFactor and which another account's `.github` repository calls on a schedule of its own |
 | Credential incidents | Issues labeled `token-alert` in the repository whose token failed |
 | Intake destination | Repository variable `TRIAGE_PROJECT_URL` |
 | Model backup | `model.yaml` in the account's `.github` repository |
