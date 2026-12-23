@@ -208,22 +208,15 @@ expect "10: the two-types fault names both type labels" ok "${entry} ${faulted}"
     faulted("test-user/personal#4"; "two-types")
     and ([entry("test-user/personal#4").faults[] | select(.rule == "two-types") | .message] | .[0] | test("task") and test("bug"))'
 
-# 10b. The daily sweep signs in with a GitHub App's token (#738). It holds permissions, not scopes, and gh lists none for
-# it, so the check of scopes passes it. A login that lists its scopes is still checked, as part 6's cases show.
-mv -- "${run_directory}/bin/gh" "${run_directory}/bin/gh-stand-in"
-cat >"${run_directory}/bin/gh" <<'GH'
-#!/usr/bin/env bash
-if [[ "$1 $2" == "auth status" ]]; then
-    printf '%s\n' 'github.com' '  ✓ Logged in to github.com account star[bot] (GH_TOKEN)' '  - Active account: true' \
-        '  - Git operations protocol: https' '  - Token: ghs_************************************'
-    exit 0
-fi
-exec "${0%/*}/gh-stand-in" "$@"
-GH
-chmod +x "${run_directory}/bin/gh"
+# 10b. The daily sweep signs in with a GitHub App's token (#738), which lists no scopes. Part 6's cases 262 on cover the
+# check of what an app and a token hold (#741).
+printf 'installation NobleFactor 2791147 noblefactor-automation\n' >"${run_directory}/remotes/installations"
+signs_in 'noblefactor-automation[bot]' GH_TOKEN
+grants
 run_star "${data}" github triage sweep NobleFactor
 expect "10b: the sweep runs with a GitHub App's token, which lists no scopes (#738)" ok 'length > 0'
-mv -- "${run_directory}/bin/gh-stand-in" "${run_directory}/bin/gh"
+signs_out
+rm -f -- "${run_directory}/remotes/installations"
 
 # 11. backup writes the model get returns into the account's .github repository through a pull request on
 # doc/model-<date>, merged, with nothing asked, its comments recording the checks and the merge (#426). It merges

@@ -29,6 +29,11 @@ declare -r extension_name=com.noblefactor.ops.GitHub
 extension_source="${XDG_DATA_HOME}/devlore/star/extensions/${extension_name}"
 declare -r extension_source
 
+# What the daily credentials check proves a token or an app has, which the check star's commands make must ask no more than
+# (#741).
+credentials_config="$(cd "$(dirname "$0")/../workflow-templates" && pwd)/credentials-check.json"
+declare -r credentials_config
+
 ###########
 # Functions
 ###########
@@ -273,6 +278,44 @@ function same_text {
 #   - 0 when none is there; 1 otherwise.
 function no_model_cached {
     [[ -z "$(find "${cache_home}" -name '*model*' 2>/dev/null)" ]]
+}
+
+# signs_in signs the stand-in's gh in as an account until signs_out, with the scopes given, as a login or a classic token
+# has, or with none listed, as an app's token has: an app holds what grants gives it (#741).
+#
+# Parameters:
+#   - `$1`: the account; an app's ends in [bot].
+#   - `$2`: where gh found the token: keyring, or the variable that holds it.
+#   - `$3`: its scopes, comma-separated; left out, gh lists none.
+#
+# Returns:
+#   - 0, the sign-in written.
+function signs_in {
+    local -a scopes=()
+    [[ $# -lt 3 ]] || scopes=("  - Token scopes: '${3//,/\', \'}'")
+    printf '%s\n' "github.com" "  ✓ Logged in to github.com account $1 ($2)" "  - Active account: true" \
+        "  - Git operations protocol: https" "${scopes[@]}" >"${run_directory}/remotes/auth-status"
+}
+
+# grants gives every installed app the permissions of credentials-check.json, which the daily credentials check proves,
+# changed by a jq program: the default changes nothing, and `del(.members)` takes one away (#741).
+#
+# Parameters:
+#   - `$1`: the jq program; optional.
+#
+# Returns:
+#   - 0, the permissions written.
+function grants {
+    jq "${1:-.}" <<<"$(jq .organization.permissions "${credentials_config}")" \
+        >"${run_directory}/remotes/app-permissions.json"
+}
+
+# signs_out ends what signs_in and grants set: the stand-in's gh is signed in as tester again, with every scope.
+#
+# Returns:
+#   - 0.
+function signs_out {
+    rm -f -- "${run_directory}/remotes/auth-status" "${run_directory}/remotes/app-permissions.json"
 }
 
 # run_star runs one star command against a case's extension and the stand-in gh, outside any git tree, so that no
@@ -1189,7 +1232,8 @@ function respond {
 # the repository. A path none of these answers is left to the fixtures below.
 # star github token make's reads (#451): a manifest's code exchanged for its app, from ${GH_REMOTES}/manifest-codes as
 # `code <code> <id> <slug>`, each code good once; an organization's installations, from ${GH_REMOTES}/installations as
-# `installation <organization> <app id> <slug>`; and the user a token belongs to, with its scopes and expiry, from
+# `installation <organization> <app id> <slug>`, each with the permissions of ${GH_REMOTES}/app-permissions.json, or refused
+# while ${GH_REMOTES}/installations-refused exists (#741); and the user a token belongs to, with its scopes and expiry, from
 # ${GH_REMOTES}/tokens as `token <value> <login> <scopes,comma-separated> <expiry>`, when GH_TOKEN is one of them.
 if [[ "${method} ${rest_path}" =~ ^POST\ app-manifests/([^/]+)/conversions$ ]]; then
     code="${BASH_REMATCH[1]}"
@@ -1204,9 +1248,21 @@ fi
 if [[ "${method} ${rest_path}" =~ ^GET\ orgs/([^/]+)/installations ]]; then
     account="${BASH_REMATCH[1]}"
     [[ ! -e "${GH_REMOTES}/installations-unavailable" ]] || respond "503 Service Unavailable" '{"message":"try again"}'
+    if [[ -e "${GH_REMOTES}/installations-refused" ]]; then
+        printf 'gh: Resource not accessible by integration (HTTP 403)\n' >&2
+        respond "403 Forbidden" '{"message": "Resource not accessible by integration"}'
+    fi
+    if jq -e '.[0].data.repositoryOwner.__typename == "User"' "$(fixture "starOwner/${account}.json")" >/dev/null 2>&1; then
+        printf 'gh: Not Found (HTTP 404)\n' >&2
+        respond "404 Not Found" '{"message": "Not Found"}'
+    fi
+    granted='{}'
+    [[ ! -f "${GH_REMOTES}/app-permissions.json" ]] || granted="$(<"${GH_REMOTES}/app-permissions.json")"
     respond "200 OK" "$(awk -v o="${account}" '$1 == "installation" && $2 == o { print $3, $4, ($5 ? $5 : o), ($6 ? $6 : "Organization"), $7 }' \
-        "${GH_REMOTES}/installations" 2>/dev/null | jq -R -s -c '[split("\n")[] | select(. != "") | split(" ")
-            | {app_id: (.[0] | tonumber), app_slug: .[1], account: {login: .[2]}, target_type: .[3]}
+        "${GH_REMOTES}/installations" 2>/dev/null | jq -R -s -c --argjson granted "${granted}" --arg o "${account}" '
+        [split("\n")[] | select(. != "") | split(" ")
+            | {app_id: (.[0] | tonumber), app_slug: .[1], account: {login: .[2]}, target_type: .[3], permissions: $granted,
+                html_url: "https://github.com/organizations/\($o)/settings/installations/\(.[0])"}
                 + (if (.[4] // "") == "" then {} else {client_id: .[4]} end)] | {total_count: length, installations: .}')"
 fi
 # Organization Actions variables persist between commands. Each case can simulate a successful write that GitHub
@@ -1474,6 +1530,17 @@ operation_kind="${BASH_REMATCH[1]}" operation="${BASH_REMATCH[2]}"
 login="" owner="" name=""
 [[ "${query}" =~ login:[[:space:]]*\"([^\"]+)\" ]] && login="${BASH_REMATCH[1]}"
 [[ "${query}" =~ repository\(owner:[[:space:]]*\"([^\"]+)\",[[:space:]]*name:[[:space:]]*\"([^\"]+)\" ]] && owner="${BASH_REMATCH[1]}" name="${BASH_REMATCH[2]}"
+
+# GitHub refuses a query that names a team's fields to a token without read:org, whatever the query would find (#741). An
+# app's token lists no scopes, and is held to its permissions instead.
+if [[ "${query}" =~ (^|[^A-Za-z])teams?\( ]] && grep -q 'Token scopes:' "${GH_REMOTES}/auth-status" 2>/dev/null &&
+    ! grep -Eq "Token scopes:.*'(read|write|admin):org'" "${GH_REMOTES}/auth-status"; then
+    refusal="Your token has not been granted the required scopes to execute this query. The 'slug' field requires one of the "
+    refusal+="following scopes: ['read:org', 'read:discussion']."
+    jq -cn --arg m "${refusal}" '{errors: [{type: "INSUFFICIENT_SCOPES", message: $m}]}'
+    printf 'gh: %s\n' "${refusal}" >&2
+    exit 1
+fi
 
 # The schedule commands' GitHub (#438): the world, read and changed through world.jq.
 if [[ "${operation}" == starViewer || "${operation}" == starStep* ]]; then

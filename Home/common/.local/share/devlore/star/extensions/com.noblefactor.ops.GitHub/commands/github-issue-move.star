@@ -932,7 +932,8 @@ def run(_command, ctx):
         fail("--beat goes with --scenario, and it was not given")
     if beat == None and scenario_key != "":
         fail("--scenario needs --beat: the step of the walk at which the item turned up, 0 before its first")
-    check_access(_COMMAND, scopes = ["project"], dry_run = ctx.dry_run)
+    named = [k for k in keys + [schedule_key, scenario_key] if k]
+    check_access(_COMMAND, "write", accounts = [k.split("/")[0] for k in named], dry_run = ctx.dry_run)
 
     if schedule_key != "":
         return _onto_schedule(parse_key(schedule_key), keys, after, blockers, assignee, reason)

@@ -4,8 +4,9 @@
 # Copyright (c) 2026 Noble Factor. All rights reserved.
 
 # Test-StarGitHub-6 - Tests the com.noblefactor.ops.GitHub star extension against a stand-in gh, part 6 of 6, cases 195
-# to 255 and 258 to 261: the token each account's Triage workflow signs in with, and star github token make, which makes
-# it (#451); an organization's App and its public ID (#688); and the access check every command makes first (#621, #626)
+# to 255 and 258 to 277: the token each account's Triage workflow signs in with, and star github token make, which makes
+# it (#451); an organization's App and its public ID (#688); and the access check every command makes first (#621, #626),
+# with everything each kind of work needs of a sign-in (#741)
 
 [[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
     printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
@@ -469,8 +470,7 @@ check "231 (#621): the token appears nowhere in the message" \
 rm -f -- "${auth}"
 
 # 232 (#621). A missing scope is named, as before.
-printf '%s\n' "github.com" "  ✓ Logged in to github.com account tester (keyring)" "  - Active account: true" \
-    "  - Git operations protocol: https" "  - Token scopes: 'repo'" >"${auth}"
+signs_in tester keyring repo,read:org
 run_star "${data}" github model get NobleFactor
 expect "232 (#621): a missing scope is named" error "${stopped}" 'lacks the scope .* needs: read:project' text
 expect "232 (#621): its fix adds the scope" error "" 'gh auth refresh --hostname github.com --scopes read:project' text
@@ -612,5 +612,193 @@ expect "254 (#626): token make checks the login before it looks the account up" 
         | ($o | index("auth")) != null and ($o | index("auth")) < ($o | index("owner"))' \
     'tester cannot see the organization Acme' text
 rm -f -- "${remotes}/org-answer"
+
+# 262 to 277 (#741). Before a command reads or writes anything, the check holds its sign-in to everything its kind of work
+# needs, names all that is missing at once, and says how to add it. An app's token lists no scopes, so the check reads
+# what the organization granted the app.
+app='noblefactor-automation[bot]'
+printf 'installation NobleFactor 2791147 noblefactor-automation\n' >"${remotes}/installations"
+declare -r before_reads='([$calls[] | select(.[0] == "api" and .[1] != "rate_limit"
+    and (any(.[]; test("starOwner|^orgs/[^/]+/installations")) | not))] | length) == 0'
+
+# 262. A user account's classic token, with the scopes the daily credentials check proves and no others, runs the sweep.
+# It needs no read:org: star asks a user account's projects for no teams, which GitHub refuses without it.
+user_scopes="$(jq -r '.user.scopes | join(",")' "${credentials_config}")"
+signs_in test-user GH_TOKEN "${user_scopes}"
+run_star "${data}" github triage sweep test-user
+expect "262 (#741): a user account's token with the scopes the daily check proves runs the sweep" ok 'length > 0'
+expect "262 (#741): its projects are asked for no teams" ok \
+    'any($calls[]; any(.[]; test("starProjects"))) and (any($calls[]; any(.[]; test("teams\\("))) | not)'
+
+# 263. The same token lacks read:org for an organization's issues: named, with where to add it to the token.
+run_star "${data}" github triage sweep NobleFactor
+expect "263 (#741): a token short of read:org is stopped before anything is read" error "${before_reads}" \
+    'The token in GH_TOKEN, test-user.s, lacks the scope star github triage sweep needs: read:org\.' text
+expect "263 (#741): its fix is on the token's own page" error "" \
+    'Add it: .*open https://github.com/settings/tokens, select the token, tick read:org, and select Update token' text
+
+# 264. A login that lacks several scopes has them all named at once, with the one command that adds them.
+signs_in tester keyring repo
+run_star "${data}" github triage sweep NobleFactor
+expect "264 (#741): every scope a login lacks is named at once" error "${before_reads}" \
+    'Your gh login as tester lacks the scopes star github triage sweep needs: read:org, project\.' text
+expect "264 (#741): one command adds them all" error "" \
+    'Add them: +gh auth refresh --hostname github.com --scopes read:org,project$' text
+
+for short in 'repo|read:org,project' 'read:org|repo,project' 'project|repo,read:org'; do
+    signs_in tester keyring "${short#*|}"
+    run_star "${data}" github triage sweep NobleFactor
+    expect "264 (#741): without ${short%%|*}, it alone is named" error "${before_reads}" \
+        "lacks the scope star github triage sweep needs: ${short%%|*}\\." text
+done
+
+# 265. An app with the permissions the daily credentials check proves runs the sweep, asking GitHub for them once.
+signs_in "${app}" GH_TOKEN
+grants
+run_star "${data}" github triage sweep NobleFactor
+expect "265 (#741): an app with the permissions the daily check proves runs the sweep" ok 'length > 0'
+expect "265 (#741): its permissions take one request" ok \
+    '([$calls[] | select(any(.[]; test("^orgs/NobleFactor/installations")))] | length) == 1'
+run_star "${data}" github plan link --all --repository NobleFactor/alpha
+check "265 (#741): and lacks nothing plan link needs" bash -c "! grep -q ' permissions > ' '${run_directory}/errors'"
+
+# 266. An app short of one permission, whichever it is, is stopped before anything is read, that one alone named.
+settings=https://github.com/organizations/NobleFactor/settings
+for short in 'del(.issues)|Repository permissions > Issues: Read and write' \
+    '.issues = "read"|Repository permissions > Issues: Read and write' \
+    'del(.metadata)|Repository permissions > Metadata: Read-only' \
+    'del(.issue_fields)|Organization permissions > Issue Fields: Read-only' \
+    'del(.issue_types)|Organization permissions > Issue Types: Read-only' \
+    'del(.members)|Organization permissions > Members: Read-only' \
+    '.organization_projects = "read"|Organization permissions > Projects: Read and write'; do
+    grants "${short%%|*}"
+    run_star "${data}" github triage sweep NobleFactor
+    expect "266 (#741): with ${short%%|*}, the app is stopped, and ${short#*|} named" error "${before_reads}" \
+        "^  ${short#*|}\$" text
+    check "266 (#741): with ${short%%|*}, nothing else is named" \
+        bash -c "[[ \"\$(grep -c ' permissions > ' '${run_directory}/errors')\" -eq 1 ]]"
+done
+expect "266 (#741): its fix is to set them on the app's page" error "" \
+    "1\\. Set and save them: ${settings}/apps/noblefactor-automation/permissions\$" text
+expect "266 (#741): and then to accept them on the installation's" error "" \
+    "2\\. Accept them for the organization: ${settings}/installations/2791147\$" text
+
+# 267. An app with nothing granted has every permission named at once.
+grants '{}'
+run_star "${data}" github triage sweep NobleFactor
+check "267 (#741): an app with nothing granted has all six named at once" \
+    bash -c "[[ \"\$(grep -c ' permissions > ' '${run_directory}/errors')\" -eq 6 ]]"
+
+# 268. An app that may not show its permissions: it needs Administration, and star names everything it needs, since it
+# can't tell what is missing.
+grants
+touch "${remotes}/installations-refused"
+run_star "${data}" github triage sweep NobleFactor
+expect "268 (#741): an app that can't show its permissions is told so" error "${before_reads}" \
+    'app noblefactor-automation can.t show which permissions it has in NobleFactor' text
+expect "268 (#741): and that showing them takes Administration" error "" \
+    '^  Organization permissions > Administration: Read-only$' text
+rm -f -- "${remotes}/installations-refused"
+
+# 269. An app the organization hasn't installed.
+signs_in 'other-app[bot]' GH_TOKEN
+run_star "${data}" github triage sweep NobleFactor
+expect "269 (#741): an app not installed on the organization is named, with where to install it" error \
+    "${before_reads}" 'https://github.com/apps/other-app/installations/new' text
+
+# 270. A user account's issues are never an app's to read.
+signs_in "${app}" GH_TOKEN
+run_star "${data}" github triage sweep test-user
+expect "270 (#741): an app is told a user account's issues take its classic token" error "${before_reads}" \
+    'A user account.s issues take its classic token, never an app' text
+
+# 271. Work that takes a person refuses an app before it writes.
+run_star "${data}" github model apply changed.json NobleFactor
+expect "271 (#741): model apply takes a person's sign-in" error "${before_reads}" \
+    'star github model apply takes a person.s sign-in, and this one is the app noblefactor-automation.s' text
+
+# 272. A workflow run's own token reaches no project.
+signs_in 'github-actions[bot]' GITHUB_TOKEN
+run_star "${data}" github triage sweep NobleFactor
+expect "272 (#741): a workflow run's own token is told it reaches no project" error "${before_reads}" \
+    'run.s own token reaches only its repository, never a project' text
+
+# 273. Every command makes the check, for what its kind of work needs, before it reads or writes anything: each stops,
+# naming every scope, for a login with none.
+git init --quiet "${run_directory}/work/clone"
+git -C "${run_directory}/work/clone" remote add origin https://github.com/NobleFactor/alpha.git
+printf 'body\n' >"${run_directory}/work/body.md"
+signs_in tester keyring ''
+key=NobleFactor/alpha#3
+made="--type Task --title t --area Product --parent NobleFactor/alpha#2 --body-file body.md --directory clone"
+reads='repo, read:org, read:project' writes_rows='repo, read:org, project' configures='repo, project, admin:org, workflow'
+tried=""
+while IFS='|' read -r command needs; do
+    read -r -a words <<<"${command}"
+    tried+="${words[0]} ${words[1]}"$'\n'
+    run_star "${data}" github "${words[@]}"
+    expect "273 (#741): star github ${words[0]} ${words[1]} checks for ${needs} first" error "${before_reads}" \
+        "lacks the scopes star github ${words[0]} [a-z]+ needs: ${needs}\\." text
+done <<COMMANDS
+issue open ${made}|${writes_rows}
+issue create ${made}|${writes_rows}
+issue close ${key} --resolution Declined --reason why|${writes_rows}
+issue reopen ${key} --reason why|${writes_rows}
+issue move ${key} --backlog --reason why|${writes_rows}
+schedule open NobleFactor/alpha s9 --area Product|${writes_rows}
+schedule create NobleFactor/alpha s9 --area Product|${writes_rows}
+schedule get ${key}|${reads}
+schedule list NobleFactor|${reads}
+schedule report NobleFactor/alpha|${reads}
+schedule close ${key}|${writes_rows}
+schedule reopen ${key} --reason why|${writes_rows}
+scenario open NobleFactor/alpha s9 --area Product|${writes_rows}
+scenario create NobleFactor/alpha s9 --area Product|${writes_rows}
+scenario get ${key}|${reads}
+scenario list NobleFactor|${reads}
+scenario close ${key} --reason why|${writes_rows}
+scenario reopen ${key} --reason why|${writes_rows}
+triage sweep NobleFactor|${writes_rows}
+plan link --all --repository NobleFactor/alpha|${reads}
+model get NobleFactor|${reads}
+model diff noblefactor.json NobleFactor|${reads}
+model backup NobleFactor|${reads}
+model apply changed.json NobleFactor|${configures}
+model restore NobleFactor|${configures}
+token make NobleFactor --vault kv-acme-test|repo, admin:org
+COMMANDS
+registered="$(sed -n 's/^  - name: github\.\([a-z]*\)\.\([a-z]*\)$/\1 \2/p' "${extension_source}/extension.yaml" | sort)"
+check "273 (#741): and no command the extension registers is left out" same_text "${registered}" "$(sort <<<"${tried%$'\n'}")"
+
+# 274. A person's sign-in makes no request for the check that it didn't make before: its scopes come with the login's
+# status, and the rate limit's is the only other.
+signs_out
+run_star "${data}" github triage sweep NobleFactor
+expect "274 (#741): a login with every scope is checked with the login's status and the rate limit alone" ok \
+    '$calls[0][0:2] == ["auth", "status"] and $calls[1][0:2] == ["api", "rate_limit"]
+        and ($calls[2] | any(.[]; test("starOwner"))) and ($calls[3] | any(.[]; test("starOwner")) | not)'
+
+# 275. When GitHub still doesn't give an account's projects, the command stops with GitHub's words, and guesses no scope.
+make_extension "${run_directory}/data-refused"
+jq -n '[{errors: [{type: "FORBIDDEN", message: "Something GitHub alone knows."}]}]' |
+    override "${run_directory}/data-refused" starProjects/test-user.json
+run_star "${run_directory}/data-refused" github triage sweep test-user
+expect "275 (#741): projects GitHub refuses are named with its own words" error "" \
+    'test-user.s projects can.t be read\. GitHub said: Something GitHub alone knows\.' text
+check "275 (#741): and no scope is guessed at" bash -c "! grep -q 'read:project' '${run_directory}/errors'"
+
+# 276. A new app is made with the permissions the daily credentials check proves.
+check "276 (#741): the new app's manifest asks for what the daily check proves" jq -en \
+    --slurpfile made "${extension_source}/templates/automation-app.json" --slurpfile proved "${credentials_config}" \
+    '$made[0].default_permissions == $proved[0].organization.permissions'
+
+# 277. The guide's steps for making an app by hand name every permission the daily credentials check proves.
+guide="$(sed -n '/^## 5\. /,/^## 6\. /p' "$(dirname "$0")/../docs/reference/issue-tracking-credentials.md")"
+check "277 (#741): the guide names every permission the daily check proves" jq -en --arg guide "${guide}" \
+    --slurpfile proved "${credentials_config}" '
+    {contents: "Contents", issues: "Issues", metadata: "Metadata", pull_requests: "Pull requests", members: "Members",
+        organization_projects: "Projects", organization_administration: "Administration", issue_fields: "Issue Fields",
+        issue_types: "Issue Types"} as $names
+    | all($proved[0].organization.permissions | keys[]; $names[.] as $name | $name != null and ($guide | contains($name)))'
 
 report_cases

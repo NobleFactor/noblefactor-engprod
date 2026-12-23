@@ -1,7 +1,7 @@
 ---
 title: "Issue storage and access decisions"
 status: draft
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Issue storage and access decisions
@@ -217,4 +217,31 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: "2026-12-19"
 recorded_at: "2026-12-23T03:56:52Z"
+```
+
+<a id="access-010"></a>
+
+## 10. Check everything an operation needs before it starts, from one list
+
+Every `star github` command, the daily Triage sweep among them, checks before its first read or write that its sign-in has every scope or permission its kind of work needs. It names all that is missing at once, with the steps that add it. What each kind of work needs is one list, `NEEDS` in the extension's `commands/access.star`. The daily credentials check proves the same scopes and permissions ahead of the work, and a new app is made with them. The tests fail when either falls short of the list, or when a command is registered without the check.
+
+Scope: the `star github` commands, the daily sweep, the daily credentials check, and the app `star github token make` creates. `git deliver-pr` makes its own requests and isn't covered; [#742](https://github.com/NobleFactor/noblefactor-engprod/issues/742) has it run the same check.
+
+**Reason:** The daily sweep failed on its first run in each account, each time for a permission nothing had checked. The app couldn't read issue types, and a user account's token met a query that needs `read:org`. Each command had named its own scopes and left out those a `gh` login always has, which a token may lack, and nothing looked at an app's permissions.
+
+**Alternatives:** Giving a user account's token `read:org` was rejected: a user account has no teams, so star no longer asks for them. Reporting GitHub's first refusal was rejected: it finds one gap at a time, and some only after a write. Leaving each command its own list was rejected: two commands had none.
+
+**Consequence:** An app needs Administration, read-only, in its organization, to show what it was granted, and its check takes one more request. A command that makes a new kind of request needs its permission added to the list. No check can tell that a permission is missing from the list itself, so a change to it is run with each account's own sign-in before it merges.
+
+Evidence: the Owner's direction on 2026-12-23, recorded in [#741](https://github.com/NobleFactor/noblefactor-engprod/issues/741) with both failed runs, and `tests/Test-StarGitHub-6`, cases 262 to 277.
+
+```yaml
+id: "ACCESS-010"
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-23"
+recorded_at: "2026-12-23T20:01:24Z"
 ```

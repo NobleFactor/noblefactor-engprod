@@ -14,7 +14,7 @@
 load("commands/access.star", "check_access")
 load("commands/model.star", "refuse_dry_run")
 load("commands/records.star", "fetch", "records")
-load("commands/scheme.star", "canonical_repo", "default_repos", "models_for")
+load("commands/scheme.star", "canonical_repo", "default_repos", "layer_repos", "models_for")
 
 def run(_command, ctx):
     """Check gh's access, read each repository owner's model from GitHub, then return every issue's record.
@@ -24,7 +24,9 @@ def run(_command, ctx):
       ctx: the invocation: ctx.args carries the repositories named and --search.
     """
     refuse_dry_run(ctx.dry_run)
-    check_access("star github schedule report", dry_run = ctx.dry_run)
-    repos = [canonical_repo(r.strip()) for r in (ctx.args.get("repositories") or []) if r.strip()] or default_repos()
+    given = [canonical_repo(r.strip()) for r in (ctx.args.get("repositories") or []) if r.strip()]
+    owners = [r.split("/")[0] for r in given or layer_repos()]
+    check_access("star github schedule report", "read", accounts = owners, dry_run = ctx.dry_run)
+    repos = given or default_repos()
     models = models_for([repo.split("/")[0] for repo in repos])
     return records(fetch(repos, models, search = ctx.args.get("search", "")), models)

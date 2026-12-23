@@ -507,7 +507,7 @@ def _templates(c, records, done):
         if gt == None:
             project_id = mutate("mutation starCreateProject { r: createProjectV2(input: {ownerId: " + _s(c["owner"]) + ", title: " +
                                 _s(mt["name"]) + "}) { projectV2 { id } } }")
-            project = read_project(project_id)
+            project = read_project(project_id, c["kind"])
             _attributes(project_id, mt, project)
 
             # It holds nothing of the account's yet, only what GitHub gives every new project, so it is brought to the
@@ -552,7 +552,7 @@ def _kind_projects(c, records, done):
                    "}) { team { id } } }")
             mutate("mutation starTeamRole { r: updateProjectV2Collaborators(input: {projectId: " + _s(project_id) +
                    ", collaborators: [{teamId: " + _s(team["id"]) + ", role: WRITER}]}) { collaborators { totalCount } } }")
-        made = read_project(project_id)
+        made = read_project(project_id, c["kind"])
         c["made"][r["path"]] = made["number"]
         _update_project(project_id, _texts(r["model"], made))
         converge(c, project_id, made, templates[template], r["path"], _PROJECT_KINDS, {}, done, copy = True)

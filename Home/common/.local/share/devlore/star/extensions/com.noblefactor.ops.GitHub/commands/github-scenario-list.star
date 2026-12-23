@@ -28,5 +28,5 @@ def run(_command, ctx):
     account = (ctx.args.get("account") or "").strip()
     if account == "":
         fail("name the account: star github scenario list <account> [--team <team>]")
-    check_access("star github scenario list", scopes = ["read:project"], dry_run = ctx.dry_run)
+    check_access("star github scenario list", "read", accounts = [account], dry_run = ctx.dry_run)
     return list_collections(SCENARIO_KIND, account, (ctx.args.get("team") or "").strip())

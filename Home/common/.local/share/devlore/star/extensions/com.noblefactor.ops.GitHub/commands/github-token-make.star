@@ -28,14 +28,11 @@
 # A working token already in the vault under those names is adopted: verified, and its record printed. --replace makes
 # new values as new versions of the same vault secrets, leaving GitHub's secrets as they are until apply runs.
 
-load("commands/access.star", "check_access")
+load("commands/access.star", "USER_TOKEN_SCOPES", "check_access")
 load("commands/credentials.star", "KIND", "installed")
 load("commands/model.star", "extension_dir", "quote", "read_text", "refuse_dry_run", "sh")
 load("commands/participation.star", "TEMPLATE", "read_file", "secrets_of")
 load("commands/tokens.star", "CLEAN", "parse", "problem", "reader")
-
-# The scopes a user account's classic token needs: repo for private repositories, project for its projects.
-_SCOPES = ["repo", "project"]
 
 # The hash both sides of a stored value are compared by.
 _SHA = "{ sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-64"
@@ -261,7 +258,7 @@ def _user(account, vault, names, source, replace):
     held, located = _locator(vault, account, name)
     value = reader(source) if source else (reader(located) if _has(vault, held) and not replace else None)
     if value == None:
-        page = ("https://github.com/settings/tokens/new?scopes=" + ",".join(_SCOPES) + "&description=" +
+        page = ("https://github.com/settings/tokens/new?scopes=" + ",".join(USER_TOKEN_SCOPES) + "&description=" +
                 (name + " for " + account + "'s Triage workflow").replace(" ", "%20").replace("'", "%27"))
         _open(page)
         return _record(account, "user", "started", (
@@ -273,7 +270,7 @@ def _user(account, vault, names, source, replace):
     if seen["login"] != account:
         fail("nothing was stored: the token belongs to " + str(seen["login"]) + ", not " + account +
              "; make it signed in as " + account)
-    short = [s for s in _SCOPES if s not in seen["scopes"]]
+    short = [s for s in USER_TOKEN_SCOPES if s not in seen["scopes"]]
     if short:
         scopes = " and ".join(short) + " scope" + ("s" if len(short) > 1 else "")
         fail("nothing was stored: the token lacks the " + scopes +
@@ -311,12 +308,7 @@ def run(_command, ctx):
             sources[flag] = named[0][1]
     if not _ok("az account show -o none"):
         fail("az is not signed in to Azure; run az login")
-    kind = check_access(
-        "star github token make",
-        account = account,
-        kind_scopes = {"organization": ["admin:org"], "user": ["repo"]},
-        dry_run = ctx.dry_run,
-    )
+    kind = check_access("star github token make", "token", account = account, dry_run = ctx.dry_run)
     names = _names(kind)
     replace = ctx.args.get("replace") in [True, "true"]
     if kind == "organization":

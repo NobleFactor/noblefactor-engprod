@@ -662,12 +662,13 @@ def run(_command, ctx):
         fail("star github plan link takes plans or --all, not both: " + " ".join(named))
     if not every and not named:
         fail("star github plan link needs a plan, its path relative to docs/plans, or --all")
-    check_access("star github plan link", dry_run = ctx.dry_run)
+    repos = _list(ctx.args.get("repository"))
+    owners = [r.split("/")[0] for r in repos or layer_repos()]
+    check_access("star github plan link", "link", accounts = owners, dry_run = ctx.dry_run)
 
     cache = {}
     records = []
     clone = None
-    repos = _list(ctx.args.get("repository"))
     if every:
         repos = repos or layer_repos() or [_clone()["repo"]]
     else:

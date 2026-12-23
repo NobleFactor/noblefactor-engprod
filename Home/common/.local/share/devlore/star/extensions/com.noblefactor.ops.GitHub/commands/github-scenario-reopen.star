@@ -32,7 +32,7 @@ def run(_command, ctx):
     reason = " ".join((ctx.args.get("reason") or "").split())
     if reason == "":
         fail("scenario reopen needs --reason: it is written in the comment on the Scenario issue")
-    check_access(_COMMAND, scopes = ["project"], dry_run = ctx.dry_run)
+    check_access(_COMMAND, "write", accounts = [key.split("/")[0]], dry_run = ctx.dry_run)
     k = parse_key(key)
     model = model_of(models_for([k["owner"]]), k["owner"])
     plan, fault = scenario_reopening(k["key"], model)
