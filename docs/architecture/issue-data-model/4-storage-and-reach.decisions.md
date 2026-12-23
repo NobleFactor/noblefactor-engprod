@@ -1,7 +1,7 @@
 ---
 title: "Issue storage and access decisions"
 status: draft
-updated: 2026-11-24
+updated: 2026-12-22
 ---
 
 # Issue storage and access decisions
@@ -150,7 +150,7 @@ Scope: every repository that takes part in triage, and its Triage workflow.
 
 **Alternatives:** One central monitor writing every incident in a single repository was rejected: it would need a credential of its own, which could itself fail, and it couldn't read a private repository's secrets. Alerting from the Triage workflow alone was rejected: it runs only when an issue opens, so it can't repeat or warn ahead of expiry.
 
-**Consequence:** Every participating repository carries the check and its configuration, landed from its account's `.github` like the Triage workflow. Incidents are spread across repositories, each assigned to the owner, so GitHub notifies him of each. A check that stops is caught only for public repositories, by noblefactor-engprod's watch. The workflow, its script and its configuration are written and tested in noblefactor-engprod's `workflow-templates/`, with the Triage template beside them; each account's `.github` publishes them, as [ACCESS-002](#access-002) has it, and each participating repository's copy is landed from there.
+**Consequence:** Every participating repository carries the check and its configuration, landed from its account's `.github` like the Triage workflow. Incidents are spread across repositories, each assigned to the owner, so GitHub notifies him of each. A check that stops is caught only for public repositories, by noblefactor-engprod's watch. The workflow, its script and its configuration are written and tested in noblefactor-engprod's `workflow-templates/`, with the Triage template beside them; each account's `.github` publishes them, as [ACCESS-002](#access-002) has it, and each participating repository's copy is landed from there. [ACCESS-009](#access-009) replaces the copies of the script and its configuration.
 
 Evidence: [#613's plan, §§ 5 and 12](../../plans/feature/613-token-alerts.md#approval-and-departures), approved on 2026-11-21 in the session `NobleFactor/noblefactor-engprod#588 | Schedule: issue tracking, iteration 2 | Coder`, and `tests/Test-CredentialsCheck`.
 
@@ -190,4 +190,31 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: "2026-11-23"
 recorded_at: "2026-11-24T14:16:37Z"
+```
+
+<a id="access-009"></a>
+
+## 9. Run the credentials check from noblefactor-engprod, and keep no copy of it elsewhere
+
+Every participating repository runs the credentials check's script and configuration from noblefactor-engprod's `workflow-templates/`, at `develop`. Its daily check calls noblefactor-engprod's `credentials-check.yml`, which runs with the caller's variables and the secrets the caller passes by name. Its Triage workflow, and the steps a job that signs in ends with, check `workflow-templates/` out into a folder of their own and run the script there. The repository holds those workflows, and no copy of the script or its configuration.
+
+Scope: every repository that takes part in triage. This replaces one part of [ACCESS-007](#access-007), the copies its consequence gives each repository. The check still runs in each repository, proves the secret that repository's workflows read, and raises its incidents there.
+
+**Reason:** The copies drifted. Each change to the check needed a pull request in every repository, and when David-Noble-at-work/.github's copy was deleted, it was still the version of 2026-11-23, though the script had changed three times since.
+
+**Alternatives:** Landing each version in every repository was the earlier arrangement, and is how the copies drifted. Calling a workflow everywhere, as the daily check does, was rejected for the rest: a called workflow runs as a whole job, never as steps in one, and Triage and the signing-in jobs run the check as steps.
+
+**Consequence:** A change to the check merged into `develop` reaches every repository at its next run, with no pull request there, and a mistake in it does too, so `tests/Test-CredentialsCheck` has to pass here first. The repositories of a user account can call the workflow because noblefactor-engprod is public. Each account's `.github` still publishes the Triage and daily check workflows, as [ACCESS-002](#access-002) has it.
+
+Evidence: the Owner's direction on 2026-12-19, recorded in [#712](https://github.com/NobleFactor/noblefactor-engprod/issues/712), which also lists each repository's change, and `tests/Test-CredentialsCheck`.
+
+```yaml
+id: "ACCESS-009"
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-19"
+recorded_at: "2026-12-23T03:56:52Z"
 ```
