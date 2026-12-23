@@ -99,7 +99,7 @@ label=token-alert
 work="$(mktemp -d)"
 trap 'rm -rf -- "${work}"' EXIT
 
-declare -A found=() cleared=()
+declare -A found=() cleared=() fixes=()
 # The organization app's installation token, once minted: setting an issue field takes push access, which the run's own
 # token lacks.
 app_token=""
@@ -203,6 +203,15 @@ app_jwt() {
     printf '%s.%s.%s\n' "${head}" "${body}" "${signature}"
 }
 
+# grant_steps prints the two steps that give the app a permission it lacks, for the installation GitHub described as $1:
+# set on the app's page, then accepted on the installation's (#741).
+grant_steps() {
+    jq -r --arg a "${ACCOUNT}" '"An owner of \($a) fixes this in two steps:\n\n"
+        + "1. Set each permission named above to the level it needs, and save: "
+        + "https://github.com/organizations/\($a)/settings/apps/\(.app_slug)/permissions\n"
+        + "2. Accept the change for the organization: \(.html_url)"' <<<"$1"
+}
+
 # check_app proves an organization's app: its key signs, it is installed on the account, and the installation token
 # GitHub mints holds every permission credentials-check.json names. Only all of that clears the app's conditions.
 check_app() {
@@ -211,7 +220,7 @@ check_app() {
         raise missing "the organization secrets ${names} aren't both set"
         return
     fi
-    local jwt code installation needed short
+    local jwt code record installation needed short
     if ! jwt="$(app_jwt)"; then
         raise refused "the private key in NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY can't sign a token"
         return
@@ -223,8 +232,9 @@ check_app() {
         raise refused "GitHub refused app ${APP_ID}'s key: HTTP ${code} ($(message))"
         return
     fi
-    installation="$(jq -r --arg a "${ACCOUNT}" \
-        '.[] | select((.account.login | ascii_downcase) == ($a | ascii_downcase)) | .id' "${work}/body" | head -n 1)"
+    record="$(jq -c --arg a "${ACCOUNT}" \
+        '.[] | select((.account.login | ascii_downcase) == ($a | ascii_downcase))' "${work}/body" | head -n 1)"
+    installation="$(jq -r .id <<<"${record}")"
     if [[ -z "${installation}" ]]; then
         raise not-installed "app ${APP_ID} isn't installed on ${ACCOUNT}"
         return
@@ -248,6 +258,7 @@ check_app() {
         | "\(.key): \(.value), granted \($got[.key] // "none")"' "${work}/body" | paste -sd ';' -)"
     if [[ -n "${short}" ]]; then
         raise short "the installation token lacks ${short}"
+        fixes[short]="$(grant_steps "${record}")"
         return
     fi
     passed missing refused not-installed short
@@ -356,6 +367,7 @@ check_token() {
         return
     fi
     local code login scopes need expiry left signed_in=1
+    local -a lacking=()
     code="$(call -H "Authorization: token ${PAT}" -H "Accept: application/vnd.github+json" "${api}/user")" || exit 2
     if [[ "${code}" != 200 ]]; then
         refusal "${code}" || inconclusive "ADD_TO_PROJECT_PAT's sign-in" "${code}"
@@ -369,11 +381,15 @@ check_token() {
     fi
     scopes=",$(header x-oauth-scopes | tr -d ' '),"
     for need in $(jq -r '.user.scopes[]' "${config}"); do
-        [[ "${scopes}" == *",${need},"* ]] || {
-            raise short "ADD_TO_PROJECT_PAT lacks the ${need} scope"
-            signed_in=0
-        }
+        [[ "${scopes}" == *",${need},"* ]] || lacking+=("${need} scope")
     done
+    if ((${#lacking[@]})); then
+        printf -v need '%s and the ' "${lacking[@]}"
+        raise short "ADD_TO_PROJECT_PAT lacks the ${need% and the }"
+        fixes[short]="Signed in to GitHub as ${ACCOUNT}, open https://github.com/settings/tokens, select the token, tick"
+        fixes[short]+=" each scope named above, and select **Update token**."
+        signed_in=0
+    fi
     ((signed_in == 0)) || passed missing refused wrong-account short
     expiry="$(header github-authentication-token-expiration)"
     if [[ -z "${expiry}" ]]; then
@@ -718,6 +734,7 @@ opening() {
     fi
     printf '%s\n\n' "**$1:** ${found[$1]}, as ${run} found on ${today}."
     [[ "${mode}" != report ]] || printf '%s\n\n' "$(miss "$1" first)"
+    [[ -z "${fixes[$1]:-}" ]] || printf '%s\n\n' "${fixes[$1]}"
     printf '%s\n\n%s\n' "This incident gets a comment each day it holds, and closes when a check shows it gone." \
         "How to fix it: ${guide}"
 }

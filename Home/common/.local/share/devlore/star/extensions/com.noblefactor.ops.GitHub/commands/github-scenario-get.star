@@ -26,5 +26,5 @@ def run(_command, ctx):
     key = (ctx.args.get("scenario") or "").strip()
     if key == "":
         fail("name the scenario: star github scenario get <owner>/<repository>#<number>")
-    check_access("star github scenario get", scopes = ["read:project"], dry_run = ctx.dry_run)
+    check_access("star github scenario get", "read", accounts = [key.split("/")[0]], dry_run = ctx.dry_run)
     return get_collection(SCENARIO_KIND, key)

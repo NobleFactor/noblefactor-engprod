@@ -54,12 +54,19 @@ jobs:
       - name: Install star
         run: ./.github/scripts/Install-CITools.sh star
 
+      # star first checks that the token has every permission the sweep needs, and names each one it lacks with how to add
+      # it (#741). What it says when it stops goes to the alert below.
       - name: Sweep the account's open issues
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.ADD_TO_PROJECT_PAT }}
           XDG_DATA_HOME: ${{ github.workspace }}/Home/common/.local/share
         run: |
-          star github triage sweep "${GITHUB_REPOSITORY_OWNER}" --silent --output json >"${RUNNER_TEMP}/sweep.json"
+          star github triage sweep "${GITHUB_REPOSITORY_OWNER}" --silent --output json \
+            >"${RUNNER_TEMP}/sweep.json" 2>"${RUNNER_TEMP}/sweep.err" || {
+            status=$?
+            cat -- "${RUNNER_TEMP}/sweep.err" >&2
+            exit "${status}"
+          }
           jq -r '[.[] | select(.action == "added")]
             | "Added to Triage: \(length)", (.[] | "- [\(.issue)](\(.url)), \(.project): \(.rules)")' \
             "${RUNNER_TEMP}/sweep.json" | tee -a "${GITHUB_STEP_SUMMARY}"
@@ -78,12 +85,17 @@ jobs:
         run: |
           alert="$(gh issue list --state open --search "in:title \"${TITLE}\"" --json number,title \
             --jq '[.[] | select(.title == env.TITLE) | .number][0] // empty')"
+          said="$(sed -n '/^Error in [^ ]*: /,$ { s///; p; }' "${RUNNER_TEMP}/sweep.err" 2>/dev/null || true)"
           if [[ ${STATUS} == success ]]; then
             [[ -z ${alert} ]] || gh issue close "${alert}" --comment "The sweep passed: ${RUN_URL}"
           elif [[ -n ${alert} ]]; then
-            gh issue comment "${alert}" --body "It failed again: ${RUN_URL}"
+            gh issue comment "${alert}" --body "It failed again: ${RUN_URL}${said:+
+
+          ${said}}"
           else
-            gh issue create --title "${TITLE}" --assignee "${ASSIGNEE}" --body "The daily Triage sweep failed, so an issue that missed Triage may stay out of it: ${RUN_URL}
+            gh issue create --title "${TITLE}" --assignee "${ASSIGNEE}" --body "The daily Triage sweep failed, so an issue that missed Triage may stay out of it: ${RUN_URL}${said:+
+
+          ${said}}
 
           This alert closes when a sweep passes."
           fi

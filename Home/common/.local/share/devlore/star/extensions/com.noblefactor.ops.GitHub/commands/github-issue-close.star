@@ -222,7 +222,7 @@ def run(_command, ctx):
     elif reason != "":
         fail("--reason goes with --resolution; with --evidence, the evidence says what was done")
     text = _evidence_text(evidence) if evidence != "" else ""
-    check_access(_COMMAND, scopes = ["project"], dry_run = ctx.dry_run)
+    check_access(_COMMAND, "write", accounts = [k.split("/")[0] for k in keys], dry_run = ctx.dry_run)
 
     # Everything read first: each issue, its history, its rows, each scenario it is on and that scenario's history, its
     # Resolution's form and what close does to it, and its parent. An issue already closed is read the same way, since

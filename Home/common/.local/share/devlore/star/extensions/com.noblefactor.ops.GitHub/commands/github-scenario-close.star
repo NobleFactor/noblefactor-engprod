@@ -26,5 +26,5 @@ def run(_command, ctx):
     key = (ctx.args.get("scenario") or "").strip()
     if key == "":
         fail("name the scenario: star github scenario close <owner>/<repository>#<number> --reason <text>")
-    check_access("star github scenario close", scopes = ["project"], dry_run = ctx.dry_run)
+    check_access("star github scenario close", "write", accounts = [key.split("/")[0]], dry_run = ctx.dry_run)
     return [close_scenario(key, ctx.args.get("reason") or "")]

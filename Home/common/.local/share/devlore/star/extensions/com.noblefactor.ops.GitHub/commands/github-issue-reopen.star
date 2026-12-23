@@ -224,7 +224,7 @@ def run(_command, ctx):
     reason = " ".join((ctx.args.get("reason") or "").split())
     if reason == "":
         fail("issue reopen needs --reason: it is written in the comment on each issue it reopens")
-    check_access(_COMMAND, scopes = ["project"], dry_run = ctx.dry_run)
+    check_access(_COMMAND, "write", accounts = [k.split("/")[0] for k in keys], dry_run = ctx.dry_run)
 
     # Everything read first: each issue, its history, its rows and its Resolution; each parent it reaches; and each
     # schedule it is a step of. Each is chosen by what its reopening still has to write, not by whether it is closed, so

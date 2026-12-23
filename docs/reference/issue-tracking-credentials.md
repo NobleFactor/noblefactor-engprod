@@ -2,7 +2,7 @@
 title: "Issue-tracking credentials"
 type: Guide
 status: Draft
-updated: 2026-12-14
+updated: 2026-12-23
 ---
 
 # Issue-tracking credentials
@@ -134,7 +134,7 @@ A token already in the vault under those names is adopted: checked, and its reco
    - **Homepage URL:** `https://github.com/<organization>`.
    - **Webhook:** clear **Active**. Workflows mint tokens from the app; it answers no events.
    - **Repository permissions:** Contents, read and write. Issues, read and write. Pull requests, read and write. Metadata, read-only, which GitHub sets itself.
-   - **Organization permissions:** Projects, read and write. Issue fields, read-only.
+   - **Organization permissions:** Projects, read and write. Issue Fields, Issue Types, Members and Administration, read-only.
    - **Where can this GitHub App be installed?** Only on this account.
 3. Select **Create GitHub App**, and copy the **App ID** and **Client ID** from the page that opens. Set the client ID as described in § 1.
 4. Under **Private keys**, select **Generate a private key**. A `.pem` file downloads.
@@ -150,7 +150,7 @@ A token already in the vault under those names is adopted: checked, and its reco
 
    `apply` sets both as organization secrets, visible to all repositories. Store the key where you keep secrets, then delete the downloaded file.
 
-These are the permissions NobleFactor's app has. The Triage workflow itself needs only Issues, Projects and Issue fields. A sandbox organization gets the same permissions, so that a proof there means what it would in production. A sandbox never installs a production app or holds a production key.
+NobleFactor's app has these permissions, and others for work outside issue tracking. The Triage workflow needs only Issues, Projects and Issue Fields. The daily Triage sweep also reads the issue types, the teams with Members, and its own permissions with Administration. Contents and Pull requests are for the workflows that write files. A sandbox organization gets the same permissions, so that a proof there means what it would in production. A sandbox never installs a production app or holds a production key.
 
 <a id="making-a-user-accounts-token"></a>
 
@@ -187,6 +187,8 @@ gh api "orgs/$organization/actions/variables/ISSUE_TRACKING_CLIENT_ID" --jq '{va
 star github model diff <model> <account>
 ```
 
+Every `star github` command, the daily Triage sweep among them, first checks that its sign-in has everything the work needs, and says what is missing and how to add it ([section 6, § 8](../architecture/issue-data-model/6-the-asset-and-its-sync.md#access)).
+
 A secret can be present and still wrong, so the proof is the repository's daily credentials check, which signs in with it. Run it on demand, and read how it ended:
 
 ```bash
@@ -220,7 +222,7 @@ Every participating repository checks its token each day and opens an issue, `To
 | `refused` | GitHub refused the token or the app's key, or wouldn't mint an installation token | Renew or regenerate it (§ 9) |
 | `client-id` | The repository sees an empty or incorrect issue-tracking client ID | Compare the App’s Client ID with the organization variable (§ 1), check repository overrides, and rerun the credentials check. It clears the alert after a verified match. |
 | `not-installed` | The organization's app isn't installed on the organization | Install it on all repositories |
-| `short` | The token lacks a permission or scope the workflows need | Add it on the app's page, or make a token with the scope |
+| `short` | The token lacks permissions or scopes the workflows need; the alert names each one | Follow the alert's steps. For an app: set each permission on the app's page and save, then accept the change on the organization's installation page. For a classic token: tick each scope on the token's page, and select **Update token** |
 | `unreachable` | The app can't reach this repository, or one the repository variable `TOKEN_CHECK_TARGETS` names | Add the repository to the app's installation, on the organization's Installed GitHub Apps page, or correct the variable |
 | `wrong-account` | The classic token signs in as another account | Make it signed in as the account it serves |
 | `expiring`, `expired` | The classic token expires within 14 days, or has | Regenerate it (§ 9) |

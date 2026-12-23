@@ -31,6 +31,6 @@ def run(_command, ctx):
     if repository == "" or name == "":
         fail("name the repository and the scenario: star github scenario open <repository> <name> --area Product|Engineering " +
              "--wants <text> --walk <text> --features <text>")
-    check_access("star github scenario open", scopes = ["project"], dry_run = ctx.dry_run)
+    check_access("star github scenario open", "write", accounts = [repository.split("/")[0]], dry_run = ctx.dry_run)
     given = {flag: ctx.args.get(flag) or "" for flag in ["area", "wants", "walk", "features", "priority", "assignee"]}
     return [make_collection(SCENARIO_KIND, repository, name, given)]

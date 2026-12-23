@@ -1,7 +1,7 @@
 ---
 title: "Issue model commands and recovery"
 status: draft
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 <a id="6-the-asset-and-its-sync"></a>
@@ -180,7 +180,7 @@ Use diff to inspect the selected backup against live state before restoration. P
 
 ## 8. Access and secret handling
 
-Every GitHub operation checks the active `gh` access before its requests, and stops before any other request when that check can't be completed. It does not sign in, refresh credentials or add scopes on the user's behalf.
+Every GitHub operation checks its sign-in before its first read or write. It stops there when the check can't be completed, or when the sign-in lacks anything the work needs. It does not sign in, refresh credentials or add scopes on the user's behalf.
 
 | Failure | Required explanation |
 | --- | --- |
@@ -188,11 +188,22 @@ Every GitHub operation checks the active `gh` access before its requests, and st
 | GitHub not reached | Name the connection failure, DNS, a timeout, a refused or reset connection, or TLS, quoting gh's error line; advise checking the network, a proxy or a VPN, and no change to any credential (#621) |
 | Rejected token | Only a 401 or `Bad credentials` in gh's error line, not gh's own "invalid" line, which it prints for a login it couldn't check; distinguish stored login from `GH_TOKEN` or `GITHUB_TOKEN`; identify renewal or replacement |
 | Any other failure | Quote gh's error line, or the status line of an answer GitHub gave, a server error among them, scrubbed of anything shaped like a token wherever it starts, and claim no fix |
-| Missing scopes | Name only the missing scopes; `project` includes `read:project` |
+| Missing scopes or permissions | Name every one that is missing at once, and how to add it: `gh auth refresh` for a login; the token's page for a token in `GH_TOKEN` or `GITHUB_TOKEN`; for an app, its permissions page, then the organization's acceptance on the installation's page. `project` includes `read:project`, and `admin:org` includes `read:org` (#741) |
 | Account unavailable despite scopes | Every command that names an account checks it: one GitHub doesn't have is named, and an organization that refuses the login, as one enforcing single sign-on does, is named with who must grant access (#626) |
 | Rate limit exhausted | Report the reset time in local time; a rate limit reading an organization, a 429 or a rate-limited 403, is named as one, with how long to wait or until when, as GitHub says, never as access to grant (#626) |
 
-The configured scope checks require `read:project` for get and diff, plus `repo` for backup. Apply and restore check `repo`, `project`, `admin:org` and `workflow`. These checks do not replace repository, organization or project permissions.
+What each kind of work needs is one list, `NEEDS` in the extension's `commands/access.star`, and each command names its kind ([ACCESS-010](4-storage-and-reach.decisions.md#access-010)). A login and a classic token hold scopes; an organization's app holds permissions.
+
+| Work | Commands | Scopes | An app's permissions |
+| --- | --- | --- | --- |
+| Read | `schedule` and `scenario` `get` and `list`, `schedule report`, `model get` and `diff` | `repo`, `read:project`, and `read:org` in an organization | Issues, Metadata, Issue Fields, Issue Types, Members and Projects, read-only |
+| Write | The commands that write issues, schedules and scenarios, and `triage sweep` | `repo`, `project`, and `read:org` in an organization | As for reading, with Issues and Projects read and write |
+| Link plans | `plan link` | As for reading | As for reading, with Contents read-only, and Issues read and write |
+| Back up | `model backup` | As for reading | None: it takes a person's sign-in |
+| Configure | `model apply` and `restore` | `repo`, `project`, `workflow`, and `admin:org` in an organization | None: it takes a person's sign-in |
+| Make a token | `token make` | `repo`, and `admin:org` in an organization | None: it takes a person's sign-in |
+
+A login's scopes come with its status, so a person's command makes no further request to check them. An app's token lists nothing: the check reads its permissions from the organization's installations, one more request, for which the app needs Administration, read-only, in the organization. A fine-grained token lists nothing either, and GitHub shows its permissions nowhere, so the command goes on and GitHub refuses what the token doesn't permit. The check does not replace repository, organization or project permissions.
 
 `--token` names secret sources, never values: `<SECRET>=env:<NAME>`, `<SECRET>=file:<path>` or `<SECRET>=vault:<vault>/<name>`, comma-separated, or a bare source when the workflow uses one secret. A `vault:` source is a secret in Azure Key Vault, which `star` reads with `az`, the one other tool it calls for a secret ([MODEL-008](6-the-asset-and-its-sync.decisions.md#model-008)); before any write, `star` checks that `az` is signed in and the vault holds the secret, and refuses a source that breaks Key Vault's naming rules. Reject literal secret values, unknown secrets and unsupported sources before writes.
 

@@ -28,5 +28,5 @@ def run(_command, ctx):
     key = (ctx.args.get("schedule") or "").strip()
     if key == "":
         fail("name the schedule: star github schedule get <owner>/<repository>#<number>")
-    check_access("star github schedule get", scopes = ["read:project"], dry_run = ctx.dry_run)
+    check_access("star github schedule get", "read", accounts = [key.split("/")[0]], dry_run = ctx.dry_run)
     return get_collection(SCHEDULE_KIND, key)

@@ -263,7 +263,7 @@ def run(_command, ctx):
     repo, fault = _clone((ctx.args.get("directory") or "").strip())
     if fault:
         fail(fault)
-    check_access(_COMMAND, scopes = ["project"], dry_run = ctx.dry_run)
+    check_access(_COMMAND, "write", accounts = [repo.split("/")[0]], dry_run = ctx.dry_run)
 
     # Everything read first: the model, the type, the parent, the options, the form, the repository and the assignee.
     account = repo.split("/")[0]

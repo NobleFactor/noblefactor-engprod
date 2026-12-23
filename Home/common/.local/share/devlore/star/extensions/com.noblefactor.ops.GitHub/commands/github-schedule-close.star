@@ -26,5 +26,5 @@ def run(_command, ctx):
     key = (ctx.args.get("schedule") or "").strip()
     if key == "":
         fail("name the schedule: star github schedule close <owner>/<repository>#<number>")
-    check_access("star github schedule close", scopes = ["project"], dry_run = ctx.dry_run)
+    check_access("star github schedule close", "write", accounts = [key.split("/")[0]], dry_run = ctx.dry_run)
     return [close_schedule(key)]

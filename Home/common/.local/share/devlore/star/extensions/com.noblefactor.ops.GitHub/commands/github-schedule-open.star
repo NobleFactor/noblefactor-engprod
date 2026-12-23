@@ -30,6 +30,6 @@ def run(_command, ctx):
     if repository == "" or name == "":
         fail("name the repository and the schedule: star github schedule open <repository> <name> --area Product|Engineering " +
              "--deliverable <text> --exit-criteria <text> --evidence <text>")
-    check_access("star github schedule open", scopes = ["project"], dry_run = ctx.dry_run)
+    check_access("star github schedule open", "write", accounts = [repository.split("/")[0]], dry_run = ctx.dry_run)
     given = {flag: ctx.args.get(flag) or "" for flag in ["area", "deliverable", "exit-criteria", "evidence", "priority", "assignee"]}
     return [make_collection(SCHEDULE_KIND, repository, name, given)]
