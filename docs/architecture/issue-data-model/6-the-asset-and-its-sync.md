@@ -1,7 +1,7 @@
 ---
 title: "Issue model commands and recovery"
 status: draft
-updated: 2026-11-21
+updated: 2026-12-22
 ---
 
 <a id="6-the-asset-and-its-sync"></a>
@@ -124,7 +124,7 @@ Deleting a label removes issue assignments; deleting a field or option destroys 
 
 ### 5.2 Account files and repository configuration
 
-Shared files come from `files_from`, or the backup's own account. Replace source-account wording with the target account, preserve the target's unrelated files, and manage the backup and installed Triage workflow separately. Publish shared-file changes from `doc/issue-model-files`.
+Shared files come from `files_from`, or the backup's own account. Replace source-account wording with the target account, except in the address `NobleFactor/noblefactor-engprod`, which every account's checks run from, preserve the target's unrelated files, and manage the backup and installed Triage workflow separately. Publish shared-file changes from `doc/issue-model-files`.
 
 Each participating repository receives the source Triage workflow through a PR from `feature/triage-workflow`. Set `TRIAGE_PROJECT_URL` to the owning team's Triage project or the user account's equivalent.
 

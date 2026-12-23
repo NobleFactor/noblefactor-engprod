@@ -8,14 +8,14 @@
 # docs/plans/feature/437-model-diff-apply-restore.md, decision 12, revised 2026-11-10. The files come from the account
 # the model comes from, as its .github repository stands: a reference's files_from, or a backup's own account. Every
 # file but model.yaml, the account's own, and the Triage workflow, which each participating repository holds as the
-# source's template; the source account's name in them becomes the account's, as a reference's {account} does. On the
-# account they come from, there is nothing to compare. A participating repository is one a team maintains, or in a user
-# account one carrying the topic issue-model: its .github/workflows/triage.yml is the source's
-# workflow-templates/triage.yml, its TRIAGE_PROJECT_URL names its team's Triage project, and the secrets the template
-# signs in with are set, on the repository or, in an organization, on the organization. Each participating repository
-# squash-merges with the pull request's title and description, so that a merge in GitHub carries the description's
-# Signed-off-by: and Assisted-by: lines into the commit that lands (#605). diff reports what is missing or different;
-# apply lands files through pull requests, and sets the variable, the squash-merge setting and the secrets.
+# source's template; the source account's name in them becomes the account's, as a reference's {account} does, except in
+# noblefactor-engprod's address. On the account they come from, there is nothing to compare. A participating repository
+# is one a team maintains, or in a user account one carrying the topic issue-model: its .github/workflows/triage.yml is
+# the source's workflow-templates/triage.yml, its TRIAGE_PROJECT_URL names its team's Triage project, and the secrets
+# the template signs in with are set, on the repository or, in an organization, on the organization. Each participating
+# repository squash-merges with the pull request's title and description, so that a merge in GitHub carries the
+# description's Signed-off-by: and Assisted-by: lines into the commit that lands (#605). diff reports what is missing or
+# different; apply lands files through pull requests, and sets the variable, the squash-merge setting and the secrets.
 
 load("commands/model.star", "escape", "quote", "rest", "sh")
 load("commands/pull.star", "comment", "commit_files", "default_branch", "disclose", "land", "signer")
@@ -31,6 +31,9 @@ SQUASH = {"title": "PR_TITLE", "message": "PR_BODY"}
 
 # The source's files that are not copied: its model, and its own Triage workflow, which WORKFLOW's comparison covers.
 _NOT_COPIED = ["model.yaml", WORKFLOW]
+
+# The repository whose checks every account's workflows run, by this address, whichever account they belong to (#712).
+_BASE_LAYER = "NobleFactor/noblefactor-engprod"
 
 # The branches apply lands its changes from, named as NobleFactor's ruleset allows: doc/ for the .github files, feature/
 # for a workflow, which is a capability (the owner, 2026-11-10; chore/ retired on 2026-11-03).
@@ -205,6 +208,10 @@ def _owner_of(repository, github, kind):
             return t["slug"]
     return None
 
+def _renamed(text, source, account):
+    """The source account's file as another account holds it: renamed throughout, but for the base layer's address."""
+    return _BASE_LAYER.join([piece.replace(source, account) for piece in text.split(_BASE_LAYER)])
+
 def read(model, github, projects, kind):
     """What the account holds of what it needs beyond its model, and what it should hold, or None with no source.
 
@@ -234,7 +241,7 @@ def read(model, github, projects, kind):
         for p in paths:
             if p in _NOT_COPIED:
                 continue
-            out["files"][p] = read_file(origin, p, branch).replace(source, account)
+            out["files"][p] = _renamed(read_file(origin, p, branch), source, account)
             out["held"][p] = read_file(target, p) if present else None
     if TEMPLATE not in paths:
         return out
