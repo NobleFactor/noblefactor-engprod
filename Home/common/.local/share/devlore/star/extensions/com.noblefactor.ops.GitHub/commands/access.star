@@ -98,7 +98,8 @@ def _diagnose(text):
 def _active_login(status):
     """The block of gh auth status's output for the login in use, or None when there is none.
 
-    It is {ok, account, source, scopes, error}, error the block's "- Error:" line, or "" when there is none.
+    It is {ok, account, source, scopes, error}, error the block's "- Error:" line, or "" when there is none. scopes is
+    None when gh lists none, as for a GitHub App's token, which holds permissions rather than scopes (#738).
     """
     for block in status.replace("\r", "").split("\n\n"):
         lines = [line.strip() for line in block.split("\n") if line.strip() != ""]
@@ -107,7 +108,7 @@ def _active_login(status):
         head = [line for line in lines if line.startswith("✓ ") or line.startswith("X ")]
         if not head:
             continue
-        login = {"ok": head[0].startswith("✓ "), "account": "", "source": "", "scopes": [], "error": ""}
+        login = {"ok": head[0].startswith("✓ "), "account": "", "source": "", "scopes": None, "error": ""}
         if " account " in head[0]:
             login["account"] = head[0].split(" account ", 1)[1].split(" (", 1)[0]
         if "(" in head[0]:
@@ -121,7 +122,12 @@ def _active_login(status):
     return None
 
 def _holds(scopes, scope):
-    """Whether the token's scopes give scope: project includes read:project, and GitHub then lists only project."""
+    """Whether the token's scopes give scope: project includes read:project, and GitHub then lists only project.
+
+    A token without scopes passes: GitHub alone knows what it permits, and refuses a call it doesn't.
+    """
+    if scopes == None:
+        return True
     return scope in scopes or (scope == "read:project" and "project" in scopes)
 
 def _unreachable(command, line, rerun):

@@ -76,6 +76,10 @@ def faults(r, node, model, by_key):
     level = t.get("level") if t != None else None
     leaf = leaf_level(model)
 
+    # An open issue is in Triage until it has a home (issue standards, section 3), so one that has neither missed its
+    # intake or lost its row (#738). A Schedule's or a Scenario's own issue never goes to Triage.
+    if not r["home"] and not r["in_triage"] and r["type"] not in [_SCHEDULE_KIND, _SCENARIO_KIND]:
+        out.append(_fault("no-home", "on no Backlog, Schedule or Scenario project, and not in Triage"))
     if len(r["home"]) > 1:
         out.append(_fault("two-homes", "more than one home: " + _projects(r["home"])))
     collections = [h for h in r["home"] if (h["project"] or "").startswith(_SCHEDULE_KIND + ": ") or (h["project"] or "").startswith(_SCENARIO_KIND + ": ")]

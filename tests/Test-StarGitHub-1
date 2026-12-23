@@ -142,8 +142,13 @@ expect "4: each rule catches its fault" ok "${entry} ${faulted}"'
     and faulted("NobleFactor/alpha#7"; "epic-on-collection") and faulted("NobleFactor/alpha#3"; "step-order")
     and faulted("test-user/personal#2"; "two-labels")'
 expect "4: a clean issue passes every rule" ok "${entry}"'
-    absent("NobleFactor/alpha#1") and absent("NobleFactor/alpha#4") and absent("NobleFactor/alpha#11")
-    and absent("NobleFactor/beta#1") and absent("test-user/personal#1") and absent("test-user/personal#3")'
+    absent("NobleFactor/alpha#4") and absent("NobleFactor/alpha#11")'
+expect "4: an issue on no project and not in Triage breaks no-home, whatever its type, and goes to its team's Triage (#738)" ok \
+    "${entry}"'
+    . as $all | all("NobleFactor/alpha#1", "NobleFactor/beta#1", "test-user/personal#1", "test-user/personal#3";
+        . as $k | $all | entry($k) | .rules == "no-home" and .action == "added" and .home == [])
+    and entry("NobleFactor/beta#1").project == "Triage: devlore" and entry("test-user/personal#1").project == "Triage: test-user"
+    and any($calls[]; index("s=I_NobleFactor_beta_1") != null and any(.[]; startswith("b=") and test("Triage: devlore") and test("`no-home`")))'
 expect "5: an issue on a schedule with a fault gets a Triage row, and no row is removed" ok '
     ([$calls[] | select(any(.[]; type == "string" and test("addProjectV2ItemById")))] | length) > 0
     and any($calls[]; any(.[]; type == "string" and test("projectId: \"PVT_triage_engprod\", contentId: \"I_NobleFactor_alpha_3\"")))
@@ -167,12 +172,12 @@ expect "4: one flat record per issue, each with every key, a Triage row with no 
     and (map(select(.project == "Triage: engprod") | .issue) | index("NobleFactor/alpha#6") != null)
     and (first(.[] | select(.issue == "NobleFactor/alpha#6")) as $closed
         | $closed.action == "row" and $closed.state == "closed" and $closed.faults == [] and $closed.rules == "")
-    and first(.[] | select(.issue == "NobleFactor/alpha#5")).rules == "no-area,severity,no-evidence"
+    and first(.[] | select(.issue == "NobleFactor/alpha#5")).rules == "no-home,no-area,severity,no-evidence"
     and first(.[] | select(.issue == "test-user/personal#2")).project == "Triage: test-user"'
 
 run_star "${data}" github triage sweep NobleFactor --filter action=added --jq 'map({issue, project, rules})' --output csv
 expect "4: --filter action=added and CSV give what the run sent to Triage, one row each" ok '
-    split("\n") | .[0] == "issue,project,rules" and (.[1:] | map(select(. != "")) | length) == 6
+    split("\n") | .[0] == "issue,project,rules" and (.[1:] | map(select(. != "")) | length) == 8
     and (.[1:] | map(select(test("^NobleFactor/alpha#3,Triage: engprod,step-order$"))) | length) == 1' "" text
 
 # Under star's --dry-run every shell.exec is skipped, reads with writes, until NobleFactor/devlore-cli#1170: the sweep
@@ -202,6 +207,23 @@ run_star "${data}" github triage sweep test-user
 expect "10: the two-types fault names both type labels" ok "${entry} ${faulted}"'
     faulted("test-user/personal#4"; "two-types")
     and ([entry("test-user/personal#4").faults[] | select(.rule == "two-types") | .message] | .[0] | test("task") and test("bug"))'
+
+# 10b. The daily sweep signs in with a GitHub App's token (#738). It holds permissions, not scopes, and gh lists none for
+# it, so the check of scopes passes it. A login that lists its scopes is still checked, as part 6's cases show.
+mv -- "${run_directory}/bin/gh" "${run_directory}/bin/gh-stand-in"
+cat >"${run_directory}/bin/gh" <<'GH'
+#!/usr/bin/env bash
+if [[ "$1 $2" == "auth status" ]]; then
+    printf '%s\n' 'github.com' '  ✓ Logged in to github.com account star[bot] (GH_TOKEN)' '  - Active account: true' \
+        '  - Git operations protocol: https' '  - Token: ghs_************************************'
+    exit 0
+fi
+exec "${0%/*}/gh-stand-in" "$@"
+GH
+chmod +x "${run_directory}/bin/gh"
+run_star "${data}" github triage sweep NobleFactor
+expect "10b: the sweep runs with a GitHub App's token, which lists no scopes (#738)" ok 'length > 0'
+mv -- "${run_directory}/bin/gh-stand-in" "${run_directory}/bin/gh"
 
 # 11. backup writes the model get returns into the account's .github repository through a pull request on
 # doc/model-<date>, merged, with nothing asked, its comments recording the checks and the merge (#426). It merges
