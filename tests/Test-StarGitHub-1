@@ -186,6 +186,19 @@ run_star "${data}" github triage sweep NobleFactor --dry-run
 expect "7: --dry-run adds nothing, and says why it read nothing" any \
     '($calls | map(select(any(.[]; type == "string" and test("mutation")))) | length) == 0' 'devlore-cli#1170' text
 
+# 8a. A Schedule's or a Scenario's own issue needs no home: on no project and not in Triage, it breaks no rule, as the
+# placeholders don't (#738). NobleFactor/beta#1, which breaks no-home as a task, is made each in turn.
+beta="${run_directory}/fixtures/issues/NobleFactor/beta.json"
+cp -- "${beta}" "${run_directory}/work/beta.json"
+for kind in Schedule Scenario; do
+    jq --arg kind "${kind}" 'map(.data.repository.issues.nodes |= map(if .number == 1 then .issueType.name = $kind else . end))' \
+        "${run_directory}/work/beta.json" >"${beta}"
+    run_star "${data}" github triage sweep NobleFactor
+    expect "8a (#738): a ${kind}'s own issue on no project stays out of Triage" ok "${entry}"'
+        absent("NobleFactor/beta#1") and (any($calls[]; any(.[]; test("I_NobleFactor_beta_1"))) | not)'
+done
+mv -- "${run_directory}/work/beta.json" "${beta}"
+
 # 9. No model file is read or kept: the report and the sweep run on the model GitHub holds, read when they need it
 # (#426); --help reads nothing; get and backup are the model's commands, and pull and digest are gone.
 cache_home="${run_directory}/cache-426"
