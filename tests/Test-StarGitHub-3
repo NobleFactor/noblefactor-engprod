@@ -1,0 +1,925 @@
+#!/usr/bin/env bash
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+# Test-StarGitHub-3 - Tests the com.noblefactor.ops.GitHub star extension against a stand-in gh, part 3 of 6, cases 62
+# to 106: star github plan link (#557), as docs/plans/feature/557-plan-row.md's test plan lists them; and star github
+# issue move's own cases (#511), and get and list of star github schedule and star github scenario (#510), as
+# docs/plans/doc/507-scenario-commands.md's test plan lists them
+
+[[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
+    printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
+    exit 72 # EX_OSFILE
+}
+
+# shellcheck source=SCRIPTDIR/lib/StarGitHub.bash
+source "$(dirname "$0")/lib/StarGitHub.bash"
+
+# 62 to 74: star github plan link (#557), docs/plans/feature/557-plan-row.md's cases 1 to 13, each named with its number
+# there. Each case makes the repositories whose default branch, main, holds its plans, with repository, and the issues
+# they serve, with plan_world; then it checks the records, the exit, the writes the stand-in logged, and every byte of
+# each body the run left.
+data_plan="${run_directory}/data-plan"
+make_extension "${data_plan}"
+declare -r plan_writes='[$calls[] | select(any(.[]; type == "string" and test("^query=mutation starPlanWrite")))]'
+declare -r written_ids="${plan_writes}"' | map(.[] | select(type == "string" and startswith("i=")) | ltrimstr("i=")) | sort'
+declare -r plan_reads='[$calls[] | select(any(.[]; type == "string" and test("^query=query starPlanBody")))]'
+
+# 62 (plan 1). The section at ##, followed by another section, and at ###, as a form writes it, with no last newline:
+# each written, its heading's level kept, and read back.
+repository NobleFactor/alpha \
+    "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)" \
+    "docs/plans/feature/2-second.md=$(plan_text https://github.com/NobleFactor/alpha/issues/2)"
+jq -n "${plan_library}"'{
+    "NobleFactor/alpha#1": {body: ("Problem.\n\n" + section([placeholder]) + "\n\n## Notes\n\nKeep.\n")},
+    "NobleFactor/alpha#2": {body: ("### Problem\n\nA form.\n\n" + table("###"; ["| Plan | _No response_ |"]; "\n"))}}' | plan_world
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "62 (plan 1): plan link writes the section at ## and at ###, each read back" ok "${plan_library}"'
+    map({issue, action, dropped}) == [{issue: "NobleFactor/alpha#1", action: "written", dropped: [placeholder]},
+        {issue: "NobleFactor/alpha#2", action: "written", dropped: ["| Plan | _No response_ |"]}]
+    and .[0].plans == ["NobleFactor/alpha:docs/plans/feature/1-first.md"] and .[0].url == "https://github.com/NobleFactor/alpha/issues/1"
+    and .[0].before == section([placeholder]) + "\n\n" and .[0].after == section([alpha("docs/plans/feature/1-first.md")]) + "\n\n"
+    and ('"${written_ids}"') == ["I_alpha_1", "I_alpha_2"] and ('"${plan_reads}"' | length) == 2'
+check "62 (plan 1): each body is its old bytes outside the section, and the plans' section within it, at its level" plan_holds '
+    body("NobleFactor/alpha#1") == "Problem.\n\n" + section([alpha("docs/plans/feature/1-first.md")]) + "\n\n## Notes\n\nKeep.\n"
+    and body("NobleFactor/alpha#2") == "### Problem\n\nA form.\n\n" + table("###"; [alpha("docs/plans/feature/2-second.md")]; "\n")'
+
+# 63 (plan 2). The section already what the plans give: unchanged, nothing written, and the body as it was.
+jq -n "${plan_library}"'{
+    "NobleFactor/alpha#1": {body: ("Problem.\n\n" + section([alpha("docs/plans/feature/1-first.md")]) + "\n")},
+    "NobleFactor/alpha#2": {body: table("###"; [alpha("docs/plans/feature/2-second.md")]; "\n")}}' | plan_world
+before_plan="$(<"${run_directory}/remotes/plan-issues.json")"
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "63 (plan 2): a section that already is the plans' is unchanged, and nothing is written" ok "${plan_library}"'
+    map(.action) == ["unchanged", "unchanged"] and all(.[]; .before == .after and .dropped == []) and ('"${plan_writes}"') == []'
+check "63 (plan 2): every byte of both bodies is as it was" same_text "${before_plan}" "$(<"${run_directory}/remotes/plan-issues.json")"
+
+# 64 (plan 3). No section: with a last newline, without one, and an empty body; each appended, after a blank line. A
+# Plan and design documents heading at level 4 is not the section, which is appended after it.
+repository NobleFactor/alpha \
+    "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)" \
+    "docs/plans/feature/2-second.md=$(plan_text https://github.com/NobleFactor/alpha/issues/2)" \
+    "docs/plans/fix/3-third.md=$(plan_text https://github.com/NobleFactor/alpha/issues/3)" \
+    "docs/plans/fix/4-fourth.md=$(plan_text https://github.com/NobleFactor/alpha/issues/4)"
+jq -n '{"NobleFactor/alpha#1": {body: "Problem.\n"}, "NobleFactor/alpha#2": {body: "Problem."}, "NobleFactor/alpha#3": {body: ""},
+    "NobleFactor/alpha#4": {body: "#### Plan and design documents\n\nNot the section.\n"}}' | plan_world
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "64 (plan 3): an issue with no section has it appended" ok "${plan_library}"'
+    map({issue, action, before}) == [{issue: "NobleFactor/alpha#1", action: "appended", before: null},
+        {issue: "NobleFactor/alpha#2", action: "appended", before: null}, {issue: "NobleFactor/alpha#3", action: "appended", before: null},
+        {issue: "NobleFactor/alpha#4", action: "appended", before: null}]
+    and ('"${written_ids}"') == ["I_alpha_1", "I_alpha_2", "I_alpha_3", "I_alpha_4"]'
+check "64 (plan 3): every byte before the section is kept, one blank line before it, none in an empty body" plan_holds '
+    body("NobleFactor/alpha#1") == "Problem.\n\n" + section([alpha("docs/plans/feature/1-first.md")]) + "\n"
+    and body("NobleFactor/alpha#2") == "Problem.\n\n" + section([alpha("docs/plans/feature/2-second.md")]) + "\n"
+    and body("NobleFactor/alpha#3") == section([alpha("docs/plans/fix/3-third.md")]) + "\n"
+    and body("NobleFactor/alpha#4") == "#### Plan and design documents\n\nNot the section.\n\n" + section([alpha("docs/plans/fix/4-fourth.md")]) + "\n"'
+
+# 65 (plan 4). Two sections, at ## and at ###: refused, its reason named, nothing written.
+repository NobleFactor/alpha "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)"
+jq -n "${plan_library}"'{"NobleFactor/alpha#1": {body: (section([placeholder]) + "\n\n### Plan and design documents\n\nA second.\n")}}' | plan_world
+before_plan="$(<"${run_directory}/remotes/plan-issues.json")"
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "65 (plan 4): an issue with two sections is refused, and nothing is written" ok '
+    map({issue, action}) == [{issue: "NobleFactor/alpha#1", action: "refused"}]
+    and (.[0].reason | test("has 2 Plan and design documents sections")) and ('"${plan_writes}"') == []'
+check "65 (plan 4): its body is as it was" same_text "${before_plan}" "$(<"${run_directory}/remotes/plan-issues.json")"
+
+# 66 (plan 5). The section ends at the next heading at its level or above: a lower heading inside it is replaced with
+# it, and one at its level or above, with every byte after it, kept.
+repository NobleFactor/alpha \
+    "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)" \
+    "docs/plans/feature/2-second.md=$(plan_text https://github.com/NobleFactor/alpha/issues/2)"
+jq -n "${plan_library}"'{
+    "NobleFactor/alpha#1": {body: (section([placeholder]) + "\n\n### Notes on the plan\n\nA note.\n\n## Evidence\n\nShown.\n")},
+    "NobleFactor/alpha#2": {body: (table("###"; [placeholder]; "\n") + "\n#### Detail\nZ\n## Next\n\nY")}}' | plan_world
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "66 (plan 5): the section runs to the next heading at its level or above, the lower ones inside it dropped" ok "${plan_library}"'
+    map({issue, action, dropped}) == [{issue: "NobleFactor/alpha#1", action: "written", dropped: [placeholder, "### Notes on the plan", "A note."]},
+        {issue: "NobleFactor/alpha#2", action: "written", dropped: [placeholder, "#### Detail", "Z"]}]'
+check "66 (plan 5): each body keeps the heading that ends its section and every byte after it" plan_holds '
+    body("NobleFactor/alpha#1") == section([alpha("docs/plans/feature/1-first.md")]) + "\n\n## Evidence\n\nShown.\n"
+    and body("NobleFactor/alpha#2") == table("###"; [alpha("docs/plans/feature/2-second.md")]; "\n") + "\n\n## Next\n\nY"'
+
+# 67 (plan 6). Rows the plans don't give: devlore-cli#1179's columns, Document and Role, a row for another plan, and a
+# note. The section is written, and each is in dropped; the thematic break and the signature after it, as #321's body
+# ends, are not the section's (ruled 2026-11-15), and are kept byte for byte.
+repository NobleFactor/alpha "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)"
+role='| [design.md](https://github.com/NobleFactor/devlore-cli/blob/develop/docs/design.md) | the design |'
+other='| Plan | [docs/plans/chore/303-issue-data-model.md](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/plans/chore/303-issue-data-model.md) |'
+jq -n --arg role "${role}" --arg other "${other}" '{"NobleFactor/alpha#1": {body: ("## Plan and design documents\n\n| Document | Role |\n| --- | --- |\n" +
+    $role + "\n" + $other + "\n\nNote: the plan arrives with the branch.\n\n---\n\nDavid Noble, assisted by Claude Code (Anthropic).\n")}}' | plan_world
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "67 (plan 6): rows the plans don't give are dropped, each listed" ok '
+    map({issue, action, dropped}) == [{issue: "NobleFactor/alpha#1", action: "written", dropped: ["| Document | Role |", "'"${role}"'",
+        "'"${other}"'", "Note: the plan arrives with the branch."]}]
+    and ('"${written_ids}"') == ["I_alpha_1"]'
+check "67 (plan 6): the body is the plans' section, then the break and the signature as they were" plan_holds '
+    body("NobleFactor/alpha#1") == section([alpha("docs/plans/feature/1-first.md")]) + "\n\n---\n\nDavid Noble, assisted by Claude Code (Anthropic).\n"'
+
+# 68 (plan 7). In a clone of alpha, a plan not yet on main serves #12 by its issue: line and #13 by an ## Issue heading;
+# beta, a writ layer, holds on main a plan that serves #12 too, read before the clone's, whose path comes first. Both
+# issues are written, #12 with both plans' rows, by path; #1, which no plan named serves, and #14, whose heading is in a
+# fenced code block, are not touched. Then --all reads main alone, never the working tree.
+repository NobleFactor/alpha "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)"
+repository NobleFactor/beta "docs/beta.md=# Beta" \
+    "docs/plans/feature/12-the-other.md=$(plan_text https://github.com/NobleFactor/alpha/issues/12 $'documents:\n  - kind: "Design: beta"\n    path: docs/beta.md\n')"
+rm -rf -- "${run_directory}/work/alpha" "${data_plan}/devlore/writ"
+git clone --quiet "${run_directory}/remotes/NobleFactor/alpha.git" "${run_directory}/work/alpha"
+mkdir -p -- "${run_directory}/work/alpha/docs/plans/feature" "${data_plan}/devlore/writ/layers"
+plan_text https://github.com/NobleFactor/alpha/issues/12 "" $'## Issue 12\n\nThis one.\n\n## Issue 13\n\nThat one too.\n\n```\n## Issue 14\n```\n' \
+    >"${run_directory}/work/alpha/docs/plans/feature/12-both.md"
+git clone --quiet "${run_directory}/remotes/NobleFactor/beta.git" "${data_plan}/devlore/writ/layers/base"
+jq -n "${plan_library}"'{"NobleFactor/alpha#1": {body: "Untouched."}, "NobleFactor/alpha#12": {body: (section([placeholder]) + "\n")},
+    "NobleFactor/alpha#13": {body: "Problem.\n"}, "NobleFactor/alpha#14": {body: "In a code block."}}' | plan_world
+star_directory="${run_directory}/work/alpha"
+run_star "${data_plan}" github plan link feature/12-both.md
+star_directory=""
+expect "68 (plan 7): a plan serving two issues writes both, and #12 carries the other repository's plan" ok '
+    map({issue, action, plans}) == [
+        {issue: "NobleFactor/alpha#12", action: "written",
+            plans: ["NobleFactor/alpha:docs/plans/feature/12-both.md", "NobleFactor/beta:docs/plans/feature/12-the-other.md"]},
+        {issue: "NobleFactor/alpha#13", action: "appended", plans: ["NobleFactor/alpha:docs/plans/feature/12-both.md"]}]
+    and ('"${written_ids}"') == ["I_alpha_12", "I_alpha_13"]'
+check "68 (plan 7): #12's table is both plans, by path, then the other's document; #13's is the one plan; #1 and #14 as they were" plan_holds '
+    body("NobleFactor/alpha#12") == section([alpha("docs/plans/feature/12-both.md"), plan_row("NobleFactor/beta"; "docs/plans/feature/12-the-other.md"),
+        "| Design: beta | [docs/beta.md](" + link("NobleFactor/beta"; "docs/beta.md") + ") |"]) + "\n"
+    and body("NobleFactor/alpha#13") == "Problem.\n\n" + section([alpha("docs/plans/feature/12-both.md")]) + "\n"
+    and body("NobleFactor/alpha#1") == "Untouched." and body("NobleFactor/alpha#14") == "In a code block."'
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha,NobleFactor/beta
+expect "68 (plan 7): --all --repository A,B reads the plans on both repositories' main, not the clone's working tree" ok '
+    map({issue, action, plans}) == [
+        {issue: "NobleFactor/alpha#1", action: "appended", plans: ["NobleFactor/alpha:docs/plans/feature/1-first.md"]},
+        {issue: "NobleFactor/alpha#12", action: "written", plans: ["NobleFactor/beta:docs/plans/feature/12-the-other.md"]}]'
+check "68 (plan 7): and #13, which no plan on main serves, keeps its section" plan_holds '
+    body("NobleFactor/alpha#13") == "Problem.\n\n" + section([alpha("docs/plans/feature/12-both.md")]) + "\n"'
+
+# 69 (plan 8). A plan's documents: by path, by url, with text, a list written at column 0 too, and a document two plans
+# serving one issue name: each a row, in each plan's order, the shared one once.
+repository NobleFactor/alpha "docs/design/collections.md=# Collections" "docs/design/model.md=# Model" \
+    "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1 $'documents:\n  - kind: "Design: collections"\n    path: docs/design/collections.md\n  - kind: Where this is listed\n    url: https://github.com/NobleFactor/alpha/blob/main/docs/plans/feature/2-second.md\n    text: "the plan of #2"\n')" \
+    "docs/plans/feature/1-review.md=$(plan_text 1 $'documents:\n- kind: "Design: collections"\n  path: docs/design/collections.md\n- kind: "Design: model"\n  path: docs/design/model.md\n  text: the model\n' $'## Issue 1\n')"
+jq -n '{"NobleFactor/alpha#1": {body: ""}}' | plan_world
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "69 (plan 8): each document is a row, in order, and the one both plans name comes once" ok '
+    map({issue, action, plans}) == [{issue: "NobleFactor/alpha#1", action: "appended",
+        plans: ["NobleFactor/alpha:docs/plans/feature/1-first.md", "NobleFactor/alpha:docs/plans/feature/1-review.md"]}]'
+check "69 (plan 8): the table is the two Plan rows, then the documents by path, by url with its text, and by path with its text" plan_holds '
+    body("NobleFactor/alpha#1") == section([alpha("docs/plans/feature/1-first.md"), alpha("docs/plans/feature/1-review.md"),
+        "| Design: collections | [docs/design/collections.md](" + link("NobleFactor/alpha"; "docs/design/collections.md") + ") |",
+        "| Where this is listed | [the plan of #2](https://github.com/NobleFactor/alpha/blob/main/docs/plans/feature/2-second.md) |",
+        "| Design: model | [the model](" + link("NobleFactor/alpha"; "docs/design/model.md") + ") |"]) + "\n"'
+
+# 70 (plan 9). A plan naming no issue; a bare number and #N, the plan's own repository's; a file name whose number is
+# not its issue: line's; a pull request; an issue GitHub has none of; a path not on the default branch; and an issue:
+# line through noblefactor-ops, the old name, which serves noblefactor-engprod's issue. Each refusal is a finding with
+# its reason, exit 0, and nothing is written for it. docs/plans/TEMPLATE.md, the template plans are written from, names
+# no issue and is no plan, and has no record.
+repository NobleFactor/noblefactor-engprod
+repository NobleFactor/alpha "docs/design/collections.md=# Collections" \
+    "docs/plans/TEMPLATE.md="$'---\ntitle: "Plan Template"\ndescription: "Template for creating new plan documents"\n---\n\n# Plan: [Title]\n' \
+    "docs/plans/tbd.md=$(plan_text TBD)" \
+    "docs/plans/fix/5-bare.md=$(plan_text 5)" \
+    "docs/plans/fix/6-hash.md=$(plan_text '"#6"')" \
+    "docs/plans/fix/7-mismatch.md=$(plan_text https://github.com/NobleFactor/alpha/issues/8)" \
+    "docs/plans/fix/9-pull.md=$(plan_text https://github.com/NobleFactor/alpha/issues/9)" \
+    "docs/plans/fix/10-missing-doc.md=$(plan_text https://github.com/NobleFactor/alpha/issues/10 $'documents:\n  - kind: Design\n    path: docs/design/none.md\n')" \
+    "docs/plans/fix/11-no-issue.md=$(plan_text https://github.com/NobleFactor/alpha/issues/11)" \
+    "docs/plans/fix/7-old-name.md=$(plan_text https://github.com/NobleFactor/noblefactor-ops/issues/7)"
+jq -n "${plan_library}"'{"NobleFactor/alpha#5": {body: (section([placeholder]) + "\n")}, "NobleFactor/alpha#6": {body: ""},
+    "NobleFactor/alpha#8": {body: (section([placeholder]) + "\n")}, "NobleFactor/alpha#9": {kind: "PullRequest"},
+    "NobleFactor/alpha#10": {body: (section([placeholder]) + "\n")}, "NobleFactor/noblefactor-engprod#7": {body: "Problem."}}' | plan_world
+before_plan="$(jq -c '.issues | with_entries(select(.key | test("#(8|9|10)$")))' "${run_directory}/remotes/plan-issues.json")"
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "70 (plan 9): each plan's fault refuses the issue it names, with its reason, and the rest are written, exit 0" ok '
+    map([.issue, .action]) == [["NobleFactor/alpha#5", "written"], ["NobleFactor/alpha#6", "appended"], ["NobleFactor/alpha#8", "refused"],
+        ["NobleFactor/alpha#9", "refused"], ["NobleFactor/alpha#10", "refused"], ["NobleFactor/alpha#11", "refused"],
+        ["NobleFactor/noblefactor-engprod#7", "appended"], [null, "refused"]]
+    and (.[2].reason | test("fix/7-mismatch.md.s file name says 7, but its issue: line names NobleFactor/alpha#8"))
+    and (.[3].reason | test("NobleFactor/alpha#9 is a pull request"))
+    and (.[4].reason | test("path docs/design/none.md is not on NobleFactor/alpha.s main"))
+    and (.[5].reason | test("NobleFactor/alpha#11 is no issue or pull request GitHub has"))
+    and .[7].plans == ["NobleFactor/alpha:docs/plans/tbd.md"] and (.[7].reason | test("names no issue: its issue: line reads \"TBD\""))
+    and ('"${written_ids}"') == ["I_alpha_5", "I_alpha_6", "I_noblefactor_engprod_7"]'
+check "70 (plan 9): #5 and #6 link their plans, the old name's issue links its plan, and the refused bodies are as they were" plan_holds '
+    body("NobleFactor/alpha#5") == section([alpha("docs/plans/fix/5-bare.md")]) + "\n"
+    and body("NobleFactor/alpha#6") == section([alpha("docs/plans/fix/6-hash.md")]) + "\n"
+    and body("NobleFactor/noblefactor-engprod#7") == "Problem.\n\n" + section([alpha("docs/plans/fix/7-old-name.md")]) + "\n"
+    and (.issues | with_entries(select(.key | test("#(8|9|10)$")))) == '"${before_plan}"
+
+# 71 (plan 10). \r\n bodies: the section's lines end \r\n, and every other byte is kept, a section replaced before
+# another and one appended alike.
+repository NobleFactor/alpha \
+    "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)" \
+    "docs/plans/feature/2-second.md=$(plan_text https://github.com/NobleFactor/alpha/issues/2)"
+jq -n "${plan_library}"'{"NobleFactor/alpha#1": {body: ("Problem.\r\n\r\n" + table("##"; [placeholder]; "\r\n") + "\r\n\r\n## Evidence\r\n\r\nShown.")},
+    "NobleFactor/alpha#2": {body: "Problem.\r\n\r\nMore."}}' | plan_world
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "71 (plan 10): a \\r\\n body's section is written, and appended" ok 'map(.action) == ["written", "appended"]'
+check "71 (plan 10): the section's lines end \\r\\n, and every other byte is kept" plan_holds '
+    body("NobleFactor/alpha#1") == "Problem.\r\n\r\n" + table("##"; [alpha("docs/plans/feature/1-first.md")]; "\r\n") + "\r\n\r\n## Evidence\r\n\r\nShown."
+    and body("NobleFactor/alpha#2") == "Problem.\r\n\r\nMore.\r\n\r\n" + table("##"; [alpha("docs/plans/feature/2-second.md")]; "\r\n") + "\r\n"'
+
+# 72 (plan 11). A write that does not read back is an error, after every other issue; plans and --all together are an
+# error, read before anything; a path outside docs/plans is refused, exit 0; and star's --dry-run is refused.
+repository NobleFactor/alpha \
+    "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)" \
+    "docs/plans/feature/2-second.md=$(plan_text https://github.com/NobleFactor/alpha/issues/2)"
+jq -n "${plan_library}"'{"NobleFactor/alpha#1": {body: (section([placeholder]) + "\n")}, "NobleFactor/alpha#2": {body: "Problem."}}' | plan_world true
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "72 (plan 11): a write that does not read back exits non-zero, naming each issue, after writing every one" error \
+    '('"${written_ids}"') == ["I_alpha_1", "I_alpha_2"]' \
+    "NobleFactor/alpha#1's Plan and design documents section does not read back as written" text
+run_star "${data_plan}" github plan link feature/1-first.md --all
+expect "72 (plan 11): plans and --all together are an error, and nothing is read" error '$calls == []' \
+    "takes plans or --all, not both" text
+star_directory="${run_directory}/work/alpha"
+run_star "${data_plan}" github plan link ../README.md
+star_directory=""
+expect "72 (plan 11): a path outside docs/plans is refused, exit 0, and nothing is written" ok '
+    map({issue, action, plans}) == [{issue: null, action: "refused", plans: ["NobleFactor/alpha:../README.md"]}]
+    and (.[0].reason | test("is not a plan under docs/plans")) and ('"${plan_writes}"') == []'
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha --dry-run
+expect "72 (plan 11): and star's --dry-run, until devlore-cli#1170" error '$calls == []' "1170" text
+
+# 73 and 74 (plans 13 and 12). The rehearsal's 22 bodies, each served by a plan of its own on main, and a 23rd, #123,
+# which no plan serves (docs/plans/feature/557-plan-row.md, § Test Plan): --check writes nothing and returns what --all
+# then does; --all writes every body as it says, byte for byte, and leaves #123 alone; and --all run again finds every
+# issue unchanged.
+declare -r rehearsal='
+    def standards: "| Design | [issue-standards.md](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/issue-standards.md) |";
+    def branch: "| Plan | [docs/plans/feature/557-plan-row.md](https://github.com/NobleFactor/noblefactor-engprod/blob/feature/557-plan-row/docs/plans/feature/557-plan-row.md), on its branch |";
+    def linked: "| Plan | [docs/plans/feature/557-plan-row.md](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/plans/feature/557-plan-row.md) |";
+    def variant: "| Plan | [`docs/plans/feature/557-plan-row.md`](https://github.com/NobleFactor/noblefactor-ops/blob/develop/docs/plans/feature/557-plan-row.md#issue-557), on feature/557-plan-row until it merges |";
+    def other_repository: "| Plan | [docs/plans/feature/557-plan-row.md](https://github.com/NobleFactor/devlore-cli/blob/develop/docs/plans/feature/557-plan-row.md) |";
+    def other_plan: "| Plan | [docs/plans/chore/303-issue-data-model.md](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/plans/chore/303-issue-data-model.md), iteration 1 |";
+    def wording: "| Plan | _not yet — the plan arrives when the branch does_ |";
+    def first: "| Plan | `docs/plans/feature/557-plan-row.md` on `feature/557-plan-row` |";
+    def old($rows): section($rows) + "\n";
+    def new($n): alpha("docs/plans/feature/\($n)-rehearsal.md");
+    [
+        {n: 101, name: "1-first-of-two", body: old([first, "| Plan | arrives with the branch |"]), after: (section([new(101)]) + "\n"),
+            action: "written", dropped: [first, "| Plan | arrives with the branch |"]},
+        {n: 102, name: "1-placeholder", body: ("Problem.\n\n" + old([placeholder, standards])),
+            after: ("Problem.\n\n" + section([new(102)]) + "\n"), action: "written", dropped: [placeholder, standards]},
+        {n: 103, name: "1-wordings", body: ("Ruled — 2026-11-14, café.\n\n" + old([wording])),
+            after: ("Ruled — 2026-11-14, café.\n\n" + section([new(103)]) + "\n"), action: "written", dropped: [wording]},
+        {n: 104, name: "2-branch-before-placeholder", body: old([placeholder, branch]), after: (section([new(104)]) + "\n"),
+            action: "written", dropped: [placeholder, branch]},
+        {n: 105, name: "2-linked", body: ("Problem.\n\n" + old([linked])), after: ("Problem.\n\n" + section([new(105)]) + "\n"),
+            action: "written", dropped: [linked]},
+        {n: 106, name: "2-linked-variants", body: old([variant]), after: (section([new(106)]) + "\n"), action: "written", dropped: [variant]},
+        {n: 107, name: "2-other-branch", body: old([branch, standards]), after: (section([new(107)]) + "\n"), action: "written",
+            dropped: [branch, standards]},
+        {n: 108, name: "3-blank-end", body: "Problem.\n\n", after: ("Problem.\n\n" + section([new(108)]) + "\n"), action: "appended", dropped: []},
+        {n: 109, name: "3-empty", body: "", after: (section([new(109)]) + "\n"), action: "appended", dropped: []},
+        {n: 110, name: "3-no-newline", body: "Problem.", after: ("Problem.\n\n" + section([new(110)]) + "\n"), action: "appended", dropped: []},
+        {n: 111, name: "3-no-table", body: "Problem.\n\nEvidence.\n", after: ("Problem.\n\nEvidence.\n\n" + section([new(111)]) + "\n"),
+            action: "appended", dropped: []},
+        {n: 112, name: "4-other-plan", body: ("Problem.\n\n" + old([other_plan, standards])),
+            after: ("Problem.\n\n" + section([new(112)]) + "\n"), action: "written", dropped: [other_plan, standards]},
+        {n: 113, name: "4-other-repository", body: old([other_repository]), after: (section([new(113)]) + "\n"), action: "written",
+            dropped: [other_repository]},
+        {n: 114, name: "5-heading", body: ("Problem.\n\n" + old([standards])), after: ("Problem.\n\n" + section([new(114)]) + "\n"),
+            action: "written", dropped: [standards]},
+        {n: 115, name: "5-heading-no-rows", body: ("Problem.\n\n" + section([])), after: ("Problem.\n\n" + section([new(115)])),
+            action: "written", dropped: []},
+        {n: 116, name: "5-heading-no-table", body: "## Plan and design documents\n\nTo come.\n", after: (section([new(116)]) + "\n"),
+            action: "written", dropped: ["To come."]},
+        {n: 117, name: "crlf-no-table", body: "Problem.\r\n\r\nMore.",
+            after: ("Problem.\r\n\r\nMore.\r\n\r\n" + table("##"; [new(117)]; "\r\n") + "\r\n"), action: "appended", dropped: []},
+        {n: 118, name: "crlf-other-plan-last", body: table("##"; [other_plan]; "\r\n"), after: table("##"; [new(118)]; "\r\n"),
+            action: "written", dropped: [other_plan]},
+        {n: 119, name: "crlf-placeholder", body: ("Problem.\r\n\r\n" + table("##"; [placeholder, standards]; "\r\n") + "\r"),
+            after: ("Problem.\r\n\r\n" + table("##"; [new(119)]; "\r\n") + "\r"), action: "written", dropped: [placeholder, standards]},
+        {n: 120, name: "readback", body: old([placeholder]), after: (section([new(120)]) + "\n"), action: "written", dropped: [placeholder]},
+        {n: 121, name: "two-steps 557", body: old([placeholder]), after: (section([new(121)]) + "\n"), action: "written", dropped: [placeholder]},
+        {n: 122, name: "two-steps 558", body: "Problem.\n", after: ("Problem.\n\n" + section([new(122)]) + "\n"), action: "appended", dropped: []},
+        {n: 123, name: "no-plan", body: old([placeholder]), after: old([placeholder]), action: null, dropped: []}
+    ]'
+rehearsal_plans=()
+for n in {101..122}; do
+    rehearsal_plans+=("docs/plans/feature/${n}-rehearsal.md=$(plan_text "https://github.com/NobleFactor/alpha/issues/${n}")")
+done
+repository NobleFactor/alpha "${rehearsal_plans[@]}"
+jq -n "${plan_library}${rehearsal}"' | map({key: "NobleFactor/alpha#\(.n)", value: {body}}) | from_entries' | plan_world
+before_plan="$(<"${run_directory}/remotes/plan-issues.json")"
+run_star "${data_plan}" github plan link --all --check --repository NobleFactor/alpha
+checked="${output}"
+expect "73 (plan 13): --check writes nothing, and returns a record for each of the 22 issues the plans serve" ok "${plan_library}${rehearsal}"' as $want
+    | ('"${plan_writes}"') == [] and ('"${plan_reads}"') == []
+    and ([$want[] | select(.action != null)] | map({issue: "NobleFactor/alpha#\(.n)", action, dropped})) == map({issue, action, dropped})'
+check "73 (plan 13): and leaves every body as it was" same_text "${before_plan}" "$(<"${run_directory}/remotes/plan-issues.json")"
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "73 (plan 13): --all writes the 22 issues the plans serve, and #123 not" ok \
+    '('"${written_ids}"') == ([range(101; 123) | "I_alpha_\(.)"] | sort)'
+check "73 (plan 13): --all returns the records --check did, byte for byte" same_text "${checked}" "${output}"
+check "73 (plan 13): every byte of each of the 23 bodies is as the rehearsal case says, #123 untouched" plan_holds "${rehearsal}"' as $want
+    | . as $world | all($want[]; . as $w | $world | body("NobleFactor/alpha#\($w.n)") == $w.after)'
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "74 (plan 12): --all run again finds every issue unchanged, and writes nothing" ok '
+    length == 22 and all(.[]; .action == "unchanged") and ('"${plan_writes}"') == []'
+
+# 75 to 80: where each link points, by the issue's state (ruled 2026-11-15, #557): an issue closed by a merged pull
+# request links each file at that pull request's merge commit, and any other the default branch. alpha's main has two
+# commits: the first, A, holds docs/design/a.md and the plans of #20 to #25, each naming it; the second, B, moves #23's
+# plan from feature/ to fix/. #20 is open; #21 was closed by pull request #121, merged as A; #22 closed as not planned,
+# though its closer names a merged pull request; #23 closed by #123, merged as A, its plan moved since; #24 closed by
+# the commit A, the squash merge of #124, among the commit's pull requests one merged as B; and #25 closed by hand, its
+# last ClosedEvent naming no closer.
+design=$'documents:\n  - kind: Design\n    path: docs/design/a.md\n'
+repository NobleFactor/alpha "docs/design/a.md=# A" \
+    "docs/plans/feature/20-open.md=$(plan_text https://github.com/NobleFactor/alpha/issues/20 "${design}")" \
+    "docs/plans/feature/21-merged.md=$(plan_text https://github.com/NobleFactor/alpha/issues/21 "${design}")" \
+    "docs/plans/feature/22-not-planned.md=$(plan_text https://github.com/NobleFactor/alpha/issues/22 "${design}")" \
+    "docs/plans/feature/23-moved.md=$(plan_text https://github.com/NobleFactor/alpha/issues/23 "${design}")" \
+    "docs/plans/feature/24-squash.md=$(plan_text https://github.com/NobleFactor/alpha/issues/24 "${design}")" \
+    "docs/plans/feature/25-by-hand.md=$(plan_text https://github.com/NobleFactor/alpha/issues/25 "${design}")"
+merged_a="$(git --git-dir="${run_directory}/remotes/NobleFactor/alpha.git" rev-parse main)"
+merged_b="$(move_file NobleFactor/alpha docs/plans/feature/23-moved.md docs/plans/fix/23-moved.md)"
+declare -r closings='
+    def pull($n; $oid): {__typename: "PullRequest", number: $n, mergedAt: "2026-11-15T00:00:00Z", mergeCommit: {oid: $oid},
+        repository: {nameWithOwner: "NobleFactor/alpha"}};
+    def closed($closer): {state: "CLOSED", stateReason: "COMPLETED", closer: $closer};
+'
+jq -n --arg a "${merged_a}" --arg b "${merged_b}" "${plan_library}${closings}"'{
+    "NobleFactor/alpha#20": {body: (section([placeholder]) + "\n")},
+    "NobleFactor/alpha#21": ({body: ""} + closed(pull(121; $a))),
+    "NobleFactor/alpha#22": {body: "", state: "CLOSED", stateReason: "NOT_PLANNED", closer: pull(122; $a)},
+    "NobleFactor/alpha#23": ({body: ""} + closed(pull(123; $a))),
+    "NobleFactor/alpha#24": ({body: ""} + closed({__typename: "Commit", oid: $a, associatedPullRequests: {nodes: [pull(999; $b), pull(124; $a)]}})),
+    "NobleFactor/alpha#25": {body: "", state: "CLOSED", stateReason: "COMPLETED"}}' | plan_world
+declare -r placed="${plan_library}"'
+    def at($oid; $path): "https://github.com/NobleFactor/alpha/blob/\($oid)/\($path)";
+    def design($link): "| Design | [docs/design/a.md](\($link)) |";
+    def a: "'"${merged_a}"'"; def b: "'"${merged_b}"'";
+'
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "75 (links): an open issue and five closed ones are written, each by its state" ok "${placed}"'
+    map([.issue, .action]) == [["NobleFactor/alpha#20", "written"], ["NobleFactor/alpha#21", "appended"],
+        ["NobleFactor/alpha#22", "appended"], ["NobleFactor/alpha#23", "appended"], ["NobleFactor/alpha#24", "appended"],
+        ["NobleFactor/alpha#25", "appended"]]
+    and ([$calls[] | select(any(.[]; type == "string" and test("^query=query starPlanAt")))] | length) == 1'
+check "75 (links): an open issue links the default branch, its plan and its document alike" plan_holds "${placed}"'
+    body("NobleFactor/alpha#20") == section([alpha("docs/plans/feature/20-open.md"), design(link("NobleFactor/alpha"; "docs/design/a.md"))]) + "\n"'
+check "76 (links): an issue a merged pull request closed links every file at its merge commit" plan_holds "${placed}"'
+    body("NobleFactor/alpha#21") == section(["| Plan | [docs/plans/feature/21-merged.md](" + at(a; "docs/plans/feature/21-merged.md") + ") |",
+        design(at(a; "docs/design/a.md"))]) + "\n"'
+check "76 (links): and one a squash merge's commit closed, at the merge commit of that commit's pull request, not another's" plan_holds "${placed}"'
+    body("NobleFactor/alpha#24") == section(["| Plan | [docs/plans/feature/24-squash.md](" + at(a; "docs/plans/feature/24-squash.md") + ") |",
+        design(at(a; "docs/design/a.md"))]) + "\n"'
+check "77 (links): an issue closed as not planned, and one closed by hand, link the default branch" plan_holds "${placed}"'
+    body("NobleFactor/alpha#22") == section([alpha("docs/plans/feature/22-not-planned.md"), design(link("NobleFactor/alpha"; "docs/design/a.md"))]) + "\n"
+    and body("NobleFactor/alpha#25") == section([alpha("docs/plans/feature/25-by-hand.md"), design(link("NobleFactor/alpha"; "docs/design/a.md"))]) + "\n"'
+check "78 (links): a plan moved after the merge links the default branch, its document still the merge commit" plan_holds "${placed}"'
+    body("NobleFactor/alpha#23") == section([alpha("docs/plans/fix/23-moved.md"), design(at(a; "docs/design/a.md"))]) + "\n"'
+expect "78 (links): and its record says so, a finding, the only reason among them" ok '
+    [.[] | select(.reason != null) | [.issue, .reason]] == [["NobleFactor/alpha#23",
+        "docs/plans/fix/23-moved.md is not in NobleFactor/alpha at '"${merged_a:0:7}"', where NobleFactor/alpha#123 merged: linked on main"]]'
+
+# 79 (links). An issue that closes: the next --all rewrites its links at the merge commit, and the run after it finds
+# every issue unchanged.
+jq --arg b "${merged_b}" "${closings}"'.issues["NobleFactor/alpha#20"] += closed(pull(120; $b))' "${run_directory}/remotes/plan-issues.json" \
+    >"${run_directory}/remotes/plan-issues.json.next"
+mv -- "${run_directory}/remotes/plan-issues.json.next" "${run_directory}/remotes/plan-issues.json"
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "79 (links): an issue that closes is written again, its links at its merge commit, and no other" ok '
+    [.[] | select(.action != "unchanged") | [.issue, .action]] == [["NobleFactor/alpha#20", "written"]] and ('"${written_ids}"') == ["I_alpha_20"]'
+check "79 (links): #20 links its plan and its document at the merge commit" plan_holds "${placed}"'
+    body("NobleFactor/alpha#20") == section(["| Plan | [docs/plans/feature/20-open.md](" + at(b; "docs/plans/feature/20-open.md") + ") |",
+        design(at(b; "docs/design/a.md"))]) + "\n"'
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "79 (links): the run after it finds every issue unchanged, and writes nothing" ok \
+    'length == 6 and all(.[]; .action == "unchanged") and ('"${plan_writes}"') == []'
+
+# 80 (links). In <plan> mode, a documents: path the same pull request adds is in the clone's working tree, not yet on
+# main: the open issue it serves links it on the default branch, where it lands with the merge. A path in neither is
+# refused.
+rm -rf -- "${run_directory}/work/alpha-new"
+git clone --quiet "${run_directory}/remotes/NobleFactor/alpha.git" "${run_directory}/work/alpha-new"
+mkdir -p -- "${run_directory}/work/alpha-new/docs/design" "${run_directory}/work/alpha-new/docs/plans/feature"
+printf '# New\n' >"${run_directory}/work/alpha-new/docs/design/new.md"
+plan_text https://github.com/NobleFactor/alpha/issues/26 $'documents:\n  - kind: Design\n    path: docs/design/new.md\n' \
+    >"${run_directory}/work/alpha-new/docs/plans/feature/26-new-doc.md"
+plan_text https://github.com/NobleFactor/alpha/issues/27 $'documents:\n  - kind: Design\n    path: docs/design/none.md\n' \
+    >"${run_directory}/work/alpha-new/docs/plans/feature/27-missing-doc.md"
+jq -n '{"NobleFactor/alpha#26": {body: ""}, "NobleFactor/alpha#27": {body: ""}}' | plan_world
+star_directory="${run_directory}/work/alpha-new"
+run_star "${data_plan}" github plan link feature/26-new-doc.md feature/27-missing-doc.md
+star_directory=""
+expect "80 (links): a document the pull request adds is linked; one in neither its working tree nor main is refused" ok '
+    map([.issue, .action]) == [["NobleFactor/alpha#26", "appended"], ["NobleFactor/alpha#27", "refused"]]
+    and (.[1].reason | test("document path docs/design/none.md is not on NobleFactor/alpha.s main or in .*/work/alpha-new$"))
+    and ('"${written_ids}"') == ["I_alpha_26"]'
+check "80 (links): #26 links its plan and the new document on the default branch" plan_holds '
+    body("NobleFactor/alpha#26") == section([alpha("docs/plans/feature/26-new-doc.md"),
+        "| Design | [docs/design/new.md](" + link("NobleFactor/alpha"; "docs/design/new.md") + ") |"]) + "\n"'
+
+# 81 (break). The section ends at the next heading at its level or above, or at a thematic break, whichever comes first
+# (ruled 2026-11-15); the break and everything after it are kept byte for byte. In #1, a --- in a fenced block and the
+# table's delimiter row are no break, and *** is, a signature after it. In #2, ___ follows the last row of a ### section
+# with no blank line, which the section gains. Run again, both are unchanged.
+repository NobleFactor/alpha \
+    "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)" \
+    "docs/plans/feature/2-second.md=$(plan_text https://github.com/NobleFactor/alpha/issues/2)"
+jq -n "${plan_library}"'{
+    "NobleFactor/alpha#1": {body: (section([placeholder]) + "\n\n```\n---\n```\n\n***\n\nSigned.\n")},
+    "NobleFactor/alpha#2": {body: (table("###"; ["| Plan | x |"]; "\n") + "\n___\nchore")}}' | plan_world
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "81 (break): a section ends at a thematic break, not at a --- in a fenced block or a table's delimiter row" ok "${plan_library}"'
+    map({issue, action, dropped}) == [{issue: "NobleFactor/alpha#1", action: "written", dropped: [placeholder, "```", "---"]},
+        {issue: "NobleFactor/alpha#2", action: "written", dropped: ["| Plan | x |"]}]'
+check "81 (break): the break and everything after it are kept byte for byte, a signature among them" plan_holds '
+    body("NobleFactor/alpha#1") == section([alpha("docs/plans/feature/1-first.md")]) + "\n\n***\n\nSigned.\n"
+    and body("NobleFactor/alpha#2") == table("###"; [alpha("docs/plans/feature/2-second.md")]; "\n") + "\n\n___\nchore"'
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "81 (break): run again, both are unchanged" ok 'map(.action) == ["unchanged", "unchanged"] and ('"${plan_writes}"') == []'
+
+# 82 (#315). Each flag that takes a comma-separated list, since star's extension flags cannot repeat, carries a TODO
+# beside its split naming https://github.com/NobleFactor/noblefactor-engprod/issues/315 by its URL, to take the repeated
+# form once they can (ruled 2026-11-15): --blocked-by, --token and --repository.
+check "82 (#315): --blocked-by's split carries the #315 TODO" todo_beside github-issue-move.star --blocked-by '(value or "").split(",")'
+check "82 (#315): --token's split carries the #315 TODO" todo_beside tokens.star --token 'spec.split(",")'
+check "82 (#315): --repository's split carries the #315 TODO" todo_beside github-plan-link.star --repository '(value or "").split(",")'
+
+# 83 (file name). The number a plan's file name begins with must be its issue: line's only for a plan directly in a type
+# directory, docs/plans/<type>/ (ruled 2026-11-15). A step's file in a subject directory, a numbered plan directly under
+# docs/plans and one nested deeper in feature/ are written; misnumbered plans in task/ and in feature/ are refused.
+repository NobleFactor/alpha \
+    "docs/plans/extract-starlark-from-op/phase-8/steps/58-a-step.md=$(plan_text https://github.com/NobleFactor/alpha/issues/30)" \
+    "docs/plans/40-at-the-top.md=$(plan_text https://github.com/NobleFactor/alpha/issues/31)" \
+    "docs/plans/feature/deeper/50-nested.md=$(plan_text https://github.com/NobleFactor/alpha/issues/32)" \
+    "docs/plans/task/36-in-task.md=$(plan_text https://github.com/NobleFactor/alpha/issues/33)" \
+    "docs/plans/feature/35-misnumbered.md=$(plan_text https://github.com/NobleFactor/alpha/issues/34)"
+jq -n '{"NobleFactor/alpha#30": {body: ""}, "NobleFactor/alpha#31": {body: ""}, "NobleFactor/alpha#32": {body: ""},
+    "NobleFactor/alpha#33": {body: ""}, "NobleFactor/alpha#34": {body: ""}}' | plan_world
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "83 (file name): only a plan directly in a type directory has its file name's number checked against its issue" ok '
+    map([.issue, .action]) == [["NobleFactor/alpha#30", "appended"], ["NobleFactor/alpha#31", "appended"],
+        ["NobleFactor/alpha#32", "appended"], ["NobleFactor/alpha#33", "refused"], ["NobleFactor/alpha#34", "refused"]]
+    and (.[3].reason | test("task/36-in-task.md.s file name says 36, but its issue: line names NobleFactor/alpha#33"))
+    and (.[4].reason | test("feature/35-misnumbered.md.s file name says 35, but its issue: line names NobleFactor/alpha#34"))
+    and ('"${written_ids}"') == ["I_alpha_30", "I_alpha_31", "I_alpha_32"]'
+
+# 84 (area and type). Each record carries its issue's Area and type, read with the issue and placed by its account's
+# model (ruled 2026-11-15): in NobleFactor its Area issue field and its issue type; in a user account, test-user, its
+# area: label, named as the user reference names it, and its type label; null where the issue has none. A plan's own
+# record has neither: a plan is classified through its issue alone. star's --filter selects by them.
+repository NobleFactor/alpha \
+    "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)" \
+    "docs/plans/feature/2-second.md=$(plan_text https://github.com/NobleFactor/alpha/issues/2)" \
+    "docs/plans/tbd.md=$(plan_text TBD)"
+repository test-user/personal "docs/plans/feature/60-user.md=$(plan_text https://github.com/test-user/personal/issues/60)"
+jq -n '{"NobleFactor/alpha#1": {body: "", type: "Task", fields: {Area: "Engineering", Severity: "N/A"}},
+    "NobleFactor/alpha#2": {body: ""}, "test-user/personal#60": {body: "", labels: ["task", "area:product"]}}' | plan_world
+run_star "${data_plan}" github plan link --all --check --repository NobleFactor/alpha,test-user/personal
+expect "84 (area and type): each issue's record carries its Area and type, in an organization and a user account" ok '
+    map({issue, area, type}) == [{issue: "NobleFactor/alpha#1", area: "Engineering", type: "Task"},
+        {issue: "NobleFactor/alpha#2", area: null, type: null}, {issue: "test-user/personal#60", area: "Product", type: "Task"},
+        {issue: null, area: null, type: null}]'
+run_star "${data_plan}" github plan link --all --check --repository NobleFactor/alpha,test-user/personal --filter area=Engineering
+expect "84 (area and type): and --filter area=Engineering selects by its Area" ok 'map(.issue) == ["NobleFactor/alpha#1"]'
+
+# 85 (heading case). The section's heading is matched without regard to case, an ATX heading at ## or ### (ruled
+# 2026-11-15): #1's "Plan And Design Documents" and #2's "plan and design documents" are the section, each written with
+# the heading in its own case replaced, and given no second one. A setext heading of the same words, #3's, is not the
+# section, which is appended after it. Run again, all three are unchanged.
+repository NobleFactor/alpha \
+    "docs/plans/feature/1-first.md=$(plan_text https://github.com/NobleFactor/alpha/issues/1)" \
+    "docs/plans/feature/2-second.md=$(plan_text https://github.com/NobleFactor/alpha/issues/2)" \
+    "docs/plans/fix/3-third.md=$(plan_text https://github.com/NobleFactor/alpha/issues/3)"
+declare -r headings='def setext: "Plan and design documents\n-------------------------\n\n| Kind | Document |\n| --- | --- |\n| Plan | Not yet opened |\n";'
+jq -n "${plan_library}${headings}"'{
+    "NobleFactor/alpha#1": {body: "Problem.\n\n## Plan And Design Documents\n\n| Kind | Document |\n| --- | --- |\n| Plan | Not yet opened |\n"},
+    "NobleFactor/alpha#2": {body: "### plan and design documents\n\n| Kind | Document |\n| --- | --- |\n| Plan | Not yet opened |\n"},
+    "NobleFactor/alpha#3": {body: setext}}' | plan_world
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "85 (heading case): a heading in other capitals is the section; a setext heading of its words is not" ok "${plan_library}"'
+    map({issue, action, dropped}) == [{issue: "NobleFactor/alpha#1", action: "written", dropped: [placeholder]},
+        {issue: "NobleFactor/alpha#2", action: "written", dropped: [placeholder]},
+        {issue: "NobleFactor/alpha#3", action: "appended", dropped: []}]'
+check "85 (heading case): each body holds one section, at its heading's level, the setext heading kept above #3's" plan_holds "${headings}"'
+    body("NobleFactor/alpha#1") == "Problem.\n\n" + section([alpha("docs/plans/feature/1-first.md")]) + "\n"
+    and body("NobleFactor/alpha#2") == table("###"; [alpha("docs/plans/feature/2-second.md")]; "\n") + "\n"
+    and body("NobleFactor/alpha#3") == setext + "\n" + section([alpha("docs/plans/fix/3-third.md")]) + "\n"'
+run_star "${data_plan}" github plan link --all --repository NobleFactor/alpha
+expect "85 (heading case): run again, all three are unchanged" ok 'map(.action) == ["unchanged", "unchanged", "unchanged"]'
+
+# 86 to 100: star github issue move's own cases (#511), docs/plans/doc/507-scenario-commands.md's test plan cases 2 to
+# 8, each named with its number there, and a run of each new kind that stops partway, finished when run again
+# (Requirement 2). Each starts from base_world, and reads back what issue move left in it.
+
+# 86 (plan 2). Within a schedule: #22, step 2 and In progress, goes after step 3, the closed bug #23, which moves up to
+# 2; the steps stay 1 to 4, in step order, #22 keeps its Status, and one amendment says what moved.
+world '.projects.PVT_s_eng.items |= map(if .id == "IT_alpha_22" then .values.Status = "In progress" else . end)'
+run_star "${data}" github issue move NobleFactor/alpha#22 --schedule NobleFactor/alpha#20 --after 3 --reason "After the bug."
+expect "86 (plan 2): issue move puts #22 after step 3, and the closed #23 moves up to 2" ok \
+    'map([.issue, .action, .from_step, .step]) == [["NobleFactor/alpha#22", "moved", 2, 3], ["NobleFactor/alpha#23", "moved", 3, 2]]'
+check "86 (plan 2): s1 runs 1 to 4, in step order, and #22 is still In progress" world_holds \
+    "${s1_rows}"' == [["I_alpha_21", 1], ["I_alpha_23", 2], ["I_alpha_22", 3], ["I_alpha_24", 4]]
+        and (.projects.PVT_s_eng.items[] | select(.id == "IT_alpha_22") | .values.Status) == "In progress"'
+check "86 (plan 2): one amendment says #22 moved to step 3 and step 3 up to 2, and is settled" world_holds \
+    "${amendments}"' amendments("I_alpha_20")[-1] == "- '"${today}"', by stand-in: step 2, Task NobleFactor/alpha#22, the second " +
+        "step, was moved to step 3. Step 3 moved up 1, to 2. After the bug."
+        and ([amendments("I_alpha_20")[] | select(contains("NobleFactor/alpha#22"))] | length) == 1
+        and (.issues.I_alpha_20.body | contains("(in progress)") | not)'
+
+# 87 (plan 2). --after 0 makes #24, step 4, the first step, placed just after #20's own row: every step before it moves
+# down one, the closed ones among them.
+world
+run_star "${data}" github issue move NobleFactor/alpha#24 --schedule NobleFactor/alpha#20 --after 0 --reason "First."
+expect "87 (plan 2): --after 0 makes #24 step 1, and steps 1 to 3 move down one" ok \
+    'map([.issue, .from_step, .step]) == [["NobleFactor/alpha#23", 3, 4], ["NobleFactor/alpha#22", 2, 3],
+        ["NobleFactor/alpha#21", 1, 2], ["NobleFactor/alpha#24", 4, 1]]'
+check "87 (plan 2): s1 runs 1 to 4 from #24, whose row is just after #20's own" world_holds \
+    "${s1_rows}"' == [["I_alpha_24", 1], ["I_alpha_21", 2], ["I_alpha_22", 3], ["I_alpha_23", 4]]
+        and (.projects.PVT_s_eng.items | map(.id) | index("IT_alpha_24")) == 1'
+check "87 (plan 2): its amendment names the step it moved to and the steps that moved down" world_holds \
+    "${amendments}"' amendments("I_alpha_20")[-1] == "- '"${today}"', by stand-in: step 4, Task NobleFactor/alpha#24, the fourth " +
+        "step, was moved to step 1. Steps 1 to 3 moved down 1, to 2 to 4. First."'
+
+# 88 (plan 2). Within a schedule, an issue can't go after itself, and one already just after the step --after names is
+# not moved: each refused, nothing written.
+world
+run_star "${data}" github issue move NobleFactor/alpha#22 --schedule NobleFactor/alpha#20 --after 2 --reason "R."
+expect "88 (plan 2): an issue moved after its own step is refused" error "${no_writes}" \
+    "NobleFactor/alpha#22 is step 2, and can't go after itself" text
+run_star "${data}" github issue move NobleFactor/alpha#22 --schedule NobleFactor/alpha#20 --after 1 --reason "R."
+expect "88 (plan 2): and one already just after the step named" error "${no_writes}" "NobleFactor/alpha#22 is step 2 already" text
+
+# 89 (plan 2). A move within a schedule that stops when its amendment is settled, every row moved, is finished by the
+# same command run again: the row #22 went after is step 2 by then, not 3, and the run moves nothing more.
+world '.fail_on = "starStepAmend" | .fail_skip = 1'
+run_star "${data}" github issue move NobleFactor/alpha#22 --schedule NobleFactor/alpha#20 --after 3 --reason "After the bug."
+expect "89 (plan 2): a move within a schedule stops as its amendment is settled" error ""
+check "89 (plan 2): every row moved, and the amendment in progress" world_holds \
+    "${s1_rows}"' == [["I_alpha_21", 1], ["I_alpha_23", 2], ["I_alpha_22", 3], ["I_alpha_24", 4]]
+        and (.issues.I_alpha_20.body | contains("(in progress)"))'
+run_star "${data}" github issue move NobleFactor/alpha#22 --schedule NobleFactor/alpha#20 --after 3 --reason "After the bug."
+expect "89 (plan 2): the same command run again moves no other row" ok \
+    '[.[] | select(.action == "moved" and .issue != "NobleFactor/alpha#22")] == []'
+check "89 (plan 2): s1 is as one run leaves it, its one amendment for the change settled" world_holds \
+    "${amendments}${s1_rows}"' == [["I_alpha_21", 1], ["I_alpha_23", 2], ["I_alpha_22", 3], ["I_alpha_24", 4]]
+        and (.issues.I_alpha_20.body | contains("(in progress)") | not)
+        and ([amendments("I_alpha_20")[] | select(contains("NobleFactor/alpha#22"))] | length) == 1'
+
+# 90 (plan 3). --triage takes #22, step 2, off s1 to Triage: engprod, its row there Open; steps 3 and 4 move up one, the
+# closed #23 among them; and one amendment on #20 says where #22 went.
+world
+run_star "${data}" github issue move NobleFactor/alpha#22 --triage --reason "Needs a second look."
+expect "90 (plan 3): --triage puts #22 in Triage: engprod, takes it off s1, and moves steps 3 and 4 up" ok \
+    'map([.issue, .action, .project, .schedule, .from_step, .step]) == [
+        ["NobleFactor/alpha#22", "added", "Triage: engprod", null, null, null],
+        ["NobleFactor/alpha#23", "moved", "Schedule: engprod", "NobleFactor/alpha#20", 3, 2],
+        ["NobleFactor/alpha#24", "moved", "Schedule: engprod", "NobleFactor/alpha#20", 4, 3],
+        ["NobleFactor/alpha#22", "taken-off", "Schedule: engprod", "NobleFactor/alpha#20", 2, null]]'
+check "90 (plan 3): #22 is Open in Triage: engprod and on no schedule, and s1 runs 1 to 3" world_holds \
+    '[.projects.PVT_t_eng.items[] | select(.content == "I_alpha_22") | .values] == [{Status: "Open"}]
+        and [.projects.PVT_s_eng.items[] | select(.content == "I_alpha_22")] == []
+        and '"${s1_rows}"' == [["I_alpha_21", 1], ["I_alpha_23", 2], ["I_alpha_24", 3]]'
+check "90 (plan 3): one amendment on #20 names where #22 went and the steps that moved up, settled" world_holds \
+    "${amendments}"' amendments("I_alpha_20")[-1] == "- '"${today}"', by stand-in: step 2, Task NobleFactor/alpha#22, the second " +
+        "step, was taken off, for Triage: engprod. Steps 3 to 4 moved up 1, to 2 to 3. Needs a second look."'
+
+# 91 (plan 3). --backlog takes #24 and #22 off s1, in that order, to Backlog: engprod, each keeping its Priority, which
+# is an issue field and no write touches: one amendment names both, and #23 moves up one.
+world
+run_star "${data}" github issue move NobleFactor/alpha#24 NobleFactor/alpha#22 --backlog --reason "Not this iteration."
+expect "91 (plan 3): --backlog puts #24 and #22 in Backlog: engprod and takes them off s1" ok \
+    '[.[] | select(.action != "moved") | [.issue, .action, .project]] == [["NobleFactor/alpha#24", "added", "Backlog: engprod"],
+        ["NobleFactor/alpha#22", "added", "Backlog: engprod"], ["NobleFactor/alpha#24", "taken-off", "Schedule: engprod"],
+        ["NobleFactor/alpha#22", "taken-off", "Schedule: engprod"]]'
+check "91 (plan 3): both are Open in Backlog: engprod, #24 still of Priority High, and s1 runs 1 and 2" world_holds \
+    '([.projects.PVT_b_eng.items[] | select(.content == "I_alpha_24" or .content == "I_alpha_22") | .values.Status] == ["Open", "Open"])
+        and .issues.I_alpha_24.priority == "High"
+        and '"${s1_rows}"' == [["I_alpha_21", 1], ["I_alpha_23", 2]]'
+check "91 (plan 3): no write but the rows' and the amendment's" calls_hold \
+    '[.[] | .[] | select(type == "string" and startswith("query=mutation")) | capture("mutation (?<op>star[A-Za-z]+)").op] | unique
+        == ["starStepAddRow", "starStepAmend", "starStepDeleteRow", "starStepSetOption", "starStepSetStep"]'
+check "91 (plan 3): one amendment names both, in the order given" world_holds \
+    "${amendments}"' amendments("I_alpha_20")[-1] == "- '"${today}"', by stand-in: step 4, Task NobleFactor/alpha#24, the fourth " +
+        "step, was taken off, for Backlog: engprod; step 2, Task NobleFactor/alpha#22, the second step, was taken off, for " +
+        "Backlog: engprod. Step 3 moved up 1, to 2. Not this iteration."'
+
+# 92 (plan 3). A move off a schedule that stops when its amendment is settled, its row already deleted, leaves #22 on no
+# schedule; the same command run again finds the schedule by its pending amendment and settles it, writing no row.
+world '.fail_on = "starStepAmend" | .fail_skip = 1'
+run_star "${data}" github issue move NobleFactor/alpha#22 --triage --reason "Needs a second look."
+expect "92 (plan 3): a move off a schedule stops as its amendment is settled" error ""
+check "92 (plan 3): #22 is in Triage and off s1, and the amendment is in progress" world_holds \
+    '[.projects.PVT_s_eng.items[] | select(.content == "I_alpha_22")] == [] and (.issues.I_alpha_20.body | contains("(in progress)"))'
+run_star "${data}" github issue move NobleFactor/alpha#22 --triage --reason "Needs a second look."
+expect "92 (plan 3): the same command run again settles the amendment" ok 'map(.action) == ["added"]'
+check "92 (plan 3): one amendment for the change, settled, and one Triage row" world_holds \
+    "${amendments}"' (.issues.I_alpha_20.body | contains("(in progress)") | not)
+        and ([amendments("I_alpha_20")[] | select(contains("NobleFactor/alpha#22"))] | length) == 1
+        and ([.projects.PVT_t_eng.items[] | select(.content == "I_alpha_22")] | length) == 1'
+
+# 93 (plan 4). --scenario puts #26, in Triage, on the scenario walk at beat 2: its row has the option, Beat 2 and Status
+# Open, placed after #27's at beat 1; its Triage row is gone; "Found while walking #40" goes into its body just above
+# its Plan and design documents heading; and #40 has a comment saying so, with the reason.
+world
+run_star "${data}" github issue move NobleFactor/alpha#26 --scenario NobleFactor/alpha#40 --beat 2 --reason "Seen at the second step."
+expect "93 (plan 4): --scenario takes #26 out of Triage and puts it on walk at beat 2" ok \
+    'map([.issue, .action, .project, .scenario, .beat, .from_beat]) == [["NobleFactor/alpha#26", "left", "Triage: engprod", null, null, null],
+        ["NobleFactor/alpha#26", "added", "Scenario: engprod", "NobleFactor/alpha#40", 2, null]]'
+check "93 (plan 4): its row is under walk at beat 2, Open, after #27's, and its Triage row is gone" world_holds \
+    '(.projects.PVT_c_eng.items | map(.content)) == ["I_alpha_40", "I_alpha_27", "I_alpha_26"]
+        and (.projects.PVT_c_eng.items[2].values == {Scenario: "walk", Status: "Open", Beat: 2})
+        and (.projects.PVT_t_eng.items == [])'
+check "93 (plan 4): its body names the scenario just above its Plan and design documents heading" world_holds \
+    '.issues.I_alpha_26.body == "### What happened\n\nIt broke.\n\nFound while walking #40\n\n### Plan and design documents\n\n" +
+        "| Kind | Document |\n| --- | --- |\n| Plan | Not yet opened |\n"'
+check "93 (plan 4): #40 has the comment, with the reason" world_holds \
+    '.issues.I_alpha_40.comments == ["NobleFactor/alpha#26 joined this scenario on '"${today}"', at beat 2, by `star github issue move`, " +
+        "run by stand-in: Seen at the second step."]'
+
+# 94 (plan 4). --scenario on #27, already on walk at beat 1, whose body names its scenario: its Beat is set to 3, its
+# body is not written, and #40 has the comment; the same command run again changes nothing and writes nothing.
+world
+run_star "${data}" github issue move NobleFactor/alpha#27 --scenario NobleFactor/alpha#40 --beat 3 --reason "It was later."
+expect "94 (plan 4): --scenario moves #27 from beat 1 to beat 3" ok \
+    'map([.issue, .action, .beat, .from_beat]) == [["NobleFactor/alpha#27", "moved", 3, 1]]'
+check "94 (plan 4): its row is at beat 3, its body as it was, and #40 has the comment" world_holds \
+    '(.projects.PVT_c_eng.items[] | select(.content == "I_alpha_27") | .values) == {Scenario: "walk", Beat: 3, Status: "Open"}
+        and .issues.I_alpha_27.body == "Found while walking #40\n"
+        and .issues.I_alpha_40.comments == ["NobleFactor/alpha#27 moved from beat 1 to beat 3 of this scenario on '"${today}"', by " +
+            "`star github issue move`, run by stand-in: It was later."]'
+run_star "${data}" github issue move NobleFactor/alpha#27 --scenario NobleFactor/alpha#40 --beat 3 --reason "It was later."
+expect "94 (plan 4): run again, it is unchanged, and nothing is written" ok "${no_writes}"' and map(.action) == ["unchanged"]'
+
+# 95 (plan 5). Beat 0, before the walk's first step, is taken: #41, on no project, goes on walk at beat 0, just after
+# #40's own row, its empty body given the line; run again, nothing is written, and the line is there once. Beat 4, past
+# the third and last step the walk numbers, its nested step not counted, is refused, nothing written.
+world
+run_star "${data}" github issue move NobleFactor/alpha#41 --scenario NobleFactor/alpha#40 --beat 0 --reason "Before the walk."
+expect "95 (plan 5): beat 0 is taken" ok 'map([.issue, .action, .beat]) == [["NobleFactor/alpha#41", "added", 0]]'
+check "95 (plan 5): #41's row is at beat 0, just after #40's own, and its body names the scenario" world_holds \
+    '(.projects.PVT_c_eng.items | map(.content)) == ["I_alpha_40", "I_alpha_41", "I_alpha_27"]
+        and (.projects.PVT_c_eng.items[1].values.Beat == 0) and .issues.I_alpha_41.body == "Found while walking #40\n"'
+run_star "${data}" github issue move NobleFactor/alpha#41 --scenario NobleFactor/alpha#40 --beat 0 --reason "Before the walk."
+expect "95 (plan 5): run again, nothing is written" ok "${no_writes}"' and map(.action) == ["unchanged"]'
+check "95 (plan 5): and #41's body has the line once" world_holds '.issues.I_alpha_41.body == "Found while walking #40\n"'
+world
+run_star "${data}" github issue move NobleFactor/alpha#41 --scenario NobleFactor/alpha#40 --beat 4 --reason "R."
+expect "95 (plan 5): a beat past the walk's last numbered step is refused" error "${no_writes}" \
+    "beat 4 is past the last step of NobleFactor/alpha#40's walk, step 3" text
+
+# 96 (plan 5). A walk that numbers no step takes any Beat: #41 goes on NobleFactor/beta#54's scenario, other, at beat 9,
+# its body naming the scenario as another repository's issue.
+world
+run_star "${data}" github issue move NobleFactor/alpha#41 --scenario NobleFactor/beta#54 --beat 9 --reason "Wandering."
+expect "96 (plan 5): a walk that numbers no step takes beat 9" ok \
+    'map([.issue, .action, .project, .beat]) == [["NobleFactor/alpha#41", "added", "Scenario: devlore", 9]]'
+check "96 (plan 5): #41's body names the scenario in another repository's form" world_holds \
+    '.issues.I_alpha_41.body == "Found while walking NobleFactor/beta#54\n"'
+
+# 97 (plan 6). --scenario refuses, writing nothing, a closed issue, an epic, and another account's issue.
+# Until #597 it refused too an issue on
+# another scenario, and one on a Backlog or a Schedule project.
+world
+run_star "${data}" github issue move NobleFactor/alpha#29 --scenario NobleFactor/alpha#40 --beat 1 --reason "R."
+expect "97 (plan 6): a closed issue is refused" error "${no_writes}" "NobleFactor/alpha#29 is closed" text
+run_star "${data}" github issue move NobleFactor/alpha#28 --scenario NobleFactor/alpha#40 --beat 1 --reason "R."
+expect "97 (plan 6): an epic is refused" error "${no_writes}" "NobleFactor/alpha#28 is of type Epic: a scenario's items are tasks and bugs" text
+run_star "${data}" github issue move test-user/personal#12 --scenario NobleFactor/alpha#40 --beat 1 --reason "R."
+expect "97 (plan 6): another account's issue is refused" error "${no_writes}" \
+    "not in NobleFactor, the scenario's account: test-user/personal#12" text
+
+# 97 (#597). An item moves onto a scenario from wherever it is: from another scenario, which records its leaving as a
+# move off it does; from the Backlog, its row removed; and from a schedule, which records it as a step taken off.
+world
+run_star "${data}" github issue move NobleFactor/alpha#43 --scenario NobleFactor/alpha#40 --beat 1 --reason "Found on this walk too."
+expect "97 (#597): an item on another scenario moves onto walk, leaving other" ok \
+    'map([.action, .project, .scenario]) == [["left", "Scenario: devlore", "NobleFactor/beta#54"], ["added", "Scenario: engprod", "NobleFactor/alpha#40"]]'
+check "97 (#597): other's issue says it left, #43's body says so, and it is a row of walk alone" world_holds \
+    '.issues.I_beta_54.comments == ["NobleFactor/alpha#43 left this scenario on '"${today}"' for NobleFactor/alpha#40, by " +
+        "`star github issue move`, run by stand-in: Found on this walk too."]
+        and (.issues.I_alpha_43.body | contains("Found while walking #40") and contains("Left NobleFactor/beta#54 on '"${today}"' for walk (#40)."))
+        and ([.projects.PVT_c_dev.items[].content] | index("I_alpha_43")) == null
+        and (.projects.PVT_c_eng.items[] | select(.content == "I_alpha_43") | .values.Beat) == 1'
+world
+run_star "${data}" github issue move NobleFactor/alpha#25 --scenario NobleFactor/alpha#40 --beat 1 --reason "R."
+expect "97 (#597): an item on the Backlog moves onto walk, its Backlog row removed" ok \
+    'map([.action, .project]) == [["left", "Backlog: engprod"], ["added", "Scenario: engprod"]]'
+check "97 (#597): #25 is a row of walk, and of no Backlog" world_holds \
+    '([.projects.PVT_b_eng.items[].content] | index("I_alpha_25")) == null
+        and (.projects.PVT_c_eng.items[] | select(.content == "I_alpha_25") | .values.Beat) == 1'
+world
+run_star "${data}" github issue move NobleFactor/alpha#22 --scenario NobleFactor/alpha#40 --beat 1 --reason "R."
+expect "97 (#597): a step of s1 moves onto walk, s1's later steps moving up" ok \
+    'map([.action, .issue, .project]) == [["taken-off", "NobleFactor/alpha#22", "Schedule: engprod"], ["moved", "NobleFactor/alpha#23", "Schedule: engprod"],
+        ["moved", "NobleFactor/alpha#24", "Schedule: engprod"], ["added", "NobleFactor/alpha#22", "Scenario: engprod"]]'
+check "97 (#597): s1's amendment says step 2 was taken off for walk, and its steps stay whole" world_holds \
+    '(.issues.I_alpha_20.body | contains("step 2, Task NobleFactor/alpha#22, the second step, was taken off, for NobleFactor/alpha#40"))
+        and ([.projects.PVT_s_eng.items[] | select(.values.Schedule == "s1" and .values.Step != null) | [.content, .values.Step]]
+            == [["I_alpha_21", 1], ["I_alpha_23", 2], ["I_alpha_24", 3]])
+        and (.projects.PVT_c_eng.items[] | select(.content == "I_alpha_22") | .values.Beat) == 1'
+
+# 98 (plan 7). --triage moves #27 off walk to Triage: engprod: a comment on #40 first, then the line in #27's body, then
+# its Triage row, then its scenario row deleted. --backlog takes an item off a scenario too (#597).
+world
+run_star "${data}" github issue move NobleFactor/alpha#27 --triage --reason "Ready to classify."
+expect "98 (plan 7): --triage takes #27 off walk and puts it in Triage: engprod" ok \
+    'map([.issue, .action, .project, .scenario, .beat]) == [["NobleFactor/alpha#27", "left", "Scenario: engprod", "NobleFactor/alpha#40", 1],
+        ["NobleFactor/alpha#27", "added", "Triage: engprod", null, null]]'
+check "98 (plan 7): walk keeps only #40's own row, and #27 is Open in Triage: engprod" world_holds \
+    '(.projects.PVT_c_eng.items | map(.content)) == ["I_alpha_40"]
+        and [.projects.PVT_t_eng.items[] | select(.content == "I_alpha_27") | .values] == [{Status: "Open"}]'
+check "98 (plan 7): #40's comment and #27's body line, in section 9's words" world_holds \
+    '.issues.I_alpha_40.comments == ["NobleFactor/alpha#27 left this scenario on '"${today}"' for Triage: engprod, by " +
+        "`star github issue move`, run by stand-in: Ready to classify."]
+        and .issues.I_alpha_27.body == "Found while walking #40\n\nLeft #40 on '"${today}"' for Triage: engprod.\n"'
+check "98 (plan 7): the comment, then the body's line, then the Triage row, then the scenario row's deletion" calls_hold \
+    "${in_order}"' in_order([["starStepComment", "s=I_alpha_40"], ["starStepAmend", "i=I_alpha_27"], ["starStepAddRow", "p=PVT_t_eng"],
+        ["starStepDeleteRow", "p=PVT_c_eng"]])'
+world
+run_star "${data}" github issue move NobleFactor/alpha#27 --backlog --reason "Ready to schedule."
+expect "98 (#597): --backlog takes #27 off walk and puts it on the Backlog" ok \
+    'map([.issue, .action, .project, .scenario]) == [["NobleFactor/alpha#27", "left", "Scenario: engprod", "NobleFactor/alpha#40"],
+        ["NobleFactor/alpha#27", "added", "Backlog: engprod", null]]'
+check "98 (#597): #40 says #27 left for Backlog: engprod, and #27 is Open there" world_holds \
+    '.issues.I_alpha_40.comments == ["NobleFactor/alpha#27 left this scenario on '"${today}"' for Backlog: engprod, by " +
+        "`star github issue move`, run by stand-in: Ready to schedule."]
+        and [.projects.PVT_b_eng.items[] | select(.content == "I_alpha_27") | .values] == [{Status: "Open"}]'
+
+# 99 (plan 8). Exactly one destination, and --reason: none, two, a flag of one destination with another, a scenario with
+# no beat, and no --reason, each refused, nothing written. So is a change to the scenario between issue move's two
+# reads of it.
+world
+run_star "${data}" github issue move NobleFactor/alpha#41 --reason "R."
+expect "99 (plan 8): no destination is refused" error "${no_writes}" \
+    "issue move takes one destination, --schedule, --scenario, --triage or --backlog; none was given" text
+run_star "${data}" github issue move NobleFactor/alpha#41 --triage --backlog --reason "R."
+expect "99 (plan 8): two destinations are refused" error "${no_writes}" "--triage and --backlog were given" text
+run_star "${data}" github issue move NobleFactor/alpha#41 --schedule NobleFactor/alpha#20 --scenario NobleFactor/alpha#40 --beat 1 \
+    --reason "R."
+expect "99 (plan 8): and so are --schedule and --scenario together" error "${no_writes}" "--schedule and --scenario were given" text
+run_star "${data}" github issue move NobleFactor/alpha#41 --triage --after 1 --reason "R."
+expect "99 (plan 8): --after without --schedule is refused" error "${no_writes}" "--after goes with --schedule" text
+run_star "${data}" github issue move NobleFactor/alpha#41 --triage --beat 1 --reason "R."
+expect "99 (plan 8): --beat without --scenario is refused" error "${no_writes}" "--beat goes with --scenario" text
+run_star "${data}" github issue move NobleFactor/alpha#41 --scenario NobleFactor/alpha#40 --reason "R."
+expect "99 (plan 8): --scenario without --beat is refused" error "${no_writes}" "--scenario needs --beat" text
+run_star "${data}" github issue move NobleFactor/alpha#41 --triage
+expect "99 (plan 8): no --reason is refused" error "${no_writes}" "issue move needs --reason" text
+world '.change = {on: "starStepRows", set: [{project: "PVT_c_eng", item: "IT_alpha_27", field: "Beat", value: 2}]}'
+run_star "${data}" github issue move NobleFactor/alpha#41 --scenario NobleFactor/alpha#40 --beat 1 --reason "R."
+expect "99 (plan 8): the scenario's rows changed while issue move read them: refused, nothing written" error "${no_writes}" \
+    "the scenario NobleFactor/alpha#40 changed while issue move read it; nothing was written" text
+
+# 100 (plans 3 and 4). A user account: --triage takes test-user/personal#11 off u1 to Triage: test-user, its amendment
+# on personal#10; and --scenario puts personal#12 on the user walk at beat 2, the last of its two numbered steps.
+world
+run_star "${data}" github issue move test-user/personal#11 --triage --reason "Personal."
+expect "100 (plans 3 and 4): --triage takes test-user/personal#11 off u1 to Triage: test-user" ok \
+    '[.[] | [.issue, .action, .project]] == [["test-user/personal#11", "added", "Triage: test-user"],
+        ["test-user/personal#11", "taken-off", "Schedule: test-user"]]'
+check "100 (plans 3 and 4): it is Open in Triage: test-user, and personal#10 is amended" world_holds \
+    "${amendments}"' [.projects.PVT_t_user.items[] | select(.content == "I_personal_11") | .values] == [{Status: "Open"}]
+        and amendments("I_personal_10")[-1] == "- '"${today}"', by stand-in: step 1, Task test-user/personal#11, u1 first, was " +
+            "taken off, for Triage: test-user. Personal."'
+run_star "${data}" github issue move test-user/personal#12 --scenario test-user/personal#20 --beat 2 --reason "Personal walk."
+expect "100 (plans 3 and 4): --scenario puts test-user/personal#12 on the user walk at beat 2" ok \
+    'map([.issue, .action, .project, .beat]) == [["test-user/personal#12", "added", "Scenario: test-user", 2]]'
+check "100 (plans 3 and 4): its body names the scenario, and personal#20 has the comment" world_holds \
+    '.issues.I_personal_12.body == "Found while walking #20\n"
+        and .issues.I_personal_20.comments == ["test-user/personal#12 joined this scenario on '"${today}"', at beat 2, by " +
+            "`star github issue move`, run by stand-in: Personal walk."]'
+
+# 101 to 106: star github schedule get and list, and star github scenario get and list (#510), as
+# docs/plans/doc/507-scenario-commands.md's test plan case 9 has them, each named for it. Each starts from base_world,
+# changed where the case says, and writes nothing.
+
+# A world for the order get returns rows in: s1's rows out of step order on the project, #22's with its Worktree, its
+# Iteration and two blockers, #21, closed, and #24, open, and #44, a row of s1 with no step, placed before them all;
+# walk's likewise, #46, with no Beat, just after #40's own row, then #45 at beat 3, then #27 at beat 1.
+declare -r unordered='
+    def task($n; $title): {("I_alpha_" + ($n | tostring)): {id: ("I_alpha_" + ($n | tostring)), repo: "NobleFactor/alpha",
+        number: $n, title: $title, state: "OPEN", type: "Task", labels: [], assignees: [], blockedBy: [], body: ""}};
+    def row($n; $values): {id: ("IT_alpha_" + ($n | tostring)), content: ("I_alpha_" + ($n | tostring)), values: $values};
+    .issues += task(44; "a row with no step") + task(45; "found at beat 3") + task(46; "found at no beat")
+    | .issues.I_alpha_22.blockedBy = ["I_alpha_21", "I_alpha_24"]
+    | .projects.PVT_s_eng.items |= (map(if .id == "IT_alpha_22"
+            then .values += {Worktree: "https://github.com/NobleFactor/alpha/tree/task/22-second", Iteration: "Iteration 3"} else . end)
+        | [.[0], row(44; {Schedule: "s1", Status: "Open"})] + [.[] | select(.id == "IT_alpha_24")] + [.[1:][] | select(.id != "IT_alpha_24")])
+    | .projects.PVT_c_eng.items = [.projects.PVT_c_eng.items[0], row(46; {Scenario: "walk", Status: "Open"}),
+        row(45; {Scenario: "walk", Beat: 3, Status: "In progress"})] + .projects.PVT_c_eng.items[1:]'
+
+# 101 (plan 9). schedule get returns s1's Schedule issue's own row first, with no step, then its steps in step order
+# whatever the project's order, then #44, which has no step; each record its step, the issue's key, type, title and
+# state, and the row's Status, Worktree, Iteration and open blockers, null or [] where the row has none. A closed issue
+# blocks nothing: #22's link to #21, closed, is left out, and its link to #24, open, is kept.
+world "${unordered}"
+run_star "${data}" github schedule get NobleFactor/alpha#20
+expect "101 (plan 9): #22's closed blocker, #21, is left out, and its open one, #24, is kept" ok \
+    '[.[] | select(.issue == "NobleFactor/alpha#22") | .blocked_by] == [["NobleFactor/alpha#24"]]'
+expect "101 (plan 9): schedule get returns #20's own row, then steps 1 to 4, then the row with no step" ok "${no_writes}"' and . == [
+    {step: null, issue: "NobleFactor/alpha#20", type: "Schedule", title: "Schedule: s1", state: "open", status: "Open",
+        worktree: null, iteration: null, blocked_by: []},
+    {step: 1, issue: "NobleFactor/alpha#21", type: "Task", title: "the first step", state: "closed", status: "Closed",
+        worktree: null, iteration: null, blocked_by: []},
+    {step: 2, issue: "NobleFactor/alpha#22", type: "Task", title: "the second step", state: "open", status: "Open",
+        worktree: "https://github.com/NobleFactor/alpha/tree/task/22-second", iteration: "Iteration 3", blocked_by: ["NobleFactor/alpha#24"]},
+    {step: 3, issue: "NobleFactor/alpha#23", type: "Bug", title: "the third step", state: "closed", status: "Closed",
+        worktree: null, iteration: null, blocked_by: []},
+    {step: 4, issue: "NobleFactor/alpha#24", type: "Task", title: "the fourth step", state: "open", status: "Open",
+        worktree: null, iteration: null, blocked_by: []},
+    {step: null, issue: "NobleFactor/alpha#44", type: "Task", title: "a row with no step", state: "open", status: "Open",
+        worktree: null, iteration: null, blocked_by: []}]'
+
+# 102 (plan 9). scenario get returns walk's Scenario issue's own row first, with no Beat, then its rows in Beat order
+# whatever the project's order, then #46, which has no Beat; each record its Beat, the issue's key, type, title and
+# state, and the row's Status.
+run_star "${data}" github scenario get NobleFactor/alpha#40
+expect "102 (plan 9): scenario get returns #40's own row, then beats 1 and 3, then the row with no Beat" ok "${no_writes}"' and . == [
+    {beat: null, issue: "NobleFactor/alpha#40", type: "Scenario", title: "Scenario: walk", state: "open", status: "Open"},
+    {beat: 1, issue: "NobleFactor/alpha#27", type: "Task", title: "a task found walking", state: "open", status: "Open"},
+    {beat: 3, issue: "NobleFactor/alpha#45", type: "Task", title: "found at beat 3", state: "open", status: "In progress"},
+    {beat: null, issue: "NobleFactor/alpha#46", type: "Task", title: "found at no beat", state: "open", status: "Open"}]'
+
+# 103 (plan 9). In a user account, whose types are labels: get of u1 and of the user walk, which holds
+# test-user/personal#12 at beat 2.
+world '.projects.PVT_c_user.items += [{id: "IT_personal_12", content: "I_personal_12", values: {Scenario: "user walk", Beat: 2,
+    Status: "Open"}}]'
+run_star "${data}" github schedule get test-user/personal#10
+expect "103 (plan 9): schedule get of a user account's schedule" ok "${no_writes}"' and . == [
+    {step: null, issue: "test-user/personal#10", type: "Schedule", title: "Schedule: u1", state: "open", status: "Open",
+        worktree: null, iteration: null, blocked_by: []},
+    {step: 1, issue: "test-user/personal#11", type: "Task", title: "u1 first", state: "open", status: "Open",
+        worktree: null, iteration: null, blocked_by: []}]'
+run_star "${data}" github scenario get test-user/personal#20
+expect "103 (plan 9): scenario get of a user account's scenario" ok "${no_writes}"' and . == [
+    {beat: null, issue: "test-user/personal#20", type: "Scenario", title: "Scenario: user walk", state: "open", status: "Open"},
+    {beat: 2, issue: "test-user/personal#12", type: "Task", title: "a personal task", state: "open", status: "Open"}]'
+
+# 104 (plan 9). list returns one record for each option of each team's Schedule or Scenario project, in the model's
+# team order, by slug, devlore's then engprod's, the owners team having none: the option, its issue's key, title,
+# state and assignees, the project, and the counts of its open and closed rows, its own row not counted. A closed
+# schedule is listed; a template titled Schedule, and a closed project with a team's title, found before the open one,
+# are not read. Here #20 has two assignees, s2's Schedule issue, #30, is closed, and #43, other's only item, is closed.
+world '.issues.I_alpha_20.assignees = ["stand-in", "member"] | .issues.I_alpha_30.state = "CLOSED" | .issues.I_alpha_43.state = "CLOSED"
+    | .projects.PVT_template = {id: "PVT_template", title: "Schedule", number: 7, fields: [{id: "F_tschedule", name: "Schedule",
+        dataType: "SINGLE_SELECT", options: [{id: "O_placeholder", name: "placeholder", description: "NobleFactor/alpha#99"}]}], items: []}
+    | .projects = {PVT_closed: (.projects.PVT_s_eng | .id = "PVT_closed" | .number = 12 | .closed = true | .items = []
+        | .fields[0].options = [{id: "O_old", name: "old", description: "NobleFactor/alpha#98"}])} + .projects'
+run_star "${data}" github schedule list NobleFactor
+expect "104 (plan 9): schedule list returns NobleFactor's schedules, team by team" ok "${no_writes}"' and . == [
+    {schedule: "d1", issue: "NobleFactor/beta#50", title: "Schedule: d1", state: "open", assignee: null,
+        project: "Schedule: devlore", open_steps: 2, closed_steps: 0},
+    {schedule: "s1", issue: "NobleFactor/alpha#20", title: "Schedule: s1", state: "open", assignee: "stand-in, member",
+        project: "Schedule: engprod", open_steps: 2, closed_steps: 2},
+    {schedule: "s2", issue: "NobleFactor/alpha#30", title: "Schedule: s2", state: "closed", assignee: null,
+        project: "Schedule: engprod", open_steps: 3, closed_steps: 0}]'
+run_star "${data}" github scenario list NobleFactor
+expect "104 (plan 9): scenario list returns NobleFactor's scenarios, team by team" ok "${no_writes}"' and . == [
+    {scenario: "other", issue: "NobleFactor/beta#54", title: "Scenario: other", state: "open", assignee: null,
+        project: "Scenario: devlore", open_rows: 0, closed_rows: 1},
+    {scenario: "walk", issue: "NobleFactor/alpha#40", title: "Scenario: walk", state: "open", assignee: null,
+        project: "Scenario: engprod", open_rows: 1, closed_rows: 0}]'
+
+# 105 (plan 9). --team narrows an organization's list to one team's project; a team the account doesn't have, and a
+# team with no such project, are refused. A user account lists its one project of each kind, and refuses --team.
+world
+run_star "${data}" github schedule list NobleFactor --team devlore
+expect "105 (plan 9): --team devlore narrows schedule list to Schedule: devlore" ok "${no_writes}"' and map(.schedule) == ["d1"]'
+run_star "${data}" github scenario list NobleFactor --team engprod
+expect "105 (plan 9): --team engprod narrows scenario list to Scenario: engprod" ok "${no_writes}"' and map(.scenario) == ["walk"]'
+run_star "${data}" github schedule list NobleFactor --team nosuch
+expect "105 (plan 9): a team the account doesn't have is refused" error "${no_writes}" "NobleFactor has no team nosuch" text
+run_star "${data}" github scenario list NobleFactor --team owners
+expect "105 (plan 9): and a team with no such project" error "${no_writes}" "NobleFactor has no open project Scenario: owners" text
+run_star "${data}" github schedule list test-user
+expect "105 (plan 9): schedule list of a user account reads Schedule: test-user" ok "${no_writes}"' and . == [
+    {schedule: "u1", issue: "test-user/personal#10", title: "Schedule: u1", state: "open", assignee: null,
+        project: "Schedule: test-user", open_steps: 1, closed_steps: 0}]'
+run_star "${data}" github scenario list test-user
+expect "105 (plan 9): scenario list of a user account reads Scenario: test-user" ok "${no_writes}"' and . == [
+    {scenario: "user walk", issue: "test-user/personal#20", title: "Scenario: user walk", state: "open", assignee: null,
+        project: "Scenario: test-user", open_rows: 0, closed_rows: 0}]'
+run_star "${data}" github schedule list test-user --team test-user
+expect "105 (plan 9): --team in a user account is refused" error "${no_writes}" "test-user is a user account, which has no teams" text
+
+# 106 (plan 9). get refuses a key that names no issue, and one that names an issue of the other kind or of no kind, and
+# reads a closed schedule; get and list refuse star's --dry-run, until devlore-cli#1170.
+world '.issues.I_alpha_30.state = "CLOSED"'
+run_star "${data}" github schedule get NobleFactor/alpha#99
+expect "106 (plan 9): a schedule key that names no issue is refused" error "${no_writes}" "no issue NobleFactor/alpha#99" text
+run_star "${data}" github scenario get NobleFactor/alpha#99
+expect "106 (plan 9): and a scenario key" error "${no_writes}" "no issue NobleFactor/alpha#99" text
+run_star "${data}" github schedule get NobleFactor/alpha#40
+expect "106 (plan 9): a Scenario issue is no schedule" error "${no_writes}" "NobleFactor/alpha#40 is not a Schedule issue: its type is Scenario" text
+run_star "${data}" github scenario get NobleFactor/alpha#20
+expect "106 (plan 9): a Schedule issue is no scenario" error "${no_writes}" "NobleFactor/alpha#20 is not a Scenario issue: its type is Schedule" text
+run_star "${data}" github schedule get NobleFactor/alpha#22
+expect "106 (plan 9): nor is a task" error "${no_writes}" "NobleFactor/alpha#22 is not a Schedule issue: its type is Task" text
+run_star "${data}" github schedule get NobleFactor/alpha#30
+expect "106 (plan 9): a closed schedule is read" ok "${no_writes}"' and map([.step, .issue, .state]) == [[null, "NobleFactor/alpha#30", "closed"],
+    [1, "NobleFactor/alpha#31", "open"], [2, "NobleFactor/alpha#32", "open"], [3, "NobleFactor/alpha#33", "open"]]'
+run_star "${data}" github schedule get NobleFactor/alpha#20 --dry-run
+expect "106 (plan 9): get refuses star's --dry-run" error "${no_writes}" "1170" text
+run_star "${data}" github scenario list NobleFactor --dry-run
+expect "106 (plan 9): and so does list" error "${no_writes}" "1170" text
+
+report_cases

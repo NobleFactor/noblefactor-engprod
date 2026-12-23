@@ -11,8 +11,9 @@ name: CI
 # not misspelled, and -- since #161 put star extensions in Home/ -- that the Starlark is well formed.
 # Since #268 the gates are the Makefile's targets: this workflow installs their tools and runs
 # `make check`, which runs every gate and the tests under tests/ at once (#718), so a local run and CI are one
-# command. Each gate's reasons are written beside its target in the Makefile. Since #312 two jobs
-# beside it run the tests on macOS and Windows, as make test runs them there.
+# command. Each gate's reasons are written beside its target in the Makefile. Since #312 jobs beside
+# it run the tests on macOS and Windows, as make test runs them there, on macOS in two parts, each on a
+# Mac of its own (#718).
 #
 # The job name must stay `quality-gate`. Organization ruleset 12426847 requires that context on every
 # repository, so renaming it would leave a required check that never arrives -- which blocks every
@@ -23,9 +24,10 @@ name: CI
 # test-windows (windows-2025) since 2026-12-10. Renaming a job or changing a runner renames its
 # check, so change the ruleset with it.
 #
-# Two documents also name all four checks: the PR script template, docs/guides/pr-script-template.md,
-# and the control-plane design, docs/architecture/workstation/1-control-plane.md. Whoever renames a
-# check changes both in the same pull request.
+# Two documents also name these checks: the PR script template, docs/guides/pr-script-template.md, which
+# names test-macos-part's two as well, and the control-plane design,
+# docs/architecture/workstation/1-control-plane.md. Whoever renames a check changes both in the same
+# pull request.
 
 on:
   push:
@@ -51,8 +53,8 @@ jobs:
           go-version: "1.27"
 
       # The gates' tools, shfmt, shellcheck, buildifier, codespell and PSScriptAnalyzer, and star, for the extension's
-      # test, tests/Test-StarGitHub (#436), each at the version .github/scripts/Install-CITools.sh pins (#712). That
-      # file holds every CI tool's pin, and the checks other repositories call run it too. jq and findutils come
+      # tests, tests/Test-StarGitHub-1 to -6 (#436), each at the version .github/scripts/Install-CITools.sh pins (#712).
+      # That file holds every CI tool's pin, and the checks other repositories call run it too. jq and findutils come
       # from apt, and so does tmux, for Start-Claude's test (#312). No zsh: Ubuntu ships none, so Declare-BashScript's
       # test runs its zsh cases on the macOS job alone, and nothing here depends on Ubuntu's archive answering (#478).
       - name: Tools
@@ -65,18 +67,27 @@ jobs:
       - name: make check
         run: make check
 
-  # The tests on macOS, as make test runs them there (#312), with what the owner's Mac puts first on PATH:
-  # bash 5.3 and GNU getopt, which Declare-BashScript requires (#268, #290), GNU make, for .ONESHELL, and
-  # the GNU coreutils, diffutils, findutils, grep, sed and awk the scripts are run with there; and tmux, for
-  # Start-Claude's test. macOS ships bash 3.2, BSD getopt, make 3.81 and BSD tools, so Homebrew's go first
-  # on PATH. Homebrew's formulas are not pinned: they are whatever it installs on the day. macOS 26, on
-  # arm64, GitHub's newest (the owner, 2026-11-11, #480).
-  test-macos:
+  # The tests on macOS, those make test runs there (#312), on two Macs at once: each runs its share of the scripts
+  # under tests/, and the second, whose share is the shorter, the Go tests too (#718). Each runs its six scripts at
+  # once: at three, one for each processor, the last long one would run alone. Two Macs, not more: the Team plan
+  # runs five macOS jobs at a time for the whole organization. Each has what the owner's Mac puts first on PATH:
+  # bash 5.3 and GNU getopt, which Declare-BashScript requires (#268, #290), GNU make, for .ONESHELL, and the GNU
+  # coreutils, diffutils, findutils, grep, sed and awk the scripts are run with there; and tmux, for Start-Claude's
+  # test. macOS ships bash 3.2, BSD getopt, make 3.81 and BSD tools, so Homebrew's go first on PATH. Homebrew's
+  # formulas are not pinned: they are whatever it installs on the day. macOS 26, on arm64, GitHub's newest (the
+  # owner, 2026-11-11, #480). Neither part cancels the other when it fails.
+  test-macos-part:
+    name: test-macos-part (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v6
 
       - uses: actions/setup-go@v6
+        if: matrix.part == 2
         with:
           go-version: "1.27"
 
@@ -93,12 +104,30 @@ jobs:
             done
           } >> "$GITHUB_PATH"
 
-      # star, for the extension's test, as the Linux job installs it: the same pinned release, by the same script.
+      # star, for the extension's tests, as the Linux job installs it: the same pinned release, by the same script.
       - name: star
         run: ./.github/scripts/Install-CITools.sh star
 
-      - name: make test
-        run: make test
+      - name: make go-test
+        if: matrix.part == 2
+        run: make go-test
+
+      - name: Test-Here
+        run: ./bin/Test-Here --jobs 6 --share ${{ matrix.part }}/2
+
+  # The check the ruleset requires: it passes when both Macs passed, and fails when either failed or was canceled.
+  # always() runs it even then: GitHub skips a job whose needs failed, and counts a skipped check as passed.
+  test-macos:
+    needs: test-macos-part
+    if: always()
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Both parts passed
+        env:
+          RESULT: ${{ needs.test-macos-part.result }}
+        run: |
+          echo "The parts' result: ${RESULT}"
+          [[ "${RESULT}" == success ]]
 
   # The PowerShell and Go tests on Windows, as make test runs them there (#312). The runner has pwsh and git and
   # no psmux, for which Test-StartClaude.ps1 stands in a tmux that refuses every command. Two legs (the

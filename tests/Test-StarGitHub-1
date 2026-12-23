@@ -1,0 +1,610 @@
+#!/usr/bin/env bash
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+# Test-StarGitHub-1 - Tests the com.noblefactor.ops.GitHub star extension against a stand-in gh, part 1 of 6, cases 1 to
+# 32, 256 and 257: the report's records and selection (#379) and the triage sweep (#436), as
+# docs/plans/feature/436-triage-sweep.md's test plan lists them; each account's model read from GitHub when a command
+# needs it, star github model get and backup, and the sweep's two-types rule (#426), as
+# docs/plans/feature/426-model-pull-to-dot-github.md's test plan lists them; and star github model diff, apply and
+# restore (#437), as docs/plans/feature/437-model-diff-apply-restore.md's test plan lists them
+
+[[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
+    printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
+    exit 72 # EX_OSFILE
+}
+
+# shellcheck source=SCRIPTDIR/lib/StarGitHub.bash
+source "$(dirname "$0")/lib/StarGitHub.bash"
+
+# 1. The model GitHub holds: a type with neither a level nor a Collection: description stops the command that reads it,
+# named; a collection type loads.
+make_extension "${run_directory}/data-chore"
+jq '.[0] += [{id: 7, name: "Chore", description: "Work of no level", color: "gray", is_enabled: true}]' \
+    "${run_directory}/fixtures/rest/orgs/NobleFactor/issue-types.json" |
+    override "${run_directory}/data-chore" rest/orgs/NobleFactor/issue-types.json
+quiet=""
+run_star "${run_directory}/data-chore" github schedule report NobleFactor/alpha
+quiet="--silent"
+expect "1: a type with no level and no Collection: description is refused, named" error "" "type Chore"
+run_star "${data}" github schedule report NobleFactor/alpha
+expect "1: a model with collection types loads, and the report runs" ok 'type == "array" and length == 13'
+
+# 1a. get returns an organization's model as GitHub holds it: its types with their levels, the collection types without
+# one, its fields, its teams with the repositories each maintains, and its open templates with their fields and views,
+# not the projects made from them (#426).
+run_star "${data}" github model get NobleFactor
+expect "1a: get NobleFactor returns its types, fields, teams and projects" ok '
+    .account == "NobleFactor" and .version == 1 and (has("pulled") | not)
+    and ([.types[] | select(.level != null) | "\(.name):\(.level)"] | sort) == ["Bug:2", "Epic:0", "Feature:1", "Task:2"]
+    and ([.types[] | select(.level == null) | .name] | sort) == ["Scenario", "Schedule"]
+    and ([.fields[].name] | sort) == ["Area", "Resolution", "Severity", "Target date"]
+    and ([.teams[] | {slug, repositories}] | sort_by(.slug))
+        == [{slug: "devlore", repositories: ["NobleFactor/beta"]}, {slug: "engprod", repositories: ["NobleFactor/alpha"]},
+            {slug: "owners", repositories: []}]
+    and [.projects[] | {name, template}] == [{name: "Triage", template: true}, {name: "Schedule", template: true}]
+    and [.projects[0].fields[] | {name, type}] == [{name: "Status", type: "single-select"}]'
+expect "1a: get reads each template's views: layout, filter, and the fields each shows, groups and sorts by" ok '
+    .projects[0].views == [
+        {name: "Missing Area", number: 2, layout: "table", filter: "-has:area", fields: ["Title", "Status"], group_by: [],
+         vertical_group_by: [], sort_by: [{field: "Title", direction: "desc"}]},
+        {name: "Board", number: 3, layout: "board", filter: "", fields: ["Title"], group_by: [], vertical_group_by: ["Status"],
+         sort_by: []}]'
+
+# 1b. get returns a user account's model: its types from its type labels, in its issue-model repositories alone; no
+# fields and no teams; and its copies of the templates the user reference names, not its other projects. The account is
+# required; the YAML is the same every time.
+run_star "${data}" github model get test-user
+expect "1b: get test-user reads its type labels, in its issue-model repositories alone" ok '
+    .account == "test-user"
+    and ([.types[].label] | sort) == ["bug", "epic", "feature", "scenario", "schedule", "task"]
+    and ((.fields // []) | length) == 0 and ((.teams // []) | length) == 0
+    and (tostring | test("test-user/elsewhere") | not)'
+expect "1b: get reads a user account's copies of the templates alone" ok '[.projects[].name] == ["Triage", "Backlog"]'
+run_star "${data}" github model get
+expect "1b: get with no account is refused" error ""
+run_star "${data}" github model get NobleFactor --output yaml
+first_yaml="${output}"
+run_star "${data}" github model get NobleFactor --output yaml
+check "1b: get -o yaml renders the same text twice" same_text "${output}" "${first_yaml}"
+
+# 1c. A record's keys come from its repository owner's model: Area from the field in an organization, from the area:
+# label in a user account, both Product.
+run_star "${data}" github schedule report NobleFactor/alpha test-user/personal --filter area=Product
+expect "1c: --filter area=Product selects in both accounts, from each one's model" ok "${record}"'
+    (map(.issue) | index("NobleFactor/alpha#3") != null and index("test-user/personal#3") != null)
+    and all(.[]; .area == "Product")'
+
+# 2. An issue's epic is its parent chain's level-0 issue, across repositories, in an organization and a user account.
+run_star "${data}" github schedule report NobleFactor/alpha NobleFactor/beta test-user/personal
+expect "2: the epic is the parent chain's root, in both accounts and across repositories" ok "${record}"'
+    record("NobleFactor/alpha#3").epic == "NobleFactor/alpha#1" and record("NobleFactor/alpha#3").feature == "NobleFactor/alpha#2"
+    and record("NobleFactor/beta#1").epic == "NobleFactor/alpha#1" and record("test-user/personal#2").epic == "test-user/personal#1"
+    and record("test-user/personal#2").type == "Task" and record("NobleFactor/alpha#2").epic == "NobleFactor/alpha#1"
+    and record("NobleFactor/alpha#2").feature == null and record("NobleFactor/alpha#1").epic == null'
+
+# 3. The audit is gone.
+run_star "${data}" github schedule audit
+expect "3: star github schedule audit is refused as unknown" error ""
+
+# 3a. --search reaches GraphQL's search as given, once for each repository, scoped by star.
+run_star "${data}" github schedule report NobleFactor/alpha --search 'type:Bug'
+expect "3a: --search is passed as given, as (<expression>) repo:<repository> is:issue" ok '
+    ([$calls[] | .[] | select(type == "string" and startswith("q="))] | unique) == ["q=(type:Bug) repo:NobleFactor/alpha is:issue"]
+    and map(.issue) == ["NobleFactor/alpha#5"]'
+
+# 3b. A search that matches more than 1,000 issues in a repository is an error, the repository named.
+run_star "${data}" github schedule report NobleFactor/huge --search 'is:open'
+expect "3b: a search matching more than 1,000 issues is an error naming the repository" error "" "NobleFactor/huge"
+
+# 3c. Without --search, every issue is read, open and closed, past the first page.
+run_star "${data}" github schedule report NobleFactor/many
+expect "3c: every issue of the repository, open and closed, across three pages" ok '
+    length == 250 and (map(select(.state == "closed")) | length) == 50'
+
+# 3d. Every key the model names is at the top level: --filter selects on it, and CSV gives it a column.
+run_star "${data}" github schedule report NobleFactor/alpha --filter epic=NobleFactor/alpha#1
+expect "3d: --filter epic=<issue> selects everything under the epic" ok '
+    (map(.issue) | sort) == (["NobleFactor/alpha#10", "NobleFactor/alpha#11", "NobleFactor/alpha#12", "NobleFactor/alpha#2",
+        "NobleFactor/alpha#3", "NobleFactor/alpha#4", "NobleFactor/alpha#6", "NobleFactor/alpha#7", "NobleFactor/alpha#8",
+        "NobleFactor/alpha#9"] | sort)'
+run_star "${data}" github schedule report NobleFactor/alpha --filter issue=NobleFactor/alpha#3 \
+    --jq 'map({issue, area, epic, severity})' --output csv
+expect "3d: --output csv gives each model key a column holding one value" ok \
+    '. == "area,epic,issue,severity\nProduct,NobleFactor/alpha#1,NobleFactor/alpha#3,N/A\n"' "" text
+
+# 3e. home is a list and never null: empty with no home, one element for one, two for two.
+run_star "${data}" github schedule report NobleFactor/alpha
+expect "3e: home is a list: empty, one element, two elements" ok "${record}"'
+    record("NobleFactor/alpha#5").home == [] and (record("NobleFactor/alpha#3").home | length) == 1
+    and record("NobleFactor/alpha#3").home[0].schedule == "s1" and record("NobleFactor/alpha#3").home[0].step == 2
+    and record("NobleFactor/alpha#3").home[0].project == "Schedule: engprod" and (record("NobleFactor/alpha#7").home | length) == 2
+    and record("NobleFactor/alpha#7").in_triage == true and record("NobleFactor/alpha#3").in_triage == false
+    and all(.[]; .home | type == "array")'
+
+# 3f. The flags that went are refused.
+for flag in --query --root --state --by --view --markdown --limit --schedule --directory --repo; do
+    run_star "${data}" github schedule report "${flag}" x
+    expect "3f: the report refuses ${flag}" error ""
+done
+run_star "${data}" github triage sweep --account NobleFactor
+expect "3f: the sweep refuses --account" error ""
+
+# 4 to 8. The sweep, over both accounts: each rule catches its fault and passes a clean issue; an issue on a schedule
+# keeps its schedule row; a scenario's row meets the two structural rules alone; an issue already in Triage is not
+# added again; the step order.
+run_star "${data}" github triage sweep NobleFactor test-user
+expect "4: each rule catches its fault" ok "${entry} ${faulted}"'
+    faulted("NobleFactor/alpha#5"; "no-area") and faulted("NobleFactor/alpha#5"; "severity") and faulted("NobleFactor/alpha#5"; "no-evidence")
+    and faulted("NobleFactor/alpha#10"; "severity") and faulted("NobleFactor/alpha#8"; "resolution-open")
+    and faulted("NobleFactor/alpha#2"; "good-first-issue") and faulted("NobleFactor/alpha#7"; "two-homes")
+    and faulted("NobleFactor/alpha#7"; "epic-on-collection") and faulted("NobleFactor/alpha#3"; "step-order")
+    and faulted("test-user/personal#2"; "two-labels")'
+expect "4: a clean issue passes every rule" ok "${entry}"'
+    absent("NobleFactor/alpha#1") and absent("NobleFactor/alpha#4") and absent("NobleFactor/alpha#11")
+    and absent("NobleFactor/beta#1") and absent("test-user/personal#1") and absent("test-user/personal#3")'
+expect "5: an issue on a schedule with a fault gets a Triage row, and no row is removed" ok '
+    ([$calls[] | select(any(.[]; type == "string" and test("addProjectV2ItemById")))] | length) > 0
+    and any($calls[]; any(.[]; type == "string" and test("projectId: \"PVT_triage_engprod\", contentId: \"I_NobleFactor_alpha_3\"")))
+    and (any($calls[]; any(.[]; type == "string" and test("delete|archive|clear"; "i"))) | not)'
+expect "5: an issue the sweep adds gets a comment naming the rule it broke" ok '
+    any($calls[]; index("s=I_NobleFactor_alpha_3") != null and any(.[]; startswith("query=mutation starComment"))
+        and any(.[]; startswith("b=") and test("Triage: engprod") and test("`step-order`")))'
+expect "6: a scenario row meets the structural rules alone" ok "${entry}"'absent("NobleFactor/alpha#9")'
+expect "6: a task's row on a schedule with no step is a fault; a Schedule issue's own row, which has none, is not (#427)" ok \
+    "${entry} ${faulted}"'faulted("NobleFactor/alpha#12"; "no-step") and absent("NobleFactor/alpha#13")'
+expect "7: an issue already in Triage is not added again, nor commented on" ok "${entry}"'
+    (any($calls[]; any(.[]; type == "string" and test("contentId: \"I_NobleFactor_alpha_7\""))) | not)
+    and (any($calls[]; index("s=I_NobleFactor_alpha_7") != null) | not)
+    and entry("NobleFactor/alpha#7").action == "in-triage"'
+expect "8: a step blocked by an open step at the same or a higher step is a fault; by a closed issue or one on no schedule is not" ok \
+    "${entry} ${faulted}"'faulted("NobleFactor/alpha#3"; "step-order") and absent("NobleFactor/alpha#4")
+    and absent("NobleFactor/alpha#11")'
+expect "4: one flat record per issue, each with every key, a Triage row with no fault among them" ok '
+    (map(.account) | unique) == ["NobleFactor", "test-user"]
+    and all(.[]; keys == ["account", "action", "faults", "home", "issue", "project", "rules", "state", "status", "title", "type", "url"])
+    and (map(select(.project == "Triage: engprod") | .issue) | index("NobleFactor/alpha#6") != null)
+    and (first(.[] | select(.issue == "NobleFactor/alpha#6")) as $closed
+        | $closed.action == "row" and $closed.state == "closed" and $closed.faults == [] and $closed.rules == "")
+    and first(.[] | select(.issue == "NobleFactor/alpha#5")).rules == "no-area,severity,no-evidence"
+    and first(.[] | select(.issue == "test-user/personal#2")).project == "Triage: test-user"'
+
+run_star "${data}" github triage sweep NobleFactor --filter action=added --jq 'map({issue, project, rules})' --output csv
+expect "4: --filter action=added and CSV give what the run sent to Triage, one row each" ok '
+    split("\n") | .[0] == "issue,project,rules" and (.[1:] | map(select(. != "")) | length) == 6
+    and (.[1:] | map(select(test("^NobleFactor/alpha#3,Triage: engprod,step-order$"))) | length) == 1' "" text
+
+# Under star's --dry-run every shell.exec is skipped, reads with writes, until NobleFactor/devlore-cli#1170: the sweep
+# cannot read the model then, and says so; what this case holds it to is that it writes nothing.
+run_star "${data}" github triage sweep NobleFactor --dry-run
+expect "7: --dry-run adds nothing, and says why it read nothing" any \
+    '($calls | map(select(any(.[]; type == "string" and test("mutation")))) | length) == 0' 'devlore-cli#1170' text
+
+# 9. No model file is read or kept: the report and the sweep run on the model GitHub holds, read when they need it
+# (#426); --help reads nothing; get and backup are the model's commands, and pull and digest are gone.
+cache_home="${run_directory}/cache-426"
+run_star "${data}" github triage sweep NobleFactor test-user
+expect "9: the sweep asks for no model file" ok \
+    '([$calls[] | select(any(.[]; type == "string" and test("contents/model\\.yaml")))] | length) == 0'
+check "9: star's cache holds no model" no_model_cached
+run_star "${data}" github schedule report --help
+expect "9: --help reads nothing from GitHub" ok '$calls | length == 0' "" text
+quiet=""
+run_star "${data}" github model --help
+quiet="--silent"
+expect "9: the model's commands are get and backup; pull and digest are gone" ok \
+    'test("\\n  get\\s") and test("\\n  backup\\s") and (test("\\n  (pull|digest)\\s") | not)' "" text
+cache_home="${run_directory}/cache"
+
+# 10. A user-account issue carrying two type labels is a fault, both named (#426).
+run_star "${data}" github triage sweep test-user
+expect "10: the two-types fault names both type labels" ok "${entry} ${faulted}"'
+    faulted("test-user/personal#4"; "two-types")
+    and ([entry("test-user/personal#4").faults[] | select(.rule == "two-types") | .message] | .[0] | test("task") and test("bug"))'
+
+# 11. backup writes the model get returns into the account's .github repository through a pull request on
+# doc/model-<date>, merged, with nothing asked, its comments recording the checks and the merge (#426). It merges
+# only once every workflow run on the head commit has finished and every check main requires has passed; a run that
+# never starts, or a check that fails, stops it unmerged, and running it again reuses the pull request it left open. A
+# backup that is current opens none; an account with no .github repository is given one, which requires no check.
+remote NobleFactor "old: true"
+ci NobleFactor pass
+run_star "${data}" github model backup NobleFactor
+expect "11.1: backup opens a pull request on doc/model-<date> and merges it" ok '
+    ([$calls[] | select(.[0:2] == ["pr", "create"]) | .[index("--head") + 1]] | length == 1
+        and (.[0] | test("^doc/model-[0-9]{4}-[0-9]{2}-[0-9]{2}$")))
+    and ([$calls[] | select(.[0:2] == ["pr", "merge"])] | length == 1)'
+expect "11.1: the pull request's comments record the checks and the merge" ok '
+    [$calls[] | select(.[0:2] == ["pr", "comment"]) | .[index("--body") + 1]]
+    | length == 2 and (.[0] | test("^Checks passed")) and (.[1] | test("^Merged") and test("reads back as the model"))'
+expect "11.1: the pull request says AI assisted and ends with both trailers, and its squash merge takes it as the commit's message (#536)" ok '
+    [$calls[] | select(.[0:2] == ["pr", "create"]) | .[index("--body") + 1]] as $bodies
+    | [$calls[] | select(.[0:2] == ["pr", "merge"]) | .[(index("--body") // -2) + 1]] as $merged
+    | ($bodies | length) == 1 and $merged == $bodies
+    and ($bodies[0] | test("\\n\\n---\\n\\nWritten with AI assistance\\.\\n\\nSigned-off-by: [^\\n]+ <[^>]+>\\nAssisted-by: Claude Code$"))'
+expect "11.1: backup waits for the head commit's workflow run to start and to finish, then merges" ok '
+    ($calls | map((.[1] // "") | test("/actions/runs\\?head_sha=")) | indices(true)) as $runs
+    | ($calls | map(.[0:2] == ["pr", "merge"]) | index(true)) as $merge
+    | ($runs | length) == 5 and $runs[-1] < $merge and any($calls[]; .[0] == "sleep")'
+run_star "${data}" github model get NobleFactor --output yaml
+get_yaml="${output}"
+check "11.1: NobleFactor/.github's main holds the model get returns" main_holds_model NobleFactor
+check "11.1: the clone is left in the home's Workspace" test -d "${run_directory}/home/Workspace/NobleFactor/.github/.git"
+run_star "${data}" github model backup NobleFactor
+expect "11.2: a backup that is current opens no pull request" ok '([$calls[] | select(.[0] == "pr")] | length) == 0'
+run_star "${data}" github model backup test-user
+expect "11.3: backup creates the account's .github repository when it is missing" ok \
+    'any($calls[]; .[0:2] == ["repo", "create"])'
+expect "11.3: with no check required on main, backup merges without waiting for a run" ok '
+    (any($calls[]; (.[1] // "") | test("/actions/runs")) | not)
+    and ([$calls[] | select(.[0:2] == ["pr", "merge"])] | length == 1)
+    and ([$calls[] | select(.[0:2] == ["pr", "comment"]) | .[index("--body") + 1]] | .[0] | test("^No check is required"))'
+run_star "${data}" github model get test-user --output yaml
+get_yaml="${output}"
+check "11.3: test-user/.github's main holds the model get returns" main_holds_model test-user
+remote NobleFactor "old: true"
+ci NobleFactor never
+run_star "${data}" github model backup NobleFactor
+expect "11.4: a required check whose workflow run never starts stops the backup after 60 seconds, unmerged" error '
+    ([$calls[] | select(.[0:2] == ["pr", "merge"])] | length == 0)
+    and ([$calls[] | select(.[0] == "sleep") | .[1] | tonumber] | add == 60)
+    and ([$calls[] | select(.[0:2] == ["pr", "comment"]) | .[index("--body") + 1]] | length == 1 and (.[0] | test("quality-gate")))' \
+    'quality-gate' text
+ci NobleFactor fail
+run_star "${data}" github model backup NobleFactor
+expect "11.5: a failed check stops the backup unmerged, on the pull request the last run left open" error '
+    ([$calls[] | select(.[0:2] == ["pr", "create"] or .[0:2] == ["pr", "merge"])] | length == 0)
+    and ([$calls[] | select(.[0:2] == ["pr", "comment"]) | .[index("--body") + 1]] | length == 1
+        and (.[0] | test("did not pass") and test("quality-gate")))' 'quality-gate' text
+ci NobleFactor pass
+run_star "${data}" github model backup NobleFactor
+expect "11.6: run again, backup merges the pull request the earlier runs left open" ok '
+    ([$calls[] | select(.[0:2] == ["pr", "create"])] | length == 0)
+    and ([$calls[] | select(.[0:2] == ["pr", "merge"])] | length == 1) and (.pull_request | test("/pull/[0-9]+$"))'
+run_star "${data}" github model get NobleFactor --output yaml
+get_yaml="${output}"
+check "11.6: NobleFactor/.github's main holds the model get returns" main_holds_model NobleFactor
+
+# 11.7. GitHub's free plan gives a user account's private repository no branch rules, and refuses to read them with a
+# 403: nothing can be required of it, and backup merges without waiting (#538). The same 403 on a public repository is
+# not that, and stops the backup, unmerged, saying what GitHub said.
+remote test-user "old: true"
+ci test-user private
+run_star "${data}" github model backup test-user
+expect "11.7: a private repository whose rules GitHub refuses to read requires no check: backup merges without waiting (#538)" ok '
+    (any($calls[]; (.[1] // "") | test("/actions/runs")) | not)
+    and ([$calls[] | select(.[0:2] == ["pr", "merge"])] | length == 1)
+    and ([$calls[] | select(.[0:2] == ["pr", "comment"]) | .[index("--body") + 1]] | .[0] | test("^No check is required"))'
+remote test-user "old: true"
+ci test-user refused
+run_star "${data}" github model backup test-user
+expect "11.8: the same 403 on a public repository stops the backup, unmerged, saying what GitHub said (#538)" error '
+    [$calls[] | select(.[0:2] == ["pr", "merge"])] | length == 0' 'could not be read: .*HTTP 403' text
+
+# 12. The label commands, which enforced the label scheme retired on 2026-11-03, are gone, and their names before #378
+# with them; diff and apply take their place (#437).
+for command in "github labels audit" "github labels sync" "gh labels audit" "gh labels sync"; do
+    read -r -a words <<<"${command}"
+    run_star "${data}" "${words[@]}"
+    expect "12: star ${command} is an unknown command" error "" 'unknown command "(labels|gh)"'
+done
+
+model_accounts
+
+# 13. get reads any organization: its labels are those of each repository a team maintains, with no hub (#437).
+run_star "${data}" github model get NobleFactor
+expect "13: get reads an organization's labels from each repository a team maintains" ok '
+    (.labels.repositories | keys) == ["NobleFactor/alpha", "NobleFactor/beta"]
+    and (.labels.repositories["NobleFactor/alpha"][0] | {id, name}) == {id: "LA_alpha_gfi", name: "good first issue"}'
+
+# 14. get records everything apply writes (#437).
+expect "14: get records each type's description, color and enabled flag" ok '
+    (.types[] | select(.name == "Epic") | {description, color, enabled})
+        == {description: "Level 0: the root", color: "purple", enabled: true}'
+expect "14: get records each issue field's description and visibility, and each option's color, description and priority" ok '
+    (.fields[] | select(.name == "Severity") | {description, visibility}) == {description: "How much harm a bug does", visibility: "ORG_ONLY"}
+    and (.fields[] | select(.name == "Severity") | .options[0] | {id, name, color, description, priority})
+        == {id: "o_critical", name: "Critical", color: "RED", description: "Stops the work", priority: 1}'
+expect "14: get records each template option's color and description" ok '
+    (.projects[] | select(.name == "Triage") | .fields[] | select(.name == "Status") | .options[0] | {name, color, description})
+        == {name: "Open", color: "GRAY", description: "The issue is open"}'
+expect "14: get records each type's pinned fields" ok '
+    (.types[] | select(.name == "Bug") | .pinned_fields) == ["Severity", "Area"]
+    and (.types[] | select(.name == "Feature") | .pinned_fields) == []'
+expect "14: get records each template's short description, its copies', README, public flag, and the teams and repositories linked to it" ok '
+    (.projects[] | select(.name == "Triage") | {short_description, copy_short_description, readme, public, teams, repositories})
+        == {short_description: "The Triage project", copy_short_description: "The Triage: {owner} project", readme: "# Triage",
+            public: false, teams: [], repositories: []}'
+expect "14: get records each team's description, privacy, notification setting, parent, and its role on every repository" ok '
+    (.teams[] | select(.slug == "engprod") | {description, privacy, notification_setting, parent, roles})
+        == {description: "Engineering productivity", privacy: "closed", notification_setting: "notifications_enabled",
+            parent: null, roles: {"NobleFactor/alpha": "maintain", "NobleFactor/beta": "read"}}'
+
+# 15. diff compares a model with the account's model in GitHub, one record for each difference, and writes nothing.
+run_star "${data}" github model diff noblefactor.json NobleFactor
+expect "15: diff of the account's own model finds no difference outside the projects of each kind, and writes nothing" ok "${writes}"'
+    type == "array" and ([.[] | select(.kind | startswith("project") | not)] == []) and (writes | length) == 0'
+
+# 16. What a model adds, changes and lacks.
+jq '.types += [{name: "Chore", level: 2, description: "Level 2: housekeeping", color: "gray", enabled: true}]
+    | .labels.repositories["NobleFactor/alpha"] |= ((. // []) | map(if .name == "good first issue" then .color = "000000" else . end))
+    | .fields |= map(if .name == "Severity" then .options |= map(select(.name != "Low")) else . end)' \
+    <<<"${model_nf}" >"${run_directory}/work/changed.json"
+run_star "${data}" github model diff changed.json NobleFactor
+expect "16: diff names what the model adds, what it changes and what it lacks" ok '
+    any(.[]; .kind == "issue-type" and .path == "Chore" and .change == "missing")
+    and any(.[]; .kind == "label" and .path == "NobleFactor/alpha/good first issue" and .change == "different")
+    and any(.[]; .kind == "issue-field-option" and .path == "Severity/Low" and .change == "extra")'
+
+expect "16: a changed color is drift" ok \
+    'any(.[]; .kind == "label" and .path == "NobleFactor/alpha/good first issue" and .github.color == "7057ff" and .model.color == "000000")'
+jq '.types |= map(if .name == "Epic" then del(.color) else . end)' <<<"${model_nf}" >"${run_directory}/work/colorless.json"
+run_star "${data}" github model diff colorless.json NobleFactor
+expect "16: a model that names no color for a type GitHub colors has drifted" ok '
+    any(.[]; .kind == "issue-type" and .path == "Epic" and .change == "different" and .github.color == "purple")'
+
+# 17. On the same account, a rename is a rename, matched by ID.
+jq '.labels.repositories["NobleFactor/alpha"] |= ((. // []) | map(if .name == "good first issue" then .name = "starter" else . end))
+    | .fields |= map(if .name == "Severity" then .options |= map(if .name == "N/A" then .name = "None" else . end) else . end)' \
+    <<<"${model_nf}" >"${run_directory}/work/renamed.json"
+run_star "${data}" github model diff renamed.json NobleFactor
+expect "17: on the same account, diff matches by ID: a label and an option renamed are renamed" ok '
+    any(.[]; .kind == "label" and .path == "NobleFactor/alpha/good first issue" and .change == "renamed" and .model.name == "starter")
+    and any(.[]; .kind == "issue-field-option" and .path == "Severity/N/A" and .change == "renamed" and .model.name == "None")
+    and ([.[] | select(.kind | startswith("project") | not) | select(.change == "missing" or .change == "extra")] == [])'
+
+# 18. Across accounts the IDs differ, and diff matches by name.
+jq '.account = "Other" | walk(if type == "object" and has("id") then .id = "other-\(.id)" else . end)
+    | .fields |= map(if .name == "Severity" then .options |= map(if .name == "N/A" then .name = "None" else . end) else . end)' \
+    <<<"${model_nf}" >"${run_directory}/work/other.json"
+run_star "${data}" github model diff other.json NobleFactor
+expect "18: across accounts diff matches by name, every ID ignored" ok '
+    any(.[]; .kind == "issue-field-option" and .path == "Severity/None" and .change == "missing")
+    and any(.[]; .kind == "issue-field-option" and .path == "Severity/N/A" and .change == "extra")
+    and (any(.[]; .change == "renamed") | not)'
+
+# 19. A reference is brought to the form get returns: the user reference's families become labels on each
+# participating repository, and its templates are the common set.
+run_star "${data}" github model diff "${reference}/user.yaml" test-user
+expect "19: diff reads the user reference: its families as labels, on participating repositories alone; the common templates" ok '
+    any(.[]; .kind == "label" and .path == "test-user/personal/priority:urgent" and .change == "missing")
+    and any(.[]; .kind == "template" and .path == "Schedule" and .change == "missing")
+    and (any(.[]; .path | startswith("test-user/elsewhere")) | not)'
+expect "19: every attribute is compared: a color the reference does not name is drift" ok '
+    any(.[]; .kind == "label" and .path == "test-user/personal/schedule" and .change == "different"
+        and .github.color == "cccccc" and (.model.color // "") != "cccccc")'
+
+# 20. A view's grouping, which GitHub's API cannot write, is a difference to set by hand.
+jq '.projects |= map(if .name == "Triage" then .views |= map(if .name == "Missing Area" then .group_by = ["Status"] else . end)
+    else . end)' <<<"${model_nf}" >"${run_directory}/work/grouped.json"
+run_star "${data}" github model diff grouped.json NobleFactor
+expect "20: a view's grouping is a difference marked to set by hand" ok '
+    any(.[]; .kind == "template-view" and .path == "Triage/Missing Area" and .change == "different" and .by_hand == true)'
+
+# 21. Every project of a kind is held to its template, what is the project's own aside.
+run_star "${data}" github model diff noblefactor.json NobleFactor
+expect "21: diff holds each team's projects to their templates, each project's own schedule options aside" ok '
+    any(.[]; .kind == "project-view" and .path == "Triage: engprod/Board" and .change == "missing")
+    and any(.[]; .kind == "project" and .path == "Triage: devlore" and .change == "missing")
+    and any(.[]; .kind == "project" and .path == "Schedule: devlore" and .change == "missing")
+    and (any(.[]; .path | startswith("Schedule: engprod/Schedule")) | not)'
+expect "21: a team that maintains no repository owns no projects" ok '(any(.[]; .path | test(": owners")) | not)'
+
+# 22. apply makes the model the account's: it creates and changes, and without --prune it keeps what the model lacks.
+run_star "${data}" github model apply changed.json NobleFactor
+expect "22: apply creates what the model adds and changes what differs, and keeps what it lacks" ok "${writes}"'
+    any(.[]; .kind == "issue-type" and .path == "Chore" and .action == "created")
+    and any(.[]; .kind == "label" and .path == "NobleFactor/alpha/good first issue" and .action == "changed")
+    and any(.[]; .kind == "issue-field-option" and .path == "Severity/Low" and .action == "kept")
+    and any(writes[]; index("POST") != null and any(.[]; type == "string" and test("^orgs/NobleFactor/issue-types$")))
+    and any(writes[]; index("PATCH") != null and any(.[]; type == "string" and test("repos/NobleFactor/alpha/labels/")))
+    and (any(writes[]; any(.[]; type == "string" and test("issue-fields"))) | not)'
+
+# 23. With --prune, what the model lacks goes too, each deletion first counted.
+run_star "${data}" github model apply changed.json NobleFactor --prune
+expect "23: with --prune, apply removes what the model lacks, after counting what it touches" ok "${writes}"'
+    any(.[]; .kind == "issue-field-option" and .path == "Severity/Low" and .action == "deleted" and has("touches"))
+    and any(writes[]; index("PATCH") != null and any(.[]; type == "string" and test("orgs/NobleFactor/issue-fields/")))'
+
+# 24. With a reference, --prune removes only labels of the reference's own kinds.
+run_star "${data}" github model apply "${reference}/user.yaml" test-user --prune
+expect "24: with --prune and a reference, apply removes area:old and keeps good first issue" ok "${writes}"'
+    any(writes[]; index("DELETE") != null and any(.[]; type == "string" and test("repos/test-user/personal/labels/area(:|%3A)old")))
+    and (any(writes[]; index("DELETE") != null and any(.[]; type == "string" and test("good"))) | not)'
+
+# 25. A template option renamed by ID is renamed in place, on the template and on each of its copies.
+jq '.projects |= map(if .name == "Triage" then .fields |= map(if .name == "Status" then .options |= map(
+        if .name == "Open" then .name = "Todo" else . end) else . end) else . end)' <<<"${model_nf}" >"${run_directory}/work/todo.json"
+run_star "${data}" github model apply todo.json NobleFactor
+expect "25: a template option renamed is renamed on the template and on each copy, every option sent with its ID" ok "${writes}"'
+    any(writes[]; any(.[]; type == "string" and test("updateProjectV2Field")) and any(.[]; type == "string" and test("O_PVT_template_triage_open"))
+        and any(.[]; type == "string" and test("Todo")))
+    and any(writes[]; any(.[]; type == "string" and test("updateProjectV2Field")) and any(.[]; type == "string" and test("O_PVT_triage_engprod_open"))
+        and any(.[]; type == "string" and test("Todo")))'
+
+# 26. A template the account lacks is made.
+jq '.projects += [{name: "Backlog", template: true,
+        fields: [{name: "Status", type: "single-select", options: [{name: "Open", color: "GRAY", description: "The issue is open"}]},
+            {name: "Step", type: "number"}],
+        views: [{name: "By priority", number: 2, layout: "table", filter: "", fields: ["Title"], group_by: [], vertical_group_by: [],
+            sort_by: []}]}]' <<<"${model_nf}" >"${run_directory}/work/backlog.json"
+run_star "${data}" github model apply backlog.json NobleFactor
+expect "26: apply makes a template the account lacks, with its fields and views, and marks it a template" ok "${writes}"'
+    any(.[]; .kind == "template" and .path == "Backlog" and .action == "created")
+    and wrote("createProjectV2\\(") and wrote("createProjectV2Field") and wrote("createProjectV2View") and wrote("markProjectV2AsTemplate")'
+expect "26: a template apply has just made holds its model's parts alone: GitHub's Status options, View 1 and workflows go" ok "${writes}"'
+    (wrote("NO_todo|NO_progress|NO_done") | not)
+    and count("deleteProjectV2View") == 1 and wrote("deleteProjectV2View.*NV_1")
+    and before("createProjectV2View.*NEW_starCreateProject"; "deleteProjectV2View.*NV_1")
+    and wrote("deleteProjectV2Workflow.*NW_closed") and wrote("deleteProjectV2Workflow.*NW_merged")
+    and before("deleteProjectV2Workflow.*NW_merged"; "markProjectV2AsTemplate")'
+expect "26: a project copied from it keeps what its template gave it, and loses its built-in workflows" ok "${writes}"'
+    wrote("copyProjectV2") and wrote("CO_todo") and (wrote("deleteProjectV2View.*CV_1") | not)
+    and wrote("deleteProjectV2Workflow.*CW_closed") and wrote("deleteProjectV2Workflow.*CW_merged")
+    and count("deleteProjectV2Workflow") == 2 * (count("createProjectV2\\(") + count("copyProjectV2"))'
+
+# 27 and 28. A team lacking a project of a kind gets it, copied from the template and linked to the team; a team's
+# project drifted from its template is brought back, what is its own left alone.
+run_star "${data}" github model apply noblefactor.json NobleFactor
+expect "27: a team lacking its Triage project gets one copied from the template, linked to the team, with its write role" ok "${writes}"'
+    any(.[]; .kind == "project" and .path == "Triage: devlore" and .action == "created")
+    and any(writes[]; any(.[]; type == "string" and test("copyProjectV2")) and any(.[]; type == "string" and test("Triage: devlore")))
+    and any(writes[]; any(.[]; type == "string" and test("linkProjectV2ToTeam")) and any(.[]; type == "string" and test("T_devlore")))
+    and any(writes[]; any(.[]; type == "string" and test("updateProjectV2Collaborators")) and any(.[]; type == "string" and test("WRITER")))'
+expect "27: each project copied loses its built-in workflows, and nothing else of it is deleted" ok "${writes}"'
+    count("copyProjectV2") == 2 and wrote("deleteProjectV2Workflow.*CW_closed") and wrote("deleteProjectV2Workflow.*CW_merged")
+    and count("deleteProjectV2Workflow") == 2 * count("copyProjectV2") and (wrote("deleteProjectV2View|deleteProjectV2Field") | not)'
+expect "28: a team project drifted from its template is brought back, its own schedule options untouched" ok "${writes}"'
+    any(.[]; .kind == "project-view" and .path == "Triage: engprod/Board" and .action == "created")
+    and any(writes[]; any(.[]; type == "string" and test("createProjectV2View")) and any(.[]; type == "string" and test("PVT_triage_engprod")))
+    and (wrote("F_PVT_schedule_engprod_schedule") | not)'
+
+# 29. A new organization joins through apply: the model, its teams' projects, its .github repository's files from the
+# reference account's as it stands, NobleFactor's name in them its own, and its repository's Triage workflow and
+# variable, and the App's secrets from --token. With no token named, apply refuses, and writes nothing (#451).
+repository NobleFactor/.github ".github/ISSUE_TEMPLATE/task.yml=name: Task" "workflow-templates/triage.yml=${org_template}" \
+    "CONTRIBUTING.md=# Contributing to NobleFactor" "model.yaml=version: 1" ".github/workflows/triage.yml=${org_template}"
+repository Acme/site
+repository Acme/app
+repository Acme/docs
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme
+expect "29 (#451): with no token named, apply refuses a new organization, and writes nothing" error "${writes}"'
+    (writes | length) == 0' 'NOBLEFACTOR_AUTOMATION_APP_ID has no source' text
+export APP_ID=12345
+printf -- '-----BEGIN KEY-----\nabc\n-----END KEY-----\n' >"${run_directory}/work/app.pem"
+chmod 600 "${run_directory}/work/app.pem"
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme \
+    --token NOBLEFACTOR_AUTOMATION_APP_ID=env:APP_ID,NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY=file:app.pem
+unset APP_ID
+expect "29: apply of the reference brings a new organization into the model" ok '
+    any(.[]; .kind == "issue-type" and .path == "Task" and .action == "changed")
+    and any(.[]; .kind == "issue-type" and .path == "Epic" and .action == "created")
+    and any(.[]; .kind == "issue-field" and .path == "Severity" and .action == "created")
+    and any(.[]; .kind == "template" and .path == "Triage" and .action == "created")
+    and any(.[]; .kind == "project" and .path == "Triage: web" and .action == "created")
+    and any(.[]; .kind == "file" and .path == "Acme/.github/CONTRIBUTING.md" and .action == "created" and (.pull_request | test("Acme/.github/pull/")))
+    and any(.[]; .kind == "workflow" and .path == "Acme/site" and .action == "created" and (.pull_request | test("Acme/site/pull/")))
+    and any(.[]; .kind == "variable" and .path == "Acme/site/TRIAGE_PROJECT_URL" and .action == "created"
+        and .value == "https://github.com/orgs/Acme/projects/99")'
+expect "257 (#688): new organization creates the all-repository variable and reads it before installing Triage" ok '
+    [$calls[] | if (index("POST") and index("orgs/Acme/actions/variables")) then "create"
+        elif index("orgs/Acme/actions/variables/ISSUE_TRACKING_CLIENT_ID") then "read"
+        elif .[0:2] == ["pr","create"] and index("feature/triage-workflow") then "workflow"
+        else empty end] as $events
+    | ($events | index("create")) as $create | ($events | index("workflow")) as $workflow
+    | $create != null and $workflow != null and ($events[$create+1:$workflow] | index("read")) != null'
+check "257: GitHub holds the intended client ID and shares it with all repositories" jq -e \
+    '.value == "Iv1.acme" and .visibility == "all"' "${run_directory}/remotes/client-variable-Acme.json"
+expect "29: each template made holds the reference's parts alone, and no project made or copied keeps a built-in workflow" ok "${writes}"'
+    (wrote("NO_todo|NO_progress|NO_done") | not)
+    and count("deleteProjectV2View") == 4 and wrote("deleteProjectV2View.*NV_1")
+    and wrote("createProjectV2View.*Default") and wrote("createProjectV2View.*Epics and features")
+    and before("createProjectV2View.*NEW_starCreateProject.*Default"; "deleteProjectV2View.*NV_1")
+    and count("createProjectV2\\(") == 4 and count("copyProjectV2") == 12
+    and count("deleteProjectV2Workflow") == 2 * (count("createProjectV2\\(") + count("copyProjectV2"))'
+expect "29: each Iteration field apply makes starts on the reference's start day, the latest on or before today" ok "${writes}${weekday}"'
+    [writes[] | .[] | select(type == "string" and test("createProjectV2Field.*ITERATION"))
+        | capture("startDate: \"(?<day>[0-9-]+)\"").day] as $days
+    | ($days | length) > 0 and ($days | all(weekday == 1))
+    and ($days | all(. <= (now | strflocaltime("%Y-%m-%d")) and . > ((now - 7 * 86400) | strflocaltime("%Y-%m-%d"))))'
+# A Schedule project's By schedule view is sorted by Step as well as grouped, the owner's view made every Schedule
+# project's (ruled 2026-11-16, #573), so it needs two steps by hand.
+expect "29: a template or project made says on its own record what its views still need by hand" ok '
+    def steps($kind; $path): first(.[] | select(.kind == $kind and .path == $path and .action == "created")) | .steps // [];
+    (steps("template"; "Schedule") | length == 2 and (.[0] | test("^set the Schedule/By schedule view.s group by to \\[\"Schedule\"\\] in GitHub"))
+        and (.[1] | test("^set the Schedule/By schedule view.s sort by to .*Step.* in GitHub")))
+    and (steps("template"; "Scenario") | length == 1 and (.[0] | test("^set the Scenario/By scenario view.s group by to ")))
+    and (steps("template"; "Backlog") | length == 1 and (.[0] | test("^set the Backlog/By priority view.s sort by to ")))
+    and steps("template"; "Triage") == []
+    and (steps("project"; "Schedule: web") | length == 2 and (.[0] | test("^set the Schedule: web/By schedule view.s group by to "))
+        and (.[1] | test("^set the Schedule: web/By schedule view.s sort by to .*Step")))
+    and steps("project"; "Triage: web") == []'
+expect "29: the App's secrets, missing, are set on the organization from --token" ok '
+    ([.[] | select(.kind == "secret") | {path, action}] | sort_by(.path)) == [
+        {path: "Acme/NOBLEFACTOR_AUTOMATION_APP_ID", action: "created"},
+        {path: "Acme/NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY", action: "created"}]'
+expect "29: every branch apply opens has a prefix NobleFactor's ruleset allows, the .github files' doc/, a workflow's feature/" ok '
+    [$calls[] | select(.[0:2] == ["pr", "create"]) | .[index("--head") + 1]] as $heads
+    | ($heads | length) == 4 and ($heads | map(select(. == "doc/issue-model-files")) | length) == 1
+    and ($heads | map(select(. == "feature/triage-workflow")) | length) == 3'
+expect "29: every pull request apply opens says AI assisted and ends with both trailers, and its squash merge takes it as the commit's message (#536)" ok '
+    [$calls[] | select(.[0:2] == ["pr", "create"]) | .[index("--body") + 1]] as $bodies
+    | [$calls[] | select(.[0:2] == ["pr", "merge"]) | .[(index("--body") // -2) + 1]] as $merged
+    | ($bodies | length) == 4 and ($merged | sort) == ($bodies | sort)
+    and ($bodies | all(test("\\n\\n---\\n\\nWritten with AI assistance\\.\\n\\nSigned-off-by: [^\\n]+ <[^>]+>\\nAssisted-by: Claude Code$")))'
+check "29: Acme/.github holds NobleFactor/.github's issue form" shows Acme/.github .github/ISSUE_TEMPLATE/task.yml "name: Task"
+check "29: Acme/.github's files name Acme where NobleFactor's name NobleFactor" shows Acme/.github CONTRIBUTING.md "# Contributing to Acme"
+check "29: Acme/.github holds no copy of NobleFactor's model" lacks Acme/.github model.yaml
+check "29: Acme/.github's own Triage workflow is not copied: it takes part only when a team maintains it" lacks Acme/.github .github/workflows/triage.yml
+check "29: Acme/site holds the Triage workflow, NobleFactor/.github's template as it stands" shows Acme/site .github/workflows/triage.yml "${org_template}"
+check "29: apply removes the branches it landed its pull requests from" bash -c \
+    "! git --git-dir='${run_directory}/remotes/Acme/site.git' rev-parse --verify --quiet refs/heads/feature/triage-workflow"
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model diff "${reference}/organization.yaml" Acme
+expect "29: afterward diff finds no file or workflow to change" ok '[.[] | select(.kind == "file" or .kind == "workflow")] == []'
+
+# 29b. --token names a secret the template signs in with, or none: an organization's template uses no token.
+export SITE_TOKEN=token-for-site
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token env:SITE_TOKEN
+expect "29b: a bare --token, where the template uses two secrets, is refused, both named, and nothing written" error "${writes}"'
+    (writes | length) == 0' 'NOBLEFACTOR_AUTOMATION_APP_ID, NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY' text
+STAR_GITHUB_CLIENT_ID=Iv1.acme run_star "${data}" github model apply "${reference}/organization.yaml" Acme --token ADD_TO_PROJECT_PAT=env:SITE_TOKEN
+expect "29b: a secret the template does not use is refused, and nothing written" error "${writes}"'(writes | length) == 0' \
+    'ADD_TO_PROJECT_PAT, which .* does not use' text
+
+# 30. A new user account joins through apply: with no --token, apply refuses, names the secret, and writes nothing
+# (#451); with --token env:<NAME>, it makes the rest and sets the secret on each repository, showing the token's
+# fingerprint, not the token.
+repository David-Noble-at-work/.github ".github/ISSUE_TEMPLATE/task.yml=name: Task" "workflow-templates/triage.yml=${user_template}" \
+    "README.md=# David-Noble-at-work's .github"
+repository test-user/personal
+unset STAR_GITHUB_CLIENT_ID
+run_star "${data}" github model apply "${reference}/user.yaml" test-user
+expect "30 (#451): with no --token, apply refuses a new user account, names its secret, and writes nothing" error "${writes}"'
+    (writes | length) == 0' 'ADD_TO_PROJECT_PAT has no source' text
+run_star "${data}" github model apply "${reference}/user.yaml" test-user --token env:SITE_TOKEN
+unset SITE_TOKEN
+expect "30: with --token, apply makes the rest" ok '
+    any(.[]; .kind == "workflow" and .path == "test-user/personal" and .action == "created")
+    and any(.[]; .kind == "file" and .path == "test-user/.github/.github/ISSUE_TEMPLATE/task.yml" and .action == "created")
+    and any(.[]; .kind == "file" and .path == "test-user/.github/README.md" and .action == "changed")'
+check "30: test-user/.github's README names test-user" shows test-user/.github README.md "# test-user's .github"
+check "30: test-user/personal holds the Triage workflow" shows test-user/personal .github/workflows/triage.yml "${user_template}"
+fingerprint="$(printf %s token-for-site | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-12)"
+expect "30: --token env:<NAME> sets the secret, its record showing the token's fingerprint and never the token" ok "
+    any(.[]; .kind == \"secret\" and .path == \"test-user/personal/ADD_TO_PROJECT_PAT\" and .action == \"created\"
+        and .fingerprint == \"${fingerprint}\")
+    and (tostring | test(\"token-for-site\") | not)"
+check "30: test-user/personal's secret is the token --token named" grep -qxF "secret test-user/personal ADD_TO_PROJECT_PAT token-for-site" \
+    "${run_directory}/remotes/secrets"
+check "30: the token appears in none of gh's calls" bash -c "! grep -qF token-for-site '${run_directory}/calls.jsonl'"
+
+# 256 (#688). Only organizations use App client IDs. Exercise all three user commands without any client ID.
+declare -r user_client_calls='all($calls[][]; test("orgs/.*/installations|^apps/|ISSUE_TRACKING_CLIENT_ID") | not)'
+expect "256: classic-token apply requires no App or organization variable" ok "${user_client_calls}"
+run_star "${data}" github model get test-user
+expect "256: get captures the user’s backup for restore" ok '.account == "test-user" and .token.kind == "classic-token"'
+commit_model test-user "${output}" >/dev/null
+run_star "${data}" github model restore test-user
+expect "256: classic-token restore requires no App or organization variable" ok "${user_client_calls}"
+run_star "${data}" github model diff "${reference}/user.yaml" test-user
+expect "256: classic-token diff requires no App or organization variable" ok "${user_client_calls}"
+export STAR_GITHUB_CLIENT_ID=Iv1.noblefactor
+
+# 31. apply refuses star's --dry-run, whose reads are skipped until NobleFactor/devlore-cli#1170.
+run_star "${data}" github model apply noblefactor.json NobleFactor --dry-run
+expect "31: apply refuses --dry-run, naming NobleFactor/devlore-cli#1170, and writes nothing" error "${writes}"'
+    (writes | length) == 0' 'devlore-cli#1170' text
+
+# 32. restore applies the account's backup: main's, or the revision named.
+remote NobleFactor
+first="$(commit_model NobleFactor "$(jq '.types += [{name: "Chore", level: 2, description: "Level 2: housekeeping",
+    color: "gray", enabled: true}]' <<<"${model_nf}")")"
+commit_model NobleFactor "$(jq '.types += [{name: "Spike", level: 2, description: "Level 2: an experiment", color: "gray",
+    enabled: true}]' <<<"${model_nf}")" >/dev/null
+run_star "${data}" github model restore NobleFactor
+expect "32: restore applies main's backup" ok '[.[] | select(.kind == "issue-type" and .action == "created") | .path] == ["Spike"]'
+run_star "${data}" github model restore NobleFactor "${first}"
+expect "32: restore <revision> applies that revision's backup" ok '[.[] | select(.kind == "issue-type" and .action == "created") | .path] == ["Chore"]'
+
+report_cases
