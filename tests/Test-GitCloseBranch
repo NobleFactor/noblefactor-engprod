@@ -108,13 +108,15 @@ function remote_only {
 # Parameters:
 #   - `$1`: the state: on-main, as the clone left it, one commit behind origin; on-another-branch; detached;
 #     detached-with-changes, a tracked file changed; in-the-way, detached where a.txt is not tracked, with an untracked
-#     a.txt that checking out main would overwrite; or diverged, on main with a commit origin lacks. Two more leave
-#     the main worktree on main and change what sits beside the linked worktree: no-script, nothing; two-scripts,
-#     worktree.ps1 beside worktree.bash (#366). The rest leave it on main and change the branch or its pull request:
+#     a.txt that checking out main would overwrite; on-main-in-the-way, on main with an untracked x.txt that the update
+#     would overwrite (#725); or diverged, on main with a commit origin lacks. Two more leave the main worktree on main
+#     and change the linked worktree: worktree-changed, a tracked file changed; worktree-untracked, a file added
+#     (#725). Two more leave it on main and change what sits beside the linked worktree: no-script, nothing;
+#     two-scripts, worktree.ps1 beside worktree.bash (#366). The rest leave it on main and change the branch or its pull request:
 #     remote-only, feature/x on origin alone (#482), and with it remote-only-open, its pull request open;
 #     remote-only-no-pull-request, none; and remote-only-gh-failing, gh unable to reach GitHub. committed-after-merge,
-#     a commit made in the worktree after the merge, origin's branch deleted; and origin-gone, origin's branch deleted,
-#     the local tip at the pull request's head (#483).
+#     a commit made in the worktree after the merge, origin's branch deleted; origin-gone, origin's branch deleted,
+#     the local tip at the pull request's head (#483); and origin-ahead, a commit on origin's branch alone (#725).
 #   - `$2`: the clone, whose own directory is the main worktree.
 #
 # Returns:
@@ -140,8 +142,17 @@ function set_up {
             git -C "${clone}" switch --quiet --detach HEAD~1
             printf 'in the way\n' >"${clone}/a.txt"
             ;;
+        on-main-in-the-way)
+            printf 'in the way\n' >"${clone}/x.txt"
+            ;;
         diverged)
             git -C "${clone}" commit --quiet --allow-empty --message="Only here"
+            ;;
+        worktree-changed)
+            printf 'changed\n' >>"$(dirname "${clone}")/worktree/x.txt"
+            ;;
+        worktree-untracked)
+            printf 'new\n' >"$(dirname "${clone}")/worktree/new.txt"
             ;;
         no-script)
             rm -- "$(dirname "${clone}")/worktree.bash"
@@ -172,6 +183,10 @@ function set_up {
             ;;
         origin-gone)
             git -C "${clone}" push --quiet origin --delete feature/x
+            ;;
+        origin-ahead)
+            git -C "${clone}" push --quiet origin \
+                "$(git -C "${clone}" commit-tree -p feature/x -m "After the merge" "feature/x^{tree}"):refs/heads/feature/x"
             ;;
         *)
             error $EX_SOFTWARE "set_up knows no state '${state}'."
@@ -331,24 +346,35 @@ ${synced_from} other at [0-9a-f]{8}$" synced closed
 run_case "detached: synced" detached 0 "Closed: feature/x
 ${synced_from} a detached HEAD at [0-9a-f]{8}$" synced closed
 
-# The three ways a sync fails: the branch still closes, and the run says why and exits 75.
+# The ways a sync fails: the branch still closes, and the run says why and exits 75, EX_TEMPFAIL.
 run_case "detached, with a tracked file changed: not synced" detached-with-changes 75 "Closed: feature/x
 Cannot sync .+/clone. to main: it has uncommitted changes" unchanged closed
-run_case "an untracked file in the checkout's way: not synced" in-the-way 75 "Closed: feature/x
-Cannot sync .+/clone. to main: git could not check out main" unchanged closed
+run_case "an untracked file in the checkout's way: not synced, the file named" in-the-way 75 "Closed: feature/x
+Cannot sync .+/clone. to main: its file 'a.txt' is changed or untracked, and the update would overwrite it" unchanged closed
+run_case "on main, an untracked file in the update's way: not synced, the file named (#725)" on-main-in-the-way 75 \
+    "Closed: feature/x
+Cannot sync .+/clone. to main: its file 'x.txt' is changed or untracked.+\. Commit, stash or move it" unchanged closed
 run_case "on main, with a commit origin lacks: not synced" diverged 75 "Closed: feature/x
 Cannot sync .+/clone. to main: main cannot be fast-forwarded to origin/main" unchanged closed
 
-# --dry-run says what the run would do with the main worktree, and changes nothing.
+# --dry-run says what the run would do with the main worktree, changes nothing, and exits as the run would: 75,
+# EX_TEMPFAIL, when only the sync would fail, and 65, EX_DATAERR, when the branch would not close (#725).
 run_case "--dry-run, on main" on-main 0 "${would_sync} main at [0-9a-f]{8}$" unchanged kept --dry-run
 run_case "--dry-run, on another branch" on-another-branch 0 "${would_sync} other at [0-9a-f]{8}$" unchanged kept \
     --dry-run
 run_case "--dry-run, detached" detached 0 "${would_sync} a detached HEAD at [0-9a-f]{8}$" unchanged kept --dry-run
-run_case "--dry-run, detached, with a tracked file changed" detached-with-changes 0 \
+run_case "--dry-run, detached, with a tracked file changed" detached-with-changes 75 \
     "Would fail to sync .+/clone. to main: it has uncommitted changes" unchanged kept --dry-run
-run_case "--dry-run, an untracked file in the checkout's way, which only trying finds" in-the-way 0 \
-    "${would_sync} a detached HEAD at [0-9a-f]{8}$" unchanged kept --dry-run
-run_case "--dry-run, on main, with a commit origin lacks" diverged 0 \
+run_case "--dry-run, an untracked file in the checkout's way" in-the-way 75 \
+    "Would fail to sync .+/clone. to main: its file 'a.txt' is changed or untracked" unchanged kept --dry-run
+run_case "--dry-run, on main, an untracked file in the update's way (#725)" on-main-in-the-way 75 \
+    "Would fail to sync .+/clone. to main: its file 'x.txt' is changed or untracked" unchanged kept --dry-run
+run_case "--dry-run, a changed file in the worktree: it would refuse, the file named (#725)" worktree-changed 65 \
+    "feature/x +REFUSED: worktree .+/worktree. holds 1 changed or untracked file\(s\)\. Commit, move or delete x.txt$" \
+    unchanged kept --dry-run
+run_case "--dry-run, an untracked file in the worktree: it would refuse (#725)" worktree-untracked 65 \
+    "feature/x +REFUSED: worktree .+/worktree. holds 1 changed or untracked file" unchanged kept --dry-run
+run_case "--dry-run, on main, with a commit origin lacks" diverged 75 \
     "Would fail to sync .+/clone. to main: main cannot be fast-forwarded to origin/main" unchanged kept --dry-run
 
 # The script beside the worktree (#366): removed with the worktree and named, both names when both exist, no error
@@ -387,6 +413,16 @@ run_case "a commit made after the squash merge, origin's branch gone, with --for
 Closed: feature/x" synced closed --force
 run_case "the local tip at its pull request's head, origin's branch gone: closed" origin-gone 0 "Closed: feature/x" \
     synced closed
+
+# A commit on origin's branch alone (#725): refused, since closing would delete it there, but not with --local-only, which
+# leaves origin's branch.
+run_case "a commit on origin's branch alone: refused" origin-ahead 65 \
+    "'feature/x': commits exist only on origin's branch; nothing was removed\. Pass --force" synced kept
+run_case "a commit on origin's branch alone, with --force: closed, the cost named" origin-ahead 0 \
+    "--force discards 1 commit\(s\) that exist only on origin's branch
+Closed: feature/x" synced closed --force
+run_case "a commit on origin's branch alone, with --local-only: closed" origin-ahead 0 "Closed: feature/x" \
+    synced remote --local-only
 
 # --local-only removes local worktree, local branch, and script, syncs main, and leaves origin's branch untouched.
 run_case "--local-only removes local traces and leaves origin branch intact" on-main 0 "Closed: feature/x" \
