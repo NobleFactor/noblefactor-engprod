@@ -4,9 +4,9 @@
 # Copyright (c) 2026 Noble Factor. All rights reserved.
 
 # Test-StarGitHub-6 - Tests the com.noblefactor.ops.GitHub star extension against a stand-in gh, part 6 of 6, cases 195
-# to 255 and 258 to 277: the token each account's Triage workflow signs in with, and star github token make, which makes
+# to 255 and 258 to 278: the token each account's Triage workflow signs in with, and star github token make, which makes
 # it (#451); an organization's App and its public ID (#688); and the access check every command makes first (#621, #626),
-# with everything each kind of work needs of a sign-in (#741)
+# with everything each kind of work needs of a sign-in (#741, #742)
 
 [[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
     printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
@@ -613,7 +613,7 @@ expect "254 (#626): token make checks the login before it looks the account up" 
     'tester cannot see the organization Acme' text
 rm -f -- "${remotes}/org-answer"
 
-# 262 to 277 (#741). Before a command reads or writes anything, the check holds its sign-in to everything its kind of work
+# 262 to 278 (#741, #742). Before a command reads or writes anything, the check holds its sign-in to everything its kind of work
 # needs, names all that is missing at once, and says how to add it. An app's token lists no scopes, so the check reads
 # what the organization granted the app.
 app='noblefactor-automation[bot]'
@@ -759,6 +759,7 @@ scenario list NobleFactor|${reads}
 scenario close ${key} --reason why|${writes_rows}
 scenario reopen ${key} --reason why|${writes_rows}
 triage sweep NobleFactor|${writes_rows}
+access check NobleFactor|${writes_rows}
 plan link --all --repository NobleFactor/alpha|${reads}
 model get NobleFactor|${reads}
 model diff noblefactor.json NobleFactor|${reads}
@@ -800,5 +801,23 @@ check "277 (#741): the guide names every permission the daily check proves" jq -
         organization_projects: "Projects", organization_administration: "Administration", issue_fields: "Issue Fields",
         issue_types: "Issue Types"} as $names
     | all($proved[0].organization.permissions | keys[]; $names[.] as $name | $name != null and ($guide | contains($name)))'
+
+# 278 (#742). access check makes the check and nothing else, for a program that makes requests of its own, which names
+# itself in the messages; by default for writing, and for a kind of work it knows alone.
+for account in NobleFactor:organization test-user:user; do
+    run_star "${data}" github access check "${account%:*}"
+    expect "278 (#742): access check passes ${account%:*}, and makes no request but its own" ok "${account_stopped}"
+    expect "278 (#742): and says what it checked for" ok \
+        ". == [{account: \"${account%:*}\", kind: \"${account#*:}\", for: \"write\"}]"
+done
+signs_in tester keyring repo,read:org
+run_star "${data}" github access check NobleFactor --for read --command "git deliver-pr finish --pr 7"
+expect "278 (#742): it checks for the work named, and its messages name the program's command" error "${before_reads}" \
+    'lacks the scope git deliver-pr finish --pr 7 needs: read:project\.' text
+expect "278 (#742): which the user runs again" error "" 'then rerun git deliver-pr finish --pr 7\.' text
+signs_out
+run_star "${data}" github access check NobleFactor --for everything
+expect "278 (#742): a kind of work it doesn't know is refused, before any request" error '($calls | length) == 0' \
+    'is a kind of work, read, write, link, backup, configure, token, not everything' text
 
 report_cases

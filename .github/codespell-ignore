@@ -21,3 +21,5 @@ remainin
 # bullet. codespell tokenizes them as words; they are not prose.
 te
 bu
+# `.Nd` is mdoc(7)'s macro for a manual page's one-line description, which every page has (#726).
+nd

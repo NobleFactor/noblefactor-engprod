@@ -197,13 +197,15 @@ What each kind of work needs is one list, `NEEDS` in the extension's `commands/a
 | Work | Commands | Scopes | An app's permissions |
 | --- | --- | --- | --- |
 | Read | `schedule` and `scenario` `get` and `list`, `schedule report`, `model get` and `diff` | `repo`, `read:project`, and `read:org` in an organization | Issues, Metadata, Issue Fields, Issue Types, Members and Projects, read-only |
-| Write | The commands that write issues, schedules and scenarios, and `triage sweep` | `repo`, `project`, and `read:org` in an organization | As for reading, with Issues and Projects read and write |
+| Write | The commands that write issues, schedules and scenarios, `triage sweep`, and `git deliver-pr finish` | `repo`, `project`, and `read:org` in an organization | As for reading, with Issues and Projects read and write |
 | Link plans | `plan link` | As for reading | As for reading, with Contents read-only, and Issues read and write |
 | Back up | `model backup` | As for reading | None: it takes a person's sign-in |
 | Configure | `model apply` and `restore` | `repo`, `project`, `workflow`, and `admin:org` in an organization | None: it takes a person's sign-in |
 | Make a token | `token make` | `repo`, and `admin:org` in an organization | None: it takes a person's sign-in |
 
 A login's scopes come with its status, so a person's command makes no further request to check them. An app's token lists nothing: the check reads its permissions from the organization's installations, one more request, for which the app needs Administration, read-only, in the organization. A fine-grained token lists nothing either, and GitHub shows its permissions nowhere, so the command goes on and GitHub refuses what the token doesn't permit. The check does not replace repository, organization or project permissions.
+
+`star github access check <account> --for <work>` makes this check and nothing else, for a program that makes requests of its own. `git deliver-pr finish` runs it with its other checks, before it writes anything, and shows what it says.
 
 `--token` names secret sources, never values: `<SECRET>=env:<NAME>`, `<SECRET>=file:<path>` or `<SECRET>=vault:<vault>/<name>`, comma-separated, or a bare source when the workflow uses one secret. A `vault:` source is a secret in Azure Key Vault, which `star` reads with `az`, the one other tool it calls for a secret ([MODEL-008](6-the-asset-and-its-sync.decisions.md#model-008)); before any write, `star` checks that `az` is signed in and the vault holds the secret, and refuses a source that breaks Key Vault's naming rules. Reject literal secret values, unknown secrets and unsupported sources before writes.
 

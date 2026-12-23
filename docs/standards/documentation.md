@@ -2,7 +2,7 @@
 title: "Documentation standards"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # Documentation standards
@@ -53,6 +53,14 @@ Use [Google's guidance](https://developers.google.com/style) for clear, direct w
 A design covers the arc42 concerns that apply to its system and leaves out the rest, so no section stays empty. A small design can combine related concerns under one heading. A set of architecture documents covers each concern once, and a detail chapter links its overview instead of repeating it.
 
 The [write-engineering-document skill](../../Home/common/.config/agents/skills/write-engineering-document/SKILL.md) applies this guidance when you write, revise, or review a document.
+
+<a id="manual-pages"></a>
+
+### 1.4 Manual pages
+
+Write a manual page in [mdoc(7)](https://man.openbsd.org/mdoc.7), BSD's semantic language, which records what each word is: a command, a flag, a path or another manual. When you change a page that is still in man(7), convert it in the same pull request ([#726](https://github.com/NobleFactor/noblefactor-engprod/issues/726)).
+
+Document every exit status the program returns with its number, its symbolic name and its meaning, such as `70 EX_SOFTWARE (internal software error)`. Before you commit a page, `mandoc -T lint -W warning` reports nothing for it.
 
 <a id="ownership-and-maintenance"></a>
 

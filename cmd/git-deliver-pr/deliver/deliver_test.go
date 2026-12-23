@@ -17,14 +17,16 @@ import (
 	"testing"
 )
 
-// TestMain runs the test binary as a fake when a test installs a copy of it as gh, fake-ssh, or git-close-branch, so
-// the tests run the same on macOS, Linux, and Windows without shell scripts.
+// TestMain runs the test binary as a fake when a test installs a copy of it as gh, star, fake-ssh, or git-close-branch,
+// so the tests run the same on macOS, Linux, and Windows without shell scripts.
 func TestMain(m *testing.M) {
 
 	if dir := os.Getenv("GIT_DELIVER_PR_FAKE_DIR"); dir != "" {
 		switch strings.TrimSuffix(strings.ToLower(filepath.Base(os.Args[0])), ".exe") {
 		case "gh":
 			os.Exit(fakeGH(dir, os.Args[1:]))
+		case "star":
+			os.Exit(fakeStar(dir, os.Args[1:]))
 		case "fake-ssh":
 			os.Exit(fakeSSH(os.Args[1:]))
 		case "git-close-branch":
@@ -37,77 +39,26 @@ func TestMain(m *testing.M) {
 
 // region TESTS
 
-// TestFinish runs finish against a real origin, served by fake-ssh under a GitHub address, with gh and
-// git close-branch faked. It checks refusal, partial writes and recovery before closing a merged branch.
+// TestFinish runs finish against a real origin, served by fake-ssh under a GitHub address, with gh, star and git
+// close-branch faked. It checks refusals, the writes of a run cut short, and what running it again adds.
 func TestFinish(t *testing.T) {
 
-	root := t.TempDir()
-	answers := filepath.Join(root, "answers")
-	bin := filepath.Join(root, "bin")
-	origin := filepath.Join(root, "origin.git")
-	clone := filepath.Join(root, "example")
-	topic := filepath.Join(root, "example.7-topic")
-	for _, dir := range []string{answers, bin, clone} {
-		if err := os.MkdirAll(dir, 0o750); err != nil {
-			t.Fatalf("mkdir %s: %v", dir, err)
-		}
-	}
+	f := newFinishFixture(t, false)
+	answers, clone, topic, head, merged := f.answers, f.clone, f.topic, f.head, f.merged
 
-	installFake(t, bin, "gh")
-	ssh := installFake(t, bin, "fake-ssh")
-	installFake(t, bin, "git-close-branch")
-
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("GIT_DELIVER_PR_FAKE_DIR", answers)
-	t.Setenv("GIT_DELIVER_PR_FAKE_ORIGIN", origin)
-	t.Setenv("GIT_SSH_COMMAND", fmt.Sprintf("%q", filepath.ToSlash(ssh)))
-	t.Setenv("GIT_SSH_VARIANT", "simple")
-	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	for _, who := range []string{"GIT_AUTHOR", "GIT_COMMITTER"} {
-		t.Setenv(who+"_NAME", "Test Owner")
-		t.Setenv(who+"_EMAIL", "owner@example.com")
-	}
-
-	runGit(t, root, "init", "--quiet", "--bare", "--initial-branch=develop", origin)
-	runGit(t, clone, "init", "--quiet", "--initial-branch=develop")
-	runGit(t, clone, "remote", "add", "origin", "git@github.com:NobleFactor/example.git")
-	writeFile(t, clone, "README.md", "example\n")
-	runGit(t, clone, "add", "README.md")
-	runGit(t, clone, "commit", "--quiet", "-m", "docs: start")
-	runGit(t, clone, "push", "--quiet", "origin", "develop")
-
-	runGit(t, clone, "worktree", "add", "--quiet", "-b", "fix/7-topic", topic)
-	writeFile(t, topic, "change.txt", "change\n")
-	runGit(t, topic, "add", "change.txt")
-	runGit(t, topic, "commit", "--quiet", "-m", "fix: the change")
-	runGit(t, topic, "push", "--quiet", "origin", "fix/7-topic")
-	head := runGit(t, topic, "rev-parse", "HEAD")
-
-	// The squash merge GitHub makes, with the sign-off lines we add when we complete it.
-	runGit(t, clone, "merge", "--quiet", "--squash", "fix/7-topic")
-	runGit(t, clone, "commit", "--quiet", "-m", "fix: the change (#7)",
-		"-m", "Signed-off-by: Test Owner <owner@example.com>\nAssisted-by: Claude Code (claude-opus-5-5)")
-	runGit(t, clone, "push", "--quiet", "origin", "develop")
-	merged := runGit(t, clone, "rev-parse", "HEAD")
-
-	pullRequest := func(state string) string {
-		return fmt.Sprintf(`{"number":7,"state":%q,"url":"https://github.com/NobleFactor/example/pull/7",`+
-			`"headRefName":"fix/7-topic","baseRefName":"develop","headRefOid":%q,`+
-			`"mergedAt":"2026-12-10T20:00:00Z","mergeCommit":{"oid":%q}}`, state, head, merged)
-	}
-
-	d := NewDeliverer(topic, nil)
-	writeFile(t, answers, "pr.json", pullRequest("OPEN"))
+	d := NewDeliverer(clone, nil)
+	writeFile(t, answers, "pr.json", f.pullRequest("OPEN", merged))
 	if _, err := d.Finish(context.Background(), FinishOptions{PrNumber: 7}); refusalID(err) != "NotMerged" {
 		t.Fatalf("finish on an open pull request: want NotMerged, got %v", err)
 	}
+	if got := readFile(t, answers, "star.log"); !strings.Contains(got,
+		"github access check NobleFactor --for write --command git deliver-pr finish --pr 7 ") {
+		t.Fatalf("star was asked to check the sign-in with %q", got)
+	}
 
-	writeFile(t, answers, "pr.json", pullRequest("MERGED"))
-	writeFile(t, answers, "times.json", `{"createdAt":"2026-12-10T18:00:00Z","mergedAt":"2026-12-10T20:00:00Z",`+
-		`"commits":[{"committedDate":"2026-12-10T17:00:00Z"}]}`)
-	const project = `{"id":"PROJECT","title":"Schedule: example"}`
-	const noStatus = `{"id":"NO_STATUS","title":"Schedule: other"}`
+	writeFile(t, answers, "pr.json", f.pullRequest("MERGED", merged))
+	const project = `{"id":"PROJECT","title":"Schedule: example","viewerCanUpdate":true}`
+	const noStatus = `{"id":"NO_STATUS","title":"Schedule: other","viewerCanUpdate":true}`
 	writeProjects := func(first, next string) {
 		writeFile(t, answers, "projects.json", `{"data":{"repositoryOwner":{"projectsV2":{`+
 			`"pageInfo":{"hasNextPage":true,"endCursor":"-next"},"nodes":[`+
@@ -129,7 +80,7 @@ func TestFinish(t *testing.T) {
 	writeFile(t, answers, "fields-NO_STATUS.json", `{"data":{"node":{"fields":{"pageInfo":{"hasNextPage":false},`+
 		`"nodes":[{"id":"ALT_WORKTREE","name":"Worktree","dataType":"TEXT"}]}}}}`)
 	writeFile(t, answers, "items-PROJECT.json", `{"data":{"node":{"items":{"pageInfo":{"hasNextPage":false},`+
-		`"nodes":[{"id":"ITEM","content":{"number":6,"state":"CLOSED","repository":{"nameWithOwner":"NobleFactor/example"}},`+
+		`"nodes":[{"id":"ITEM","content":{"number":6,"state":"CLOSED","id":"I6","repository":{"nameWithOwner":"NobleFactor/example"}},`+
 		`"status":{"name":"In progress"},"worktree":{"text":"https://github.com/NobleFactor/example/tree/fix/7-topic"}},`+
 		`{"id":"OTHER","content":{"number":8,"state":"OPEN","repository":{"nameWithOwner":"NobleFactor/example"}},`+
 		`"status":{"name":"Open"},"worktree":{"text":"https://github.com/NobleFactor/example/tree/fix/8-other"}}]}}}}`)
@@ -161,11 +112,11 @@ func TestFinish(t *testing.T) {
 	}
 
 	// The first page matches issue 6. The second page contains two more linked issues, in processing order.
-	writeProjects(project, `{"id":"SECOND","title":"Schedule: second"}`)
+	writeProjects(project, `{"id":"SECOND","title":"Schedule: second","viewerCanUpdate":true}`)
 	writeFile(t, answers, "items-SECOND.json", `{"data":{"node":{"items":{"pageInfo":{"hasNextPage":false},"nodes":[`+
-		`{"id":"REFUSED","content":{"number":9,"state":"OPEN","repository":{"nameWithOwner":"NobleFactor/example"}},`+
+		`{"id":"REFUSED","content":{"number":9,"state":"OPEN","id":"I9","repository":{"nameWithOwner":"NobleFactor/example"}},`+
 		`"worktree":{"text":"`+branchLink+`"}},`+
-		`{"id":"LATER","content":{"number":10,"state":"OPEN","repository":{"nameWithOwner":"NobleFactor/example"}},`+
+		`{"id":"LATER","content":{"number":10,"state":"OPEN","id":"I10","repository":{"nameWithOwner":"NobleFactor/example"}},`+
 		`"worktree":{"text":"`+branchLink+`"}}]}}}}`)
 	failedFinish := func(t *testing.T, want string) string {
 		t.Helper()
@@ -188,36 +139,46 @@ func TestFinish(t *testing.T) {
 		return readFile(t, answers, "gh.log")
 	}
 
-	// A failed lookup on page two leaves only the timing comment.
+	// A failed lookup on page two is found before the first write, and so is a Status missing for the second board's issues.
+	wroteNothing := func(t *testing.T, calls string) {
+		t.Helper()
+		if !strings.Contains(calls, `"hasStatus":true,"id":"PROJECT"`) {
+			t.Fatal("finish did not load the first board's rows")
+		}
+		for _, write := range []string{"api -X ", "issue comment ", "updateProjectV2ItemFieldValue"} {
+			if strings.Contains(calls, write) {
+				t.Fatalf("finish wrote before it had checked everything, with %q:\n%s", write, calls)
+			}
+		}
+	}
 	writeFile(t, answers, "fields-SECOND.json", `{"errors":[{"message":"board unavailable"}]}`)
-	calls = failedFinish(t, "GitHubGraphQLError")
-	if !strings.Contains(calls, `"hasStatus":true,"id":"PROJECT"`) {
-		t.Fatal("finish did not load the first board's rows")
-	}
-	if strings.Count(calls, "api -X ") != 1 || !strings.Contains(calls, "api -X POST repos/NobleFactor/example/issues/7/comments") ||
-		!strings.Contains(calls, "| Open to merge | 3 |") || strings.Contains(calls, "issue comment ") ||
-		strings.Contains(calls, "updateProjectV2ItemFieldValue") {
-		t.Fatalf("a failed lookup should write only the PR timing comment:\n%s", calls)
-	}
-	// Once the second board can be read, a missing Status stops writes at its first linked issue.
+	wroteNothing(t, failedFinish(t, "GitHubGraphQLError"))
 	writeFile(t, answers, "fields-SECOND.json", readFile(t, answers, "fields-NO_STATUS.json"))
-	calls = failedFinish(t, "ScheduleOptionMissing")
-	if strings.Contains(calls, "api -X ") || strings.Count(calls, "issue comment ") != 2 ||
-		!strings.Contains(calls, "issue comment 6 --repo") || !strings.Contains(calls, "issue comment 9 --repo") ||
-		strings.Count(calls, "Merged in #7 as `"+merged[:7]+"` on 2026-12-10 (UTC).") != 2 {
-		t.Fatalf("expected only the first and refused issues' merge comments:\n%s", calls)
+	wroteNothing(t, failedFinish(t, "ScheduleOptionMissing"))
+
+	// With the second board repaired, every check passes. A write GitHub then refuses, as when it goes down, stops finish
+	// at the second board's first issue: the time comment and the first issue are recorded, and the branch is kept.
+	writeFile(t, answers, "fields-SECOND.json", readFile(t, answers, "fields-PROJECT.json"))
+	writeFile(t, answers, "fields-SECOND-more.json", readFile(t, answers, "fields-PROJECT-more.json"))
+	writeFile(t, answers, "refused-call", "issue comment 9 ")
+	calls = failedFinish(t, "CommandFailed")
+	if strings.Count(calls, "api -X ") != 1 || !strings.Contains(calls, "api -X POST repos/NobleFactor/example/issues/7/comments") ||
+		!strings.Contains(calls, "| Open to merge | 3 |") || strings.Contains(calls, "issue comment 10 ") ||
+		!strings.Contains(calls, "issue comment 6 --repo") || !strings.Contains(calls, "Merged in #7 as `"+merged[:7]+"` on 2026-12-10 (UTC).") {
+		t.Fatalf("a run cut short should have written the time comment and the first issue's:\n%s", calls)
 	}
 	if strings.Count(calls, "updateProjectV2ItemFieldValue(") != 2 || strings.Count(calls, `"i":"ITEM"`) != 2 ||
 		!strings.Contains(calls, `"f":"STATUS"`) || !strings.Contains(calls, `"o":"CLOSED"`) ||
 		!strings.Contains(calls, `"f":"WORKTREE"`) || !strings.Contains(calls, `"v":"https://github.com/NobleFactor/example/pull/7"`) {
-		t.Fatalf("only the earlier row should have its Status and Worktree updated:\n%s", calls)
+		t.Fatalf("only the first row should have its Status and Worktree updated:\n%s", calls)
+	}
+	if err := os.Remove(filepath.Join(answers, "refused-call")); err != nil {
+		t.Fatal(err)
 	}
 
-	// On retry GitHub returns the earlier row's saved values and the repaired second board's Status option.
+	// On retry GitHub returns the earlier row's saved values.
 	earlierRows := strings.ReplaceAll(readFile(t, answers, "items-PROJECT.json"), branchLink, "https://github.com/NobleFactor/example/pull/7")
 	writeFile(t, answers, "items-PROJECT.json", strings.ReplaceAll(earlierRows, `"name":"In progress"`, `"name":"Closed"`))
-	writeFile(t, answers, "fields-SECOND.json", readFile(t, answers, "fields-PROJECT.json"))
-	writeFile(t, answers, "fields-SECOND-more.json", readFile(t, answers, "fields-PROJECT-more.json"))
 	writeFile(t, answers, "gh.log", "")
 	summary, err := d.Finish(ctx, FinishOptions{PrNumber: 7})
 	if err != nil {
@@ -246,10 +207,10 @@ func TestFinish(t *testing.T) {
 		}
 	}
 
-	if strings.Contains(calls, "api -X ") || strings.Count(calls, "issue comment ") != 1 ||
+	if strings.Contains(calls, "api -X ") || strings.Count(calls, "issue comment ") != 2 ||
 		strings.Count(calls, "updateProjectV2ItemFieldValue(") != 4 || strings.Count(calls, `"i":"REFUSED"`) != 2 ||
 		strings.Count(calls, `"i":"LATER"`) != 2 {
-		t.Errorf("retry should write only the remaining comment and the two pending rows:\n%s", calls)
+		t.Errorf("retry should write only the remaining comments and the two pending rows:\n%s", calls)
 	}
 
 	if got := readFile(t, answers, "close-branch.log"); !strings.Contains(got, "--local-only --branch fix/7-topic --target develop") {
@@ -262,6 +223,151 @@ func TestFinish(t *testing.T) {
 
 	if err := (&GitClient{dir: clone}).ConfirmSignOffLines(context.Background(), head); refusalID(err) != "TrailersMissing" {
 		t.Errorf("a commit without the sign-off lines: want TrailersMissing, got %v", err)
+	}
+}
+
+// TestFinishChecksFirst breaks one precondition of finish at a time, and three at once, with the real git close-branch. Each
+// ends with everything that stands in the way named, and nothing changed on GitHub, on origin or in a worktree. With every
+// precondition mended, finish runs to completion (#725).
+func TestFinishChecksFirst(t *testing.T) {
+
+	if runtime.GOOS == "windows" {
+		t.Skip("git close-branch is a bash script; tests/Test-GitCloseBranch covers its dry run where it runs")
+	}
+
+	f := newFinishFixture(t, true)
+	const project = `{"id":"PROJECT","title":"Schedule: example","viewerCanUpdate":true}`
+	const issue = `"content":{"number":6,"state":"CLOSED","id":"I6","repository":{"nameWithOwner":"NobleFactor/example"}}`
+	defaults := map[string]string{
+		"pr.json":       f.pullRequest("MERGED", f.merged),
+		"projects.json": `{"data":{"repositoryOwner":{"projectsV2":{"pageInfo":{"hasNextPage":false},"nodes":[` + project + `]}}}}`,
+		"fields-PROJECT.json": `{"data":{"node":{"fields":{"pageInfo":{"hasNextPage":false},"nodes":[` +
+			`{"id":"STATUS","name":"Status","dataType":"SINGLE_SELECT","options":[{"id":"CLOSED","name":"Closed"}]},` +
+			`{"id":"WORKTREE","name":"Worktree","dataType":"TEXT"}]}}}}`,
+		"items-PROJECT.json": `{"data":{"node":{"items":{"pageInfo":{"hasNextPage":false},"nodes":[{"id":"ITEM",` + issue +
+			`,"status":{"name":"In progress"},"worktree":{"text":"https://github.com/NobleFactor/example/tree/fix/7-topic"}}]}}}}`,
+	}
+	for name, content := range defaults {
+		writeFile(t, f.answers, name, content)
+	}
+
+	// Each state is broken by a function, which returns the one that mends it.
+	type state func(t *testing.T) func()
+	answer := func(name, old, new string) state {
+		return func(t *testing.T) func() {
+			changed := strings.ReplaceAll(defaults[name], old, new)
+			if changed == defaults[name] {
+				t.Fatalf("%s does not hold %q", name, old)
+			}
+			writeFile(t, f.answers, name, changed)
+			return func() { writeFile(t, f.answers, name, defaults[name]) }
+		}
+	}
+	file := func(dir, name string) state {
+		return func(t *testing.T) func() {
+			before, err := os.ReadFile(filepath.Join(dir, name))
+			writeFile(t, dir, name, "in the way\n")
+			if err != nil {
+				return func() { _ = os.Remove(filepath.Join(dir, name)) }
+			}
+			return func() { writeFile(t, dir, name, string(before)) }
+		}
+	}
+	commit := func(dir string) state {
+		return func(t *testing.T) func() {
+			runGit(t, dir, "commit", "--quiet", "--allow-empty", "-m", "after the merge")
+			return func() { runGit(t, dir, "reset", "--quiet", "--hard", "HEAD~1") }
+		}
+	}
+	moved := func(t *testing.T) func() {
+		later := runGit(t, f.seed, "commit-tree", "-p", f.head, "-m", "pushed after the merge", f.head+"^{tree}")
+		runGit(t, f.seed, "push", "--quiet", "origin", later+":refs/heads/fix/7-topic")
+		return func() { runGit(t, f.seed, "push", "--quiet", "--force", "origin", f.head+":refs/heads/fix/7-topic") }
+	}
+	noOption := answer("fields-PROJECT.json", `"name":"Closed"`, `"name":"Done"`)
+
+	snapshot := func() string {
+		return strings.Join([]string{
+			runGit(t, f.clone, "ls-remote", "origin"),
+			runGit(t, f.clone, "for-each-ref", "refs/heads"),
+			runGit(t, f.clone, "worktree", "list", "--porcelain"),
+			runGit(t, f.clone, "status", "--porcelain", "--branch"),
+			runGit(t, f.topic, "status", "--porcelain"),
+		}, "\n")
+	}
+
+	d := NewDeliverer(f.clone, nil)
+	runGit(t, f.clone, "fetch", "--quiet", "origin")
+	for _, tc := range []struct {
+		name   string
+		states []state
+		want   string // the refusals, in order
+		says   string // what the message must hold
+	}{
+		{"a changed file in the worktree", []state{file(f.topic, "change.txt")}, "CloseRefused", "Commit, move or delete change.txt"},
+		{"an untracked file in the worktree", []state{file(f.topic, "new.txt")}, "CloseRefused", "Commit, move or delete new.txt"},
+		{"a commit made after the merge", []state{commit(f.topic)}, "CloseRefused", "commits exist only locally"},
+		{"a main worktree with a commit origin lacks", []state{commit(f.clone)}, "MainNotSynced", "develop cannot be fast-forwarded"},
+		{"an untracked file in the main worktree's way", []state{file(f.clone, "change.txt")}, "MainNotSynced", "its file 'change.txt'"},
+		{"origin's branch moved past the merged head", []state{moved}, "RemoteBranchMoved", "the head that merged"},
+		{"a sign-in short of a scope", []state{func(t *testing.T) func() {
+			writeFile(t, f.answers, "star-refusal", "Your gh login as tester lacks the scope it needs: project.")
+			return func() { _ = os.Remove(filepath.Join(f.answers, "star-refusal")) }
+		}}, "AccessMissing", "lacks the scope it needs: project."},
+		{"a schedule project the sign-in can't change",
+			[]state{answer("projects.json", `"viewerCanUpdate":true`, `"viewerCanUpdate":false`)}, "ScheduleReadOnly", "Schedule: example"},
+		{"an issue the sign-in can't change",
+			[]state{func(t *testing.T) func() {
+				writeFile(t, f.answers, "read-only-issue", "I6")
+				return func() { _ = os.Remove(filepath.Join(f.answers, "read-only-issue")) }
+			}}, "IssueReadOnly", "NobleFactor/example#6"},
+		{"a schedule project without the Status to set", []state{noOption}, "ScheduleOptionMissing", `lacks Status option "Closed"`},
+		{"a merged commit without the sign-off lines", []state{answer("pr.json", f.merged, f.head)}, "TrailersMissing", "Signed-off-by"},
+		{"a pull request without its times", []state{answer("pr.json", `"createdAt":"2026-12-10T18:00:00Z",`, "")}, "TimestampsMissing", "#7"},
+		{"three at once", []state{noOption, file(f.topic, "new.txt"), commit(f.clone)},
+			"ScheduleOptionMissing CloseRefused MainNotSynced", "3 things stand in the way"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var mend []func()
+			for _, broken := range tc.states {
+				mend = append(mend, broken(t))
+			}
+
+			before := snapshot()
+			writeFile(t, f.answers, "gh.log", "")
+			_, err := d.Finish(context.Background(), FinishOptions{PrNumber: 7})
+			if got := strings.Join(refusalIDs(err), " "); got != tc.want {
+				t.Errorf("want %s, got %q: %v", tc.want, got, err)
+			}
+			if err != nil && !strings.Contains(err.Error(), tc.says) {
+				t.Errorf("the message lacks %q:\n%v", tc.says, err)
+			}
+			for _, write := range []string{"api -X ", "issue comment ", "updateProjectV2ItemFieldValue"} {
+				if calls := readFile(t, f.answers, "gh.log"); strings.Contains(calls, write) {
+					t.Errorf("finish wrote to GitHub, with %q:\n%s", write, calls)
+				}
+			}
+			if after := snapshot(); after != before {
+				t.Errorf("finish changed origin or a worktree, from:\n%s\nto:\n%s", before, after)
+			}
+
+			for _, one := range mend {
+				one()
+			}
+		})
+	}
+
+	if _, err := d.Finish(context.Background(), FinishOptions{PrNumber: 7}); err != nil {
+		t.Fatalf("finish with every precondition mended: %v", err)
+	}
+	if _, err := os.Stat(f.topic); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the worktree is still there: %v", err)
+	}
+	if got := runGit(t, f.clone, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads"); got != "refs/heads/develop "+f.merged {
+		t.Errorf("the local branches are %q, not develop at the merged commit alone", got)
+	}
+	if got := runGit(t, f.clone, "ls-remote", "origin", "refs/heads/fix/7-topic"); got != "" {
+		t.Errorf("origin still has the branch: %s", got)
 	}
 }
 
@@ -411,6 +517,7 @@ func fakeGH(dir string, args []string) int {
 		Query     string
 		Variables struct {
 			ID        string
+			IDs       []string
 			After     string
 			HasStatus bool
 		}
@@ -440,10 +547,15 @@ func fakeGH(dir string, args []string) int {
 		return 1
 	}
 
+	if refused, err := os.ReadFile(filepath.Join(dir, "refused-call")); err == nil && strings.HasPrefix(call, string(refused)) {
+		fmt.Fprintln(os.Stderr, "HTTP 502: Bad Gateway")
+		return 1
+	}
+
 	answer := ""
 	switch {
-	case strings.HasPrefix(call, "pr view") && strings.Contains(call, "createdAt"):
-		answer = "times.json"
+	case strings.HasPrefix(call, "pr view") && strings.Contains(call, "--jq"):
+		answer = "close-branch-pr.txt"
 	case strings.HasPrefix(call, "pr view"):
 		answer = "pr.json"
 	case strings.Contains(call, "--slurp"):
@@ -489,6 +601,14 @@ func fakeGH(dir string, args []string) int {
 			return 1
 		}
 		answer = "items-" + request.Variables.ID + request.Variables.After + ".json"
+	case strings.Contains(request.Query, "nodes(ids:"):
+		readOnly, _ := os.ReadFile(filepath.Join(dir, "read-only-issue"))
+		var nodes []string
+		for _, id := range request.Variables.IDs {
+			nodes = append(nodes, fmt.Sprintf(`{"viewerCanUpdate":%t}`, id != string(readOnly)))
+		}
+		fmt.Printf(`{"data":{"nodes":[%s]}}`, strings.Join(nodes, ","))
+		return 0
 	case strings.Contains(call, "updateProjectV2ItemFieldValue"):
 		fmt.Println(`{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"ITEM"}}}}`)
 		return 0
@@ -533,10 +653,40 @@ func fakeSSH(args []string) int {
 	return 0
 }
 
-// fakeCloseBranch stands in for git close-branch: it appends its arguments to dir/close-branch.log.
+// fakeStar stands in for star github access check: it appends its arguments to dir/star.log, and refuses with what
+// dir/star-refusal holds, when it is there, as star prints a command that fails, or with dir/star-unknown, as it prints a
+// command it doesn't have.
+func fakeStar(dir string, args []string) int {
+
+	if err := appendTo(filepath.Join(dir, "star.log"), strings.Join(args, " ")+"\n"); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+
+	if said, err := os.ReadFile(filepath.Join(dir, "star-unknown")); err == nil {
+		fmt.Fprintln(os.Stderr, string(said))
+		return 64
+	}
+
+	said, err := os.ReadFile(filepath.Join(dir, "star-refusal"))
+	if err != nil {
+		return 0
+	}
+
+	fmt.Fprintf(os.Stderr, "Error: Traceback (most recent call last):\n  /x/access.star:1:1: in run\nError in fail: %s\n", said)
+	return 1
+}
+
+// fakeCloseBranch stands in for git close-branch: it appends its arguments to dir/close-branch.log, and a dry run's, which
+// finds nothing in the way, to dir/close-branch-checks.log.
 func fakeCloseBranch(dir string, args []string) int {
 
-	if err := appendTo(filepath.Join(dir, "close-branch.log"), strings.Join(args, " ")+"\n"); err != nil {
+	log := "close-branch.log"
+	if len(args) > 0 && args[0] == "--dry-run" {
+		log = "close-branch-checks.log"
+	}
+
+	if err := appendTo(filepath.Join(dir, log), strings.Join(args, " ")+"\n"); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
@@ -547,6 +697,102 @@ func fakeCloseBranch(dir string, args []string) int {
 // endregion
 
 // region HELPERS
+
+// finishFixture is a pull request, #7, just merged: on origin, in this machine's clone and its worktree, and in what the
+// fakes answer.
+type finishFixture struct {
+	answers string // what the fakes answer, and their logs
+	clone   string // the main worktree, on develop, one commit behind origin
+	seed    string // another clone, for what others push
+	topic   string // the worktree of the pull request's branch, fix/7-topic
+	head    string // the pull request's head
+	merged  string // the squash commit on origin's develop
+}
+
+// newFinishFixture lays out the pull request and puts the fakes on PATH, with git close-branch faked, or this checkout's.
+func newFinishFixture(t *testing.T, realCloseBranch bool) finishFixture {
+
+	t.Helper()
+	root := t.TempDir()
+	bin, origin := filepath.Join(root, "bin"), filepath.Join(root, "origin.git")
+	f := finishFixture{
+		answers: filepath.Join(root, "answers"),
+		clone:   filepath.Join(root, "example"),
+		seed:    filepath.Join(root, "seed"),
+		topic:   filepath.Join(root, "example.7-topic"),
+	}
+	for _, dir := range []string{f.answers, bin, f.clone, f.seed} {
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			t.Fatalf("mkdir %s: %v", dir, err)
+		}
+	}
+
+	path := []string{bin}
+	installFake(t, bin, "gh")
+	installFake(t, bin, "star")
+	ssh := installFake(t, bin, "fake-ssh")
+	if realCloseBranch {
+		common, err := filepath.Abs("../../../Home/common/.local")
+		if err != nil {
+			t.Fatal(err)
+		}
+		path = append(path, filepath.Join(common, "bin"))
+		t.Setenv("XDG_DATA_HOME", filepath.Join(common, "share"))
+	} else {
+		installFake(t, bin, "git-close-branch")
+	}
+
+	t.Setenv("PATH", strings.Join(append(path, os.Getenv("PATH")), string(os.PathListSeparator)))
+	t.Setenv("GIT_DELIVER_PR_FAKE_DIR", f.answers)
+	t.Setenv("GIT_DELIVER_PR_FAKE_ORIGIN", origin)
+	t.Setenv("GIT_SSH_COMMAND", fmt.Sprintf("%q", filepath.ToSlash(ssh)))
+	t.Setenv("GIT_SSH_VARIANT", "simple")
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	for _, who := range []string{"GIT_AUTHOR", "GIT_COMMITTER"} {
+		t.Setenv(who+"_NAME", "Test Owner")
+		t.Setenv(who+"_EMAIL", "owner@example.com")
+	}
+
+	const url = "git@github.com:NobleFactor/example.git"
+	runGit(t, root, "init", "--quiet", "--bare", "--initial-branch=develop", origin)
+	for _, dir := range []string{f.seed, f.clone} {
+		runGit(t, dir, "init", "--quiet", "--initial-branch=develop")
+		runGit(t, dir, "remote", "add", "origin", url)
+	}
+	writeFile(t, f.seed, "README.md", "example\n")
+	runGit(t, f.seed, "add", "README.md")
+	runGit(t, f.seed, "commit", "--quiet", "-m", "docs: start")
+	runGit(t, f.seed, "push", "--quiet", "origin", "develop")
+
+	runGit(t, f.clone, "pull", "--quiet", "origin", "develop")
+	runGit(t, f.clone, "worktree", "add", "--quiet", "-b", "fix/7-topic", f.topic)
+	writeFile(t, f.topic, "change.txt", "change\n")
+	runGit(t, f.topic, "add", "change.txt")
+	runGit(t, f.topic, "commit", "--quiet", "-m", "fix: the change")
+	runGit(t, f.topic, "push", "--quiet", "origin", "fix/7-topic")
+	f.head = runGit(t, f.topic, "rev-parse", "HEAD")
+
+	// The squash merge GitHub makes, with the sign-off lines we add when we complete it.
+	runGit(t, f.seed, "fetch", "--quiet", "origin", "fix/7-topic")
+	runGit(t, f.seed, "merge", "--quiet", "--squash", "FETCH_HEAD")
+	runGit(t, f.seed, "commit", "--quiet", "-m", "fix: the change (#7)",
+		"-m", "Signed-off-by: Test Owner <owner@example.com>\nAssisted-by: Claude Code (claude-opus-5-5)")
+	runGit(t, f.seed, "push", "--quiet", "origin", "develop")
+	f.merged = runGit(t, f.seed, "rev-parse", "HEAD")
+	writeFile(t, f.answers, "close-branch-pr.txt", "MERGED 7 "+f.head+"\n")
+
+	return f
+}
+
+// pullRequest is what gh pr view answers for #7, in the state given and merged as the commit given.
+func (f finishFixture) pullRequest(state, merged string) string {
+
+	return fmt.Sprintf(`{"number":7,"state":%q,"url":"https://github.com/NobleFactor/example/pull/7",`+
+		`"headRefName":"fix/7-topic","baseRefName":"develop","headRefOid":%q,"createdAt":"2026-12-10T18:00:00Z",`+
+		`"mergedAt":"2026-12-10T20:00:00Z","mergeCommit":{"oid":%q},`+
+		`"commits":[{"committedDate":"2026-12-10T17:00:00Z"}]}`, state, f.head, merged)
+}
 
 // appendTo appends text to the file at path, creating the file.
 func appendTo(path, text string) error {
@@ -615,6 +861,25 @@ func refusalID(err error) string {
 	}
 
 	return ""
+}
+
+// refusalIDs returns the identifiers of every refusal err carries, in order.
+func refusalIDs(err error) []string {
+
+	var many interface{ Unwrap() []error }
+	if !errors.As(err, &many) {
+		if id := refusalID(err); id != "" {
+			return []string{id}
+		}
+		return nil
+	}
+
+	var ids []string
+	for _, one := range many.Unwrap() {
+		ids = append(ids, refusalID(one))
+	}
+
+	return ids
 }
 
 // runGit runs git in dir and returns its trimmed output, failing the test when git fails.

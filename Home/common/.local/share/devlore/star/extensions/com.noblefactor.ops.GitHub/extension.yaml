@@ -5,6 +5,22 @@ extension: com.noblefactor.ops.GitHub
 description: GitHub under the NobleFactor issue data model -- every issue as a record, the triage sweep, and each account's model as GitHub holds it
 
 commands:
+  - name: github.access.check
+    help: "Check that the gh sign-in has everything a kind of work on an account's issues needs, or say what is missing and how to add it"
+    implementation: commands/github-access-check.star
+    args:
+      - name: account
+        help: "The account whose issues the work reads or writes, an organization or a user"
+    flags:
+      - name: for
+        type: string
+        default: "write"
+        help: "The kind of work: read, write, link, backup, configure or token"
+      - name: command
+        type: string
+        default: ""
+        help: "The command that needs it, as the messages name it; default: star github access check"
+
   - name: github.schedule.report
     help: "List every issue, open and closed, of the repositories named, or of writ's layers, one record each, with where it lives"
     implementation: commands/github-schedule-report.star

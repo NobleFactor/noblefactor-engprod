@@ -1,81 +1,113 @@
 .\" SPDX-License-Identifier: Apache-2.0
 .\" Copyright (c) 2026 Noble Factor. All rights reserved.
-.TH GIT-DELIVER-PR 1 2026-12-10 "Noble Factor" "User Commands"
-.SH NAME
-git-deliver-pr \- record a merged pull request and close its branch
-.SH SYNOPSIS
-.B git deliver-pr finish
-.B \-\-pr
-.I number
-.RB [ \-\-schedule-project
-.IR title ]
-.RB [ \-o | \-\-output
-.IR format ]
-.RB [ \-\-filter
-.IR expr ]
-.RB [ \-\-jq
-.IR expr ]
-.RB [ \-\-silent ]
-.RB [ \-v | \-\-verbose ]
-.br
-.B git deliver-pr version
-.br
-.B git deliver-pr
-.RB [ \-h | \-\-help ]
-.SH DESCRIPTION
-.B git deliver-pr finish
-runs from the clone's main worktree after the Owner merges a pull request in GitHub. It records the merge and closes the branch. Each step asks git or GitHub where things stand, and the command keeps no state of its own, so running it again completes what an interrupted run left. It never merges.
-.PP
+.Dd December 23, 2026
+.Dt GIT-DELIVER-PR 1
+.Os Noble Factor
+.Sh NAME
+.Nm git-deliver-pr
+.Nd record a merged pull request and close its branch
+.Sh SYNOPSIS
+.Nm git deliver-pr
+.Cm finish
+.Fl -pr Ar number
+.Op Fl -schedule-project Ar title
+.Op Fl o | Fl -output Ar format
+.Op Fl -filter Ar expr
+.Op Fl -jq Ar expr
+.Op Fl -silent
+.Op Fl v | Fl -verbose
+.Nm git deliver-pr
+.Cm version
+.Nm git deliver-pr
+.Op Fl h | Fl -help
+.Sh DESCRIPTION
+.Nm git deliver-pr
+.Cm finish
+runs from the clone's main worktree after the Owner merges a pull request in GitHub.
+It checks everything its steps need, then records the merge and closes the branch.
+When a check fails, nothing has changed.
+Each step asks git or GitHub where things stand, and the command keeps no state of its own, so running it again
+completes what an interrupted run left.
+It never merges.
+.Pp
 A pull request goes out from its worktree's own script, which runs
-.BR "git commit" ,
-.BR "git push" ,
+.Ql git commit ,
+.Ql git push ,
 and
-.BR "gh pr create" ,
+.Ql gh pr create ,
 and waits for the checks with
-.BR "gh pr checks \-\-watch" .
-.SH SUBCOMMANDS
-.TP
-.B finish \-\-pr \fInumber\fR [\-\-schedule-project \fItitle\fR]
-In order, it:
-.RS
-.IP 1. 4
-stops unless the pull request is merged;
-.IP 2. 4
-fetches the target, and stops unless the merged commit ends with the
-.B Signed-off-by:
+.Ql gh pr checks --watch .
+.Pp
+The subcommands are as follows:
+.Bl -tag -width Ds
+.It Cm finish Fl -pr Ar number Op Fl -schedule-project Ar title
+It first checks, all at once, that:
+.Bl -bullet
+.It
+the GitHub sign-in has every permission the steps need, with
+.Ql star github access check ;
+.It
+the pull request is merged, and the merged commit ends with the
+.Ql Signed-off-by:\&
 and
-.B Assisted-by:
+.Ql Assisted-by:\&
 lines, as git reads its trailers, above any paragraph of
-.B Co-authored-by:
+.Ql Co-authored-by:\&
 lines that a squash merge in GitHub adds below them;
-.IP 3. 4
+.It
+GitHub lets the sign-in change each project and issue whose Schedule row the merge is recorded on, and the project
+has the Status to set;
+.It
+the branch on origin, when it is there, is still at the merged head, and origin takes the push that deletes it;
+.It
+.Ql git close-branch --dry-run
+would close the branch here and bring the main worktree up to date.
+.El
+.Pp
+When any of these doesn't hold, it lists each one with what to do about it, and stops with nothing changed.
+Otherwise, in order, it:
+.Bl -enum
+.It
 writes the
-.B ## Time
+.Ql ## Time
 table as one marked comment on the pull request, editing that comment on a later run and never the description;
-.IP 4. 4
+.It
 finds the rows whose Worktree link is the branch or the pull request, on the owner's projects titled
-.IR "Schedule: \&..." ,
+.Dq Schedule: ... ,
 or on the one project
-.B \-\-schedule-project
-names; comments the merge once on each row's issue; and sets the row's Status to Closed or In progress, as GitHub reports the issue, and its Worktree link to the pull request;
-.IP 5. 4
+.Fl -schedule-project
+names; comments the merge once on each row's issue; and sets the row's Status to Closed or In progress, as GitHub
+reports the issue, and its Worktree link to the pull request;
+.It
 deletes the branch on origin, when it is there, with
-.BR \-\-force-with-lease ,
+.Fl -force-with-lease ,
 only while it points at the merged head;
-.IP 6. 4
+.It
 runs
-.B git close-branch \-\-local-only \-\-branch \fIbranch\fR \-\-target \fItarget\fR
+.Ic git close-branch Fl -local-only Fl -branch Ar branch Fl -target Ar target
 from the main worktree when the local branch exists.
-.RE
-.TP
-.B version
+.El
+.It Cm version
 Prints version information.
-.SH EXIT STATUS
-0 on success, 1 when a step stops it, 64 on a usage error, and 75 when
-.BR git-close-branch (1)
-closed the branch but could not bring the main worktree up to date: fix that worktree and run
-.B finish
+.El
+.Sh EXIT STATUS
+.Bl -tag -width Ds
+.It 0 Dv EX_OK Pq successful termination
+The merge is recorded and the branch closed.
+.It 1 Dv EXIT_FAILURE Pq unsuccessful termination
+A check failed, with nothing changed, or a step stopped partway.
+The message says which, and running
+.Cm finish
+again completes the rest.
+.It 64 Dv EX_USAGE Pq command line usage error
+An option or operand is missing or invalid.
+.It 75 Dv EX_TEMPFAIL Pq temporary failure; try again
+.Xr git-close-branch 1
+closed the branch but could not bring the main worktree up to date, though its check had passed.
+Fix that worktree and run
+.Cm finish
 again.
-.SH SEE ALSO
-.BR git-open-branch (1),
-.BR git-close-branch (1)
+.El
+.Sh SEE ALSO
+.Xr git-close-branch 1 ,
+.Xr git-open-branch 1

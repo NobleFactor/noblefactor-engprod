@@ -1,245 +1,263 @@
 .\" SPDX-License-Identifier: Apache-2.0
 .\" Copyright (c) 2025-2026 Noble Factor. All rights reserved.
-.TH GIT-CLOSE-BRANCH 1 2026-10-21 "Noble Factor" "User Commands"
-.SH NAME
-git-close-branch \- close merged feature branches, then sync the main worktree to the target branch
-.SH SYNOPSIS
-.B git-close-branch
-.RB [ \-h | \-\-help ]
-.RB [ \-b
-.IR branch ]
-.RB [ \-t
-.IR target ]
-.RB [ \-m | \-\-merged ]
-.RB [ \-n | \-\-dry\-run ]
-.RB [ \-f | \-\-force ]
-.RB [ \-\-local\-only ]
-.RI [ branch ...]
-.SH DESCRIPTION
-.B git-close-branch
-automates the cleanup after feature branches have been merged, and does two things. It deletes each selected
-branch on the remote, removes the linked worktree that has it checked out and the pull-request script named for
-that worktree beside it, and deletes it locally. Then it syncs
-the main worktree to the target branch: it checks the target out there when the main worktree has anything else
-checked out, and fast-forwards it from the remote.
-.PP
+.Dd December 23, 2026
+.Dt GIT-CLOSE-BRANCH 1
+.Os Noble Factor
+.Sh NAME
+.Nm git-close-branch
+.Nd close merged feature branches, then sync the main worktree to the target branch
+.Sh SYNOPSIS
+.Nm
+.Op Fl h | Fl -help
+.Op Fl b Ar branch
+.Op Fl t Ar target
+.Op Fl m | Fl -merged
+.Op Fl n | Fl -dry-run
+.Op Fl f | Fl -force
+.Op Fl -local-only
+.Op Ar branch ...
+.Sh DESCRIPTION
+.Nm
+automates the cleanup after feature branches have been merged, and does two things.
+It deletes each selected branch on the remote, removes the linked worktree that has it checked out and the
+pull-request script named for that worktree beside it, and deletes it locally.
+Then it syncs the main worktree to the target branch: it checks the target out there when the main worktree has
+anything else checked out, and fast-forwards it from the remote.
+.Pp
 Branches may be named as trailing operands, selected repeatedly with
-.BR \-b ,
+.Fl b ,
 or discovered with
-.BR \-\-merged .
-With no selection at all the command closes the branch you are standing on,
-which is its original single-branch behavior.
-.PP
+.Fl -merged .
+With no selection at all the command closes the branch you are standing on, which is its original single-branch
+behavior.
+.Pp
 The command performs the following steps:
-.IP 1. 3
+.Bl -enum
+.It
 Resolves the set of branches to close, excluding the target branch
-.IP 2. 3
+.It
 Moves to the main worktree, so the caller's own location cannot block the removal of a worktree
-.IP 3. 3
+.It
 Checks out the target branch there, but
-.B only
-when one of the selected branches is checked out in the main worktree. Git refuses to delete a branch
-from a worktree holding it, and that is the sole reason for this switch. A branch living in a linked
-worktree needs none: the worktree is removed, then the branch is deleted, and the main worktree is synced at
-the end, in step 7.
-.IP 4. 3
-Surveys each branch \(em what exists, what it would cost, and whether the close may proceed \(em and
-decides. Nothing is removed until every check has passed, so a refusal leaves every trace of the branch
-where it was.
-.IP 5. 3
-Removes what the survey found, in one order:
-.BR origin ,
-then the worktree, then the local branch, then the worktree's script. The remote goes first because it is the
-trace that fails for reasons having nothing to do with the branch \(em no network, an expired credential, a
-protected ref \(em and failing there leaves all three intact. The worktree follows, because discarding it is
-the one irreversible act. The local branch comes next, because
-.B git branch \-d
-refuses a branch a worktree holds. The script,
-.IR worktree .bash
+.Em only
+when one of the selected branches is checked out in the main worktree.
+Git refuses to delete a branch from a worktree holding it, and that is the sole reason for this switch.
+A branch living in a linked worktree needs none: the worktree is removed, then the branch is deleted, and the main
+worktree is synced at the end, in step 7.
+.It
+Surveys each branch \(em what exists, what it would cost, and whether the close may proceed \(em and decides.
+Nothing is removed until every check has passed, so a refusal leaves every trace of the branch where it was.
+.It
+Removes what the survey found, in one order: origin, then the worktree, then the local branch, then the worktree's
+script.
+The remote goes first because it is the trace that fails for reasons having nothing to do with the branch \(em no
+network, an expired credential, a protected ref \(em and failing there leaves all three intact.
+The worktree follows, because discarding it is the one irreversible act.
+The local branch comes next, because
+.Ic git branch Fl d
+refuses a branch a worktree holds.
+The script,
+.Pa worktree.bash
 or
-.IR worktree .ps1
-beside the worktree, is last: nothing depends on it, a failure there leaves the branch closed and one file to
-remove by hand, and a worktree with no script beside it is not an error. The report names each script removed.
-.IP 6. 3
+.Pa worktree.ps1
+beside the worktree, is last: nothing depends on it, a failure there leaves the branch closed and one file to remove
+by hand, and a worktree with no script beside it is not an error.
+The report names each script removed.
+.It
 Reports what was closed and what failed, naming which trace failed and what had already been removed
-.IP 7. 3
-Syncs the main worktree to the target branch, even when a branch failed to close: checks the target out
-there when the main worktree has another branch or a detached HEAD checked out, then fast-forwards it from
-.IR origin/<target> ,
-which the run fetched before it began. One line says what the main worktree had checked out and the commit it is
-at now. A sync that cannot happen \(em uncommitted changes to tracked files, a checkout git refuses, or a target
-that cannot be fast-forwarded \(em is reported with its reason and what to do about it, and the run exits 75.
-.PP
-When the main worktree does hold a selected branch and cannot be switched \(em uncommitted changes \(em
-only the branches that needed the switch fail. The rest are closed, and the message names the worktree and
-the branch it is holding.
-.SH OPTIONS
-.TP
-.BR \-h ", " \-\-help
+.It
+Syncs the main worktree to the target branch, even when a branch failed to close: checks the target out there when
+the main worktree has another branch or a detached HEAD checked out, then fast-forwards it from
+.Pa origin/<target> ,
+which the run fetched before it began.
+One line says what the main worktree had checked out and the commit it is at now.
+A sync that cannot happen \(em uncommitted changes to tracked files, a changed or untracked file that the update would
+overwrite, a checkout git refuses, or a target that cannot be fast-forwarded \(em is reported with its reason and what
+to do about it, and the run exits 75.
+.El
+.Pp
+When the main worktree does hold a selected branch and cannot be switched \(em uncommitted changes \(em only the
+branches that needed the switch fail.
+The rest are closed, and the message names the worktree and the branch it is holding.
+.Sh OPTIONS
+.Bl -tag -width Ds
+.It Fl h , Fl -help
 Show usage information and exit.
-.TP
-.BR \-b ", " \-\-branch " " \fIbranch\fR
-A feature branch to close. May be repeated. Equivalent to naming the branch as a trailing operand.
-.TP
-.BR \-t ", " \-\-target " " \fIbranch\fR
-The branch the main worktree is synced to, and the one whose history must carry each pull request's squash
-commit. Defaults to the repository's default branch (e.g., main or master).
-.TP
-.BR \-m ", " \-\-merged
-Add every local branch whose pull request GitHub reports as
-.BR MERGED .
+.It Fl b , Fl -branch Ar branch
+A feature branch to close.
+May be repeated.
+Equivalent to naming the branch as a trailing operand.
+.It Fl t , Fl -target Ar branch
+The branch the main worktree is synced to, and the one whose history must carry each pull request's squash commit.
+Defaults to the repository's default branch (e.g., main or master).
+.It Fl m , Fl -merged
+Add every local branch whose pull request GitHub reports as MERGED.
 Requires the
-.BR gh (1)
+.Xr gh 1
 CLI and issues one query per local branch.
-.TP
-.BR \-n ", " \-\-dry\-run
-Print, for each selected branch, what the run would do: the delete flag it would receive and any worktree, and
-script beside it, it would remove, or the refusal that would stop it. The preview is the same survey the run acts on, printed
-rather than executed, so it cannot disagree with the run. A refused branch names no removal, because a
-refusal removes nothing. Then it says how the run would sync the main worktree, or why the sync would fail, as
-far as that can be known without trying: a checkout git would refuse is found only by the run. Changes nothing.
-.TP
-.B \-\-local\-only
+.It Fl n , Fl -dry-run
+Print, for each selected branch, what the run would do: the delete flag it would receive and any worktree, and script
+beside it, it would remove, or the refusal that would stop it, with what to do about it.
+The preview is the same survey the run acts on, printed rather than executed, so it cannot disagree with the run.
+A refused branch names no removal, because a refusal removes nothing.
+Then it says how the run would sync the main worktree, or why the sync would fail.
+It exits as the run would, 65 when a branch would not close and 75 when only the sync would fail, and changes nothing.
+.It Fl -local-only
 Remove only local traces (linked worktree, local branch, and sibling script) and sync the main worktree without
-deleting any branch on
-.BR origin .
+deleting any branch on origin.
 Used by callers such as
-.BR git-deliver-pr (1)
-that already deleted the remote branch with a commit-OID lease so a concurrently recreated remote ref is never deleted.
-.SH FAILURE HANDLING
-Each branch is closed independently. A branch that cannot be closed is reported and the run continues, so one
-unmerged branch in a set does not strand the rest. The main worktree is synced after them either way. The run
-exits 65 if any branch failed, and otherwise 75 if the sync could not happen.
-.SH FORCE DELETION
-A squash merge creates one new commit on the target with a different SHA, so the branch's own commits never
-enter the target's history and
-.B git branch \-d
-refuses a branch that was in fact merged. Reachability cannot answer the question, and neither can
-.BR "git cherry" ,
-whose patch\-id comparison only matches when the branch held a single commit.
-.PP
+.Xr git-deliver-pr 1
+that already deleted the remote branch with a commit-OID lease so a concurrently recreated remote ref is never
+deleted.
+.El
+.Sh FAILURE HANDLING
+Each branch is closed independently.
+A branch that cannot be closed is reported and the run continues, so one unmerged branch in a set does not strand the
+rest.
+The main worktree is synced after them either way.
+The run exits 65 if any branch failed, and otherwise 75 if the sync could not happen.
+.Sh FORCE DELETION
+A squash merge creates one new commit on the target with a different SHA, so the branch's own commits never enter the
+target's history and
+.Ic git branch Fl d
+refuses a branch that was in fact merged.
+Reachability cannot answer the question, and neither can
+.Ic git cherry ,
+whose patch-id comparison only matches when the branch held a single commit.
+.Pp
 This command therefore escalates to
-.B \-D
+.Fl D
 only when
-.B two independent signals agree:
-.IP 1. 3
-.BR gh (1)
-reports the pull request
-.BR MERGED ,
-.B and
-the target's history carries a commit whose subject references that pull request \- the "(#<number>)" suffix
-GitHub appends when it squashes. A stale or misresolved
-.B gh
+.Em two independent signals agree :
+.Bl -enum
+.It
+.Xr gh 1
+reports the pull request MERGED,
+.Em and
+the target's history carries a commit whose subject references that pull request \- the
+.Dq (#<number>)
+suffix GitHub appends when it squashes.
+A stale or misresolved
+.Xr gh 1
 answer cannot force a delete by itself.
-.IP 2. 3
+.It
 Nothing exists only locally: the tip matches
-.I origin/<branch>
-while the remote has it, and the pull request's head holds every commit the local branch does, whether or not
-the remote branch still exists. A commit made after the head was pushed never reached the squash, and once the
-remote branch is gone the local branch holds the only copy; forcing would discard it.
-.PP
-A branch failing either signal is refused and reported, with the reason distinguishing the two cases, and the
-run continues to the next branch.
-.PP
+.Pa origin/<branch>
+while the remote has it, and the pull request's head holds every commit the local branch does, whether or not the
+remote branch still exists.
+A commit made after the head was pushed never reached the squash, and once the remote branch is gone the local branch
+holds the only copy; forcing would discard it.
+Nor may the remote branch hold a commit the local one lacks, unless
+.Fl -local-only
+leaves the remote branch where it is.
+.El
+.Pp
+A branch failing either signal is refused and reported, with the reason distinguishing the two cases, and the run
+continues to the next branch.
+.Pp
 A branch on the remote alone, with no local branch, is deleted only when the first signal holds:
-.B gh
-reports its pull request
-.B MERGED
-and the target's history carries its squash commit. With no pull request, one not merged, or
-.B gh
+.Xr gh 1
+reports its pull request MERGED and the target's history carries its squash commit.
+With no pull request, one not merged, or
+.Xr gh 1
 unable to answer, it is refused, since nothing else can vouch for a branch with no local copy.
-.TP
-.BR \-f ", " \-\-force
-Close a branch the safety checks refuse. The flag is read once, while the branch is surveyed, so every
-refusal it overrides is resolved before anything is removed. With this flag the branch is deleted with
-.BR "git branch \-D" ,
-unconditionally: it overrides the command's own refusals \(en commits that exist only here, a pull
-request GitHub reports merged that the target branch carries no commit for, or a branch on the remote alone that
-nothing shows merged \(en and it also overrides
-.BR "git branch \-d" 's
-refusal of a branch not merged into HEAD, which is every branch whose work reached the target by
-cherry-pick or squash rather than by merge. The run says what it discards before it does. Without the flag
-those branches are skipped and reported.
-.IP
+.Bl -tag -width Ds
+.It Fl f , Fl -force
+Close a branch the safety checks refuse.
+The flag is read once, while the branch is surveyed, so every refusal it overrides is resolved before anything is
+removed.
+With this flag the branch is deleted with
+.Ic git branch Fl D ,
+unconditionally: it overrides the command's own refusals \(en commits that exist only here, commits that exist only on
+the remote branch, a pull request GitHub reports merged that the target branch carries no commit for, or a branch on
+the remote alone that nothing shows merged \(en and it also overrides
+.Ic git branch Fl d Ns 's
+refusal of a branch not merged into HEAD, which is every branch whose work reached the target by cherry-pick or
+squash rather than by merge.
+The run says what it discards before it does.
+Without the flag those branches are skipped and reported.
+.Pp
 The flag also passes through to
-.BR git\-worktree (1),
-which refuses a worktree holding changed or untracked files. Without
-.BR \-\-force
-that worktree is left alone and its branch is reported as failed, naming the number of files in the way;
-with it the worktree is removed and the same number is reported as discarded.
-.SH EXIT STATUS
-.TP
-.B 0
-Success \- every selected branch closed, and the main worktree synced to the target branch.
-.TP
-.B 64
-Usage error \- missing or invalid options, or no branches to close.
-.TP
-.B 65
-Data error \- one or more branches could not be closed.
-.TP
-.B 69
-Unavailable \-
-.B \-\-merged
+.Xr git-worktree 1 ,
+which refuses a worktree holding changed or untracked files.
+Without
+.Fl -force
+that worktree is left alone and its branch is reported as failed, naming the number of files in the way; with it the
+worktree is removed and the same number is reported as discarded.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width Ds
+.It 0 Dv EX_OK Pq successful termination
+Every selected branch closed, and the main worktree synced to the target branch.
+.It 64 Dv EX_USAGE Pq command line usage error
+An option is missing or invalid, or there are no branches to close.
+.It 65 Dv EX_DATAERR Pq data format error
+One or more branches could not be closed, or the command was not run in a git repository.
+.It 69 Dv EX_UNAVAILABLE Pq service unavailable
+.Fl -merged
 was requested without the
-.BR gh (1)
+.Xr gh 1
 CLI, or the remote could not be fetched.
-.TP
-.B 72
-Critical file missing \-
-.B Declare-BashScript
-is not beside the command.
-.TP
-.B 75
-Temporary failure \- every selected branch closed, but the main worktree could not be synced to the target branch.
+.It 72 Dv EX_OSFILE Pq critical OS file missing
+.Nm Declare-BashScript
+is not beside the command, or the main worktree cannot be entered.
+.It 75 Dv EX_TEMPFAIL Pq temporary failure; try again
+Every selected branch closed, but the main worktree could not be synced to the target branch.
 The run says why and what to do.
-.SH EXAMPLES
+.It 78 Dv EX_CONFIG Pq configuration error
+bash is older than 5.3, or the
+.Xr getopt 1
+first on
+.Ev PATH
+is not GNU's.
+.It Em Any other status
+A command that
+.Nm
+runs failed with that status, and
+.Nm
+names the command and its line.
+.El
+.Sh EXAMPLES
 Close the current branch after merging:
-.PP
-.nf
-git-close-branch
-.fi
-.PP
+.Pp
+.Dl git-close-branch
+.Pp
 Close several branches at once:
-.PP
-.nf
-git-close-branch fix/nullglob-shell-rc docs/plan-phase-3 xdg-package
-.fi
-.PP
+.Pp
+.Dl git-close-branch fix/nullglob-shell-rc docs/plan-phase-3 xdg-package
+.Pp
 See what a cleanup would do before doing it:
-.PP
-.nf
-git-close-branch --merged --dry-run
-.fi
-.PP
+.Pp
+.Dl git-close-branch --merged --dry-run
+.Pp
 Close every merged branch:
-.PP
-.nf
-git-close-branch --merged
-.fi
-.PP
+.Pp
+.Dl git-close-branch --merged
+.Pp
 Close a branch and sync the main worktree to a target branch other than the default:
-.PP
-.nf
-git-close-branch -b hotfix/urgent-fix -t staging
-.fi
-.SH WORKFLOW
+.Pp
+.Dl git-close-branch -b hotfix/urgent-fix -t staging
+.Sh WORKFLOW
 Typical usage after a feature PR is squash-merged:
-.IP 1. 3
+.Bl -enum
+.It
 Create feature branch off the default branch
-.IP 2. 3
+.It
 Push feature branch, create PR
-.IP 3. 3
+.It
 Squash-merge PR on GitHub
-.IP 4. 3
-Run: git-close-branch \-\-merged
-.SH SEE ALSO
-.BR git (1),
-.BR gh (1),
-.BR git-sync-branch (1)
-.SH AUTHOR
-Noble Factor
-.SH COPYRIGHT
+.It
+Run: git-close-branch --merged
+.El
+.Sh SEE ALSO
+.Xr gh 1 ,
+.Xr git 1 ,
+.Xr git-deliver-pr 1 ,
+.Xr git-open-branch 1 ,
+.Xr git-worktree 1
+.Sh AUTHORS
+.An Noble Factor
+.Sh COPYRIGHT
 Copyright \(co 2025-2026 Noble Factor.
-.br
+.Pp
 Licensed under the Apache License, Version 2.0.
