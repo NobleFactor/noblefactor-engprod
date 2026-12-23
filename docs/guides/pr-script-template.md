@@ -159,7 +159,7 @@ The rule numbers are stable references used across the handbook and plans.
 11. **Record time in a command-owned PR comment.** `finish` writes `## Time` as one marked comment and never edits the description.
 12. **Integrate by merge, never rebase.** Merge `origin/<target>` into the branch before staging. GitHub reports a conflict, and its branch rules can require an up-to-date branch.
 13. **Record progress as it happens.** Link the plan after pushing the branch, and let `finish` record the merge on each issue whose Schedule row links the branch.
-14. **Let the Owner follow every run.** The script adds everything it prints to its log and prints the log's path first. An agent's host can move a long run to the background, and from then on the run's output and its result reach the agent alone. The agent says so at once and gives the Owner the command that follows the log, `tail -f <log>`. When the run ends, the agent reports its result.
+14. **Let the Owner follow every run.** The script adds everything it prints to its log and prints the log's path first. An agent's host can move a long run to the background, and from then on the run's output and its result reach the agent alone. The agent says so at once and gives the Owner the command that follows the log: `tail -f <log>`, or `Get-Content <log> -Wait` in PowerShell. When the run ends, the agent reports its result.
 
 <a id="on-windows-powershell"></a>
 
@@ -167,4 +167,4 @@ The rule numbers are stable references used across the handbook and plans.
 
 ## 5. On Windows
 
-On Windows the script is PowerShell, `<worktree>.ps1`, written to the [PowerShell style guide](powershell-style-guidelines.md), and runs the same `git` and `gh` commands. It keeps the same log by sending every stream of its script block through `Tee-Object -Append`, `& { … } *>&1 | Tee-Object -FilePath <log> -Append`, and `Get-Content <log> -Wait` follows it. `git deliver-pr finish` is the same compiled binary on macOS, Linux, and Windows: with `~/.local/bin` and Git for Windows' `Git/cmd/git.exe` on `PATH`, Git launches `git-deliver-pr.exe` directly. `finish` calls `git close-branch`, a Bash script, which needs Git Bash.
+On Windows the script is PowerShell, `<worktree>.ps1`, written to the [PowerShell style guide](powershell-style-guidelines.md), and runs the same `git` and `gh` commands. It keeps the same log by sending every stream of its script block to `Tee-Object`: `& { try { … } catch { $_; exit 1 } } *>&1 | Tee-Object -FilePath <log> -Append`. Without the `catch`, an error that stops the script never reaches the log. `Get-Content <log> -Wait` follows the log. `git deliver-pr finish` is the same compiled binary on macOS, Linux, and Windows: with `~/.local/bin` and Git for Windows' `Git/cmd/git.exe` on `PATH`, Git launches `git-deliver-pr.exe` directly. `finish` calls `git close-branch`, a Bash script, which needs Git Bash.
