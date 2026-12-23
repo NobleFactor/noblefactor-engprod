@@ -5,7 +5,7 @@ type: Process
 audience: Engineers, agents
 status: Draft
 created: 2026-03-16
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 <a id="pr-script-template"></a>
@@ -131,12 +131,20 @@ Replace `<checks>` with the names of the checks that start with the push, as JSO
 
 After the Owner merges, the Owner runs `git deliver-pr finish --pr <number>` from the clone's main worktree, `~/Workspace/<org>/<clone>`, since it removes the topic worktree. It keeps no state of its own: each step asks git or GitHub where things stand, so running it again completes what an interrupted run left.
 
-1. Reads the pull request with `gh pr view`, and stops unless it is merged.
-2. Fetches `<target>`, and stops unless the merged commit ends with the `Signed-off-by:` and `Assisted-by:` lines, as `git interpret-trailers --parse --no-divider` reads them. A squash merge in GitHub can add a paragraph of `Co-authored-by:` lines below them, with or without a line of dashes above it, and `finish` reads the lines above that paragraph.
-3. Writes the `## Time` table, computed from the pull request's timestamps, as one comment on it between `<!-- pr-script:time:begin -->` and `<!-- pr-script:time:end -->`. A later run edits that comment, or leaves an identical one alone. The description is never edited.
-4. Finds the rows whose Worktree link is the branch or the pull request, on the owner's projects titled `Schedule: …`, or on the one project `--schedule-project <title>` names. On each row's issue it posts ``Merged in #<n> as `<sha>` on <date> (UTC).`` once, naming the pull request `<owner>/<repo>#<n>` on an issue in another repository. It sets the row's Status to `Closed` or `In progress`, as GitHub reports the issue, and its Worktree link to the pull request. When no row links the branch, it says so and records no issue.
-5. Deletes the branch on origin, when it is there, with `git push --force-with-lease=refs/heads/<branch>:<head>`, only while it points at the merged head. It stops when the branch has moved.
-6. Runs `git close-branch --local-only --branch <branch> --target <target>` from the main worktree when the local branch exists. That removes the worktree and the local branch, and brings the main worktree up to date with `<target>`. Exit 75 means it could not; fix the main worktree and run `finish` again.
+It checks everything its steps need before the first of them. When a check fails, it lists everything that stands in the way, each with what to do about it, and stops with nothing changed: one round of fixes is enough. It makes these checks at once:
+
+- **The sign-in** has every permission the steps need, as `star github access check` finds ([ACCESS-010](../architecture/issue-data-model/4-storage-and-reach.decisions.md#access-010)).
+- **The merge:** `gh pr view` reports the pull request merged, and the merged commit, once `<target>` is fetched, ends with the `Signed-off-by:` and `Assisted-by:` lines, as `git interpret-trailers --parse --no-divider` reads them. A squash merge in GitHub can add a paragraph of `Co-authored-by:` lines below them, with or without a line of dashes above it, and `finish` reads the lines above that paragraph.
+- **The schedule:** GitHub lets the sign-in change each project and issue whose Schedule row the merge is recorded on, and the project has the Status to set.
+- **The branch on origin,** when it is there, is still at the merged head, and origin takes the push that deletes it, which `git push --dry-run` asks.
+- **The branch here:** `git close-branch --dry-run` would remove its worktree and the local branch, and bring the main worktree up to date. A changed or untracked file in the worktree, a commit made after the merge, a `<target>` that can't fast-forward, or a file in the main worktree that the update would overwrite stops `finish` here.
+
+Then it takes these steps, in order:
+
+1. Writes the `## Time` table, computed from the pull request's timestamps, as one comment on it between `<!-- pr-script:time:begin -->` and `<!-- pr-script:time:end -->`. A later run edits that comment, or leaves an identical one alone. The description is never edited.
+2. Finds the rows whose Worktree link is the branch or the pull request, on the owner's projects titled `Schedule: …`, or on the one project `--schedule-project <title>` names. On each row's issue it posts ``Merged in #<n> as `<sha>` on <date> (UTC).`` once, naming the pull request `<owner>/<repo>#<n>` on an issue in another repository. It sets the row's Status to `Closed` or `In progress`, as GitHub reports the issue, and its Worktree link to the pull request. When no row links the branch, it says so and records no issue.
+3. Deletes the branch on origin, when it is there, with `git push --force-with-lease=refs/heads/<branch>:<head>`, only while it points at the merged head. It stops when the branch has moved.
+4. Runs `git close-branch --local-only --branch <branch> --target <target>` from the main worktree when the local branch exists. That removes the worktree and the local branch, and brings the main worktree up to date with `<target>`. Exit 75, `EX_TEMPFAIL`, means it could not, though its check had passed; fix the main worktree and run `finish` again.
 
 `git deliver-pr` never merges and never prints a merge command.
 

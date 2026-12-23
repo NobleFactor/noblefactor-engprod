@@ -44,12 +44,13 @@ type StepFinishResult struct {
 type Deliverer struct {
 	git  *GitClient       // git, in the caller's working directory
 	gh   *GitHubClient    // gh, in the caller's working directory
+	star *StarClient      // star, in the caller's working directory
 	narr *status.Narrator // status narration on stderr
 }
 
 // region EXPORTED FUNCTIONS
 
-// NewDeliverer constructs a Deliverer that runs git and gh in dir.
+// NewDeliverer constructs a Deliverer that runs git, gh and star in dir.
 //
 // Parameters:
 //   - dir: the caller's working directory, inside the repository.
@@ -63,7 +64,7 @@ func NewDeliverer(dir string, narr *status.Narrator) *Deliverer {
 		narr = status.NewNarrator("git-deliver-pr", sink.Discard())
 	}
 
-	return &Deliverer{git: &GitClient{dir: dir}, gh: &GitHubClient{dir: dir}, narr: narr}
+	return &Deliverer{git: &GitClient{dir: dir}, gh: &GitHubClient{dir: dir}, star: &StarClient{dir: dir}, narr: narr}
 }
 
 // endregion
@@ -74,10 +75,10 @@ func NewDeliverer(dir string, narr *status.Narrator) *Deliverer {
 
 // Fallible actions
 
-// Finish records a merged pull request. It checks that the merged commit ends with the sign-off lines, writes the time
-// comment, records each issue whose Schedule row links the branch or the pull request, deletes the branch on origin,
-// and closes it locally with git close-branch. Each step asks git or GitHub where things stand, so running finish again
-// completes what an interrupted run left.
+// Finish records a merged pull request. It first checks every precondition of every step below, and stops with nothing
+// changed when one doesn't hold (#725). Then it writes the time comment, records each issue whose Schedule row links the
+// branch or the pull request, deletes the branch on origin, and closes it locally with git close-branch. Each step asks
+// git or GitHub where things stand, so running finish again completes what an interrupted run left.
 //
 // Parameters:
 //   - ctx: parent context.
@@ -85,65 +86,34 @@ func NewDeliverer(dir string, narr *status.Narrator) *Deliverer {
 //
 // Returns:
 //   - FinishSummary: what finish recorded.
-//   - error: a refusal naming the step that stopped it.
+//   - error: preconditionsError, with everything that stands in the way, or a refusal naming the step that stopped it.
 func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSummary, error) {
 
-	repo, err := d.git.Repository(ctx)
+	d.narr.Note(fmt.Sprintf("Checking everything #%d needs to finish, before changing anything", opts.PrNumber))
+
+	plan, err := d.checkFinish(ctx, opts)
 	if err != nil {
 		return FinishSummary{}, err
 	}
 
-	pr, err := d.gh.ViewPullRequest(ctx, repo, opts.PrNumber, "number,state,url,headRefName,baseRefName,headRefOid,mergedAt,mergeCommit")
-	if err != nil {
+	pr := plan.pr
+
+	// 1. The time comment.
+
+	if err := d.gh.UpdatePrTimeComment(ctx, plan.repo, opts.PrNumber, plan.timeSection); err != nil {
 		return FinishSummary{}, err
 	}
 
-	if pr.State != "MERGED" {
-		return FinishSummary{}, newRefusal("NotMerged",
-			fmt.Sprintf("#%d is %s; merge it, then run finish.", opts.PrNumber, strings.ToLower(pr.State)))
+	// 2. The issues whose Schedule rows link the branch or, after an earlier run, the pull request.
+
+	if len(plan.rows) == 0 {
+		d.narr.Warn(fmt.Sprintf("No Schedule row links %s or %s, so no issue is recorded.",
+			branchLink(plan.repo, pr.HeadRefName), pr.URL))
 	}
 
-	if !reSha1Hex.MatchString(pr.MergeCommitOID) {
-		return FinishSummary{}, newRefusal("MergeCommitMissing", fmt.Sprintf("GitHub reports no merge commit for #%d.", opts.PrNumber))
-	}
-
-	// 1. The merged commit ends with the sign-off lines.
-
-	if err := d.git.Fetch(ctx, pr.BaseRefName); err != nil {
-		return FinishSummary{}, err
-	}
-
-	if err := d.git.ConfirmSignOffLines(ctx, pr.MergeCommitOID); err != nil {
-		return FinishSummary{}, err
-	}
-
-	// 2. The time comment.
-
-	section, err := d.gh.ComputeTimeSection(ctx, repo, opts.PrNumber)
-	if err != nil {
-		return FinishSummary{}, err
-	}
-
-	if err := d.gh.UpdatePrTimeComment(ctx, repo, opts.PrNumber, section); err != nil {
-		return FinishSummary{}, err
-	}
-
-	// 3. The issues whose Schedule rows link the branch or, after an earlier run, the pull request.
-
-	owner, _, _ := strings.Cut(repo, "/")
-	branchLink := fmt.Sprintf("https://github.com/%s/tree/%s", repo, pr.HeadRefName)
-	rows, err := d.gh.FindStepRows(ctx, owner, opts.ScheduleProject, branchLink, pr.URL)
-	if err != nil {
-		return FinishSummary{}, err
-	}
-
-	if len(rows) == 0 {
-		d.narr.Warn(fmt.Sprintf("No Schedule row links %s or %s, so no issue is recorded.", branchLink, pr.URL))
-	}
-
-	steps := make([]StepFinishResult, 0, len(rows))
-	for _, row := range rows {
-		step, err := d.recordStep(ctx, row, repo, pr)
+	steps := make([]StepFinishResult, 0, len(plan.rows))
+	for _, row := range plan.rows {
+		step, err := d.recordStep(ctx, row, plan.repo, pr)
 		if err != nil {
 			return FinishSummary{}, err
 		}
@@ -151,25 +121,14 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 		steps = append(steps, step)
 	}
 
-	// 4. The branch: origin's copy, then its worktree and local branch, from the main worktree.
+	// 3. The branch: origin's copy, then its worktree and local branch, from the main worktree.
 
 	if _, err := d.git.DeleteRemoteBranch(ctx, pr.HeadRefName, pr.HeadRefOID); err != nil {
 		return FinishSummary{}, err
 	}
 
-	mainWorktree, err := d.git.MainWorktree(ctx)
-	if err != nil {
-		return FinishSummary{}, err
-	}
-
-	mainGit := &GitClient{dir: mainWorktree}
-	local, err := mainGit.HasLocalBranch(ctx, pr.HeadRefName)
-	if err != nil {
-		return FinishSummary{}, err
-	}
-
-	if local {
-		if err := mainGit.CloseBranch(ctx, pr.HeadRefName, pr.BaseRefName); err != nil {
+	if plan.mainWorktree != "" {
+		if err := (&GitClient{dir: plan.mainWorktree}).CloseBranch(ctx, pr.HeadRefName, pr.BaseRefName); err != nil {
 			return FinishSummary{}, err
 		}
 	}
@@ -178,7 +137,7 @@ func (d *Deliverer) Finish(ctx context.Context, opts FinishOptions) (FinishSumma
 
 	return FinishSummary{
 		Action:      "finish",
-		Repository:  repo,
+		Repository:  plan.repo,
 		PullRequest: opts.PrNumber,
 		Link:        pr.URL,
 		Head:        pr.HeadRefOID,
@@ -229,11 +188,7 @@ func (d *Deliverer) recordStep(ctx context.Context, row *StepRow, repo string, p
 		}
 	}
 
-	rowStatus := "In progress"
-	if row.IssueState == "CLOSED" {
-		rowStatus = "Closed"
-	}
-
+	rowStatus := row.recordedStatus()
 	if err := d.gh.SetStepRow(ctx, row, rowStatus, pr.URL); err != nil {
 		return StepFinishResult{}, err
 	}

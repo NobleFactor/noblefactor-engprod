@@ -36,17 +36,20 @@ type PullRequestView struct {
 
 // StepRow is an issue's row on a Schedule project.
 type StepRow struct {
-	ProjectID     string            // project node ID
-	ProjectTitle  string            // project title
-	ItemID        string            // the row's node ID
-	StatusFieldID string            // the project's Status field ID
-	WorktreeField string            // the project's Worktree field ID
-	StatusOptions map[string]string // Status option name -> option ID
-	Status        string            // the row's Status
-	Worktree      string            // the row's Worktree link
-	Repository    string            // owner/repo holding the issue
-	Issue         int               // issue number
-	IssueState    string            // OPEN or CLOSED
+	ProjectID       string            // project node ID
+	ProjectTitle    string            // project title
+	ProjectWritable bool              // whether GitHub lets the sign-in change the project
+	ItemID          string            // the row's node ID
+	StatusFieldID   string            // the project's Status field ID
+	WorktreeField   string            // the project's Worktree field ID
+	StatusOptions   map[string]string // Status option name -> option ID
+	Status          string            // the row's Status
+	Worktree        string            // the row's Worktree link
+	Repository      string            // owner/repo holding the issue
+	Issue           int               // issue number
+	IssueID         string            // the issue's node ID
+	IssueState      string            // OPEN or CLOSED
+	IssueWritable   bool              // whether GitHub lets the sign-in change the issue
 }
 
 // CommentEntry holds one issue or pull request comment.
@@ -90,64 +93,6 @@ func (c *GitHubClient) CommentOnIssue(ctx context.Context, repo string, issue in
 	return err
 }
 
-// ComputeTimeSection computes the noblefactor-ops#188 ## Time table from the pull request's timestamps.
-//
-// Parameters:
-//   - ctx: context carrying optional deadline.
-//   - repo: owner/repo of the pull request.
-//   - number: the merged pull request.
-//
-// Returns:
-//   - string: the ## Time section.
-//   - error: TimestampsMissing when a timestamp is missing or malformed.
-func (c *GitHubClient) ComputeTimeSection(ctx context.Context, repo string, number int) (string, error) {
-
-	pr, err := c.ViewPullRequest(ctx, repo, number, "createdAt,mergedAt,commits")
-	if err != nil {
-		return "", err
-	}
-
-	if pr.FirstCommitCommittedDate == "" || pr.CreatedAt == "" || pr.MergedAt == "" {
-		return "", newRefusal("TimestampsMissing",
-			fmt.Sprintf("PR #%d is missing commit, creation, or merge timestamps; cannot compute ## Time.", number))
-	}
-
-	opened, err := time.Parse(time.RFC3339, pr.FirstCommitCommittedDate)
-	if err != nil {
-		return "", newRefusal("TimestampsMissing", fmt.Sprintf("Invalid committedDate %q: %v", pr.FirstCommitCommittedDate, err))
-	}
-
-	submitted, err := time.Parse(time.RFC3339, pr.CreatedAt)
-	if err != nil {
-		return "", newRefusal("TimestampsMissing", fmt.Sprintf("Invalid createdAt %q: %v", pr.CreatedAt, err))
-	}
-
-	merged, err := time.Parse(time.RFC3339, pr.MergedAt)
-	if err != nil {
-		return "", newRefusal("TimestampsMissing", fmt.Sprintf("Invalid mergedAt %q: %v", pr.MergedAt, err))
-	}
-
-	lines := []string{
-		"## Time",
-		"",
-		"| Milestone | Timestamp (UTC) |",
-		"| --- | --- |",
-		fmt.Sprintf("| Opened | %s |", formatUTCISO(opened)),
-		fmt.Sprintf("| Submitted | %s |", formatUTCISO(submitted)),
-		fmt.Sprintf("| Merged | %s |", formatUTCISO(merged)),
-		"",
-		"| Span | Hours |",
-		"| --- | ---: |",
-		fmt.Sprintf("| Open to submit | %s |", formatRoundedHours(submitted.Sub(opened).Hours())),
-		fmt.Sprintf("| Submit to merge | %s |", formatRoundedHours(merged.Sub(submitted).Hours())),
-		fmt.Sprintf("| Open to merge | %s |", formatRoundedHours(merged.Sub(opened).Hours())),
-		"",
-		"Computed by the algorithm of noblefactor-ops#188 at merge.",
-	}
-
-	return strings.Join(lines, "\n"), nil
-}
-
 // FindStepRows finds the rows on the owner's Schedule projects whose Worktree link is one of links.
 //
 // Parameters:
@@ -171,12 +116,12 @@ func (c *GitHubClient) FindStepRows(ctx context.Context, owner, scheduleProject 
     ... on ProjectV2Owner {
       projectsV2(first: 50, query: $search, after: $after) {
         pageInfo { hasNextPage endCursor }
-        nodes { id title }
+        nodes { id title viewerCanUpdate }
       }
     }
   }
 }`
-	var rows []*StepRow
+	var selected []StepRow
 	variables := map[string]any{"owner": owner, "search": search}
 	for {
 		raw, err := c.graphQL(ctx, fmt.Sprintf("Listing the Schedule projects of %s", owner), query, variables)
@@ -190,8 +135,9 @@ func (c *GitHubClient) FindStepRows(ctx context.Context, owner, scheduleProject 
 					ProjectsV2 struct {
 						PageInfo rawPageInfo `json:"pageInfo"`
 						Nodes    []struct {
-							ID    string `json:"id"`
-							Title string `json:"title"`
+							ID        string `json:"id"`
+							Title     string `json:"title"`
+							CanUpdate bool   `json:"viewerCanUpdate"`
 						} `json:"nodes"`
 					} `json:"projectsV2"`
 				} `json:"repositoryOwner"`
@@ -210,18 +156,31 @@ func (c *GitHubClient) FindStepRows(ctx context.Context, owner, scheduleProject 
 			if !wanted {
 				continue
 			}
-			found, err := c.projectRows(ctx, StepRow{ProjectID: project.ID, ProjectTitle: project.Title}, links)
-			if err != nil {
-				return nil, err
-			}
-			rows = append(rows, found...)
+			selected = append(selected, StepRow{ProjectID: project.ID, ProjectTitle: project.Title, ProjectWritable: project.CanUpdate})
 		}
 
 		if !projects.PageInfo.HasNextPage {
-			return rows, nil
+			break
 		}
 		variables["after"] = projects.PageInfo.EndCursor
 	}
+
+	// Every project at once, each a page at a time: reading them in turn is most of what finish waits for.
+	found := make([][]*StepRow, len(selected))
+	failed := make([]error, len(selected))
+	reads := make([]func(), len(selected))
+	for i, project := range selected {
+		reads[i] = func() { found[i], failed[i] = c.projectRows(ctx, project, links) }
+	}
+	atOnce(reads...)
+
+	for _, err := range failed {
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return slices.Concat(found...), nil
 }
 
 // GetIssueComments reads every comment on an issue or pull request.
@@ -251,6 +210,50 @@ func (c *GitHubClient) GetIssueComments(ctx context.Context, repo string, number
 	return parseCommentEntries(trimmed)
 }
 
+// ReadIssueAccess asks GitHub whether the sign-in can change each row's issue, and sets the row's IssueWritable. It asks
+// about the rows found alone, since GitHub takes as long again to say it of every issue on a project.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - rows: the rows.
+//
+// Returns:
+//   - error: non-nil when GitHub cannot be read.
+func (c *GitHubClient) ReadIssueAccess(ctx context.Context, rows []*StepRow) error {
+
+	if len(rows) == 0 {
+		return nil
+	}
+
+	ids := make([]string, len(rows))
+	for i, row := range rows {
+		ids[i] = row.IssueID
+	}
+
+	raw, err := c.graphQL(ctx, "Reading whether the issues can be changed",
+		`query($ids: [ID!]!) { nodes(ids: $ids) { ... on Issue { viewerCanUpdate } } }`, map[string]any{"ids": ids})
+	if err != nil {
+		return err
+	}
+
+	var resp struct {
+		Data struct {
+			Nodes []struct {
+				CanUpdate bool `json:"viewerCanUpdate"`
+			} `json:"nodes"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil || len(resp.Data.Nodes) != len(rows) {
+		return newRefusal("GitHubInvalidResponse", "Invalid response for whether the issues can be changed.")
+	}
+
+	for i, node := range resp.Data.Nodes {
+		rows[i].IssueWritable = node.CanUpdate
+	}
+
+	return nil
+}
+
 // SetStepRow sets a Schedule row's Status and Worktree link, writing only the values that differ.
 //
 // Parameters:
@@ -265,10 +268,9 @@ func (c *GitHubClient) GetIssueComments(ctx context.Context, repo string, number
 func (c *GitHubClient) SetStepRow(ctx context.Context, row *StepRow, status, worktreeLink string) error {
 
 	if row.Status != status {
-		optID, ok := row.StatusOptions[status]
-		if !ok || row.StatusFieldID == "" {
-			return newRefusal("ScheduleOptionMissing",
-				fmt.Sprintf("Schedule project %q lacks Status option %q.", row.ProjectTitle, status))
+		optID, err := row.statusOption(status)
+		if err != nil {
+			return err
 		}
 
 		mutation := `mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) {
@@ -526,7 +528,7 @@ func (c *GitHubClient) projectRows(ctx context.Context, project StepRow, links [
         pageInfo { hasNextPage endCursor }
         nodes {
           id
-          content { ... on Issue { number state repository { nameWithOwner } } }
+          content { ... on Issue { id number state repository { nameWithOwner } } }
           status: fieldValueByName(name: "Status") @include(if: $hasStatus) {
             ... on ProjectV2ItemFieldSingleSelectValue { name }
           }
@@ -553,6 +555,7 @@ func (c *GitHubClient) projectRows(ctx context.Context, project StepRow, links [
 						Nodes    []struct {
 							ID      string `json:"id"`
 							Content struct {
+								ID         string `json:"id"`
 								Number     int    `json:"number"`
 								State      string `json:"state"`
 								Repository struct {
@@ -588,6 +591,7 @@ func (c *GitHubClient) projectRows(ctx context.Context, project StepRow, links [
 			row.Repository = item.Content.Repository.NameWithOwner
 			row.Issue = item.Content.Number
 			row.IssueState = item.Content.State
+			row.IssueID = item.Content.ID
 			rows = append(rows, &row)
 		}
 
@@ -604,6 +608,65 @@ func (c *GitHubClient) projectRows(ctx context.Context, project StepRow, links [
 // endregion
 
 // region SUPPORTING TYPES
+
+// recordedStatus returns the Status finish sets on the row, as GitHub reports its issue.
+//
+// Returns:
+//   - string: Closed or In progress.
+func (r *StepRow) recordedStatus() string {
+
+	if r.IssueState == "CLOSED" {
+		return "Closed"
+	}
+
+	return "In progress"
+}
+
+// refusals returns what stands in the way of recording the merge on the row: its comment, its Status and its link.
+//
+// Returns:
+//   - []error: ScheduleReadOnly, IssueReadOnly or ScheduleOptionMissing, or none.
+func (r *StepRow) refusals() []error {
+
+	var failures []error
+	if !r.ProjectWritable {
+		failures = append(failures, newRefusal("ScheduleReadOnly",
+			fmt.Sprintf("GitHub doesn't let you change the project %q, which %s#%d is on. Ask its owner for the Write role.",
+				r.ProjectTitle, r.Repository, r.Issue)))
+	}
+
+	if !r.IssueWritable {
+		failures = append(failures, newRefusal("IssueReadOnly",
+			fmt.Sprintf("GitHub doesn't let you change %s#%d. Ask for write access to %s, unless it is archived.",
+				r.Repository, r.Issue, r.Repository)))
+	}
+
+	if status := r.recordedStatus(); r.Status != status {
+		if _, err := r.statusOption(status); err != nil {
+			failures = append(failures, err)
+		}
+	}
+
+	return failures
+}
+
+// statusOption returns the ID of a Status option of the row's project.
+//
+// Parameters:
+//   - status: the option's name.
+//
+// Returns:
+//   - string: its ID.
+//   - error: ScheduleOptionMissing when the project has no such option.
+func (r *StepRow) statusOption(status string) (string, error) {
+
+	if id, found := r.StatusOptions[status]; found && r.StatusFieldID != "" {
+		return id, nil
+	}
+
+	return "", newRefusal("ScheduleOptionMissing",
+		fmt.Sprintf("Schedule project %q lacks Status option %q. Add it to the project's Status field.", r.ProjectTitle, status))
+}
 
 type rawPageInfo struct {
 	HasNextPage bool   `json:"hasNextPage"`
@@ -747,6 +810,57 @@ func parseCommentEntries(raw []byte) ([]CommentEntry, error) {
 	}
 
 	return out, nil
+}
+
+// timeSection computes the noblefactor-ops#188 ## Time table from a merged pull request's timestamps.
+//
+// Parameters:
+//   - pr: the merged pull request.
+//
+// Returns:
+//   - string: the ## Time section.
+//   - error: TimestampsMissing when a timestamp is missing or malformed.
+func timeSection(pr PullRequestView) (string, error) {
+
+	if pr.FirstCommitCommittedDate == "" || pr.CreatedAt == "" || pr.MergedAt == "" {
+		return "", newRefusal("TimestampsMissing",
+			fmt.Sprintf("PR #%d is missing commit, creation, or merge timestamps; cannot compute ## Time.", pr.Number))
+	}
+
+	opened, err := time.Parse(time.RFC3339, pr.FirstCommitCommittedDate)
+	if err != nil {
+		return "", newRefusal("TimestampsMissing", fmt.Sprintf("Invalid committedDate %q: %v", pr.FirstCommitCommittedDate, err))
+	}
+
+	submitted, err := time.Parse(time.RFC3339, pr.CreatedAt)
+	if err != nil {
+		return "", newRefusal("TimestampsMissing", fmt.Sprintf("Invalid createdAt %q: %v", pr.CreatedAt, err))
+	}
+
+	merged, err := time.Parse(time.RFC3339, pr.MergedAt)
+	if err != nil {
+		return "", newRefusal("TimestampsMissing", fmt.Sprintf("Invalid mergedAt %q: %v", pr.MergedAt, err))
+	}
+
+	lines := []string{
+		"## Time",
+		"",
+		"| Milestone | Timestamp (UTC) |",
+		"| --- | --- |",
+		fmt.Sprintf("| Opened | %s |", formatUTCISO(opened)),
+		fmt.Sprintf("| Submitted | %s |", formatUTCISO(submitted)),
+		fmt.Sprintf("| Merged | %s |", formatUTCISO(merged)),
+		"",
+		"| Span | Hours |",
+		"| --- | ---: |",
+		fmt.Sprintf("| Open to submit | %s |", formatRoundedHours(submitted.Sub(opened).Hours())),
+		fmt.Sprintf("| Submit to merge | %s |", formatRoundedHours(merged.Sub(submitted).Hours())),
+		fmt.Sprintf("| Open to merge | %s |", formatRoundedHours(merged.Sub(opened).Hours())),
+		"",
+		"Computed by the algorithm of noblefactor-ops#188 at merge.",
+	}
+
+	return strings.Join(lines, "\n"), nil
 }
 
 // endregion

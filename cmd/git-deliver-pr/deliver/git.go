@@ -6,9 +6,15 @@ package deliver
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 )
+
+// keepsOwnFolder says that the system won't remove a folder that is a running program's working directory, as Windows
+// won't. A test sets it.
+var keepsOwnFolder = runtime.GOOS == "windows"
 
 var (
 	reAssistedBy   = regexp.MustCompile(`^Assisted-by:[ \t]+\S+`)
@@ -27,6 +33,62 @@ type GitClient struct {
 // region Behaviors
 
 // Fallible actions
+
+// CheckCloseBranch asks `git close-branch --dry-run` what stands in the way of closing branch as CloseBranch does. It
+// removes nothing, and moves no worktree.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - branch: the pull request's branch.
+//   - target: the branch it merged into.
+//
+// Returns:
+//   - []error: CloseRefused when it would not remove the worktree and the local branch, and MainNotSynced when it could
+//     not bring the main worktree up to date; or CloseNotChecked when it could not say.
+func (g *GitClient) CheckCloseBranch(ctx context.Context, branch, target string) []error {
+
+	res, err := runCommand(ctx, g.dir, fmt.Sprintf("Checking that %s can be closed locally", branch), true,
+		"git", "close-branch", "--dry-run", "--local-only", "--branch", branch, "--target", target)
+	if err != nil {
+		return []error{err}
+	}
+
+	var failures []error
+	text := strings.TrimSpace(normalizeNewlines(string(res.Stderr)))
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSuffix(line, ".")
+		if _, reason, found := strings.Cut(line, "REFUSED: "); found {
+			failures = append(failures, newRefusal("CloseRefused", fmt.Sprintf("%s can't be closed here: %s.", branch, reason)))
+		}
+		if _, reason, found := strings.Cut(line, "Would fail to sync "); found {
+			failures = append(failures, newRefusal("MainNotSynced",
+				fmt.Sprintf("The main worktree can't be brought up to date, %s.", reason)))
+		}
+	}
+
+	if len(failures) == 0 && res.ExitCode != 0 {
+		failures = []error{newRefusal("CloseNotChecked", fmt.Sprintf("git close-branch --dry-run exited %d: %s", res.ExitCode, text))}
+	}
+
+	return failures
+}
+
+// CheckRemoteBranch checks that DeleteRemoteBranch can delete branch: that origin's copy, when it has one, is still at
+// head, and that origin takes the push, which git asks of it without making it.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - branch: the pull request's branch.
+//   - head: the pull request's head commit.
+//
+// Returns:
+//   - error: RemoteBranchMoved when origin's branch points at another commit, or non-nil when git fails.
+func (g *GitClient) CheckRemoteBranch(ctx context.Context, branch, head string) error {
+
+	_, err := g.deleteRemoteBranch(ctx, branch, head, "--dry-run")
+
+	return err
+}
 
 // CloseBranch runs `git close-branch --local-only` for branch, which removes its worktree and its local branch and
 // brings this worktree, the main one, up to date with target.
@@ -122,6 +184,22 @@ func (g *GitClient) ConfirmSignOffLines(ctx context.Context, commit string) erro
 //   - error: RemoteBranchMoved when origin's branch points at another commit, or non-nil when git fails.
 func (g *GitClient) DeleteRemoteBranch(ctx context.Context, branch, head string) (bool, error) {
 
+	return g.deleteRemoteBranch(ctx, branch, head)
+}
+
+// deleteRemoteBranch pushes the deletion of branch to origin when origin has it, and only while it still points at head.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - branch: the pull request's branch.
+//   - head: the pull request's head commit.
+//   - options: further options for git push, such as --dry-run.
+//
+// Returns:
+//   - bool: true when origin had the branch and git pushed.
+//   - error: RemoteBranchMoved when origin's branch points at another commit, or non-nil when git fails.
+func (g *GitClient) deleteRemoteBranch(ctx context.Context, branch, head string, options ...string) (bool, error) {
+
 	ref := "refs/heads/" + branch
 	res, err := runCommand(ctx, g.dir, fmt.Sprintf("Reading origin/%s", branch), false, "git", "ls-remote", "origin", ref)
 	if err != nil {
@@ -141,11 +219,12 @@ func (g *GitClient) DeleteRemoteBranch(ctx context.Context, branch, head string)
 
 	if remote != head {
 		return false, newRefusal("RemoteBranchMoved",
-			fmt.Sprintf("origin/%s is at %s, not at %s, the head that merged; finish leaves it.", branch, remote, head))
+			fmt.Sprintf("origin/%s is at %s, not at %s, the head that merged. Deliver the commits pushed after the merge "+
+				"from another branch, and delete this one.", branch, remote, head))
 	}
 
-	_, err = runCommand(ctx, g.dir, fmt.Sprintf("Deleting origin/%s", branch), false,
-		"git", "push", "--no-follow-tags", fmt.Sprintf("--force-with-lease=%s:%s", ref, head), "origin", ":"+ref)
+	push := append([]string{"push", "--no-follow-tags", fmt.Sprintf("--force-with-lease=%s:%s", ref, head)}, options...)
+	_, err = runCommand(ctx, g.dir, fmt.Sprintf("Deleting origin/%s", branch), false, "git", append(push, "origin", ":"+ref)...)
 
 	return err == nil, err
 }
@@ -186,30 +265,6 @@ func (g *GitClient) HasLocalBranch(ctx context.Context, branch string) (bool, er
 	return res.ExitCode == 0, nil
 }
 
-// MainWorktree returns the path of the repository's main worktree, the first that git worktree list names.
-//
-// Parameters:
-//   - ctx: context carrying optional deadline.
-//
-// Returns:
-//   - string: the main worktree's path.
-//   - error: non-nil when git fails or names no worktree.
-func (g *GitClient) MainWorktree(ctx context.Context) (string, error) {
-
-	res, err := runCommand(ctx, g.dir, "Locating the main worktree", false, "git", "worktree", "list", "--porcelain", "-z")
-	if err != nil {
-		return "", err
-	}
-
-	for _, rec := range splitGitNulRecords(res.Stdout) {
-		if path, ok := strings.CutPrefix(rec, "worktree "); ok {
-			return path, nil
-		}
-	}
-
-	return "", newRefusal("MainWorktreeMissing", "git worktree list names no worktree.")
-}
-
 // Repository returns origin's GitHub repository.
 //
 // Parameters:
@@ -228,6 +283,69 @@ func (g *GitClient) Repository(ctx context.Context) (string, error) {
 	return parseGitHubRepository(string(res.Stdout))
 }
 
+// Worktrees returns the paths of the repository's main worktree, the first that git worktree list names, and of the
+// linked worktree that has branch checked out.
+//
+// Parameters:
+//   - ctx: context carrying optional deadline.
+//   - branch: the branch to look for.
+//
+// Returns:
+//   - string: the main worktree's path.
+//   - string: the linked worktree's path, or empty when no linked worktree has branch checked out.
+//   - error: non-nil when git fails or names no worktree.
+func (g *GitClient) Worktrees(ctx context.Context, branch string) (string, string, error) {
+
+	res, err := runCommand(ctx, g.dir, "Listing the worktrees", false, "git", "worktree", "list", "--porcelain", "-z")
+	if err != nil {
+		return "", "", err
+	}
+
+	main, path := "", ""
+	for _, rec := range splitGitNulRecords(res.Stdout) {
+		if found, ok := strings.CutPrefix(rec, "worktree "); ok {
+			path = found
+			if main == "" {
+				main = path
+			}
+		} else if rec == "branch refs/heads/"+branch && path != main {
+			return main, path, nil
+		}
+	}
+
+	if main == "" {
+		return "", "", newRefusal("MainWorktreeMissing", "git worktree list names no worktree.")
+	}
+
+	return main, "", nil
+}
+
 // endregion
+
+// endregion
+
+// region HELPER FUNCTIONS
+
+// isWithin reports whether dir is root or a folder under it, with the links in both followed.
+//
+// Parameters:
+//   - dir: the folder.
+//   - root: the folder it may be under, as git prints it.
+//
+// Returns:
+//   - bool: true when it is.
+func isWithin(dir, root string) bool {
+
+	paths := []string{filepath.FromSlash(root), dir}
+	for i, path := range paths {
+		if real, err := filepath.EvalSymlinks(path); err == nil {
+			paths[i] = real
+		}
+	}
+
+	rel, err := filepath.Rel(paths[0], paths[1])
+
+	return err == nil && filepath.IsLocal(rel)
+}
 
 // endregion

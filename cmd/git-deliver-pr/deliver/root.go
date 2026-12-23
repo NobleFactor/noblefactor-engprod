@@ -95,7 +95,7 @@ func NewRootCmd() *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "git-deliver-pr",
 		Short: "Record a merged pull request and close its branch",
-		Long: "Record a merged pull request: check that the merged commit ends with the sign-off lines, write the time " +
+		Long: "Record a merged pull request: check everything the steps need before the first of them, then write the time " +
 			"comment, record the issues whose Schedule rows link the branch, delete the branch on origin, and close it " +
 			"locally with git close-branch.",
 		DisableAutoGenTag: true,
@@ -248,7 +248,7 @@ func newFinishCmd(rootOpts *rootOptions) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "finish",
-		Short: "Check the merged commit's sign-off lines, write the time comment, record the issues, and close the branch",
+		Short: "Check everything the steps need, write the time comment, record the issues, and close the branch",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 

@@ -2,7 +2,7 @@
 title: "Worktree procedure"
 status: draft
 created: 2026-11-15
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # Worktree procedure
@@ -31,6 +31,6 @@ Follow the [PR procedure](pull-request.md): the worktree's pull request script r
 
 ## 5. Verify and clean up
 
-After the Owner merges in GitHub, `git deliver-pr finish --pr <number>` verifies that the merged commit ends with the sign-off lines, which we add when we complete the merge, whatever the merge type, records the merge on each issue whose Schedule row links the branch, and calls the supported [close-branch command](../../../Home/common/.local/share/man/man1/git-close-branch.1) with explicit `--branch` and `--target` from the main clone. Preserve outstanding records before removing their worktree.
+After the Owner merges in GitHub, `git deliver-pr finish --pr <number>` checks everything it needs before it changes anything, the worktree's own state among it. It verifies that the merged commit ends with the sign-off lines, which we add when we complete the merge, whatever the merge type, records the merge on each issue whose Schedule row links the branch, and calls the supported [close-branch command](../../../Home/common/.local/share/man/man1/git-close-branch.1) with explicit `--branch` and `--target` from the main clone. Preserve outstanding records before removing their worktree.
 
 Canonical-clone maintenance needs its separate authorization. On Windows, leave the worktree directory before cleanup; after cleanup on every platform, run subsequent commands from a directory that still exists. Verify the cleanup and the actual deployed entrypoints when the change affects a layer.
