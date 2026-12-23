@@ -460,11 +460,16 @@ expect "28: a team project drifted from its template is brought back, its own sc
     and any(writes[]; any(.[]; type == "string" and test("createProjectV2View")) and any(.[]; type == "string" and test("PVT_triage_engprod")))
     and (wrote("F_PVT_schedule_engprod_schedule") | not)'
 
+# A daily credentials check, as an account's .github repository publishes it: it names its account, and the shared check.
+check_template=$'# The daily check of ACCOUNT\'s token.\nuses: NobleFactor/noblefactor-engprod/.github/workflows/credentials-check.yml@develop'
+
 # 29. A new organization joins through apply: the model, its teams' projects, its .github repository's files from the
-# reference account's as it stands, NobleFactor's name in them its own, and its repository's Triage workflow and
-# variable, and the App's secrets from --token. With no token named, apply refuses, and writes nothing (#451).
+# reference account's as it stands, NobleFactor's name in them its own except in noblefactor-engprod's address, which
+# every account's checks run from (#712), and its repository's Triage workflow and variable, and the App's secrets from
+# --token. With no token named, apply refuses, and writes nothing (#451).
 repository NobleFactor/.github ".github/ISSUE_TEMPLATE/task.yml=name: Task" "workflow-templates/triage.yml=${org_template}" \
-    "CONTRIBUTING.md=# Contributing to NobleFactor" "model.yaml=version: 1" ".github/workflows/triage.yml=${org_template}"
+    "CONTRIBUTING.md=# Contributing to NobleFactor" "model.yaml=version: 1" ".github/workflows/triage.yml=${org_template}" \
+    "workflow-templates/credentials-check.yml=${check_template//ACCOUNT/NobleFactor}"
 repository Acme/site
 repository Acme/app
 repository Acme/docs
@@ -535,6 +540,8 @@ expect "29: every pull request apply opens says AI assisted and ends with both t
     and ($bodies | all(test("\\n\\n---\\n\\nWritten with AI assistance\\.\\n\\nSigned-off-by: [^\\n]+ <[^>]+>\\nAssisted-by: Claude Code$")))'
 check "29: Acme/.github holds NobleFactor/.github's issue form" shows Acme/.github .github/ISSUE_TEMPLATE/task.yml "name: Task"
 check "29: Acme/.github's files name Acme where NobleFactor's name NobleFactor" shows Acme/.github CONTRIBUTING.md "# Contributing to Acme"
+check "29 (#712): except in noblefactor-engprod's address, which stays as it is" \
+    shows Acme/.github workflow-templates/credentials-check.yml "${check_template//ACCOUNT/Acme}"
 check "29: Acme/.github holds no copy of NobleFactor's model" lacks Acme/.github model.yaml
 check "29: Acme/.github's own Triage workflow is not copied: it takes part only when a team maintains it" lacks Acme/.github .github/workflows/triage.yml
 check "29: Acme/site holds the Triage workflow, NobleFactor/.github's template as it stands" shows Acme/site .github/workflows/triage.yml "${org_template}"
