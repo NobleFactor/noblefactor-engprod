@@ -29,7 +29,7 @@ The model commands merge their own pull requests, as [section 6.1](6-the-asset-a
 
 ## 3. Setting up another account
 
-The commands were built for our own accounts. [Setting up an account](11-setting-up-an-account.md) asks more of them, and [#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748) tracks these differences:
+Noble Factor built the commands for its own accounts. [Setting up an account](11-setting-up-an-account.md) asks more of them, and [#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748) tracks these differences:
 
 - `model apply` with a reference copies the files of the account that the reference's `files_from` names, NobleFactor or David-Noble-at-work, and sets the squash-merge setting. The design has the extension carry the files, and leaves that setting alone.
 - `model diff` compares only the repositories that already take part, and `model apply` compares again before it writes, instead of making what a preview showed.
@@ -38,7 +38,7 @@ The commands were built for our own accounts. [Setting up an account](11-setting
 - `token make` needs `--vault`.
 - The commands refuse an account with more repositories or projects than GitHub gives in one answer.
 - `issue open`, `schedule open` and `scenario open` read the forms from the account's `.github` repository. The design keeps the forms where the issues open.
-- `triage sweep` takes in every repository that a team maintains, or in a user account every one with the topic, archived ones among them, and every open issue there. In every account that isn't ours, the design goes by one record of the repositories, and passes over the issues up to each one's number. A comment of the sweep's names projects, a schedule or a waiting issue, and a Triage run's log names a scenario's project. The design names none of them.
+- `triage sweep` takes in every repository that a team maintains, or in a user account every one with the topic, archived ones among them, and every open issue there. In every account that isn't Noble Factor's own, the design goes by one record of the repositories, and passes over the issues up to each one's number. A comment of the sweep's names projects, a schedule or a waiting issue, and a Triage run's log names a scenario's project. The design names none of them.
 
 <a id="completion"></a>
 

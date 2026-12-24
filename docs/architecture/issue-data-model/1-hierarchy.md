@@ -55,7 +55,7 @@ A team owns four managed projects: Triage, Backlog, Schedules and Scenarios. A u
 
 New issues go to the responsible team's Triage project, with three exceptions: a Schedule's own row belongs in Schedules, a Scenario's own row belongs in Scenarios, and work found while walking a Scenario starts in that Scenario.
 
-The repository's Triage workflow routes opened or transferred issues. In our own accounts, `TRIAGE_PROJECT_URL` identifies its team's Triage project, and the shared workflow template belongs in the account's `.github` repository. Account participation and permission rules are defined in [Storage and access](4-storage-and-reach.md).
+The repository's Triage workflow routes opened or transferred issues. In Noble Factor's own accounts, `TRIAGE_PROJECT_URL` identifies its team's Triage project, and the shared workflow template belongs in the account's `.github` repository. [Storage and access](4-storage-and-reach.md) defines account participation and permission rules.
 
 `star github issue open` validates and writes the required issue metadata; it creates no project row. The separately executed Triage workflow routes the new issue to Triage, or to its originating Scenario on the Scenario intake path. Command success therefore does not establish placement: verify the row after intake completes. A pending or failed workflow can leave it absent. Check the workflow result, destination and credentials before using the supported recovery or move operation; do not rerun open to repair placement, because each invocation creates a new issue.
 

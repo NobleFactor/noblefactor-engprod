@@ -70,7 +70,7 @@ Use the repository named by the clone's origin. `--directory` selects another cl
 
 A template has a YAML header followed by its Markdown body. Header keys are type, parent, title, area, priority, severity and assignee. With `--template`, use only `--set` and `--directory` alongside it. Comma-separated substitutions fill `{name}` once; inserted values are not recursively expanded, and shell-style `${name}` remains literal. Quote header placeholders so YAML does not interpret braces as structure. Refuse unfilled or malformed inputs.
 
-Read the account model, parent and metadata options, and the selected Type's form from [where the account keeps it](4-storage-and-reach.md#where-each-part-lives), which for our own accounts is the shared `.github` repository. Validate participation, allowed Type, parent level, Area, required body sections and text, and a valid Plan and design documents table outside code blocks. Only Bugs accept an explicit Severity.
+Read the account model, parent and metadata options, and the selected Type's form from [where the account keeps it](4-storage-and-reach.md#where-each-part-lives), which for Noble Factor's own accounts is the shared `.github` repository. Validate participation, allowed Type, parent level, Area, required body sections and text, and a valid Plan and design documents table outside code blocks. Only Bugs accept an explicit Severity.
 
 Priority defaults to Medium. Bug Severity defaults to Medium; other typed issues have N/A. No assignee is selected unless supplied. Write native organization fields or the corresponding user-account labels, then read back the issue and metadata.
 

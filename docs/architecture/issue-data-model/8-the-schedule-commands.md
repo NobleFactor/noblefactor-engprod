@@ -109,7 +109,7 @@ An already-open Schedule returns unchanged. If a prior run stopped after reopeni
 
 Start-Claude and Start-Claude.ps1 attach through the Schedule key and create no Schedule. Their refusal names `star github schedule open` when asked to create one.
 
-Organizations use native Schedule Type, issue fields and the owning team's project. User accounts use the `schedule`, `area:` and `priority:` labels and their account project. Both read the account's Schedule form, which our own accounts keep in their shared repository as `.github/ISSUE_TEMPLATE/schedule.yml` ([Storage and access, § 3](4-storage-and-reach.md#where-each-part-lives)).
+Organizations use native Schedule Type, issue fields and the owning team's project. User accounts use the `schedule`, `area:` and `priority:` labels and their account project. Both read the account's Schedule form, which Noble Factor's own accounts keep in their shared repository as `.github/ISSUE_TEMPLATE/schedule.yml` ([Storage and access, § 3](4-storage-and-reach.md#where-each-part-lives)).
 
 <a id="linking-plans-plan-link"></a>
 
