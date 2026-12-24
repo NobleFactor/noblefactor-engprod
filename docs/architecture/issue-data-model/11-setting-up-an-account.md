@@ -176,11 +176,11 @@ The script takes the person through each step that the preview named. It says ex
 
 The build asks nothing. It does these in order:
 
-1. Stores the number of each repository that joins. Nothing reads it yet. Where a repository has the topic for a purpose of its own, the build takes that off first.
-2. Makes the account's public `.github` repository, if it's missing, and checks that GitHub can assign the alerts there.
+1. Stores the number of each repository that joins. Nothing reads it yet. Where a repository has the topic for a purpose of its own, the build takes that off first, and waits for any sweep that's running or queued to end.
+2. Makes the account's public `.github` repository, if it's missing, with 0 as its number, and checks that GitHub can assign the alerts there.
 3. Makes the types and fields or the labels, and in an organization the teams and their roles. Then it makes the projects and their views.
 4. Stores the secrets and the other variables.
-5. Adds the files to each repository through a pull request, and merges it. The `.github` repository goes first, because the others run what's in it.
+5. Adds the files to each repository through a pull request, merges it and deletes its branch. The `.github` repository goes first, because the others run what's in it.
 6. Runs the daily check in each repository, and waits for it to pass.
 7. Gives each repository that joins the topic `issue-model`. From then on, the sweep looks at it.
 8. Runs the daily sweep, and waits for it to pass.
@@ -223,7 +223,7 @@ The guide has the steps, for one repository or for all of them. An archived repo
 First, the person stops what could still write there. They turn off the sweep on the Actions page of `.github`, and the Triage workflow and the daily check on the repository's own. Then they wait until none of the three has a run in progress or in the queue, or cancel it. After that, for each repository, in this order, they:
 
 1. Take off the topic `issue-model`. The sweep and the commands leave the repository alone from then on.
-2. Delete the files on its list, and then the list ([section 6.1](#61-the-files)). `shasum` says which of them somebody has changed since the setup added them, and the person decides about those.
+2. Close the build's pull request, if a run left one open, and delete its branch. Then delete the files on the repository's list, and the list itself ([section 6.1](#61-the-files)). `shasum` says which of them somebody has changed since the setup added them, and the person decides about those.
 3. Take away the secrets and variables in [section 6](#6-what-an-account-receives), by their exact names, each once no workflow of the account's own uses it. In an organization, that's the repository's access to the ones that it shares.
 
 If other repositories still take part, the person turns the sweep on again, unless it was off before. If none does, they delete the setup's secrets and variables from the organization and then its app, or in a user account the token, each once nothing else uses it.
