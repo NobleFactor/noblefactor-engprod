@@ -2,6 +2,10 @@
 # missed it. star github triage sweep reads the open issues of the account's repositories, adds each one that breaks a
 # classification rule to its team's Triage project, an issue on no project among them, and comments on it to say why.
 #
+# Anyone signed in to GitHub can read this run's log and its alert, and the sweep reads private repositories too. So they
+# say how many issues it added, what its token lacks, or that it stopped, and never name an issue, a repository or a
+# project (#754).
+#
 # It runs here for NobleFactor. Another account's repository calls it from a workflow of its own, on a schedule of its
 # own, with its kind and its token.
 name: Triage sweep
@@ -54,22 +58,39 @@ jobs:
       - name: Install star
         run: ./.github/scripts/Install-CITools.sh star
 
-      # star first checks that the token has every permission the sweep needs, and names each one it lacks with how to add
-      # it (#741). What it says when it stops goes to the alert below.
+      # The check of the token's permissions runs by itself first (#741). It names each permission the token lacks, with
+      # how to add it, and nothing private, so what it says is shown here and in the alert.
+      - name: Check the token's permissions
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.ADD_TO_PROJECT_PAT }}
+          XDG_DATA_HOME: ${{ github.workspace }}/Home/common/.local/share
+        run: |
+          star github access check "${GITHUB_REPOSITORY_OWNER}" --for sweep --command 'star github triage sweep' \
+            --silent >/dev/null 2>"${RUNNER_TEMP}/check.err" || {
+            status=$?
+            cat -- "${RUNNER_TEMP}/check.err" >&2
+            sed -n '/^Error in [^ ]*: /,$ { s///; p; }' "${RUNNER_TEMP}/check.err" >"${RUNNER_TEMP}/said"
+            exit "${status}"
+          }
+
+      # An error of the sweep's can name a private repository or issue, so it isn't shown. The comment on each issue says
+      # why the sweep added it.
       - name: Sweep the account's open issues
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.ADD_TO_PROJECT_PAT }}
           XDG_DATA_HOME: ${{ github.workspace }}/Home/common/.local/share
         run: |
           star github triage sweep "${GITHUB_REPOSITORY_OWNER}" --silent --output json \
-            >"${RUNNER_TEMP}/sweep.json" 2>"${RUNNER_TEMP}/sweep.err" || {
+            >"${RUNNER_TEMP}/sweep.json" 2>/dev/null || {
             status=$?
-            cat -- "${RUNNER_TEMP}/sweep.err" >&2
+            tee "${RUNNER_TEMP}/said" >&2 <<EOF
+          The sweep stopped on an error. The error can name a private repository or issue, so it isn't shown here.
+          To see it, an owner of ${GITHUB_REPOSITORY_OWNER} runs: star github triage sweep ${GITHUB_REPOSITORY_OWNER}
+          EOF
             exit "${status}"
           }
-          jq -r '[.[] | select(.action == "added")]
-            | "Added to Triage: \(length)", (.[] | "- [\(.issue)](\(.url)), \(.project): \(.rules)")' \
-            "${RUNNER_TEMP}/sweep.json" | tee -a "${GITHUB_STEP_SUMMARY}"
+          jq -r '"Added to Triage: \([.[] | select(.action == "added")] | length)"' "${RUNNER_TEMP}/sweep.json" |
+            tee -a "${GITHUB_STEP_SUMMARY}"
 
       # The run's own token raises the alert, so that it doesn't depend on the token that may have failed. There is one
       # alert at a time: each failing day comments on it, and the next sweep that passes closes it.
@@ -85,7 +106,7 @@ jobs:
         run: |
           alert="$(gh issue list --state open --search "in:title \"${TITLE}\"" --json number,title \
             --jq '[.[] | select(.title == env.TITLE) | .number][0] // empty')"
-          said="$(sed -n '/^Error in [^ ]*: /,$ { s///; p; }' "${RUNNER_TEMP}/sweep.err" 2>/dev/null || true)"
+          said="$(cat -- "${RUNNER_TEMP}/said" 2>/dev/null || true)"
           if [[ ${STATUS} == success ]]; then
             [[ -z ${alert} ]] || gh issue close "${alert}" --comment "The sweep passed: ${RUN_URL}"
           elif [[ -n ${alert} ]]; then

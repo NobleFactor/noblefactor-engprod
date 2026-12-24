@@ -1,7 +1,7 @@
 ---
 title: "Issue storage and access decisions"
 status: draft
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Issue storage and access decisions
@@ -271,4 +271,31 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: "2026-12-23"
 recorded_at: "2026-12-23T23:42:51Z"
+```
+
+<a id="access-012"></a>
+
+## 12. Name no issue, repository or project where anyone can read the daily sweep's run
+
+The daily sweep's log and summary say how many issues it added to Triage, and nothing else about them. When its token lacks a permission, the log and the alert say which, and how to add it. When anything else stops it, they say that it stopped, and which command shows an owner of the account why.
+
+Scope: `.github/workflows/triage-sweep.yml`, for each account that calls it. The comment that the sweep leaves on each issue it adds still says why it added that one.
+
+**Reason:** The sweep reads every participating repository of an account, private ones included. It runs in noblefactor-engprod and in David-Noble-at-work's `.github`, which are public, and anyone signed in to GitHub can read a public repository's logs and issues. An error can name a repository too: when GitHub doesn't answer the request for one repository's labels, the error is that request.
+
+**Alternatives:** Listing the public repositories' issues alone was rejected. It takes a correct answer from GitHub about every repository, every day, and it does nothing for an error's text. Running the sweep from a private repository was rejected as well: its log could then be whole, but the run and its alerts would move into a repository that holds other work.
+
+**Consequence:** A run doesn't show which issues it added. The Triage project does, and the comment on each issue says why. To see why a sweep stopped, an owner of the account runs `star github triage sweep <account>`, which does the same work and shows its error to them alone.
+
+Evidence: the Owner's direction on 2026-12-24 to make the public log show only counts, recorded in [#754](https://github.com/NobleFactor/noblefactor-engprod/issues/754); `tests/Test-TriageSweep`; and [Using workflow run logs](https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs), which says who can read a public repository's runs.
+
+```yaml
+id: "ACCESS-012"
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-24"
+recorded_at: "2026-12-24T17:45:44Z"
 ```
