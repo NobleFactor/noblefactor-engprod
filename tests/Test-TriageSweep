@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+# Test-TriageSweep - Tests what .github/workflows/triage-sweep.yml, the daily Triage sweep, shows to anyone who can read
+# its run (#754): its log, its summary and its alert say how many issues it added, what its token lacks, or that it
+# stopped on an error, and never name an issue, a repository or a project. Each step's script is taken from the workflow
+# and run as GitHub runs it, bash -e. The first two run star itself against the stand-in for GitHub that the star tests
+# share, so that what they could show is what star says; the alert's runs with a stand-in gh that logs its calls.
+
+[[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
+    printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
+    exit 72 # EX_OSFILE
+}
+
+# shellcheck source=SCRIPTDIR/lib/StarGitHub.bash
+source "$(dirname "$0")/lib/StarGitHub.bash"
+# shellcheck source=SCRIPTDIR/lib/Workflow.bash
+source "$(dirname "$0")/lib/Workflow.bash" || exit 72 # EX_OSFILE
+
+workflow="$(cd "$(dirname "$0")/../.github/workflows" && pwd)/triage-sweep.yml"
+
+###########
+# Functions
+###########
+
+# new_run empties what one run's steps hand to each other, its RUNNER_TEMP and its summary, and the alert's calls.
+#
+# Returns:
+#   - 0.
+function new_run {
+    rm -rf -- "${run_directory}/runner"
+    mkdir -p -- "${run_directory}/runner"
+    : >"${run_directory}/summary"
+}
+
+# run_step runs one of the workflow's steps for NobleFactor, setting `output`, `errors` and `status` as run_star does.
+# GitHub shows the output and the errors alike, in the step's log.
+#
+# Parameters:
+#   - `$1`: the step's name.
+#   - `${@:2}`: more of the step's environment, as NAME=value.
+#
+# Returns:
+#   - 0, whatever the step's own status.
+function run_step {
+    local name="$1"
+    shift 1
+
+    step_script "${workflow}" "${name}" >"${run_directory}/step.sh"
+    [[ -s "${run_directory}/step.sh" ]] || error $EX_SOFTWARE "${workflow##*/} has no step named ${name}"
+    run_program "${data}" env GITHUB_REPOSITORY_OWNER=NobleFactor RUNNER_TEMP="${run_directory}/runner" \
+        GITHUB_STEP_SUMMARY="${run_directory}/summary" "$@" bash -e "${run_directory}/step.sh"
+}
+
+# raise_alert runs the alert's step, for a job that ended with the status given, and an open alert or none.
+#
+# Parameters:
+#   - `$1`: the job's status, success or failure.
+#   - `$2`: the open alert's number; left out, there is none.
+#
+# Returns:
+#   - 0, the calls the step made in ${run_directory}/alert-calls.jsonl.
+function raise_alert {
+    jq -n --arg title "${title}" --argjson number "${2:-null}" \
+        '[{number: 1, title: "Another issue"}] + (if $number then [{number: $number, title: $title}] else [] end)' \
+        >"${run_directory}/alerts.json"
+    : >"${run_directory}/alert-calls.jsonl"
+    run_step "Raise an alert when the sweep fails, and close it when one passes" PATH="${run_directory}/alert-bin:${PATH}" \
+        ALERTS="${run_directory}/alerts.json" ALERT_CALLS="${run_directory}/alert-calls.jsonl" STATUS="$1" \
+        ASSIGNEE=owner TITLE="${title}" RUN_URL="${run_url}"
+}
+
+# alert_called succeeds when the alert's step made one call, or none, exactly as given.
+#
+# Parameters:
+#   - `$@`: the call's arguments; none for no call.
+#
+# Returns:
+#   - 0 when it did; 1 otherwise.
+function alert_called {
+    local want=""
+    (($# == 0)) || want="$(printf '%s\0' "$@" | jq -c -R -s 'split("\u0000") | .[:-1]')"
+    [[ ${status} -eq 0 && "$(<"${run_directory}/alert-calls.jsonl")" == "${want}" ]]
+}
+
+######
+# Main
+######
+
+title="Alert: the daily Triage sweep is failing"
+run_url="https://github.com/NobleFactor/noblefactor-engprod/actions/runs/1"
+failed="The daily Triage sweep failed, so an issue that missed Triage may stay out of it: ${run_url}"
+closes="This alert closes when a sweep passes."
+
+# A step that shows nothing: expect ends the text it gives this program with a line feed.
+nothing='. == "\n"'
+
+mkdir -p -- "${run_directory}/alert-bin"
+cat >"${run_directory}/alert-bin/gh" <<'GH'
+#!/usr/bin/env bash
+if [[ "$1 $2" == "issue list" ]]; then
+    while [[ "$1" != --jq ]]; do shift; done
+    exec jq -r "$2" "${ALERTS}"
+fi
+printf '%s\0' "$@" | jq -c -R -s 'split("\u0000") | .[:-1]' >>"${ALERT_CALLS}"
+GH
+chmod +x "${run_directory}/alert-bin/gh"
+
+# The sweep signs in as the organization's app.
+printf 'installation NobleFactor 2791147 noblefactor-automation\n' >"${run_directory}/remotes/installations"
+signs_in 'noblefactor-automation[bot]' GH_TOKEN
+grants
+
+# A sweep that passes says how many issues it added, and nothing else.
+new_run
+run_step "Check the token's permissions"
+expect "a token with every permission passes the check, and nothing is shown" ok "${nothing}" "" text
+run_step "Sweep the account's open issues"
+expect "a sweep shows how many issues it added, and nothing else" ok \
+    '([$calls[] | select(any(.[]; test("addProjectV2ItemById")))] | length) as $added
+        | $added > 1 and . == "Added to Triage: \($added)\n"' "" text
+check "its summary is the same line" test "$(<"${run_directory}/summary")" == "${output}"
+check "its errors are empty" test -z "${errors}"
+raise_alert success
+check "with no alert open, it touches none" alert_called
+raise_alert success 7
+check "an open alert closes" alert_called issue close 7 --comment "The sweep passed: ${run_url}"
+
+# GitHub doesn't answer the request for one repository's labels, and star's error names that repository.
+labels="${run_directory}/fixtures/rest/repos/NobleFactor/beta/labels_per_page_100.json"
+mv -- "${labels}" "${run_directory}/work/labels.json"
+run_star "${data}" github triage sweep NobleFactor
+expect "star's own error names the repository it couldn't read" error "" 'repos/NobleFactor/beta/labels'
+stopped="The sweep stopped on an error. The error can name a private repository or issue, so it isn't shown here.
+To see it, an owner of NobleFactor runs: star github triage sweep NobleFactor"
+new_run
+run_step "Sweep the account's open issues"
+expect "a sweep that stops on an error fails, and shows nothing of it" error "${nothing}" "" text
+check "it says how an owner sees the error" test "${errors}" == "${stopped}"
+check "it has no summary" test ! -s "${run_directory}/summary"
+raise_alert failure
+check "the alert says the same" alert_called issue create --title "${title}" --assignee owner --body "${failed}
+
+${stopped}
+
+${closes}"
+mv -- "${run_directory}/work/labels.json" "${labels}"
+
+# The app lacks a permission: the check says which, and how to add it, and so does the alert.
+grants 'del(.issue_types)'
+new_run
+run_step "Check the token's permissions"
+expect "a token that lacks a permission stops the run, naming it" error "${nothing}" \
+    'Organization permissions > Issue Types: Read-only' text
+lacks="${errors#*Error in fail: }"
+raise_alert failure 7
+check "the open alert gets a comment that names it, and how to add it" alert_called issue comment 7 --body \
+    "It failed again: ${run_url}
+
+${lacks}"
+check "the comment starts with what the app lacks" test "${lacks%%$'\n'*}" == \
+    "The app noblefactor-automation lacks permissions star github triage sweep needs in NobleFactor:"
+grants
+
+# The sign-in itself failed, so neither step ran.
+new_run
+raise_alert failure
+check "a run that never got to star raises the alert with its link alone" alert_called issue create --title "${title}" \
+    --assignee owner --body "${failed}
+
+${closes}"
+
+report_cases
