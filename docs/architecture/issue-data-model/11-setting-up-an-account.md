@@ -60,7 +60,7 @@ The person who runs it owns the account, as every command that works on a whole 
 | 2 | Organization on GitHub Free | Public |
 | 3 | User account, on any plan | Public and private |
 
-An account can have any number of repositories and projects. About 1,000 of its repositories can take part, because that's what the setup's record of them holds ([section 5.1](#51-the-questions)). Four kinds aren't supported:
+An account can have any number of repositories and projects. About 1,500 of its repositories can take part, because that's what the setup's record of them holds ([section 5.1](#51-the-questions)). Four kinds aren't supported:
 
 1. GitHub Enterprise Server.
 2. An account of an enterprise that manages its users, because it can't have a public repository.
@@ -134,7 +134,9 @@ The script lists every repository, and says why one can't join:
 
 **The script adds repositories, and never takes one out.** One that takes part already is shown that way and stays in. While it's archived, the build and the sweep pass over it. The guide says [how to take one out](#58-taking-the-system-out).
 
-**One record says which repositories take part.** It's a variable of the account's `.github` repository, `ISSUE_TRACKING_REPOSITORIES`. It has an entry for each: the repository's link, the answer to question 3, and whether the repository is joining or takes part. A repository is what its link leads to, so the setup and the sweep follow the link to GitHub, and need nothing else to know which one it is. The setup writes the record, and so does the guide's command for taking a repository out. The sweep goes by the record alone, so a topic that a repository has for a purpose of its own changes nothing for it.
+**One record says which repositories take part.** It's a variable of the account's `.github` repository, `ISSUE_TRACKING_REPOSITORIES`. It has an entry for each: the repository's link, the number of the last issue to leave alone, the number of the last issue there when the preview was made, and whether the repository is joining or takes part. The setup writes the record, and so does the guide's command for taking a repository out. The sweep goes by the record alone.
+
+A repository is what its link leads to, so the setup and the sweep follow the link to GitHub, and need nothing else to know which one it is. The link is the one that GitHub gives a repository by its number, `https://api.github.com/repositories/<number>`. It leads to the same repository after a rename, and gives no name away to somebody who can read the record and not that repository.
 
 A repository that takes part also gets the topic `issue-model`. That's for the commands people run, because everybody who can see a repository can read its topics, and few can read the record.
 
@@ -142,7 +144,7 @@ A repository that takes part also gets the topic `issue-model`. That's for the c
 
 The preview comes from `star github model diff`. It lists every change, in this order:
 
-1. **What the build replaces.** Each label, field, view, project, secret, variable or setting that the account already has and that will differ, and each file of ours that somebody has changed.
+1. **What the build replaces.** Each label, field, view, project, secret, variable or setting that the account already has and that will differ, and each file of ours that somebody has changed. A repository that joins and has the topic `issue-model` already loses it until it's ready.
 2. **What the person does by hand,** from [section 5.3](#53-the-manual-steps).
 3. **What the build makes.** The projects of a new team, and the account's `.github` repository if it's missing, are in this list too. For each repository that joins, it gives the number of the last issue that will be left alone, or how many issues will get a Triage row and a comment. For a private repository it also gives the least Actions time that the daily check will use, a minute a day. A longer check adds to that, and so does the Triage run of each new issue.
 4. **What stays, although our model doesn't have it.** A view or a label of the account's own, for example.
@@ -180,13 +182,14 @@ The build asks nothing. It does these in order:
 
 1. Makes the account's public `.github` repository, if it's missing. Where it has no commit, the build gives it one, with nothing in it but the list of files from [section 6.1](#61-the-files), still empty. Then it checks that GitHub can assign the alerts there.
 2. Writes the record, in one go: an entry for each repository that joins, with what the person agreed to. A run that goes on starts from that.
-3. Makes the types and fields or the labels, and in an organization the teams and their roles. Then it makes the projects and their views.
-4. Stores the secrets and the variables, except the one that turns on a repository's own workflows ([section 6.1](#61-the-files)).
-5. Adds the files to each repository through a pull request, merges it and deletes its branch. The `.github` repository goes first, because the others run what's in it.
-6. Runs the daily check in each repository, and waits for it to pass.
-7. Marks each repository that joins as taking part in the record, turns on its workflows, and gives it the topic. Then it runs the Triage workflow for each issue that was opened since the person agreed, so that those go where any other issue would.
-8. Runs the daily sweep, and waits for it to pass.
-9. Reads everything back, and deletes the credential from this machine.
+3. Takes the topic `issue-model` off a repository that joins and has it already, so that people's commands don't count it in before it's ready.
+4. Makes the types and fields or the labels, and in an organization the teams and their roles. Then it makes the projects and their views.
+5. Stores the secrets and the variables. On a repository that joins, `ISSUE_TRACKING_TRIAGE_PROJECT` is `off` for now, which keeps its own workflows idle ([section 6.1](#61-the-files)).
+6. Adds the files to each repository through a pull request, merges it and deletes its branch. The `.github` repository goes first, because the others run what's in it.
+7. Runs the daily check in each repository, and waits for it to pass.
+8. Turns on each repository that joins. It gives it the topic, and sets `ISSUE_TRACKING_TRIAGE_PROJECT` to its Triage project's link. Then it runs the Triage workflow for every issue after the last one that was there at the preview, and waits for those runs. Only then does it mark the repository in the record as taking part, so that no sweep gets to such an issue first.
+9. Runs the daily sweep, and waits for it to pass.
+10. Reads everything back, and deletes the credential from this machine.
 
 The setup is done when everything in the preview reads back as shown, and every check has passed with the new credential. What the account kept of its own doesn't count against it. The script ends by saying where to open the first issue, and when a user account's token expires. Where a new credential took the place of an old one, one thing is left to do ([section 5.6](#56-renewing-the-key-or-the-token)).
 
@@ -234,7 +237,7 @@ First, the person stops what could still write there. They turn off the sweep on
 3. Take away the secrets and variables in [section 6](#6-what-an-account-receives), by their exact names, each once no workflow of the account's own uses it. In an organization, that's the repository's access to the ones that it shares.
 4. Take off the topic.
 
-If other repositories still take part, the person turns the sweep on again, unless it was off before. If none does, they delete the setup's secrets and variables from `.github` and the organization, the record among them, and then the organization's app or the user account's token, each once nothing else uses it.
+When the record still has an entry, for a repository that takes part or is joining, the person turns the sweep on again, unless it was off before. Only when it has none left, they delete the setup's secrets and variables from `.github` and the organization, the record among them, and then the organization's app or the user account's token, each once nothing else uses it.
 
 Everything else stays. The issues, projects, types, fields and labels work as plain GitHub features, and a repository that showed the account's default forms shows them again.
 
@@ -249,8 +252,8 @@ Everything else stays. The issues, projects, types, fields and labels work as pl
 | 3 | The Triage, Backlog, Schedule and Scenario projects | A template of each, and one of each for every team whose repositories take part | A copy of each to make others from, and one of each for the account |
 | 4 | Secrets | `ISSUE_TRACKING_APP_ID` and `ISSUE_TRACKING_APP_PRIVATE_KEY`, which only the repositories that take part can read | `ISSUE_TRACKING_TOKEN`, on each repository that takes part |
 | 5 | Variables for the account | `ISSUE_TRACKING_CLIENT_ID` and `ISSUE_TRACKING_ALERTS_TO`, for the same repositories | None |
-| 6 | Variable for a repository | `ISSUE_TRACKING_TRIAGE_PROJECT` | The same |
-| 7 | The record, a variable of `.github` | `ISSUE_TRACKING_REPOSITORIES`. Each entry has a repository's link, the number of the last issue that the sweep leaves alone, or 0 for none, and whether the repository is joining or takes part | The same |
+| 6 | Variable for a repository | `ISSUE_TRACKING_TRIAGE_PROJECT`: the link of its Triage project, or `off` until the build turns the repository on | The same |
+| 7 | The record, a variable of `.github` | `ISSUE_TRACKING_REPOSITORIES`. Each entry has a repository's link, the number of the last issue that the sweep leaves alone, or 0 for none, the number of the last issue there at the preview, and whether the repository is joining or takes part | The same |
 | 8 | Topic | `issue-model`, on each repository that takes part | The same |
 
 ### 6.1 The files
@@ -269,7 +272,7 @@ Every file of ours is under `.github/` in a repository of the account, and its n
 
 **The forms go only where the person chose.** GitHub would show forms in the `.github` repository in every repository that has none of its own, so the setup puts none there. A chosen repository that shows the account's default forms would lose them once it has ours, so the same pull request copies those in too, with their own names and configuration, and puts them on the list. GitHub wants every form in a repository to have a name of its own. Where one there is called `Bug` already, for example, ours is called `Bug (issue tracking)`. Where that's taken too, it gets the first number that's free, as in `Bug (issue tracking 2)`. The preview gives the names.
 
-**Nothing is written before a repository takes part.** The build stores `ISSUE_TRACKING_TRIAGE_PROJECT` only when the record says that the repository takes part. Without it, the repository's Triage workflow does nothing, and its daily check raises no alert. Nor does the sweep, while `.github` lacks it. The check and the sweep still pass or fail, which is what the build goes by.
+**Nothing is written before the build turns a repository on.** While its `ISSUE_TRACKING_TRIAGE_PROJECT` is `off`, a repository's Triage workflow does nothing, and its daily check raises no alert. Nor does the sweep, while `.github` has it `off`. The check and the sweep still pass or fail, which is what the build goes by. The build sets it to `off` before it adds the files, over any value that's there already. A repository's own value wins over one of the organization's, and the preview names each value that the build replaces.
 
 The `.github` repository takes part like any other, so it has files 2, 3 and 7 as well. An organization's workflows sign in with the app, and a user account's with the token. The script writes that into each file, so no scheduled run has to be told which kind it's for.
 
@@ -341,25 +344,26 @@ Each architecture decision record (ADR) is in the [decisions companion](11-setti
 | 12 | Somebody searches a new account for our name | They find it only in links to our published guides, in license notices, and in the address of the `star` release |
 | 13 | Somebody gives the script NobleFactor or David-Noble-at-work | It refuses, and changes nothing |
 | 14 | The account has more repositories or projects than GitHub gives in one answer | The script reads them all |
-| 15 | A repository has the topic `issue-model` for a purpose of its own, in a new account or in one that's running | No sweep and no workflow of the setup's touches it. If it isn't chosen, the preview names it, and the build doesn't start until the topic is off |
+| 15 | A repository has the topic `issue-model` for a purpose of its own, in a new account or in one that's running | No sweep and no workflow of the setup's touches it. If it joins, its topic is off until it's ready, so people's commands show nothing of it before that. If it isn't chosen, the preview names it, and the build doesn't start until the topic is off |
 | 16 | A pull request from the build's branch goes into another branch than the preview's | The build stops, and leaves it as it is |
 | 17 | A run needs a new credential when some repositories hold the old one, because the copy is gone or a repository joins a user account | Every repository gets the new one, and its daily check passes with it, before the person deletes the old one |
 | 18 | A chosen repository shows the account's default forms, or has forms with the names that ours would take, such as `Bug` and `Bug (issue tracking)` | It shows all of those and ours, each under a name of its own. A repository that takes no part shows what it did before |
 | 19 | The account has no `.github` repository, or a repository that only some people can read takes part | An alert raised in either reaches the person chosen |
-| 20 | A repository is archived or empty. Or there's no room for something that [section 5.2](#52-the-preview) names, or GitHub would keep a secret or variable from a workflow, because it gives one only the first 100 of an organization's secrets | The script names the repository or the project before the person agrees |
+| 20 | A repository is archived or empty. Or there's no room for something that [section 5.2](#52-the-preview) names. Or GitHub would keep a value from a workflow, because it gives one only the first 100 of an organization's secrets, and 256 KB of variables together | The script names the repository, the project or the setting before the person agrees |
 | 21 | A repository's daily check stops while the sweep still runs | The next issue there raises an alert, in a private repository too. A check turned off by hand raises none, and a run that can't read when a job last passed raises an alert of its own |
-| 22 | The person takes out a repository, finished or only begun, while one sweep is running and another is queued, and a Triage run there is going. Or they take out the whole system | Once those runs have ended, nothing of the setup's writes there, and a stopped run that goes on leaves it out. The account's own files, secrets and variables stay, even one whose name begins as ours do, and so does a pull request of the build's that somebody has added to. After the whole system, none of the setup's secrets or variables is left |
+| 22 | The person takes out a repository, finished or only begun, while one sweep is running and another is queued, and a Triage run there is going. Others are still joining. Or they take out the whole system | Once those runs have ended, nothing of the setup's writes there. A stopped run that goes on leaves it out, and still has every other entry. The account's own files, secrets and variables stay, even one whose name begins as ours do, and so does a pull request of the build's that somebody has added to. After the whole system, none of the setup's secrets or variables is left |
 | 23 | A repository that takes part is archived, and unarchived later | It's passed over while it's archived. After that it takes part as before, with the same number and a credential that works. In a user account, a renewal waits until it's unarchived |
 | 24 | The account has a file of its own in the place of one of ours | The preview names it, even when it reads the same as ours. The build doesn't start until the person has moved it, and never replaces it |
 | 25 | Somebody turned off a daily check or the sweep by hand | The script says so before it changes anything, and before it has the person make a new credential. It goes on once the job is on again |
-| 26 | The daily sweep runs, or somebody opens an issue, while a repository is being added, at any step | The sweep passes, and nothing changes in that repository. Once it takes part, each issue goes where it would have gone, once: an ordinary one to Triage, and one found while walking a scenario to that scenario |
+| 26 | The daily sweep runs, or somebody opens an issue, while a repository is being added, at any step, and even between turning it on and marking it. The repository or its organization has a value for `ISSUE_TRACKING_TRIAGE_PROJECT` already | The sweep passes, and leaves that repository alone. Nothing changes there before the build turns it on. After that, each issue goes where it would have gone, once: an ordinary one to Triage, and one found while walking a scenario to that scenario, and no sweep adds a second row |
 | 27 | Somebody who can only read lists an account's schedules | They see what they can read, and need no access to Actions variables |
-| 28 | A run stops at any point after the record was written, an issue is opened, and the next run goes on from another machine | It offers the number that the person agreed to for every repository, those that weren't begun as well. If they keep it, the new issue is looked at and the earlier ones aren't |
+| 28 | A run stops at any point after the record was written, an issue is opened, and the next run goes on from another machine | It offers the number that the person agreed to for every repository, those that weren't begun as well. If they keep it, the new issue goes through the Triage workflow. The older ones that they bring in go to Triage with a comment, and the rest stay as they are |
 | 29 | Two runs are on the same account at once, or a run goes on from another machine while the first still runs. A write gets no answer and is tried again | One builds, or takes over when the person says so. The other writes nothing more, takes nothing out of the record, and asks nobody to delete a credential |
-| 30 | A sweep stops after it has added an issue to Triage, and before it has set the status or commented | The next sweep leaves the issue with one row, its status and one comment. It doesn't comment on an issue that the Triage workflow added |
+| 30 | A sweep stops after it has added an issue to Triage, and before it has set the status or commented. Or GitHub takes the comment, and its answer is lost | The next sweep leaves the issue with one row, its status and one comment. It doesn't comment on an issue that the Triage workflow added |
 | 31 | The sweep comments on a public issue that's in a private project, or waits on a private issue | The comment says which rule the issue breaks, and names no project, schedule, scenario or other issue. Nor does the log of a Triage run |
 | 32 | An organization's name makes the app's name too long, or another app has the name already | The person gives another on GitHub's page, and everything after that works with the app that GitHub gives back |
 | 33 | A new key or token has been proved, and the person stops before deleting the old one | The account is set up. Every run asks for the old one to be deleted, until the person says that it is |
+| 34 | The record is missing, or can't be read, in an account that's set up. Or that happens before `.github` is turned on | The sweep fails, raises an alert that names no repository, and changes no issue and no project. The entries that are there stay. Before `.github` is on, it fails for the build to see, and raises no alert |
 
 The tests run the script against the stand-in for GitHub, for both kinds of account and every row above, and refuse it any read of our two accounts. They can't show what GitHub itself does, so the proof runs on two GitHub test accounts: the organization NobleFactor-sandbox and the user account David-Noble-at-work-sandbox. They hold no other work, and are there to prove that the system can be built on an empty account of each kind.
 

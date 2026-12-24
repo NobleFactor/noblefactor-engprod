@@ -288,8 +288,8 @@ An account receives six issue forms, the Triage workflow, the daily check and th
 8. The `star` commands that open issues read the form in the repository where the issue opens. For `.github`, which has none, they use the extension's copy.
 9. Each repository holds a list of the files that the setup added there, copied forms among them, with the SHA-256 of each. So an update or a removal knows which ones are ours, and which somebody has changed.
 10. The build never replaces a file that isn't on that list. The preview names one that's in the place of ours, and the person moves it.
-11. A repository's own workflows are turned on by its variable `ISSUE_TRACKING_TRIAGE_PROJECT`, which the build stores once the record says that the repository takes part. Until then, the Triage workflow does nothing, and the daily check and the sweep raise no alert. A workflow reads its own repository's variables without any permission.
-12. The Triage workflow can also be run by hand for one issue. The build does that for each issue that was opened while a repository was being added, so its scenario, Area and Severity are handled as for any other.
+11. A repository's own workflows are turned on by its variable `ISSUE_TRACKING_TRIAGE_PROJECT`. The build sets it to `off` before it adds the files, over any value that's there, and to the Triage project's link when everything is ready. While it's `off`, the Triage workflow does nothing, and the daily check and the sweep raise no alert. A workflow reads its own repository's variables without any permission, and they win over the organization's.
+12. The Triage workflow can also be run by hand for one issue. The build does that for each issue after the last one that was there at the preview, so its scenario, Area and Severity are handled as for any other. Adding an issue to a project that has it already changes nothing, so a run that goes on can do it again.
 
 **Evidence:** On 2026-12-23, comparing the organization reference with NobleFactor-sandbox listed `LICENSE`, `NOTICE`, `README.md` and `docs/plans/feature/27-workflow-deprecations.md` among the files to add or replace. `credentials-check.yml` and `triage-sweep.yml` take `organization` as the kind unless a caller says otherwise. GitHub's rule for default forms is in [Creating a default community health file](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file), and the one for a form's name in [Syntax for issue forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms#top-level-syntax). `issue open`, `schedule open` and `scenario open` read the forms from the account's `.github` repository. The Linux archive of the `star` release that our own sweep installs is 110,098,152 bytes.
 
@@ -301,7 +301,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T19:06:47Z'
+recorded_at: '2026-12-24T19:16:20Z'
 ```
 
 <a id="setup-010"></a>
@@ -439,7 +439,7 @@ recorded_at: '2026-12-24T05:31:00Z'
 
 ### 2.15. SETUP-015: Keep one record of the repositories that take part
 
-The variable `ISSUE_TRACKING_REPOSITORIES` of the account's `.github` repository has an entry for each repository: its link, the number of the last issue to leave alone ([SETUP-017](#setup-017)), and whether it's joining or takes part. The sweep goes by that record alone. The setup writes it, and so does the guide's command for taking a repository out. An organization's repository also needs exactly one team with the Maintain role, whose projects its issues go to. The script adds repositories, and never takes one out.
+The variable `ISSUE_TRACKING_REPOSITORIES` of the account's `.github` repository has an entry for each repository: its link, the number of the last issue to leave alone and of the last one there at the preview ([SETUP-017](#setup-017)), and whether it's joining or takes part. The sweep goes by that record alone. The setup writes it, and so does the guide's command for taking a repository out. An organization's repository also needs exactly one team with the Maintain role, whose projects its issues go to. The script adds repositories, and never takes one out.
 
 **Context and reasons:** In our organization, every repository that a team maintains takes part. Somebody else's teams were there first. On GitHub Free, that rule would take in private repositories whose workflows can't sign in, and on any plan it would take in ones that the person didn't choose. Where two teams maintain a repository, `star` sends its issues to whichever comes first.
 
@@ -453,17 +453,17 @@ The variable `ISSUE_TRACKING_REPOSITORIES` of the account's `.github` repository
 **Consequences:**
 
 1. Everything that the person agreed to about the repositories is stored in one write, before anything is built but a missing `.github` repository.
-2. One more write makes a repository take part, when its team, projects, credential and files are there and its daily check has passed. Before that, neither the sweep nor its own workflows write there.
-3. The topic `issue-model` is for the commands that people run, because everybody who can see a repository can read its topics, and a variable takes a collaborator's access. It decides nothing for the sweep. Those commands would count in a repository that has the topic for a purpose of its own, so the preview names one that isn't chosen, and the build waits until its topic is off.
-4. A repository stays in until the person takes it out by the guide's steps. They turn off the jobs that could still write there, wait until none is running or in the queue, and take the entry out with a command.
+2. The build turns a repository on when its team, projects, credential and files are there and its daily check has passed. Its own workflows come first, and handle what was opened in the meantime. Then its entry says that it takes part, and the sweep looks at it. Until its workflows are on, nothing of the setup's writes there.
+3. The topic `issue-model` is for the commands that people run, because everybody who can see a repository can read its topics, and a variable takes a collaborator's access. It decides nothing for the sweep. Those commands would count in a repository that has the topic for a purpose of its own, so the preview names one that isn't chosen, and the build waits until its topic is off. It takes the topic off one that joins, and puts it back when it turns the repository on.
+4. A repository stays in until the person takes it out by the guide's steps. They turn off the jobs that could still write there, wait until none is running or in the queue, and take the entry out with a command. The other entries stay, those that are joining as well.
 5. Nothing in an archived repository can change, so the build and the sweep pass over it. Once it's unarchived, it takes part as before, and running the script brings it up to date.
-6. A variable holds 48 KB, which is room for about 1,000 entries. The script measures the record before the person agrees, and names the repositories that don't fit.
-7. A repository is what its link leads to. The setup and the sweep follow it to GitHub, and need nothing else to know which one it is. After a rename, GitHub sends the old link on, and the next run of the script writes the new one. The sweep passes over a link that leads to no repository of the account, and the next run drops it. A sweep that finds no record, or can't read it, raises an alert.
+6. A variable holds 48 KB, which is room for about 1,500 entries, because an entry needs only the number of its link. The script measures the record before the person agrees, and names the repositories that don't fit.
+7. A repository is what its link leads to. The setup and the sweep follow it to GitHub, and need nothing else to know which one it is. The link is the one with the repository's number, `https://api.github.com/repositories/<number>`. A rename doesn't change it, and it shows no private name to somebody who can read `.github`'s variables and not that repository. The sweep passes over a link that leads to no repository of the account, and the next run drops it. A sweep that finds no record, or can't read it, raises an alert.
 8. The script stops at a repository that more than one team maintains, until one is left or the repository is.
 9. The record needs no guard of its own. Whoever can change it can already change the workflows that go by it, so it's as safe as the repository that it's in.
 10. NobleFactor keeps its own rule, in the profile that the extension has for our accounts.
 
-**Evidence:** `read_organization` in `model.star` takes every repository that a team maintains, `read_user` every one with the topic, and `_owner_of` in `participation.star` the first team it finds. None of them looks at whether a repository is archived. GitHub makes an archived one read-only ([Archiving repositories](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories)). Reading a repository's variable takes a collaborator's access ([Get a repository variable](https://docs.github.com/en/rest/actions/variables#get-a-repository-variable)), changing one takes write access, and one holds up to 48 KB ([Variables reference](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#limits-for-configuration-variables)). The sweep chooses its issues before it writes anything, and fails when an issue's team has no Triage project (`_sweep` in `github-triage-sweep.star`). GitHub redirects a renamed repository's links ([Renaming a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)). The Owner, on 2026-12-24: "you cannot fake a repo. you always have a link to chase. you can confirm that you are looking at a github repos or any other git repo by chasing the link. we are no more vulnerable than git itself."
+**Evidence:** `read_organization` in `model.star` takes every repository that a team maintains, `read_user` every one with the topic, and `_owner_of` in `participation.star` the first team it finds. None of them looks at whether a repository is archived. GitHub makes an archived one read-only ([Archiving repositories](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories)). Reading a repository's variable takes a collaborator's access ([Get a repository variable](https://docs.github.com/en/rest/actions/variables#get-a-repository-variable)), changing one takes write access, and one holds up to 48 KB ([Variables reference](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#limits-for-configuration-variables)). The sweep chooses its issues before it writes anything, and fails when an issue's team has no Triage project (`_sweep` in `github-triage-sweep.star`). On 2026-12-24, `https://api.github.com/repositories/1135463241` led to `NobleFactor/noblefactor-engprod`, and the same kind of link to a private repository gave somebody who wasn't signed in a 404. The Owner, on 2026-12-24: "you cannot fake a repo. you always have a link to chase. you can confirm that you are looking at a github repos or any other git repo by chasing the link. we are no more vulnerable than git itself."
 
 ```yaml
 id: SETUP-015
@@ -473,7 +473,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T19:09:01Z'
+recorded_at: '2026-12-24T19:16:20Z'
 ```
 
 <a id="setup-016"></a>
@@ -513,10 +513,10 @@ For each repository that joins, the script offers to leave alone every issue up 
 
 **Consequences:**
 
-1. The number is in the repository's entry in the record ([SETUP-015](#setup-015)), from the moment the build starts. Later runs keep it.
-2. A run that goes on offers it again, so an issue that was opened in between still counts as new.
-3. The preview shows the number, and how many issues will get a Triage row and a comment. An issue opened after the preview has a higher number, so it's new. So is one that's moved in from another repository, because it gets a new number there.
-4. An issue that was opened while its repository was being added goes through the Triage workflow once the repository takes part, like any other new issue. The older ones that the person brings in go to Triage with a comment.
+1. The number is in the repository's entry in the record ([SETUP-015](#setup-015)), from the moment the build starts. Beside it is the number of the last issue that was there when the preview was made. Later runs keep both.
+2. The two numbers sort every issue. Up to the first, it stays as it is. Between the two, it's one that the person brings in, and the sweep puts it in Triage with a comment. After the second, it's new, whether it was opened there or moved in from another repository, which gives it a new number.
+3. A new issue goes through the Triage workflow. For one that was opened while the repository was being added, the build runs that workflow before the sweep looks at the repository.
+4. A run that goes on offers the first number again, and keeps the second. The preview shows the first, and how many issues will get a Triage row and a comment.
 5. The person can change their mind later. The script offers to change the number of a repository that takes part.
 
 **Evidence:** `github-triage-sweep.star` adds a project row and a comment for each issue with a fault. GitHub gives the time an issue was opened to the second. On 2026-12-24, the newest 100 issues and pull requests of `NobleFactor/noblefactor-engprod`, and of `cli/cli`, had their numbers in the order they were opened.
@@ -529,7 +529,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T19:06:47Z'
+recorded_at: '2026-12-24T19:16:20Z'
 ```
 
 <a id="setup-018"></a>
