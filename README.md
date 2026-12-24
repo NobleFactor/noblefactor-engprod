@@ -1,7 +1,7 @@
 ---
 title: "noblefactor-engprod"
 description: "NobleFactor engineering process, standards and deployed base-layer tools"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # noblefactor-engprod

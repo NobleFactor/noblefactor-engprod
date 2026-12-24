@@ -17,7 +17,7 @@ These architecture decision records (ADRs) explain the choices behind [setting u
 | # | ID | Decision | Status |
 | --- | --- | --- | --- |
 | 1 | [SETUP-001](#setup-001) | Ask and check everything first, then build without asking | Accepted |
-| 2 | [SETUP-002](#setup-002) | Use one bash script that runs `star` commands | Proposed |
+| 2 | [SETUP-002](#setup-002) | Use one git command, written in bash, that runs `star` commands | Proposed |
 | 3 | [SETUP-003](#setup-003) | Show every change first, ask once, and build exactly that | Proposed |
 | 4 | [SETUP-004](#setup-004) | Keep only the credential on the machine, and read GitHub for the rest | Proposed |
 | 5 | [SETUP-005](#setup-005) | On GitHub Free, only an organization's public repositories take part | Proposed |
@@ -66,17 +66,29 @@ recorded_at: '2026-12-24T04:06:00Z'
 
 <a id="setup-002"></a>
 
-### 2.2. SETUP-002: Use one bash script that runs star commands
+### 2.2. SETUP-002: Use one git command, written in bash, that runs star commands
 
-`Install-IssueTracking` is a bash script in the base layer's `.local/bin`. It uses `Declare-BashScript`, and has a manual page in mdoc(7), completions, and an exit status with a name for every ending. It asks, waits and checks. `star` commands make every change to the account that a `star` command can make.
+`git install-issue-tracking` is a bash script in the base layer's `.local/bin`, as `git open-branch` is, and the same file runs on macOS, Linux and Windows. It uses `Declare-BashScript`, and has a manual page in mdoc(7), completions, and an exit status with a name for every ending. It asks, waits and checks. `star` commands make every change to the account that a `star` command can make.
 
-**Context and reasons:** Setting up an account is a conversation, and an extension's `star` commands get no standard input until [devlore-cli#1136](https://github.com/NobleFactor/devlore-cli/issues/1136). A script can ask today. The rules for changing an account stay in one place, the commands.
+**Context and reasons:** Setting up an account is a conversation, and an extension's `star` commands get no standard input until [devlore-cli#1136](https://github.com/NobleFactor/devlore-cli/issues/1136). A script can ask today. Windows has no bash of its own, but Git for Windows brings one, and git runs its commands with it. The rules for changing an account stay in one place, the commands.
 
-**Alternatives:** A `star` command would match the other commands, but can't ask a question yet. A guide alone leaves every check to the person. A Go program would need its own releases.
+**Alternatives:**
 
-**Consequences:** The script runs on macOS and Linux, not on Windows. `Declare-BashScript` stops with status 78 when bash is older than 5.3 or GNU `getopt` is missing, before the script can explain anything, so the guide names both first. When `star` can ask, the script can become a command.
+1. A script with a name of its own, such as `Install-IssueTracking`. On Windows, it would start only from Git Bash. PowerShell starts a git command too.
+2. A second script for Windows, in PowerShell. Somebody would have to keep the two the same, and in PowerShell the `star` commands find no `sh`, unless the person has put one on the `PATH`.
+3. A `star` command. It would match the other commands, but can't ask a question until that issue closes.
+4. A Go program, as `git deliver-pr` is. It takes a build for each system, and the `star` commands that it runs need an `sh` all the same.
+5. A guide alone. It leaves every check to the person.
 
-**Evidence:** [MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009) records why `star github token make` never prompts. The issue was open on 2026-12-24.
+**Consequences:**
+
+1. On Windows, the person needs Git for Windows 2.54 or later, the first with bash 5.3, and runs the command from PowerShell. The guide's other commands are for Git Bash, which comes with it.
+2. The `star` commands find the `sh` that they need there, because git gives it to everything it runs. There's no record of them running on Windows, so the roadmap's first increment runs them there.
+3. `star github token make` opens a page with `open` or `xdg-open`, and keeps its folder private with a file mode. Neither works on Windows. There, it needs another way to open a page, and goes by the folder's access list.
+4. `Declare-BashScript` stops with status 78 when bash is older than 5.3 or GNU `getopt` is missing, before the script can explain anything, so the guide names both first.
+5. When `star` can ask, the script can become a `star` command.
+
+**Evidence:** The Owner wrote "We have an issue with windows where there is no bash" on 2026-12-24, and "Except when running a git sub command written in bash" right after that. [Git for Windows' source](https://github.com/git-for-windows/git/blob/v2.56.1.windows.2/compat/mingw.c#L3957-L3985) adds the folder that holds its bash, `getopt` and `sh` to the `PATH` of whatever git runs. Its [release notes](https://github.com/git-for-windows/build-extra/blob/4393889d6dc5efc9f377d8cc608027fb3237e206/ReleaseNotes.md) name the bash in each version, and the [list of what it installs](https://github.com/git-for-windows/build-extra/blob/4393889d6dc5efc9f377d8cc608027fb3237e206/make-file-list.sh#L465) has `getopt`. `_open` and `_state` in `github-token-make.star` are what consequence 3 is about. On Windows, CI tests nothing of the extension ([#474](https://github.com/NobleFactor/noblefactor-engprod/issues/474)). [MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009) records why `star github token make` never prompts. devlore-cli#1136 was open on 2026-12-24.
 
 ```yaml
 id: SETUP-002
@@ -86,7 +98,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T04:06:00Z'
+recorded_at: '2026-12-24T20:35:19Z'
 ```
 
 <a id="setup-003"></a>

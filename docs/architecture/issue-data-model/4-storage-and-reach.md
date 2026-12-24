@@ -22,7 +22,7 @@ Each organization or user account has its own model. Managed project rows, produ
 
 Work waiting on another account uses a stand-in issue in its own account. The stand-in references the external work by URL; local blocked-by relationships point to it. An account does not place another account's private work in its own projects.
 
-In an organization, the Maintain role on a repository identifies its owning team. User-account repositories participate through the `issue-model` topic, and so do an organization's in an account that somebody sets up with `Install-IssueTracking` ([SETUP-015](11-setting-up-an-account.decisions.md#setup-015)). Participation determines which repositories the commands manage; it doesn't grant access to them.
+In an organization, the Maintain role on a repository identifies its owning team. User-account repositories participate through the `issue-model` topic, and so do an organization's in an account that somebody sets up with `git install-issue-tracking` ([SETUP-015](11-setting-up-an-account.decisions.md#setup-015)). Participation determines which repositories the commands manage; it doesn't grant access to them.
 
 <a id="an-organizations-account"></a>
 <a id="a-user-account"></a>
@@ -85,7 +85,7 @@ The diagram shows responsibilities and data access. It does not grant the CLI, a
 | Intake destination | Repository variable `TRIAGE_PROJECT_URL` |
 | Model backup | `model.yaml` in the account's `.github` repository |
 
-The rows for the issue forms, the workflows and their templates, the check, the sweep and the intake destination describe Noble Factor's own accounts, NobleFactor and David-Noble-at-work. An account that somebody sets up with `Install-IssueTracking` keeps its forms in the repositories that take part, has copies of its own of the rest, and runs nothing from noblefactor-engprod. For its files, secrets and variables, here and wherever this model names one of Noble Factor's, [Setting up an account, § 6](11-setting-up-an-account.md#6-what-an-account-receives) is the one definition.
+The rows for the issue forms, the workflows and their templates, the check, the sweep and the intake destination describe Noble Factor's own accounts, NobleFactor and David-Noble-at-work. An account that somebody sets up with `git install-issue-tracking` keeps its forms in the repositories that take part, has copies of its own of the rest, and runs nothing from noblefactor-engprod. For its files, secrets and variables, here and wherever this model names one of Noble Factor's, [Setting up an account, § 6](11-setting-up-an-account.md#6-what-an-account-receives) is the one definition.
 
 In Noble Factor's own accounts, shared issue forms and PR files use GitHub's account fallback where applicable. A repository-local override takes precedence and must not accidentally create a second definition. `star github model apply` installs the Triage workflow explicitly from its account template; the design doesn't depend on a user-account template appearing in GitHub's template picker.
 

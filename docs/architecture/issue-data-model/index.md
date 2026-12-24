@@ -1,7 +1,7 @@
 ---
 title: "Issue data model"
 status: draft
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 <a id="issue-data-model--one-hierarchy-its-attributes-and-the-collections-that-order-it"></a>

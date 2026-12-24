@@ -10,7 +10,7 @@ updated: 2026-12-24
 
 [Up: Issue data model](index.md) · [Decisions](11-setting-up-an-account.decisions.md) · [Roadmap](../../roadmaps/issue-tracking-setup.md)
 
-Give `Install-IssueTracking` a target account, an organization or a user account that you own, and it sets up this issue tracking system there. Each kind of account has a process of its own. The script asks its questions, shows every change to come, and takes you through the manual steps, checking each with GitHub. Then it creates the projects, the issue types or labels, the forms and the workflows, and asks nothing more.
+Give `git install-issue-tracking` a target account, an organization or a user account that you own, and it sets up this issue tracking system there. Each kind of account has a process of its own. The script asks its questions, shows every change to come, and takes you through the manual steps, checking each with GitHub. Then it creates the projects, the issue types or labels, the forms and the workflows, and asks nothing more.
 
 From then on, the target account depends on none of Noble Factor's. Everything that runs in it comes from its own copies, and nothing that Noble Factor does in its own accounts reaches it.
 
@@ -44,13 +44,13 @@ The system is for somebody outside Noble Factor who owns a GitHub account and wa
 | 8 | A repository with issue forms of its own shows none of the account's default forms, and a repository without any shows them all | [Creating a default community health file](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file) |
 | 9 | GitHub turns off a public repository's scheduled workflows after 60 days without activity in it | [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) |
 | 10 | A `star` command can't ask a question | [devlore-cli#1136](https://github.com/NobleFactor/devlore-cli/issues/1136) |
-| 11 | The base layer's scripts need bash 5.3 or later and GNU `getopt` | [Declare-BashScript](../../../Home/common/.local/bin/Declare-BashScript) |
+| 11 | The base layer's scripts need bash 5.3 or later and GNU `getopt`. On Windows, Git for Windows brings both, for Git Bash and for the commands that git runs | [Declare-BashScript](../../../Home/common/.local/bin/Declare-BashScript), and [Git for Windows' source](https://github.com/git-for-windows/git/blob/v2.56.1.windows.2/compat/mingw.c#L3957-L3985) |
 | 12 | An organization can have 25 issue types and 25 issue fields, and a type 10 pins. Deleting a field deletes its values | [Managing issue types](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-types), and [Managing issue fields](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-fields#limits) |
 | 13 | GitHub counts each job in a private repository as at least one minute of the plan's Actions time. Public repositories use none | [Actions runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing), and [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
 
 ## 3. Scope
 
-One run sets up issue tracking on one target account. The script needs the base layer, which brings `star`'s GitHub commands. The base layer's [own instructions](../../../README.md#deploying-it) say how to install it. The script never creates an account, and never touches a repository's files outside `.github/`.
+One run sets up issue tracking on one target account. The script needs the base layer, which brings `star`'s GitHub commands. The base layer's [own instructions](../../../README.md#deploying-it) say how to install it. The script runs on macOS, Linux and Windows. On Windows, it needs Git for Windows 2.54 or later, the first with bash 5.3. It never creates an account, and never touches a repository's files outside `.github/`.
 
 The person who runs it owns the account, as every command that works on a whole account requires ([ACCESS-011](4-storage-and-reach.decisions.md#access-011)).
 
@@ -83,7 +83,7 @@ flowchart LR
 
 | # | Component | What it does |
 | --- | --- | --- |
-| 1 | `Install-IssueTracking` | Asks, instructs, waits, checks, and runs the commands below in order |
+| 1 | `git install-issue-tracking` | Asks, instructs, waits, checks, and runs the commands below in order |
 | 2 | `star github access check` | Says whether the sign-in can do the work |
 | 3 | `star github model diff` | Makes the preview: compares the account, including each repository that takes part or joins, with the reference model for its kind |
 | 4 | `star github token make` | Makes and checks an organization's app or a user account's token |
@@ -96,10 +96,10 @@ flowchart LR
 ### 4.1 The script's interface
 
 ```text
-Install-IssueTracking [-h | --help] account
+git install-issue-tracking [-h | --help] account
 ```
 
-The account is the target. GitHub says whether it's an organization or a user account, so the person doesn't have to. The script needs a terminal, because it asks. It takes no other option.
+The account is the target. GitHub says whether it's an organization or a user account, so the person doesn't have to. The script needs a terminal, because it asks. It takes no other option. Git answers `--help` itself, by opening the manual page. Windows can't show that, and `-h` prints the usage on every system.
 
 | # | Exit status | When |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ The account is the target. GitHub says whether it's an organization or a user ac
 | 4 | 70 EX_SOFTWARE (internal software error) | The account reads back different from the preview |
 | 5 | 75 EX_TEMPFAIL (temporary failure) | The person stopped, GitHub didn't answer, or the account isn't as the preview showed it. Running it again carries on |
 | 6 | 77 EX_NOPERM (permission denied) | The sign-in isn't the owner's, or lacks a permission |
-| 7 | 78 EX_CONFIG (configuration error) | The setup can't support the account, its plan or its settings |
+| 7 | 78 EX_CONFIG (configuration error) | The setup can't support the account, its plan or its settings, or the machine can't keep the credential private |
 | 8 | 130 (interrupted by SIGINT) | Somebody pressed Control-C |
 
 ## 5. How it runs
@@ -195,7 +195,7 @@ The setup is complete when everything in the preview reads back as shown, and ev
 
 ### 5.5 Stopping and running again
 
-The script keeps one thing on the machine: the app's ID and key, or the token. They're in a folder that only the person can read, until the build ends. For everything else it reads GitHub, so the next run shows a preview of what's left.
+The script keeps one thing on the machine: the app's ID and key, or the token. They're in a folder that only the person can read, until the build ends. On Windows, a folder has an access list in place of a mode. The script reads it, and stops before the person makes a credential when anybody but them, the system and its administrators can read the folder. For everything else it reads GitHub, so the next run shows a preview of what's left.
 
 | # | A run stopped | What the next run does |
 | --- | --- | --- |
@@ -309,7 +309,7 @@ Each architecture decision record (ADR) is in the [decisions companion](11-setti
 | # | Decision | Status |
 | --- | --- | --- |
 | 1 | [SETUP-001](11-setting-up-an-account.decisions.md#setup-001): Ask and check everything first, then build without asking | Accepted |
-| 2 | [SETUP-002](11-setting-up-an-account.decisions.md#setup-002): Use one bash script that runs `star` commands | Proposed |
+| 2 | [SETUP-002](11-setting-up-an-account.decisions.md#setup-002): Use one git command, written in bash, that runs `star` commands | Proposed |
 | 3 | [SETUP-003](11-setting-up-an-account.decisions.md#setup-003): Show every change first, ask once, and build exactly that | Proposed |
 | 4 | [SETUP-004](11-setting-up-an-account.decisions.md#setup-004): Keep only the credential on the machine, and read GitHub for the rest | Proposed |
 | 5 | [SETUP-005](11-setting-up-an-account.decisions.md#setup-005): On GitHub Free, only an organization's public repositories take part | Proposed |
@@ -367,8 +367,9 @@ Each architecture decision record (ADR) is in the [decisions companion](11-setti
 | 32 | An organization's name makes the app's name too long, or another app has the name already | The person gives another on GitHub's page, and everything after that works with the app that GitHub gives back |
 | 33 | The checks have passed with a new key or token, and the person stops before deleting the old one | The setup is complete. Every run asks the person to delete the old one, until they say that they have |
 | 34 | The sweep finds no record, or can't read it, in an account that's set up. Or that happens before the build turns `.github` on | The sweep fails, raises an alert that names no repository, and changes no issue and no project. The entries that are there stay. Before `.github` is on, it fails for the build to see, and raises no alert |
+| 35 | The person runs the script on Windows, from PowerShell | It asks, opens each page, builds, stops and goes on as it does on macOS and Linux. When somebody else could read the credential's folder, it stops before the person makes a credential |
 
-The tests run the script against the stand-in for GitHub, for both kinds of account and every row of this table, and refuse it any read of Noble Factor's own accounts. They can't show what GitHub itself does, so the proof runs on two GitHub test accounts: the organization NobleFactor-sandbox and the user account David-Noble-at-work-sandbox. They hold no other work, and are there to prove that the setup can build the system on an empty account of each kind.
+The tests run the script against the stand-in for GitHub, for both kinds of account and every row of this table, and refuse it any read of Noble Factor's own accounts. On Windows, they run row 35 and a setup of each kind of account, stopped partway and finished. The other rows run on macOS and Linux. The tests can't show what GitHub itself does, so the proof runs on two GitHub test accounts: the organization NobleFactor-sandbox and the user account David-Noble-at-work-sandbox. They hold no other work, and are there to prove that the setup can build the system on an empty account of each kind.
 
 First, the Owner and the Developer empty each with `Clear-TestAccount`, and give it things of its own:
 
@@ -380,7 +381,7 @@ Then they do these on each:
 
 | # | Run | What it proves |
 | --- | --- | --- |
-| 1 | A setup with a new app or token, stopped right after GitHub makes the `.github` repository, right after the build writes the record, right after GitHub makes the first project, right after it copies one, and between two repositories. Somebody opens two issues in a repository that has its files and doesn't take part yet, one of them found while walking a scenario. The run finishes from another machine | A first setup, with and without a `.github` repository, putting back a field and a pin. Stopping and running again without the credential, with the answers that the person gave first, and with both issues where they belong. And that nothing of the account's changes but what the preview showed |
+| 1 | A setup with a new app or token, stopped right after GitHub makes the `.github` repository, right after the build writes the record, right after GitHub makes the first project, right after it copies one, and between two repositories. Somebody opens two issues in a repository that has its files and doesn't take part yet, one of them found while walking a scenario. The run finishes from another machine, one with Windows | A first setup, with and without a `.github` repository, putting back a field and a pin. Stopping and running again without the credential, with the answers that the person gave first, and with both issues where they belong. Making a credential and building on Windows. And that nothing of the account's changes but what the preview showed |
 | 2 | The script again, with nothing left to do and an issue waiting for the sweep. Then again, with one repository added, in the organization under a new team. That run stops before the end, the sweep runs, and the script finishes. Then a newer version of the setup, after somebody has edited one of the setup's files: the person says no to the preview once, and then yes | The first preview is empty: the script writes nothing, and no job starts. The sweep passes and leaves alone a repository that's only begun. Once it's finished, the sweep leaves alone the issues up to its number. The update's preview names the edited file, and nothing changes after the no. After the yes, the files and their list are the newer version's, and each job passes with them |
 | 3 | An issue from its form to Triage, the Backlog, a schedule and its closing. While the credential is wrong, somebody opens another issue and the sweep runs. The forms that a chosen repository offers, and one left out | The workflows, that their alerts reach the person, in `.github` too, and that the forms show only where they should, each under a name of its own |
 | 4 | The daily check and the daily sweep, each by schedule and by hand. In the user account, the sweep has an issue of a private repository to move, and a Triage run there says when its daily check last passed. In both, the sweep comments on a public issue that's in a private project | The daily jobs, that their logs and comments name nothing private, and that a private repository can tell when its check stops |
@@ -399,6 +400,8 @@ NobleFactor-sandbox is on GitHub Free, so this proves an organization with publi
 | 3 | The oldest `gh` that works isn't known | The tests settle it before the guide names a version |
 | 4 | An organization on a paid plan, with private repositories, isn't built from nothing in the proof | The guide says so. A test organization on a paid plan would settle it |
 | 5 | GitHub doesn't say what it counts as activity in a quiet repository | Nothing here depends on it: an alert comes from when a job last passed |
+| 6 | There's no record of `star`'s GitHub commands running on Windows | The roadmap's first increment, which runs them there |
+| 7 | DevLore hasn't settled what runs on Windows itself, and what needs the Windows Subsystem for Linux (WSL) | [devlore-cli#1190](https://github.com/NobleFactor/devlore-cli/issues/1190). The same command runs either way, because WSL is Linux |
 
 ## 11. Delivery references
 
