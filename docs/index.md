@@ -2,7 +2,7 @@
 title: "Engineering documentation"
 status: draft
 created: 2026-10-29
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 <a id="engineering-handbook"></a>
@@ -35,6 +35,7 @@ Use the [engineering handbook](engineering/index.md) for NobleFactor's shared pr
 ## 3. Designs
 
 - [Issue data model](architecture/issue-data-model/index.md): hierarchy, attributes, collections, storage, workflow and commands.
+- [Issue tracking setup roadmap](roadmaps/issue-tracking-setup.md): how anyone gets to [set the system up on their own GitHub account](architecture/issue-data-model/11-setting-up-an-account.md), in five increments.
 - [Agent schedules](architecture/agent-schedule/index.md): native sessions, launchers, assignment interfaces and SBX.
 - [Developer workstation](architecture/agentic-developer-workstation.md): schedule environments, role sessions and multi-device editor access.
 - [Workstation control plane](architecture/workstation/index.md): control-plane resources, Protobuf wire contracts, host Git recovery, and DevLore lifecycle interface ([RFC](architecture/workstation/1-control-plane.md), [decisions](architecture/workstation/1-control-plane.decisions.md), [`sbx` proxy capabilities](reference/sbx-proxy-capabilities.md)).

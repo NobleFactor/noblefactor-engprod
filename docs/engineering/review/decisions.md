@@ -2,7 +2,7 @@
 title: "Decisions established in review"
 status: draft
 created: 2026-10-28
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Decisions established in review
@@ -1293,6 +1293,29 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-23'
 recorded_at: '2026-12-23T23:42:51Z'
+```
+
+<a id="decision-72"></a>
+
+## 72. State the Owner's rulings in clean words, and never quote the Owner's chat
+
+An agent never quotes what the Owner writes in chat. In a document, an issue or a pull request, it states what the Owner means in a plain sentence with its date, and improves on the words that it came in. Only the Owner can ask for a quotation. [Writing for publication](../agent-operation.md#all-agents-writing-for-publication) holds the rule. The [common commandments](../agents/commandments.md), the [decision-record standard](../../standards/documentation.md#decision-records), its [template](../../templates/decision.md) and the writing skill point to it.
+
+The Owner writes in chat in haste, to one agent. A record is for other readers, who need the meaning. Before this decision, the handbook had agents improve the Owner's words, and also let them keep the exact ones whenever those were materially important. Agents took that as leave to quote. The Owner named no alternative.
+
+Records from before this decision still hold quotations. [How a design or a plan reads (#399)](https://github.com/NobleFactor/noblefactor-engprod/issues/399) asked for the same rule on 2026-10-24, beside others that it still covers.
+
+Evidence: on 2026-12-24 the Owner found their chat messages quoted in the decision records of the issue tracking setup design, and directed an immediate fix to any instruction in the handbook that led to it. [Issue #759](https://github.com/NobleFactor/noblefactor-engprod/issues/759) carries the change.
+
+```yaml
+id: '72'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T20:58:36Z'
 ```
 
 <a id="decision-73"></a>

@@ -1,7 +1,7 @@
 ---
 title: "Issue model storage and access"
 status: draft
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 <a id="4-storage-and-reach"></a>
@@ -22,7 +22,7 @@ Each organization or user account has its own model. Managed project rows, produ
 
 Work waiting on another account uses a stand-in issue in its own account. The stand-in references the external work by URL; local blocked-by relationships point to it. An account does not place another account's private work in its own projects.
 
-An organization's owning team is identified through its Maintain role on a repository. User-account repositories participate through the `issue-model` topic. Participation determines which repositories the commands manage; it does not grant access to them.
+In an organization, the Maintain role on a repository identifies its owning team. User-account repositories participate through the `issue-model` topic, and so do an organization's in an account that somebody sets up with `git install-issue-tracking` ([SETUP-015](11-setting-up-an-account.decisions.md#setup-015)). Participation determines which repositories the commands manage; it doesn't grant access to them.
 
 <a id="an-organizations-account"></a>
 <a id="a-user-account"></a>
@@ -80,12 +80,14 @@ The diagram shows responsibilities and data access. It does not grant the CLI, a
 | PR and community-health templates | Account `.github` repository |
 | Installed intake workflow | Each participating repository's `.github/workflows/triage.yml` |
 | Installed credentials check | Each participating repository's `.github/workflows/credentials-check.yml`, which calls noblefactor-engprod's own `credentials-check.yml`, and the credentials-check steps of its Triage workflow and of any job that ends with them, which check out noblefactor-engprod's `workflow-templates/` at `develop`. Both run noblefactor-engprod's script and configuration, and the repository holds a copy of neither ([ACCESS-009](4-storage-and-reach.decisions.md#access-009)) |
-| Daily Triage sweep | noblefactor-engprod's `.github/workflows/triage-sweep.yml`, which runs for NobleFactor and which another account's `.github` repository calls on a schedule of its own |
+| Daily Triage sweep | noblefactor-engprod's `.github/workflows/triage-sweep.yml`, which runs for NobleFactor and which David-Noble-at-work's `.github` repository calls on a schedule of its own |
 | Credential incidents | Issues labeled `token-alert` in the repository whose token failed |
 | Intake destination | Repository variable `TRIAGE_PROJECT_URL` |
 | Model backup | `model.yaml` in the account's `.github` repository |
 
-Shared issue forms and PR files use GitHub's account fallback where applicable. A repository-local override takes precedence and must not accidentally create a second definition. The Triage workflow is installed explicitly from its account template; the design does not depend on a user-account template appearing in GitHub's template picker.
+The rows for the issue forms, the workflows and their templates, the check, the sweep and the intake destination describe Noble Factor's own accounts, NobleFactor and David-Noble-at-work. An account that somebody sets up with `git install-issue-tracking` keeps its forms in the repositories that take part, has copies of its own of the rest, and runs nothing from noblefactor-engprod. For its files, secrets and variables, here and wherever this model names one of Noble Factor's, [Setting up an account, § 6](11-setting-up-an-account.md#6-what-an-account-receives) is the one definition.
+
+In Noble Factor's own accounts, shared issue forms and PR files use GitHub's account fallback where applicable. A repository-local override takes precedence and must not accidentally create a second definition. `star github model apply` installs the Triage workflow explicitly from its account template; the design doesn't depend on a user-account template appearing in GitHub's template picker.
 
 The `.github` repository participates in the model and follows its repository quality gates. [Model synchronization](6-the-asset-and-its-sync.md) owns reading live state, applying definitions and publishing backups. Commands needing the model read GitHub; the backup is not a runtime cache.
 
@@ -159,6 +161,8 @@ Native field types and issue relationships provide only part of the model's vali
 The user-account label representation additionally needs checks for exactly one Type and no conflicting values in an attribute family. A model type with an invalid `Level N:` or `Collection:` description is a model error, rather than an issue fault.
 
 Filing commands, triage and the sweep have distinct responsibilities. The [hierarchy](1-hierarchy.md#34-validation-and-sweep) and [attribute rules](2-attributes.md#4-validation-and-sweep) define the sweep and its Scenario exceptions. It reports faults and returns affected issues for human decisions; it does not choose a conflicting label or silently repair policy.
+
+Anyone signed in to GitHub can read the daily sweep's log, summary and alert, and the sweep reads private repositories. So they never name an issue, a repository or a project ([ACCESS-012](4-storage-and-reach.decisions.md#access-012)). They say how many issues the sweep added, which permission its token lacks, or that it stopped on an error, with the command that shows an owner of the account why.
 
 ## 8. Quality, decisions and delivery references
 

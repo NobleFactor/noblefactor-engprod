@@ -1,7 +1,7 @@
 ---
 title: "Model command decisions"
 status: draft
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Model command decisions
@@ -212,7 +212,7 @@ Scope: the token command, for organizations and user accounts.
 
 **Alternatives:** A local web server to receive the manifest's redirect was rejected: `star`'s runtime has none, and the code arrives in the browser's address. Rolling back an app or a stored value on failure was rejected: a half-made credential is recoverable by running again, while a rollback can destroy the only copy of a key.
 
-**Consequence:** Making an organization's token takes three runs and two clicks; a user account's, two runs and the token page. A lost key is replaced by generating a new one on the app's page and storing it with `--from`.
+**Consequence:** Making an organization's token takes three runs and two clicks; a user account's, two runs and the token page. To replace a lost key, generate a new one on the app's page and store it with `--from`. [SETUP-006](11-setting-up-an-account.decisions.md#setup-006) makes the vault optional.
 
 Evidence: [#451's plan, § 5.4](../../plans/feature/451-credentials.md#making-a-token), and the cases 211 to 220 in `tests/Test-StarGitHub-6`.
 

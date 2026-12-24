@@ -1,7 +1,7 @@
 ---
 title: "Issue data model"
 status: draft
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 <a id="issue-data-model--one-hierarchy-its-attributes-and-the-collections-that-order-it"></a>
@@ -64,6 +64,7 @@ Record changes to Schedule commitments and Scenario findings where their readers
 | [Schedule commands](8-the-schedule-commands.md) | Collection identity, reads, closure, reopening and plan links |
 | [Scenario commands](9-the-scenario-commands.md) | Walkthroughs, findings, Beat and retirement |
 | [Issue commands](10-the-issue-commands.md) | Filing, project movement, closure and reopening |
+| [Setting up an account](11-setting-up-an-account.md) | Building the system on somebody's own organization or user account, with one script |
 
 The [issue standard](../../issue-standards.md) owns classification policy, and the [engineering handbook](../../engineering/index.md) owns the work process. This architecture explains the resources and behavior supporting them.
 
@@ -93,7 +94,7 @@ Closed status and completion evidence are different facts. A Feature's child wor
 
 ## 9. Decisions
 
-Significant choices and reasons are recorded with the [hierarchy](1-hierarchy.decisions.md), [attributes](2-attributes.decisions.md), [collections](3-collections.decisions.md), [storage](4-storage-and-reach.decisions.md), [workflow](7-the-workflow-before-and-after.decisions.md) and the [Schedule](8-the-schedule-commands.decisions.md), [Scenario](9-the-scenario-commands.decisions.md) and [issue](10-the-issue-commands.decisions.md) command designs.
+Decision companions record significant choices and reasons for the [hierarchy](1-hierarchy.decisions.md), [attributes](2-attributes.decisions.md), [collections](3-collections.decisions.md), [storage](4-storage-and-reach.decisions.md), [workflow](7-the-workflow-before-and-after.decisions.md) and the [Schedule](8-the-schedule-commands.decisions.md), [Scenario](9-the-scenario-commands.decisions.md) and [issue](10-the-issue-commands.decisions.md) command designs, and for [setting up an account](11-setting-up-an-account.decisions.md).
 
 Migration steps and historical observations belong in the [migration plan](../../plans/chore/303-issue-data-model.md) and its [retained reference](5-from-todays-scheme.md). They are not alternate definitions of the system.
 

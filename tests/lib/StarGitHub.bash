@@ -336,6 +336,22 @@ function run_star {
     local data="$1"
     shift 1
 
+    run_program "${data}" star "$@" ${quiet}
+}
+
+# run_program runs a program that runs star itself, as a workflow's step does, in the environment run_star gives star,
+# and sets and empties what run_star does.
+#
+# Parameters:
+#   - `$1`: the data directory make_extension made.
+#   - `${@:2}`: the program and its arguments.
+#
+# Returns:
+#   - 0.
+function run_program {
+    local data="$1"
+    shift 1
+
     : >"${run_directory}/calls.jsonl"
     : >"${run_directory}/state"
     status=0
@@ -345,7 +361,7 @@ function run_star {
                 XDG_CACHE_HOME="${cache_home}" XDG_CONFIG_HOME="${run_directory}/config" \
                 XDG_STATE_HOME="${run_directory}/state-home" GH_FIXTURES="${run_directory}/fixtures" \
                 GH_REMOTES="${run_directory}/remotes" GH_CALLS="${run_directory}/calls.jsonl" GH_STATE="${run_directory}/state" \
-                STAR_TEST_TODAY="${today}" star "$@" ${quiet} 2>"${run_directory}/errors"
+                STAR_TEST_TODAY="${today}" "$@" 2>"${run_directory}/errors"
     )" || status=$?
     errors="$(<"${run_directory}/errors")"
 }

@@ -21,6 +21,9 @@ export XDG_DATA_HOME
 source "$(dirname "$0")/../Home/common/.local/bin/Declare-BashScript" "$0" "help" "h" "$@"
 require_command jq awk mktemp
 
+# shellcheck source=SCRIPTDIR/lib/Workflow.bash
+source "$(dirname "$0")/lib/Workflow.bash" || exit 72 # EX_OSFILE
+
 templates="$(cd "$(dirname "$0")/../workflow-templates" && pwd)"
 
 ###########
@@ -122,28 +125,6 @@ GH
     chmod +x "${run_directory}/bin/gh"
 }
 
-# step_script prints the script of a template's step: the block under its run key, its indentation removed.
-#
-# Parameters:
-#   - `$1`: the template's file name, under workflow-templates/.
-#   - `$2`: the step's name.
-#
-# Returns:
-#   - 0, the script printed, or nothing when the template has no such step.
-function step_script {
-    awk -v name="$2" '
-        !found && index($0, "- name: ") && substr($0, index($0, "- name: ") + 8) == name { found = 1; next }
-        found && !body && /^ +- / { exit }
-        found && !body && /^ +run: \|$/ { body = 1; next }
-        body {
-            if ($0 ~ /^[[:space:]]*$/) { print ""; next }
-            match($0, /^ */)
-            if (!width) width = RLENGTH
-            if (RLENGTH < width) exit
-            print substr($0, width + 1)
-        }' "${templates}/$1"
-}
-
 # run_step runs a template's step as GitHub runs it, bash -e, in a fresh state, its issue in Acme/site, recording its
 # status, what it printed and what it wrote to GITHUB_OUTPUT.
 #
@@ -157,7 +138,7 @@ function step_script {
 function run_step {
     local template="$1" name="$2"
     shift 2
-    step_script "${template}" "${name}" >"${run_directory}/step.sh"
+    step_script "${templates}/${template}" "${name}" >"${run_directory}/step.sh"
     [[ -s "${run_directory}/step.sh" ]] || error "${EX_SOFTWARE}" "${template} has no step named ${name}"
     : >"${state}/output"
     : >"${state}/calls"
