@@ -84,11 +84,13 @@ recorded_at: '2026-12-24T04:06:00Z'
 
 1. On Windows, the person needs Git for Windows 2.54 or later, the first with bash 5.3, and runs the command from PowerShell. The guide's other commands are for Git Bash, which comes with it.
 2. The `star` commands find the `sh` that they need there, because git gives it to everything it runs. There's no record of them running on Windows, so the roadmap's first increment runs them there.
-3. `star github token make` opens a page with `open` or `xdg-open`, and keeps its folder private with a file mode. Neither works on Windows. There, it needs another way to open a page, and goes by the folder's access list.
-4. `Declare-BashScript` stops with status 78 when bash is older than 5.3 or GNU `getopt` is missing, before the script can explain anything, so the guide names both first.
-5. When `star` can ask, the script can become a `star` command.
+3. Three things in `star`'s commands change for Windows. `star github token make` opens a page with `open` or `xdg-open`, and Windows has neither. It keeps its folder private with a file mode, which does nothing there. And the check of a file's access list passes when it gets no answer, and doesn't ask whether the file belongs to the person ([SETUP-004](#setup-004)).
+4. Git on Windows can have another home folder than DevLore. So the script goes by `XDG_DATA_HOME` for the base layer, and by `XDG_STATE_HOME` for the credential. Where the person hasn't set one, the script sets it from its own folder, for every command that it runs.
+5. Git for Windows can give the base layer's files other line endings. Its bash reads a script with either kind, and the script gives what it publishes the same bytes on every system ([section 6.1](11-setting-up-an-account.md#61-the-files)).
+6. `Declare-BashScript` stops with status 78 when bash is older than 5.3 or GNU `getopt` is missing, before the script can explain anything, so the guide names both first.
+7. When `star` can ask, the script can become a `star` command.
 
-**Evidence:** The Owner wrote "We have an issue with windows where there is no bash" on 2026-12-24, and "Except when running a git sub command written in bash" right after that. [Git for Windows' source](https://github.com/git-for-windows/git/blob/v2.56.1.windows.2/compat/mingw.c#L3957-L3985) adds the folder that holds its bash, `getopt` and `sh` to the `PATH` of whatever git runs. Its [release notes](https://github.com/git-for-windows/build-extra/blob/4393889d6dc5efc9f377d8cc608027fb3237e206/ReleaseNotes.md) name the bash in each version, and the [list of what it installs](https://github.com/git-for-windows/build-extra/blob/4393889d6dc5efc9f377d8cc608027fb3237e206/make-file-list.sh#L465) has `getopt`. `_open` and `_state` in `github-token-make.star` are what consequence 3 is about. On Windows, CI tests nothing of the extension ([#474](https://github.com/NobleFactor/noblefactor-engprod/issues/474)). [MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009) records why `star github token make` never prompts. devlore-cli#1136 was open on 2026-12-24.
+**Evidence:** The Owner wrote "We have an issue with windows where there is no bash" on 2026-12-24, and "Except when running a git sub command written in bash" right after that. [Git for Windows' source](https://github.com/git-for-windows/git/blob/v2.56.1.windows.2/compat/mingw.c#L3957-L3985) adds the folder that holds its bash, `getopt` and `sh` to the `PATH` of whatever git runs. Its [release notes](https://github.com/git-for-windows/build-extra/blob/4393889d6dc5efc9f377d8cc608027fb3237e206/ReleaseNotes.md) name the bash in each version, and the [list of what it installs](https://github.com/git-for-windows/build-extra/blob/4393889d6dc5efc9f377d8cc608027fb3237e206/make-file-list.sh#L465) has `getopt`. [Its bash](https://github.com/git-for-windows/MSYS2-packages/blob/b2405d2cc02d218f93275b18c5ab6b53ebfc435d/bash/0005-bash-4.3-msys2-fix-lineendings.patch) skips carriage returns. Consequence 3 is about `_open` and `_state` in `github-token-make.star`, and about `problem` and `_windows_readers` in `tokens.star`. On Windows, CI tests nothing of the extension ([#474](https://github.com/NobleFactor/noblefactor-engprod/issues/474)). [MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009) records why `star github token make` never prompts. devlore-cli#1136 was open on 2026-12-24.
 
 ```yaml
 id: SETUP-002
@@ -98,7 +100,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T20:35:19Z'
+recorded_at: '2026-12-24T21:32:58Z'
 ```
 
 <a id="setup-003"></a>
@@ -148,6 +150,7 @@ The script keeps the app's ID and key, or the token, in a folder that only the p
 3. Without its own copy of the credential, the script can't tell which one a repository holds. So a new one goes everywhere, to the repositories already done as well. The person retires the old one once every repository's check has passed with the new one.
 4. What the person agreed to for each repository is in the setup's record on GitHub ([SETUP-015](#setup-015)), stored in one write. The build makes nothing before that but a missing `.github` repository. So a run that goes on has all of it, on any machine, and one that stopped earlier had built nothing, so the next one asks again.
 5. The record also says which run is building. A second one stops, unless the person has it take over.
+6. The copy is only as private as its folder and its own file. The script checks who owns both and who has access, before the person makes a credential and before a run uses the copy. When that isn't the person alone, or it can't tell, it stops. On Windows, the system and its administrators don't count as somebody else.
 
 **Evidence:** `apply` marks a project as a template only after filling it in, and `templates_of` recognizes only marked ones, so a run stopped between the two makes a second. It moves the branches `doc/issue-model-files` and `feature/triage-workflow` by force, whoever made them, and takes the first open pull request from one, whatever branch that goes into. GitHub's calls that create and copy a project take a title, and no short description. `token make` already keeps a new key in a folder of this kind ([MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009)).
 
@@ -159,7 +162,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T19:06:47Z'
+recorded_at: '2026-12-24T21:32:58Z'
 ```
 
 <a id="setup-005"></a>

@@ -50,7 +50,7 @@ It's done when the Owner has run it on NobleFactor-sandbox and David-Noble-at-wo
 5. It reads nothing from NobleFactor or David-Noble-at-work, and refuses both.
 6. Nothing on either account has changed.
 7. The tests show what it says about an archived repository, an empty one, a missing pin, no room for something that the setup needs, a file of the account's own in the place of one of the setup's, two forms of the same name, and a daily job that somebody turned off.
-8. A run on Windows shows the same preview.
+8. A run on Windows, from PowerShell, shows the same preview. So does one where Git's home folder isn't in the person's profile.
 
 ## 4. Left out of the first version
 
@@ -70,7 +70,7 @@ It's done when the Owner has run it on NobleFactor-sandbox and David-Noble-at-wo
 | 2 | The files that an account receives drift from the ones Noble Factor's own accounts run | From increment 1, a test fills them in with those accounts' profile and compares the two |
 | 3 | A change to the shared `star` commands breaks Noble Factor's own accounts | Each command keeps those accounts' profile, and the tests run with both |
 | 4 | A test account's leftovers hide a fault | `Clear-TestAccount` comes with increment 2, before the first build |
-| 5 | `star`'s GitHub commands fail on Windows, where there's no record of them running | Increment 1 runs them there, and from then on CI tests the setup on Windows |
+| 5 | `star`'s GitHub commands fail on Windows, where there's no record of them running | Increment 1 runs the ones that read, and increments 2 and 3 the ones that make a credential and build. From increment 1 on, CI tests the setup on Windows |
 
 ## 6. The Owner's rulings
 
