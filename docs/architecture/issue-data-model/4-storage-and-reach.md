@@ -1,7 +1,7 @@
 ---
 title: "Issue model storage and access"
 status: draft
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 <a id="4-storage-and-reach"></a>
@@ -159,6 +159,8 @@ Native field types and issue relationships provide only part of the model's vali
 The user-account label representation additionally needs checks for exactly one Type and no conflicting values in an attribute family. A model type with an invalid `Level N:` or `Collection:` description is a model error, rather than an issue fault.
 
 Filing commands, triage and the sweep have distinct responsibilities. The [hierarchy](1-hierarchy.md#34-validation-and-sweep) and [attribute rules](2-attributes.md#4-validation-and-sweep) define the sweep and its Scenario exceptions. It reports faults and returns affected issues for human decisions; it does not choose a conflicting label or silently repair policy.
+
+Anyone signed in to GitHub can read the daily sweep's log, summary and alert, and the sweep reads private repositories. So they never name an issue, a repository or a project ([ACCESS-012](4-storage-and-reach.decisions.md#access-012)). They say how many issues the sweep added, which permission its token lacks, or that it stopped on an error, with the command that shows an owner of the account why.
 
 ## 8. Quality, decisions and delivery references
 
