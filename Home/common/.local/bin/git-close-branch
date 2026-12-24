@@ -15,13 +15,13 @@
 }
 
 # shellcheck source=Declare-BashScript
-source "$(dirname "$0")/Declare-BashScript" "$0" "help,branch:,target:,merged,dry-run,force" "hb:t:mnf" "$@"
+source "$(dirname "$0")/Declare-BashScript" "$0" "help,branch:,target:,merged,dry-run,force,local-only" "hb:t:mnf" "$@"
 
 ###########
 # Arguments
 ###########
 
-synopsis="git-close-branch [-b <branch>] [-t <target>] [-m|--merged] [-n|--dry-run] [-f|--force]"
+synopsis="git-close-branch [-b <branch>] [-t <target>] [-m|--merged] [-n|--dry-run] [-f|--force] [--local-only]"
 declare -r synopsis="${synopsis} [<branch>...]"
 eval set -- "$script_arguments"
 
@@ -35,6 +35,7 @@ target_branch="${target_branch:-main}" # fallback when origin/HEAD is absent
 select_merged=""
 dry_run=""
 force=""
+local_only=""
 
 while :; do
     case $1 in
@@ -62,6 +63,10 @@ while :; do
             dry_run="yes"
             shift 1
             ;;
+        --local-only)
+            local_only="yes"
+            shift 1
+            ;;
         --)
             shift 1
             break
@@ -76,7 +81,7 @@ done
 
 branches+=("$@")
 
-readonly target_branch select_merged dry_run force
+readonly target_branch select_merged dry_run force local_only
 
 git rev-parse --git-dir >/dev/null 2>&1 || error $EX_DATAERR "Not in a git repository."
 
@@ -133,10 +138,11 @@ function describe_checkout {
 # sync_blocker prints why the main worktree cannot be synced to the target branch, as far as that can be told without
 # trying, or nothing when nothing yet stands in the way.
 #
-# Two things stop a sync before it starts: uncommitted changes to tracked files in a main worktree that must first
-# check the target out, and a local target that origin's has not kept up with, so it cannot be fast-forwarded. A
-# checkout git refuses, as it does for an untracked file in its way, is found only by trying. The dry run and the live
-# run both ask this, so the preview cannot disagree with the run on anything it can know (#306).
+# Three things stop a sync before it starts: uncommitted changes to tracked files in a main worktree that must first
+# check the target out; a local target that origin's has not kept up with, so it cannot be fast-forwarded; and a changed
+# or untracked file that the update would overwrite, which git read-tree --dry-run finds as the update itself would
+# (#725). The dry run and the live run both ask this, so the preview cannot disagree with the run on anything it can
+# know (#306).
 #
 # Parameters:
 #   - `$1`: the main worktree.
@@ -145,7 +151,7 @@ function describe_checkout {
 # Returns:
 #   - stdout: the reason, worded to follow "Cannot sync '<main worktree>' to <target>: ", or nothing.
 function sync_blocker {
-    local worktree="$1" branch="$2"
+    local worktree="$1" branch="$2" said file="'([^']+)'"
 
     if [[ "${branch}" != "${target_branch}" ]] &&
         [[ -n "$(git -C "${worktree}" status --porcelain --untracked-files=no)" ]]; then
@@ -157,7 +163,35 @@ function sync_blocker {
         ! git -C "${worktree}" merge-base --is-ancestor "refs/heads/${target_branch}" \
             "refs/remotes/origin/${target_branch}" 2>/dev/null; then
         printf '%s cannot be fast-forwarded to origin/%s' "${target_branch}" "${target_branch}"
+        return 0
     fi
+
+    # The index is refreshed first, as the update does, so that a file touched and not changed is not taken for changed.
+    git -C "${worktree}" update-index -q --refresh >/dev/null 2>&1 || true
+
+    if ! said="$(git -C "${worktree}" read-tree --dry-run -m -u HEAD "refs/remotes/origin/${target_branch}" 2>&1)"; then
+        if [[ "${said}" =~ ${file} ]]; then
+            printf "its file '%s' is changed or untracked, and the update would overwrite it" "${BASH_REMATCH[1]}"
+        else
+            printf 'the update would fail: %s' "${said%%$'\n'*}"
+        fi
+    fi
+}
+
+# sync_remedy prints what to do about a sync that cannot happen, as a sentence without its period.
+#
+# Parameters:
+#   - `$1`: the reason, as sync_blocker or the sync itself gives it.
+#
+# Returns:
+#   - stdout: the remedy.
+function sync_remedy {
+    case $1 in
+        "it has uncommitted changes") printf 'Commit or stash them' ;;
+        "its file "*) printf 'Commit, stash or move it' ;;
+        "git could not check out "*) printf 'Move what git names out of the way' ;;
+        *) printf 'Reconcile it with origin/%s' "${target_branch}" ;;
+    esac
 }
 
 # merged_branches prints every local branch whose pull request GitHub reports as MERGED.
@@ -275,7 +309,8 @@ function remote_unverified {
 #
 # Parameters:
 #   - `$1`: the branch.
-#   - `$2`: delete_flag's return code -- 1 local-only commits, 2 the two merge signals disagreeing.
+#   - `$2`: delete_flag's return code -- 1 local-only commits, 2 the two merge signals disagreeing, 3 commits on origin
+#     alone.
 #
 # Returns:
 #   - stdout: one clause naming the cost.
@@ -284,6 +319,12 @@ function forced_cost {
 
     if ((reason == 2)); then
         printf 'GitHub reports it merged and %s carries no commit for its pull request' "${target_branch}"
+        return 0
+    fi
+
+    if ((reason == 3)); then
+        ahead="$(git rev-list --count "refs/heads/${branch}..refs/remotes/origin/${branch}" 2>/dev/null || echo '?')"
+        printf "discards %s commit(s) that exist only on origin's branch" "${ahead}"
         return 0
     fi
 
@@ -325,6 +366,27 @@ function worktree_dirt {
     fi
 
     return 0
+}
+
+# worktree_files names the first changed or untracked files in a worktree, and how many more there are, as a refusal's
+# remedy lists them (#725).
+#
+# Parameters:
+#   - `$1`: the worktree path.
+#
+# Returns:
+#   - stdout: up to five paths, comma-separated, then "and <n> more" when there are more.
+function worktree_files {
+    local -a files=()
+    local named
+
+    mapfile -t files < <(git -C "$1" status --porcelain --untracked-files=all | cut -c 4-)
+    printf -v named '%s, ' "${files[@]:0:5}"
+    printf '%s' "${named%, }"
+
+    if ((${#files[@]} > 5)); then
+        printf ' and %s more' "$((${#files[@]} - 5))"
+    fi
 }
 
 # scripts_beside prints the pull-request scripts that sit beside a worktree, one per line, or nothing when none does.
@@ -382,8 +444,14 @@ function delete_flag {
             return 2 # GitHub says merged, the target's history does not agree
         fi
 
+        # Origin's branch ahead of this one holds the commits this one lacks. Deleting both loses them; deleting the local
+        # branch alone, with --local-only, loses nothing (#725).
         if [[ -n "${remote_tip}" && "${local_tip}" != "${remote_tip}" ]]; then
-            return 1 # commits exist only locally
+            if ! git merge-base --is-ancestor "${local_tip}" "${remote_tip}"; then
+                return 1 # commits exist only locally
+            elif [[ -z "${local_only}" ]]; then
+                return 3 # commits exist only on origin's branch
+            fi
         fi
 
         if commits_after_head "${local_tip}" "${head}"; then
@@ -425,6 +493,8 @@ function delete_flag {
 #   - `cost`           what --force discarded, when it overrode a refusal; else empty.
 #   - `refusal`        why the close will not proceed; empty when it will.
 #   - `hint`           "Pass --force to override." when the flag would have changed the answer; else empty.
+#   - `remedy`         what to do about a refusal without --force, for the preview, a sentence without its period;
+#                      else empty (#725).
 function survey_branch {
     local branch="$1"
 
@@ -446,12 +516,13 @@ function survey_branch {
     rec["cost"]=""
     rec["refusal"]=""
     rec["hint"]=""
+    rec["remedy"]=""
 
     if git rev-parse --verify --quiet "refs/heads/${branch}" >/dev/null; then
         rec["local_branch"]="yes"
     fi
 
-    if git ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
+    if [[ -z "${local_only}" ]] && git ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
         rec["remote_branch"]="yes"
     fi
 
@@ -472,6 +543,11 @@ function survey_branch {
     # two signals: GitHub reports its pull request merged, and the target carries its squash commit (#482).
     # Nothing else can vouch for a branch with no local copy, so without them it is refused, --force overriding.
     if [[ -z "${rec["local_branch"]}" ]]; then
+        if [[ -n "${local_only}" ]]; then
+            rec["refusal"]="no local branch (--local-only)"
+            return 0
+        fi
+
         if [[ -z "${rec["remote_branch"]}" ]]; then
             rec["refusal"]="no local branch and no branch on origin"
             return 0
@@ -512,11 +588,19 @@ function survey_branch {
         1)
             rec["refusal"]="commits exist only locally"
             rec["hint"]="Pass --force to override."
+            rec["remedy"]="They came after the pull request's last push: deliver them from another branch"
             return 0
             ;;
         2)
             rec["refusal"]="GitHub reports it merged, but '${target_branch}' has no commit for its pull request"
             rec["hint"]="Pass --force to override."
+            rec["remedy"]="Check which branch it merged into"
+            return 0
+            ;;
+        3)
+            rec["refusal"]="commits exist only on origin's branch"
+            rec["hint"]="Pass --force to override."
+            rec["remedy"]="They came after the pull request's last push: deliver them from another branch"
             return 0
             ;;
     esac
@@ -540,6 +624,7 @@ function survey_branch {
         else
             rec["refusal"]="worktree '${rec["worktree_path"]}' holds ${rec["dirt_count"]} changed or untracked file(s)"
             rec["hint"]="Pass --force to override."
+            rec["remedy"]="Commit, move or delete $(worktree_files "${rec["worktree_path"]}")"
         fi
     fi
 
@@ -640,7 +725,7 @@ function preview_line {
     # A refusal removes nothing, so it names no removal. Saying "removes worktree X" beside REFUSED was
     # true when a refusal could still strike after the worktree was gone; it is false now.
     if [[ -n "${rec["refusal"]}" ]]; then
-        printf '  %-40s %s\n' "${branch}" "REFUSED: ${rec["refusal"]}" >&2
+        printf '  %-40s %s\n' "${branch}" "REFUSED: ${rec["refusal"]}${rec["remedy"]:+. ${rec["remedy"]}}" >&2
         return 0
     fi
 
@@ -757,20 +842,29 @@ if [[ -n "${dry_run}" ]]; then
     # disagree with the run -- the class of defect #128 and #183 were.
     # shellcheck disable=SC2034 # read through the nameref in survey_branch and preview_line
     declare -A preview=()
+    preview_refused=""
 
     for branch in "${selected[@]}"; do
         survey_branch "${branch}" preview ""
         preview_line "${branch}" preview
+
+        if [[ -n "${preview["refusal"]}" ]]; then
+            preview_refused="yes"
+        fi
     done
 
     preview_blocker="$(sync_blocker "${main_worktree}" "${preview_main_branch}")"
 
     if [[ -n "${preview_blocker}" ]]; then
-        note "Would fail to sync '${main_worktree}' to ${target_branch}: ${preview_blocker}"
+        note "Would fail to sync '${main_worktree}' to ${target_branch}: ${preview_blocker}. $(sync_remedy "${preview_blocker}")."
     else
         note "Would sync '${main_worktree}' to ${target_branch}, from $(describe_checkout "${main_worktree}")"
     fi
 
+    # The preview exits as the run would, so that a program can ask before it does anything of its own, as git
+    # deliver-pr finish does (#725).
+    [[ -z "${preview_refused}" ]] || exit $EX_DATAERR
+    [[ -z "${preview_blocker}" ]] || exit $EX_TEMPFAIL
     exit 0
 fi
 
@@ -885,23 +979,14 @@ if [[ -z "${sync_failure}" ]] && ! git -C "${main_worktree}" merge --ff-only --q
 fi
 
 sync_message="Cannot sync '${main_worktree}' to ${target_branch}: ${sync_failure}."
-switch_and_pull="git switch ${target_branch} and git pull --ff-only there"
 
-case ${sync_failure} in
-    "")
-        main_after="$(git -C "${main_worktree}" rev-parse --short=8 HEAD)"
-        success "Synced '${main_worktree}' to ${target_branch} at ${main_after}, from ${main_before}"
-        ;;
-    "it has uncommitted changes")
-        error 0 "${sync_message} Commit or stash them, then run ${switch_and_pull}."
-        ;;
-    "git could not check out "*)
-        error 0 "${sync_message} Move what git names out of the way, then run ${switch_and_pull}."
-        ;;
-    *)
-        error 0 "${sync_message} Reconcile it with origin/${target_branch}, then run git pull --ff-only there."
-        ;;
-esac
+if [[ -z "${sync_failure}" ]]; then
+    main_after="$(git -C "${main_worktree}" rev-parse --short=8 HEAD)"
+    success "Synced '${main_worktree}' to ${target_branch} at ${main_after}, from ${main_before}"
+else
+    sync_message+=" $(sync_remedy "${sync_failure}"), then run git switch ${target_branch} and git pull --ff-only there."
+    error 0 "${sync_message}"
+fi
 
 if ((${#failed[@]} > 0)); then
     error $EX_DATAERR "Failed: ${failed[*]}"

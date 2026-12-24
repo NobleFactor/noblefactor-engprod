@@ -8,12 +8,14 @@
 # docs/plans/feature/437-model-diff-apply-restore.md, decision 12, revised 2026-11-10. The files come from the account
 # the model comes from, as its .github repository stands: a reference's files_from, or a backup's own account. Every
 # file but model.yaml, the account's own, and the Triage workflow, which each participating repository holds as the
-# source's template; the source account's name in them becomes the account's, as a reference's {account} does. On the
-# account they come from, there is nothing to compare. A participating repository is one a team maintains, or in a user
-# account one carrying the topic issue-model: its .github/workflows/triage.yml is the source's
-# workflow-templates/triage.yml, its TRIAGE_PROJECT_URL names its team's Triage project, and the secrets the template
-# signs in with are set, on the repository or, in an organization, on the organization. diff reports what is missing or
-# different; apply lands files through pull requests, and sets the variable and the secrets.
+# source's template; the source account's name in them becomes the account's, as a reference's {account} does, except in
+# noblefactor-engprod's address. On the account they come from, there is nothing to compare. A participating repository
+# is one a team maintains, or in a user account one carrying the topic issue-model: its .github/workflows/triage.yml is
+# the source's workflow-templates/triage.yml, its TRIAGE_PROJECT_URL names its team's Triage project, and the secrets
+# the template signs in with are set, on the repository or, in an organization, on the organization. Each participating
+# repository squash-merges with the pull request's title and description, so that a merge in GitHub carries the
+# description's Signed-off-by: and Assisted-by: lines into the commit that lands (#605). diff reports what is missing or
+# different; apply lands files through pull requests, and sets the variable, the squash-merge setting and the secrets.
 
 load("commands/model.star", "escape", "quote", "rest", "sh")
 load("commands/pull.star", "comment", "commit_files", "default_branch", "disclose", "land", "signer")
@@ -24,8 +26,14 @@ WORKFLOW = ".github/workflows/triage.yml"
 TEMPLATE = "workflow-templates/triage.yml"
 VARIABLE = "TRIAGE_PROJECT_URL"
 
+# The squash-merge setting every participating repository has: the pull request's title and description (#605).
+SQUASH = {"title": "PR_TITLE", "message": "PR_BODY"}
+
 # The source's files that are not copied: its model, and its own Triage workflow, which WORKFLOW's comparison covers.
 _NOT_COPIED = ["model.yaml", WORKFLOW]
+
+# The repository whose checks every account's workflows run, by this address, whichever account they belong to (#712).
+_BASE_LAYER = "NobleFactor/noblefactor-engprod"
 
 # The branches apply lands its changes from, named as NobleFactor's ruleset allows: doc/ for the .github files, feature/
 # for a workflow, which is a capability (the owner, 2026-11-10; chore/ retired on 2026-11-03).
@@ -34,21 +42,24 @@ _WORKFLOW_BRANCH = "feature/triage-workflow"
 
 # ── reading ─────────────────────────────────────────────────────────────────
 
-def _get(path):
-    """GET a REST path, a file's contents raw: (status, body), the body byte for byte."""
-    out = sh("gh api -i -H " + quote("Accept: application/vnd.github.raw") + " " + quote(path) + " 2>/dev/null; true")
+def get_response(path, media_type = "application/vnd.github.raw"):
+    """GET a REST path as (HTTP status, body), with status zero after a transport failure."""
+
+    # Filtering via gh validates JSON before the caller decodes it. Raw file reads preserve bytes.
+    output = " --jq '@json'" if media_type == "application/vnd.github+json" else ""
+    out = sh("gh api -i -H " + quote("Accept: " + media_type) + " " + quote(path) + output + " 2>/dev/null; true")
     cut, skip = out.find("\r\n\r\n"), 4
     if cut < 0:
         cut, skip = out.find("\n\n"), 2
     head = out[:cut] if cut >= 0 else out
     parts = head.split("\n")[0].split(" ")
     if len(parts) < 2 or not parts[1].isdigit():
-        fail("gh api " + path + ": no HTTP status in its answer: " + head.split("\n")[0])
+        return 0, "no HTTP status in the response"
     return int(parts[1]), (out[cut + skip:] if cut >= 0 else "")
 
 def _read(path):
     """A REST path's body, or None when GitHub has nothing there."""
-    status, body = _get(path)
+    status, body = get_response(path)
     if status == 404:
         return None
     if status != 200:
@@ -66,7 +77,7 @@ def _paths(repository, branch):
              quote(".tree[] | select(.type == \"blob\") | .path"))
     return [p for p in out.split("\n") if p != ""]
 
-def _secrets_of(template):
+def secrets_of(template):
     """The secrets a workflow signs in with: each secrets.NAME it names, GitHub's own GITHUB_TOKEN aside."""
     names = []
     for piece in template.split("secrets.")[1:]:
@@ -84,15 +95,105 @@ def _variable(repository):
     body = _read("repos/" + repository + "/actions/variables/" + VARIABLE)
     return None if body == None else json.decode(data = body).get("value")
 
+def _squash(repository):
+    """A repository's squash-merge setting, {title, message}, and whether the token may change it, as admin."""
+    body = _read("repos/" + repository)
+    record = json.decode(data = body) if body != None else {}
+    return {
+        "title": record.get("squash_merge_commit_title"),
+        "message": record.get("squash_merge_commit_message"),
+        "admin": (record.get("permissions") or {}).get("admin") == True,
+    }
+
+# What a listing answers in place of its output when GitHub refuses it (#451).
+_UNREADABLE = "__star_listing_refused__"
+
+def _listing(command):
+    """A listing's output, or None when GitHub refuses it: the signed-in account can't administer what it lists (#451).
+
+    A refused listing is told from an empty one, since a secret missing and a secret that can't be seen are different
+    faults with different remedies.
+    """
+    out = sh("{ " + command + "; } 2>/dev/null || echo " + _UNREADABLE)
+    return None if out.strip().endswith(_UNREADABLE) else out
+
 def _repository_secrets(repository):
-    """The names of a repository's own secrets."""
-    out = sh("gh secret list --repo " + quote(repository) + " --json name --jq " + quote(".[].name"))
-    return [n for n in out.split("\n") if n != ""]
+    """The names of a repository's own secrets, or None when GitHub refuses the listing."""
+    out = _listing("gh secret list --repo " + quote(repository) + " --json name --jq " + quote(".[].name"))
+    return None if out == None else [n for n in out.split("\n") if n != ""]
 
 def _organization_secrets(organization):
-    """An organization's secrets: {name: visibility}."""
-    out = sh("gh secret list --org " + quote(organization) + " --json name,visibility")
+    """An organization's secrets, {name: visibility}, or None when GitHub refuses the listing."""
+    out = _listing("gh secret list --org " + quote(organization) + " --json name,visibility")
+    if out == None:
+        return None
     return {s["name"]: (s.get("visibility") or "").lower() for s in json.decode(data = out or "[]")}
+
+def _reaching(repository):
+    """The names of the organization secrets a repository's workflows can read, or None when GitHub refuses the listing.
+
+    An organization secret whose visibility is not all reaches only the repositories it is shared with (#451).
+    """
+    out = _listing("gh api --paginate " + quote("repos/" + repository + "/actions/organization-secrets") + " --jq " +
+                   quote(".secrets[].name"))
+    return None if out == None else [n for n in out.split("\n") if n != ""]
+
+def secrets_held(kind, account, repositories, names):
+    """What GitHub holds of the secrets a template signs in with, read for every place a workflow reads one (#451).
+
+    Args:
+      kind: "organization" or "user".
+      account: the account.
+      repositories: the participating repositories.
+      names: the secrets the template signs in with.
+
+    Returns:
+      {repositories: {repo: {secrets: [name] or None, reaching: [name] or None, read only when needed}},
+      organization_secrets: {name: visibility} or None, in an organization}.
+    """
+    out = {"repositories": {r: {"secrets": _repository_secrets(r)} for r in repositories}, "organization_secrets": {}}
+    if kind != "organization":
+        return out
+    held = _organization_secrets(account)
+    out["organization_secrets"] = held
+    if held != None and any([n in held and held[n] != "all" for n in names]):
+        for r in repositories:
+            out["repositories"][r]["reaching"] = _reaching(r)
+    return out
+
+def bindings(state, kind, account, name):
+    """Each place a workflow reads a secret, and whether GitHub holds it there: [(path, "held", "missing" or "unreadable")].
+
+    In a user account, a place is each participating repository's own secret. In an organization, it is the organization
+    secret, which must reach each participating repository, or that repository's own secret of the same name; with no
+    participating repository, it is the organization secret alone (#451).
+    """
+    repositories = state.get("repositories") or {}
+    if kind != "organization":
+        out = []
+        for r in sorted(repositories):
+            own = repositories[r].get("secrets")
+            out.append((r + "/" + name, "unreadable" if own == None else ("held" if name in own else "missing")))
+        return out
+    held = state.get("organization_secrets")
+    if not repositories:
+        return [(account + "/" + name, "unreadable" if held == None else ("held" if name in held else "missing"))]
+    out = []
+    for r in sorted(repositories):
+        own = repositories[r].get("secrets")
+        path = r + "/" + name
+        if own != None and name in own:
+            out.append((path, "held"))
+        elif held == None:
+            out.append((path, "unreadable"))
+        elif name not in held:
+            out.append((path, "unreadable" if own == None else "missing"))
+        elif held[name] == "all":
+            out.append((path, "held"))
+        else:
+            reaching = repositories[r].get("reaching")
+            out.append((path, "unreadable" if reaching == None else ("held" if name in reaching else "missing")))
+    return out
 
 def project_url(kind, account, number):
     """A project's link, as a workflow's project-url takes it."""
@@ -107,12 +208,17 @@ def _owner_of(repository, github, kind):
             return t["slug"]
     return None
 
+def _renamed(text, source, account):
+    """The source account's file as another account holds it: renamed throughout, but for the base layer's address."""
+    return _BASE_LAYER.join([piece.replace(source, account) for piece in text.split(_BASE_LAYER)])
+
 def read(model, github, projects, kind):
     """What the account holds of what it needs beyond its model, and what it should hold, or None with no source.
 
     Returns:
       {source, files: {path: text}, held: {path: text or None}, template, secrets: [name], repositories: {repo:
-      {workflow, variable, project, url, secrets: [name]}}, organization_secrets: {name: visibility}}.
+      {workflow, variable, project, url, secrets: [name], squash: {title, message, admin}}}, organization_secrets:
+      {name: visibility}}.
     """
     account = github["account"]
     source = model.get("files_from") or model.get("account")
@@ -135,12 +241,12 @@ def read(model, github, projects, kind):
         for p in paths:
             if p in _NOT_COPIED:
                 continue
-            out["files"][p] = read_file(origin, p, branch).replace(source, account)
+            out["files"][p] = _renamed(read_file(origin, p, branch), source, account)
             out["held"][p] = read_file(target, p) if present else None
     if TEMPLATE not in paths:
         return out
     out["template"] = read_file(origin, TEMPLATE, branch)
-    out["secrets"] = _secrets_of(out["template"])
+    out["secrets"] = secrets_of(out["template"])
     by_name = {p["name"]: p for p in projects if not p.get("template")}
     for r in sorted((github.get("labels") or {}).get("repositories") or {}):
         owner = _owner_of(r, github, kind)
@@ -151,10 +257,12 @@ def read(model, github, projects, kind):
             "variable": _variable(r),
             "project": project,
             "url": project_url(kind, account, number) if number != None else None,
-            "secrets": _repository_secrets(r),
+            "squash": _squash(r),
         }
-    if kind == "organization":
-        out["organization_secrets"] = _organization_secrets(account)
+    held = secrets_held(kind, account, sorted(out["repositories"]), out["secrets"])
+    for r, h in held["repositories"].items():
+        out["repositories"][r].update(h)
+    out["organization_secrets"] = held["organization_secrets"]
     return out
 
 # ── comparing ───────────────────────────────────────────────────────────────
@@ -178,7 +286,10 @@ def _record(kind, path, github, model, change = None, by_hand = False):
     }
 
 def compare(state, kind, account):
-    """One record for each file, workflow, variable and secret the account lacks, or holds differently."""
+    """One record for each thing participation needs that the account lacks, or holds differently.
+
+    The things are its files, and each participating repository's workflow, variable, squash-merge setting and secrets.
+    """
     out = []
     if state == None:
         return out
@@ -199,20 +310,27 @@ def compare(state, kind, account):
             have = {"name": VARIABLE, "value": held["variable"]} if held["variable"] != None else None
             want = {"name": VARIABLE, "value": held["url"], "project": held["project"]}
             out.append(_record("variable", r + "/" + VARIABLE, have, want, by_hand = held["project"] == None))
+        have = {"title": held["squash"]["title"], "message": held["squash"]["message"]}
+        if have != SQUASH:
+            out.append(_record("squash", r, have, dict(SQUASH), by_hand = not held["squash"]["admin"]))
     if kind == "organization":
         held = state["organization_secrets"]
         for name in state["secrets"]:
-            everywhere = state["repositories"] and all([name in h["secrets"] for h in state["repositories"].values()])
+            places = [s for _, s in bindings(state, kind, account, name)]
             want = {"name": name, "visibility": "all"}
-            if name in held and held[name] != "all":
+            if all([s == "held" for s in places]):
+                continue
+            if "unreadable" in places:
+                out.append(_record("secret", account + "/" + name, None, want, change = "unreadable"))
+            elif name in held:
                 out.append(_record("secret", account + "/" + name, {"name": name, "visibility": held[name]}, want))
-            elif name not in held and not everywhere:
+            else:
                 out.append(_record("secret", account + "/" + name, None, want))
         return out
-    for r in sorted(state["repositories"]):
-        for name in state["secrets"]:
-            if name not in state["repositories"][r]["secrets"]:
-                out.append(_record("secret", r + "/" + name, None, {"name": name}))
+    for name in state["secrets"]:
+        for path, s in bindings(state, kind, account, name):
+            if s != "held":
+                out.append(_record("secret", path, None, {"name": name}, change = "unreadable" if s == "unreadable" else None))
     return out
 
 # ── applying ────────────────────────────────────────────────────────────────
@@ -276,6 +394,24 @@ def _variables(c, records, done):
             rest("PATCH", "repos/" + repository + "/actions/variables/" + VARIABLE, {"name": VARIABLE, "value": value})
         done["variable " + r["path"]] = ("created" if r["change"] == "missing" else "changed", {"value": value})
 
+def _squash_merges(records, done):
+    """Each repository's squash-merge setting, set to the pull request's title and description, and read back.
+
+    A repository the token can't change, since the setting needs admin, is left to its admin, its record by hand.
+    """
+    for r in [r for r in records if r["kind"] == "squash"]:
+        if r["by_hand"]:
+            done["squash " + r["path"]] = ("by-hand", {"steps": [
+                "a repository admin sets " + r["path"] + "'s squash merges to the pull request's title and description",
+            ]})
+            continue
+        rest("PATCH", "repos/" + r["path"], {"squash_merge_commit_title": SQUASH["title"], "squash_merge_commit_message": SQUASH["message"]})
+        back = _squash(r["path"])
+        if {"title": back["title"], "message": back["message"]} != SQUASH:
+            fail(r["path"] + "'s squash-merge setting reads back as " + str(back["title"]) + " and " + str(back["message"]) +
+                 ", not " + SQUASH["title"] + " and " + SQUASH["message"])
+        done["squash " + r["path"]] = ("changed", {"value": dict(SQUASH)})
+
 def token_records(c, state, records):
     """A record for each secret --token sets that the account already holds: diff finds no difference in it, apply replaces it."""
     out = []
@@ -291,17 +427,17 @@ def token_records(c, state, records):
     return out
 
 def _secrets(c, records, done):
-    """Each secret the template signs in with: set from --token, or named as a step by hand."""
+    """Each secret the template signs in with, set from its source: --token's, or the one the model's token record names.
+
+    The preflight has refused an account whose token is not identified, so every secret a record names has a source;
+    one recorded as held needs no write, and the preflight has proved it held everywhere (#451).
+    """
     for r in [r for r in records if r["kind"] == "secret"]:
         name = r["model"]["name"]
         where = r["path"][:-len("/" + name)]
-        source = c["tokens"].get(name)
-        if source == None:
-            scope = ("--org " + where + " --visibility all") if c["kind"] == "organization" else ("--repo " + where)
-            command = "gh secret set " + name + " " + scope
-            done["secret " + r["path"]] = ("by-hand", {"steps": ["set the secret " + name + ", which the Triage workflow signs in " +
-                                                                 "with, from a source only you can read: " + command]})
-            continue
+        source = c["tokens"].get(name) or c["recorded"].get(name)
+        if source in [None, "held"]:
+            fail(r["path"] + " needs a write, and its token record names no source to write it from")
         if c["kind"] == "organization":
             set_secret(name, source, organization = where)
         else:
@@ -309,10 +445,14 @@ def _secrets(c, records, done):
         done["secret " + r["path"]] = ("created" if r["change"] == "missing" else "changed", {"fingerprint": fingerprint(source)})
 
 def apply(c, state, records, done):
-    """What apply writes beyond the model, in the order each needs the last: the files, the workflows, the variables, the secrets."""
+    """What apply writes beyond the model, in the order each needs the last.
+
+    The order is the files, the workflows, the variables, the squash-merge settings, the secrets.
+    """
     if state == None:
         return
     _files(c, state, records, done)
     _workflows(state, records, done)
     _variables(c, records, done)
+    _squash_merges(records, done)
     _secrets(c, records, done)

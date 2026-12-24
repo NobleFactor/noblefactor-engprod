@@ -10,13 +10,24 @@ name: CI
 # frontmatter is well formed against the standard this repository itself defines, that the prose is
 # not misspelled, and -- since #161 put star extensions in Home/ -- that the Starlark is well formed.
 # Since #268 the gates are the Makefile's targets: this workflow installs their tools and runs
-# `make check`, which runs every gate and then the tests under tests/, so a local run and CI are one
-# command. Each gate's reasons are written beside its target in the Makefile. Since #312 two jobs
-# beside it run the tests on macOS and Windows, as make test runs them there.
+# `make check`, which runs every gate and the tests under tests/ at once (#718), so a local run and CI are one
+# command. Each gate's reasons are written beside its target in the Makefile. Since #312 jobs beside
+# it run the tests on macOS and Windows, as make test runs them there, on macOS in two parts, each on a
+# Mac of its own (#718).
 #
 # The job name must stay `quality-gate`. Organization ruleset 12426847 requires that context on every
 # repository, so renaming it would leave a required check that never arrives -- which blocks every
 # pull request rather than none.
+#
+# The same holds for test-macos and the two test-windows legs: this repository's ruleset
+# "Cross-platform required checks" requires test-macos, test-windows (windows-11-arm) and
+# test-windows (windows-2025) since 2026-12-10. Renaming a job or changing a runner renames its
+# check, so change the ruleset with it.
+#
+# Two documents also name these checks: the PR script template, docs/guides/pr-script-template.md, which
+# names test-macos-part's two as well, and the control-plane design,
+# docs/architecture/workstation/1-control-plane.md. Whoever renames a check changes both in the same
+# pull request.
 
 on:
   push:
@@ -35,72 +46,50 @@ jobs:
     # not (5.2.21).
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      # Each tool is pinned: a gate whose tool changes under CI fails on someone else's commit. shfmt
-      # and buildifier are pinned to a release and its digest; upstream publishes no checksum file for
-      # shfmt, so its digest was computed from the release asset on 2026-09-06. codespell is pinned to
-      # a version through pipx. shellcheck comes from apt, as personal takes it, and so does tmux, for
-      # Start-Claude's test (#312). No zsh: Ubuntu ships none, so Declare-BashScript's test runs its zsh
-      # cases on the macOS job alone, and nothing here depends on Ubuntu's archive answering (#478).
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27"
+
+      # The gates' tools, shfmt, shellcheck, buildifier, codespell and PSScriptAnalyzer, and star, for the extension's
+      # tests, tests/Test-StarGitHub-1 to -6 (#436), each at the version .github/scripts/Install-CITools.sh pins (#712).
+      # That file holds every CI tool's pin, and the checks other repositories call run it too. jq and findutils come
+      # from apt, and so does tmux, for Start-Claude's test (#312). No zsh: Ubuntu ships none, so Declare-BashScript's
+      # test runs its zsh cases on the macOS job alone, and nothing here depends on Ubuntu's archive answering (#478).
       - name: Tools
-        env:
-          SHFMT_VERSION: v3.14.0
-          SHFMT_SHA256: fe42021c7272ef2d67ea36cbc3031683c625d0badec733ef3a57b567246a0b66
-          BUILDIFIER_VERSION: v8.5.1
-          BUILDIFIER_SHA256: 887377fc64d23a850f4d18a077b5db05b19913f4b99b270d193f3c7334b5a9a7
-          CODESPELL_VERSION: 2.4.3
         run: |
           set -euo pipefail
           sudo apt-get update -y
-          sudo apt-get install -y findutils jq shellcheck tmux
-          curl -sSfL -o shfmt \
-            "https://github.com/mvdan/sh/releases/download/${SHFMT_VERSION}/shfmt_${SHFMT_VERSION}_linux_amd64"
-          echo "${SHFMT_SHA256}  shfmt" | sha256sum --check --strict
-          curl -sSfL -o buildifier \
-            "https://github.com/bazelbuild/buildtools/releases/download/${BUILDIFIER_VERSION}/buildifier-linux-amd64"
-          echo "${BUILDIFIER_SHA256}  buildifier" | sha256sum --check --strict
-          chmod +x shfmt buildifier
-          mkdir -p "$HOME/.local/bin" && mv shfmt buildifier "$HOME/.local/bin/"
-          pipx install "codespell==${CODESPELL_VERSION}"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      # PowerShell's analyzer. The runner image ships pwsh, so only the module is installed, pinned
-      # to a version like the tools above. The Gallery publishes no digest, so the pin is the version
-      # alone.
-      - name: PSScriptAnalyzer
-        shell: pwsh
-        env:
-          PSSCRIPTANALYZER_VERSION: 1.25.0
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Install-Module PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION -Scope CurrentUser -Force
-
-      # star, for the extension's test, tests/Test-StarGitHub (#436): a pinned devlore release, as the tools above are
-      # pinned, installed by devlore-cli's install.sh at that release's tag, which verifies the archive against the
-      # release's checksums before it extracts anything. The release must carry devlore-cli#1215: before it, star wrote
-      # an empty list as null, and the test's cases on the report's home and the sweep's lists fail.
-      - name: star
-        env:
-          DEVLORE_VERSION: v0.1.0-dev.20261109005023
-        run: |
-          set -euo pipefail
-          curl -sSfL "https://raw.githubusercontent.com/NobleFactor/devlore-cli/${DEVLORE_VERSION}/install.sh" | bash
-          "$HOME/.local/bin/star" version --output value --silent
+          sudo apt-get install -y findutils jq tmux
+          ./.github/scripts/Install-CITools.sh shfmt shellcheck buildifier codespell psscriptanalyzer star
 
       - name: make check
         run: make check
 
-  # The tests on macOS, as make test runs them there (#312), with what the owner's Mac puts first on PATH:
-  # bash 5.3 and GNU getopt, which Declare-BashScript requires (#268, #290), GNU make, for .ONESHELL, and
-  # the GNU coreutils, diffutils, findutils, grep, sed and awk the scripts are run with there; and tmux, for
-  # Start-Claude's test. macOS ships bash 3.2, BSD getopt, make 3.81 and BSD tools, so Homebrew's go first
-  # on PATH. Homebrew's formulas are not pinned: they are whatever it installs on the day. macOS 26, on
-  # arm64, GitHub's newest (the owner, 2026-11-11, #480).
-  test-macos:
+  # The tests on macOS, those make test runs there (#312), on two Macs at once: each runs its share of the scripts
+  # under tests/, and the second, whose share is the shorter, the Go tests too (#718). Each runs its six scripts at
+  # once: at three, one for each processor, the last long one would run alone. Two Macs, not more: the Team plan
+  # runs five macOS jobs at a time for the whole organization. Each has what the owner's Mac puts first on PATH:
+  # bash 5.3 and GNU getopt, which Declare-BashScript requires (#268, #290), GNU make, for .ONESHELL, and the GNU
+  # coreutils, diffutils, findutils, grep, sed and awk the scripts are run with there; and tmux, for Start-Claude's
+  # test. macOS ships bash 3.2, BSD getopt, make 3.81 and BSD tools, so Homebrew's go first on PATH. Homebrew's
+  # formulas are not pinned: they are whatever it installs on the day. macOS 26, on arm64, GitHub's newest (the
+  # owner, 2026-11-11, #480). Neither part cancels the other when it fails.
+  test-macos-part:
+    name: test-macos-part (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        if: matrix.part == 2
+        with:
+          go-version: "1.27"
 
       - name: Tools
         run: |
@@ -115,20 +104,32 @@ jobs:
             done
           } >> "$GITHUB_PATH"
 
-      # star, for the extension's test, as the Linux job installs it: the same pinned release, by the same install.sh.
+      # star, for the extension's tests, as the Linux job installs it: the same pinned release, by the same script.
       - name: star
+        run: ./.github/scripts/Install-CITools.sh star
+
+      - name: make go-test
+        if: matrix.part == 2
+        run: make go-test
+
+      - name: Test-Here
+        run: ./bin/Test-Here --jobs 6 --share ${{ matrix.part }}/2
+
+  # The check the ruleset requires: it passes when both Macs passed, and fails when either failed or was canceled.
+  # always() runs it even then: GitHub skips a job whose needs failed, and counts a skipped check as passed.
+  test-macos:
+    needs: test-macos-part
+    if: always()
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Both parts passed
         env:
-          DEVLORE_VERSION: v0.1.0-dev.20261109005023
+          RESULT: ${{ needs.test-macos-part.result }}
         run: |
-          set -euo pipefail
-          curl -sSfL "https://raw.githubusercontent.com/NobleFactor/devlore-cli/${DEVLORE_VERSION}/install.sh" | bash
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/star" version --output value --silent
+          echo "The parts' result: ${RESULT}"
+          [[ "${RESULT}" == success ]]
 
-      - name: make test
-        run: make test
-
-  # The PowerShell tests on Windows, as make test runs them there (#312). The runner has pwsh and git and
+  # The PowerShell and Go tests on Windows, as make test runs them there (#312). The runner has pwsh and git and
   # no psmux, for which Test-StartClaude.ps1 stands in a tmux that refuses every command. Two legs (the
   # owner, 2026-11-11, #480): Windows 11 on arm64, and on amd64 Windows Server 2025, since GitHub hosts
   # Windows 11 on arm64 alone; neither leg cancels the other when it fails.
@@ -140,8 +141,49 @@ jobs:
         os: [windows-11-arm, windows-2025]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27"
+
+      - name: Go vet
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          go vet ./...
+
+      - name: Go tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          go test -v ./...
 
       - name: The PowerShell tests
         shell: pwsh
         run: ./bin/Test-Here.ps1
+
+  # spelling-check.yml, shell-lint.yml and powershell-lint.yml, the checks other repositories call, called here at
+  # this commit (#712), so that a change that would break a caller fails here first. Their checks are named after
+  # these jobs, spelling-check / Spelling and so on, and no ruleset requires them. The spelling inputs match the
+  # Makefile's spelling target: the files git tracks, less its exclusions, with no --check-hidden.
+  spelling-check:
+    uses: ./.github/workflows/spelling-check.yml
+    with:
+      check-hidden: false
+      exclude-file: .github/codespell-verbatim-lines
+      exclude: |
+        :!:*.svg
+        :!:*.wasm
+        :!:*.lock
+        :!:*.exe
+        :!:Home/common.*.*/.local/bin/*
+        :!:docs/plans/fix/234-prose-is-not-checked-for.md
+
+  shell-lint:
+    uses: ./.github/workflows/shell-lint.yml
+
+  powershell-lint:
+    uses: ./.github/workflows/powershell-lint.yml

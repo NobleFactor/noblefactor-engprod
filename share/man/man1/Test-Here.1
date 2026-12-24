@@ -1,16 +1,50 @@
 .\" SPDX-License-Identifier: Apache-2.0
 .\" Copyright (c) 2026 Noble Factor. All rights reserved.
-.TH TEST-HERE 1 "October 2026" "Noble Factor" "User Commands"
+.TH TEST-HERE 1 "December 2026" "Noble Factor" "User Commands"
 .SH NAME
-Test-Here \- run every test under tests/ that macOS and Linux run
+Test-Here \- run every test under tests/ that macOS and Linux run, as many at once as there are processors
 .SH SYNOPSIS
 .B Test-Here
 .RB [ \-h | \-\-help ]
+.RB [ \-j | \-\-jobs
+.IR count ]
+.RB [ \-s | \-\-share
+.IR part / parts ]
 .SH DESCRIPTION
 .B Test-Here
-runs, from the repository's root, every program under
+runs, from the repository's root, every file directly under
 .I tests/
 but the PowerShell ones, each as a program, and fails when any fails, naming each that did.
+A file that cannot run fails as well; a folder, such as a library the tests share, is not a test.
+It runs as many tests at once as
+.B \-\-jobs
+says, each with its standard input from
+.IR /dev/null .
+.PP
+Each test writes its output, standard output and standard error together, to a file of its own.
+When the test ends,
+.B Test-Here
+prints that file whole on standard output, then a line on standard error that says whether the test passed and how long it took.
+So the tests' output never mixes, and it comes in the order the tests end.
+.PP
+At the start,
+.B Test-Here
+names the folder where each test's output builds up, so that
+.B tail \-f
+can follow a test while it runs.
+Once a minute, it prints a line on standard error that says where the run stands: its time, how many tests are done,
+failed and waiting, and each test still running, with its time and how many cases it has reported.
+A case is a line of the test's output that begins with the test's name and a mark, \[u2714] or \[u2718], as the
+helper's
+.B success
+and
+.B error
+print them.
+.B make test
+and
+.B make check
+pass the tests' output and these lines on as they come.
+.PP
 It points XDG_DATA_HOME at this checkout's
 .I Home/common/.local/share
 so the tests review its Set-Environment, as on a CI runner that has deployed nothing.
@@ -21,22 +55,55 @@ runs it; on Windows the PowerShell tests are
 .TP
 .BR \-h ", " \-\-help
 Show this manual page and exit.
-.SH EXIT STATUS
 .TP
-.B 0
+\fB\-j\fR, \fB\-\-jobs\fR \fIcount\fR
+Run at most
+.I count
+tests at once; 1 runs them one at a time.
+The default is the number of processors online, as
+.B getconf _NPROCESSORS_ONLN
+gives it.
+.TP
+\fB\-s\fR, \fB\-\-share\fR \fIpart\fR/\fIparts\fR
+Run one share of the tests.
+Numbering the tests from 1 in name order, in the C locale, share \fIpart\fR/\fIparts\fR runs test \fIpart\fR and every
+\fIparts\fRth test after it: 1/2 runs tests 1, 3, 5 and so on, and 2/2 runs tests 2, 4, 6 and so on.
+The shares 1/\fIparts\fR to \fIparts\fR/\fIparts\fR together run every test once, a test added later included, so that
+several machines can divide the tests between them.
+.SH EXIT STATUS
+Each status is named as in sysexits.h, which \fBDeclare-BashScript\fR follows, or by the signal that stopped the run.
+.TP
+.BR "0 EX_OK" " (successful termination)"
 Every test passed.
 .TP
-.B 1
-A test failed; each that did is named.
+.BR "64 EX_USAGE" " (command line usage error)"
+An option or operand it does not take, a count that is not a whole number above 0, or a share whose part is not
+between 1 and its parts.
 .TP
-.B 64
-Usage error \- an argument it does not take.
+.BR "70 EX_SOFTWARE" " (internal software error)"
+A test failed, and each that did is named; or
+.B Test-Here
+found a fault in itself, and names it.
 .TP
-.B 72
-Critical file missing \- \fBDeclare-BashScript\fR is not in the repository's \fIHome/common/.local/bin\fR, or the repository's root cannot be entered.
+.BR "72 EX_OSFILE" " (critical OS file missing)"
+\fBDeclare-BashScript\fR is not in the repository's \fIHome/common/.local/bin\fR, or the repository's root cannot be
+entered.
+.TP
+.BR "129 SIGHUP" " (hangup), " "130 SIGINT" " (interrupt), " "143 SIGTERM" " (terminated)"
+A signal stopped the run, and the status is 128 plus its number.
+Each test still running is stopped, with every program it started, and what it wrote is printed.
+.TP
+.I Any other status
+A command that
+.B Test-Here
+runs failed with that status, and
+.B Test-Here
+names the command and its line.
 .SH EXAMPLES
 .nf
 bin/Test-Here
+bin/Test-Here \-\-jobs 1
+bin/Test-Here \-\-share 1/2
 make test
 .fi
 .SH SEE ALSO

@@ -1,1194 +1,180 @@
 ---
-title: PR Script Template
-description: The PR script Claude Code writes, in bash on Unix and PowerShell on Windows, from staging to cleanup
+title: "Pull request scripts and git deliver-pr"
+description: "What a worktree's pull request script does with git and gh, what git deliver-pr finish records after the merge, and the delivery rules"
 type: Process
-audience: Engineers, Claude Code
-status: Approved
+audience: Engineers, agents
+status: Draft
 created: 2026-03-16
-updated: 2026-11-15
+updated: 2026-12-23
 ---
 
-# PR Script Template
+<a id="pr-script-template"></a>
 
-Standard structure for the PR script that Claude Code generates, named for the worktree it serves and placed beside
-it: `~/Workspace/<org>/<worktree>.bash` on macOS and Linux and `<worktree>.ps1` on Windows, where `<worktree>` is
-the directory `git-open-branch` made, `<clone>.<issue>-<name>`. The script for
-`~/Workspace/NobleFactor/devlore-cli.1119-broker-specification` is
-`~/Workspace/NobleFactor/devlore-cli.1119-broker-specification.bash`; `ls ~/Workspace/NobleFactor` shows which
-worktree each script lands; and `git close-branch` removes the two together when the pull request merges. Ruled
-2026-10-21 (#366), retiring `go-<repo>` one level above the repository: a script named for the clone outlived every
-worktree it served, and the bare `go` belonged to whichever repository last used it. Each script is self-contained:
-stage, commit, push, create PR, verify CI, verify mergeability, squash merge, record its time and its steps, clean up.
+# Pull request scripts and `git deliver-pr`
 
-A script is read before it is overwritten, whatever it is called: its `cd` says which worktree it serves, and one
-whose `cd` names another worktree is the wrong file. Only a script that is not there is written from nothing.
+[Up: Engineering documentation](../index.md)
 
-On macOS and Linux the script is bash, [the template below](#template). On Windows it is PowerShell,
-`<worktree>.ps1`, [its own form](#on-windows-powershell). Bash PR scripts are not written on Windows (ruled
-2026-09-21). The owner runs the script: the agent writes it, shows it, and hands over one command, which for a
-PowerShell script is `& '<script>.ps1' -Verbose`, since what it is doing shows only on the verbose stream
-([rule 8](#on-windows-powershell) of its form).
+A pull request goes out from a short script written for its worktree and run by the Owner: `~/Workspace/<org>/<worktree>.bash` on macOS and Linux, or `<worktree>.ps1` on Windows, where `<worktree>` is `<clone>.<issue>-<name>`, the directory `git open-branch` made. The script runs `git` and `gh` itself. After the Owner merges the pull request in GitHub, `git deliver-pr finish --pr <number>` records the merge and closes the branch. Follow the [PR procedure](../engineering/procedures/pull-request.md) for authority, review, merge, disclosure, and completion.
 
----
+Git and GitHub do the rest: `git commit` runs the repository's hooks, `git push` refuses what it must, `gh pr checks --watch` waits for the checks, and GitHub's branch rules hold the merge until the required checks and reviews pass. Neither the script nor `git deliver-pr` repeats that work.
 
-## The pre-flight command is discovered, not remembered
+<a id="2-publish-the-plan"></a>
 
-The example below shows `.github/scripts/shell-lint.sh`, which is what the `personal` repository's
-workflow invokes. **Do not copy it.** Read `.github/workflows/*` in the repository you are working
-in and use what it actually runs:
+<a id="a-worktrees-first-script"></a>
 
-| Repository | CI entry point |
-| --- | --- |
-| `personal` | `.github/scripts/shell-lint.sh`, with `DECLARE_BASHSCRIPT_DIR` naming a directory that holds `Declare-BashScript` (a deployed `~/.local/bin` locally; CI checks out `noblefactor-engprod`) |
-| `devlore-cli` | `make vet-all`, `make lint-all`, `./build/star lint go ./...` |
-| `noblefactor-engprod` | `make check`: every gate, then the tests under `tests/`, which is what `ci.yaml` runs since #268 |
+<a id="2-a-worktrees-first-script"></a>
 
-Where a repository routes through a build tool, call the target rather than the underlying binary:
-the target is what CI runs and it carries the flags. Where CI uses a GitHub Action rather than a
-command — `codespell-project/actions-codespell`, say — run the CLI it wraps with the same
-arguments the workflow passes it.
+## 1. A worktree's first script
 
-Read the workflow each time rather than trusting this table. It went stale during the change that
-introduced it: `noblefactor-engprod` dropped its Go trees and re-based its gate on documents while this
-edit was in the working tree, turning a `go build` pre-flight into a command with nothing to
-build.
+For implementation, the first script opens the branch and publishes its plan:
 
-A command from a tool this organization builds — `writ`, `star` — is verified against develop and
-installed before it appears in a script or a message: [agent-rules.md](agent-rules.md), rule 1.
+1. `git open-branch <issue>` makes the worktree and its branch.
+2. It commits the plan, `docs/plans/<type>/<issue>-<name>.md`, and pushes the branch.
+3. It sets each served issue's Schedule row to `In progress`, with the branch, `https://github.com/<owner>/<repo>/tree/<branch>`, as its Worktree link. `finish` later finds the issues by that link.
+4. It links the plan with `star github plan link`, with paths relative to `docs/plans`.
 
-This step exists because a hand-rolled subset of the gate will differ from it eventually. On
-2026-08-30 a `personal` PR pre-flighted with `shellcheck` alone and failed CI on `shfmt`, after the
-issue, branch, commit and PR already existed. The remedy is not a longer checklist; it is to stop
-maintaining a second copy of the gate.
+For a [design schedule](../engineering/work-organization.md#design-schedules), publish the design, architecture decisions and roadmap for review and link their exact revisions from the design and roadmap issues. The [design-start rule](../engineering/process.md#prepare-and-review) describes this assignment. The same worktree, publication and Owner approval requirements apply.
 
----
+<a id="template"></a>
 
-## A worktree's first script
+<a id="3-template"></a>
 
-A worktree's first script opens the branch, commits the plan and pushes it, then records where each of its steps' work
-is: In progress, its row on its team's Schedule project linking the branch in its Worktree column
-([agent-rules.md](agent-rules.md), rule 19). The link waits for the push, since a link to a branch GitHub doesn't have
-leads nowhere. Like the merge script's schedule step, it finds each row by its issue and the project's title, and the
-fields and options by name, so no ID is pasted into a script and none goes stale (rule 13). Beside the rows, it links
-the plans: `star github plan link`, given each of the worktree's plans by its path relative to `docs/plans`, writes the
-`Plan and design documents` section of every issue they serve from every plan that serves it, and the script stops
-unless it exits 0 (#557). Its records say what it did to each issue; an issue refused, or a row the section drops, is a
-finding for the owner, and exits 0.
+## 2. What a pull request script does
 
-```bash
-# The schedule's helpers (agent-rules.md, rule 19). A step's row is found by its issue and its team's Schedule project,
-# by title, and the project's fields and options by name, so no ID is pasted into a script and none goes stale.
-repository=<owner>/<repo>
-schedule_project="Schedule: <team>"
+1. Writes everything it prints to `~/Workspace/<org>/scratch/<worktree>.log` as well as to the screen, and prints that path first, so that the Owner can follow the run from any terminal ([rule 14](#rules)).
+2. Fetches `origin/<target>` and merges it into the branch when the branch is behind, never rebasing: `git fetch origin <target>`, then `git merge --no-edit origin/<target>`.
+3. Stages the change by name, `git add -- <files>` and `git rm -- <files>`, never `git add -A`.
+4. Stops unless `git status --porcelain=v1 --untracked-files=all` lists exactly the expected changes, so the script commits nothing unreviewed and leaves nothing behind.
+5. Commits with `git commit --file=-` from a here-document, which runs the repository's hooks.
+6. Pushes the branch with `git push --set-upstream origin HEAD`.
+7. Opens the pull request with `gh pr create`, unless the branch already has an open one, which the push has just updated.
+8. Waits until GitHub shows the pushed commit as the pull request's head and lists every check CI runs on it, then waits for the checks with `gh pr checks --watch --fail-fast`, which returns when every check on the pull request has finished, or fails at the first one that fails. Watched any sooner, the checks can be the previous commit's, or none at all. GitHub lists a job that needs others, as this repository's `test-macos` needs the two Macs' parts, only once they have ended, so the script waits for that check, and watches, again.
 
-# step_row prints a step's row on the team's Schedule project, as {project, item, schedule, status, worktree}, or
-# nothing when the issue has no row there. fieldValueByName answers null for a field a project lacks, so every project
-# the issue is a row of can be read in the one query.
-step_row() {
-    gh api graphql -F n="$1" -f o="${repository%%/*}" -f r="${repository#*/}" -f query='query($o: String!, $r: String!,
-        $n: Int!) { repository(owner: $o, name: $r) { issue(number: $n) { projectItems(first: 20) { nodes { id
-        project { id title }
-        schedule: fieldValueByName(name: "Schedule") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
-        status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
-        worktree: fieldValueByName(name: "Worktree") { ... on ProjectV2ItemFieldTextValue { text } } } } } } }' |
-        jq -c --arg t "${schedule_project}" '.data.repository.issue.projectItems.nodes[] | select(.project.title == $t)
-            | {project: .project.id, item: .id, schedule: .schedule.name, status: .status.name, worktree: (.worktree.text // "")}'
-}
+Below a horizontal rule, the description says it was written with AI assistance and ends with the sign-off lines, as [rule 2](#rules) says. A `Closes #<n>` line names each issue the change completes, and GitHub closes those issues when the pull request merges into the default branch. Run again after a failure, the script skips the commit it already made and finishes the rest.
 
-# set_row sets a row's Status, by the option's name, and its Worktree, the project's fields found by name.
-set_row() {
-    local project="$1" item="$2" status="$3" link="$4" fields
-    fields="$(gh api graphql -f p="${project}" -f query='query($p: ID!) { node(id: $p) { ... on ProjectV2 { fields(first: 50) {
-        nodes { ... on ProjectV2FieldCommon { id name } ... on ProjectV2SingleSelectField { options { id name } } } } } } }' |
-        jq -c '[.data.node.fields.nodes[] | select(.name == "Status" or .name == "Worktree")] | INDEX(.name)')"
-    gh api graphql -f p="${project}" -f i="${item}" -f f="$(jq -r '.Status.id' <<<"${fields}")" \
-        -f o="$(jq -r --arg s "${status}" '.Status.options[] | select(.name == $s) | .id' <<<"${fields}")" \
-        -f query='mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue(input: {projectId: $p,
-        itemId: $i, fieldId: $f, value: {singleSelectOptionId: $o}}) { projectV2Item { id } } }' >/dev/null
-    gh api graphql -f p="${project}" -f i="${item}" -f f="$(jq -r '.Worktree.id' <<<"${fields}")" -f v="${link}" \
-        -f query='mutation($p: ID!, $i: ID!, $f: ID!, $v: String!) { updateProjectV2ItemFieldValue(input: {projectId: $p,
-        itemId: $i, fieldId: $f, value: {text: $v}}) { projectV2Item { id } } }' >/dev/null
-}
-
-# --- The steps: each one's row In progress, its Worktree linking the branch (rule 13; agent-rules.md, rule 19) ---
-#
-# After the push, since a link to a branch GitHub doesn't have leads nowhere. Guarded on what each row holds (ruled
-# 2026-11-13): it must be on a schedule, Open or In progress, and link no other branch; otherwise another worktree holds
-# the step, and the script stops, naming it. Each row is read back.
-steps=(<issue>)
-link="https://github.com/${repository}/tree/<branch>"
-for step in "${steps[@]}"; do
-    row="$(step_row "${step}")"
-    [[ -n "${row}" ]] || {
-        echo "#${step} has no row on ${schedule_project}"
-        exit 1
-    }
-    [[ -n "$(jq -r '.schedule // ""' <<<"${row}")" ]] || {
-        echo "#${step}'s row on ${schedule_project} names no schedule"
-        exit 1
-    }
-    case "$(jq -r '.status // ""' <<<"${row}")" in
-        Open | "In progress") ;;
-        *)
-            echo "#${step}'s row is $(jq -r '.status // "without a Status"' <<<"${row}"), not Open or In progress"
-            exit 1
-            ;;
-    esac
-    held="$(jq -r .worktree <<<"${row}")"
-    [[ -z "${held}" || "${held}" == "${link}" ]] || {
-        echo "#${step}'s row links ${held}: another worktree holds the step"
-        exit 1
-    }
-    set_row "$(jq -r .project <<<"${row}")" "$(jq -r .item <<<"${row}")" "In progress" "${link}"
-    after="$(step_row "${step}")"
-    [[ "$(jq -r '"\(.status) \(.worktree)"' <<<"${after}")" == "In progress ${link}" ]] || {
-        echo "#${step}'s row reads: $(jq -c 'del(.project, .item)' <<<"${after}")"
-        exit 1
-    }
-    echo "#${step}: $(jq -r '"\(.schedule), \(.status), \(.worktree)"' <<<"${after}")"
-done
-
-# --- The plans: each issue they serve links them in its Plan and design documents section (rule 13; #557) ---
-#
-# After the push, beside the steps' rows. Each plan is named by its path relative to docs/plans, and read from this
-# worktree, since it has not merged; the plans on the default branches of writ's layers that serve the same issues are
-# read with it. A refused issue or a dropped row is in the records and exits 0; any other exit is an error.
-plans=(<type>/<issue>-<name>.md)
-star github plan link "${plans[@]}" --silent --jq 'map({issue, action, reason, dropped})' || {
-    echo "star github plan link failed: the issues' Plan and design documents sections are not known to be written"
-    exit 1
-}
-```
-
----
-
-## Template
+This repository's `.pre-commit-config.yaml` runs the quick CI gates, `make frontmatter`, `make spelling`, and `make shell-lint`, so a commit that would fail them stops before anything is pushed. Git copies no hooks with a repository, so each clone installs them once with `pre-commit install --allow-missing-config`, and every worktree of that clone then runs them. No hook comes from a global setting: `pre-commit install` refuses while `core.hooksPath` is set.
 
 ```bash
 #!/usr/bin/env bash
+
+# <Nth> script for <worktree>, <date>. It commits <what>, pushes the branch, and opens the pull request.
+
 set -euo pipefail
 
-cd ~/Workspace/<org>/<clone>.<issue>-<name>
+readonly worktree='/Users/<you>/Workspace/<org>/<worktree>'
+readonly log='/Users/<you>/Workspace/<org>/scratch/<worktree>.log'
+readonly subject='<type>(<scope>): <summary>'
 
-# Stage specific files (never git add -A or git add .)
-git add \
-  path/to/file1 \
-  path/to/file2
+# The Owner can follow this run in any terminal: tail -f <the log's path>.
+exec > >(tee -a -- "${log}") 2>&1
+echo "$(date '+%Y-%m-%d %H:%M:%S %Z') Log: ${log}"
 
-# Nothing left behind: a tracked file still modified after staging is a change this PR silently
-# omits. gh prints "Warning: N uncommitted change" and carries on; the script must not.
-git diff --quiet || {
-  echo "unstaged changes remain; stage them by name or revert them:"
-  git status --short
-  exit 1
-}
+cd "${worktree}"
 
-# --- Pre-flight: the repository's own gate, not an approximation of it ---
-#
-# Run what CI runs. Passing here must mean passing there, which is only true if it is literally
-# the same command. Placed before the commit so a failure costs nothing -- no branch, no issue,
-# no PR to recover.
-#
-# set -euo pipefail aborts on a non-zero exit. Do not wrap this in an if.
-.github/scripts/shell-lint.sh
-
-# Commit
-git commit -m "$(cat <<'EOF'
-<type>(<scope>): <summary>
-
-<body>
-EOF
-)"
-
-# Pull before the merge: bring the branch current with the target by a merge commit (never a rebase),
-# so CI and the merge gate judge it against the target it will land on.
-git pull --no-rebase --no-edit origin <target>
-
-# Push branch
-git push -u origin <branch>
-
-# The description says AI assisted and ends with the two trailers (rule 2). The sign-off comes from git's
-# configuration, never typed. The merge step below writes everything above ## Time into the squash commit.
-# The description's form is kept in the account's pull request template, in its .github repository: NobleFactor's
-# since #431, David-Noble-at-work's since #441 (rule 2).
-description="$(cat <<'EOF'
-## Summary
-
-- **Change 1** — description
-- **Change 2** — description
-
-## Test plan
-
-- [x] Verified item
-- [ ] TODO item
-
-Written with AI assistance.
-EOF
-)"
-description+=$'\n\n'"Signed-off-by: $(git config user.name) <$(git config user.email)>"
-description+=$'\n'"Assisted-by: Claude Code"
-
-# Create PR
-gh pr create \
-  --title "<type>(<scope>): <summary>" \
-  --body "${description}"$'\n\n## Time\n\n_Filled by the merge step below._'
-
-# --- CI gate ---
-sleep 5
-pr_number=$(gh pr view --json number --jq '.number')
-
-if ! gh pr checks "${pr_number}" --watch; then
-    check_output=$(gh pr checks "${pr_number}" 2>&1 || true)
-    if [[ "${check_output}" == *"no checks reported"* ]]; then
-        echo "No CI checks configured, proceeding."
-    else
-        echo "CI checks failed:"
-        echo "${check_output}"
+if [[ "$(git log -1 --format=%s)" != "${subject}" ]]; then
+    git fetch origin <target>
+    git merge --no-edit origin/<target>
+    git add -- <files>
+    expected=$'M  <file>\nA  <file>'
+    if [[ "$(git status --porcelain=v1 --untracked-files=all)" != "${expected}" ]]; then
+        git status --short --untracked-files=all >&2
         exit 1
     fi
+
+    git commit --file=- <<EOF
+${subject}
+
+<What changed and why.>
+EOF
 fi
 
-# --- Merge gate ---
-merge_state=$(gh pr view "${pr_number}" --json mergeStateStatus --jq '.mergeStateStatus')
-case "${merge_state}" in
-    CLEAN|HAS_HOOKS|UNSTABLE|BLOCKED)
-        ;; # OK to merge (--admin bypasses BLOCKED)
-    DIRTY|BEHIND)
-        echo "PR is not mergeable (state: ${merge_state})."
-        if [[ "${merge_state}" == "DIRTY" ]]; then
-            echo "Merge conflicts detected — resolve before merging."
+git push --set-upstream origin HEAD
+
+if [[ -z "$(gh pr list --head "$(git branch --show-current)" --state open --json number --jq '.[].number')" ]]; then
+    gh pr create --base <target> --title "${subject}" --body-file - <<'EOF'
+<Summary and test plan.>
+
+---
+
+Written with AI assistance.
+
+Signed-off-by: <name> <<email>>
+Assisted-by: <host> (<model ID>)
+EOF
+fi
+
+# watch_checks waits until the pull request's head is the pushed commit and every check named is listed for it, so that
+# the watch follows this commit's checks: GitHub takes a few seconds to show a push.
+head="$(git rev-parse HEAD)"
+function watch_checks {
+    local checks="$1" i
+    for ((i = 0; i < 60; i++)); do
+        if [[ "$(gh pr view --json headRefOid,statusCheckRollup \
+            --jq ".headRefOid == \"${head}\" and (${checks} - [.statusCheckRollup[].name] | length) == 0")" == true ]]; then
+            gh pr checks --watch --fail-fast
+            return
         fi
-        exit 1
-        ;;
-    *)
-        echo "Unknown merge state: ${merge_state} — check PR manually."
-        exit 1
-        ;;
-esac
-
-# Squash merge -- and nothing else on this line.
-#
-# Always --squash. Never --delete-branch: it deletes the LOCAL branch first, which fails when a
-# linked worktree holds the branch (the normal case under git-open-branch), gh exits non-zero, and
-# set -e ends the script here -- after the merge has already landed, before any cleanup has run.
-# Deletion belongs to git close-branch below, which deletes the remote first so a failure leaves
-# both halves intact.
-#
-# The squash commit's message is the pull request's title and its description up to ## Time, so the two
-# trailers end it and land on the target (rule 2). GitHub's own composition is not used: it is a repository
-# setting, and it is made from the branch's commits, which carry no trailer. The message goes through a file,
-# and the span step below reuses that file; the one trap removes it.
-message_file=$(mktemp)
-trap 'rm "${message_file}"' EXIT
-gh pr view "${pr_number}" --json body --jq .body | sed '/^## Time$/,$d' > "${message_file}"
-gh pr merge "${pr_number}" --squash --admin \
-  --subject "$(gh pr view "${pr_number}" --json title --jq .title) (#${pr_number})" \
-  --body-file "${message_file}"
-
-# --- The span: every pull request records its time (rule 11) ---
-#
-# Three markers from GitHub's own timestamps, elapsed hours to one decimal, appended to the PR body and
-# verified. AFTER the merge, not before: mergedAt does not exist until the merge lands. Carried verbatim
-# here until `star github pr span` exists (noblefactor-ops#188); then this block is one call to it.
-span=$(gh pr view "${pr_number}" --json createdAt,mergedAt,commits --jq '
-  (.commits[0].committedDate) as $opened | .createdAt as $submitted | .mergedAt as $merged |
-  def hrs(a; b): (((b | fromdate) - (a | fromdate)) / 3600 * 10 | round) / 10;
-  "## Time\n\n| Marker | UTC | Elapsed |\n| --- | --- | --- |\n" +
-  "| opened (first commit) | \($opened) | — |\n" +
-  "| submitted (PR opened) | \($submitted) | \(hrs($opened; $submitted)) h after opened |\n" +
-  "| merged | \($merged) | \(hrs($submitted; $merged)) h after submitted; \(hrs($opened; $merged)) h in all |\n" +
-  "\nComputed by the algorithm of noblefactor-ops#188 at merge."')
-body=$(gh pr view "${pr_number}" --json body --jq .body | sed '/^## Time$/,$d')
-# Through the REST API, not `gh pr edit`: on gh 2.46.0 that command dies on GitHub's Projects (classic)
-# deprecation (repository.pullRequest.projectCards) -- personal#221's run stopped after its merge with
-# no Time section and no cleanup. The Windows form has always written the body this way.
-printf '%s\n%s\n' "${body}" "${span}" > "${message_file}"
-gh api -X PATCH "repos/<owner>/<repo>/pulls/${pr_number}" -F "body=@${message_file}" --jq .number >/dev/null
-gh pr view "${pr_number}" --json body --jq .body | grep -q '^## Time' || {
-    echo "the PR body carries no ## Time section"
+        sleep 5
+    done
+    echo 'GitHub has not shown the pushed commit and its checks after five minutes.' >&2
     exit 1
 }
-printf '%s\n' "${span}"
-
-# The schedule's helpers (agent-rules.md, rule 19). A step's row is found by its issue and its team's Schedule project,
-# by title, and the project's fields and options by name, so no ID is pasted into a script and none goes stale.
-repository=<owner>/<repo>
-schedule_project="Schedule: <team>"
-
-# step_row prints a step's row on the team's Schedule project, as {project, item, schedule, status, worktree}, or
-# nothing when the issue has no row there. fieldValueByName answers null for a field a project lacks, so every project
-# the issue is a row of can be read in the one query.
-step_row() {
-    gh api graphql -F n="$1" -f o="${repository%%/*}" -f r="${repository#*/}" -f query='query($o: String!, $r: String!,
-        $n: Int!) { repository(owner: $o, name: $r) { issue(number: $n) { projectItems(first: 20) { nodes { id
-        project { id title }
-        schedule: fieldValueByName(name: "Schedule") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
-        status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
-        worktree: fieldValueByName(name: "Worktree") { ... on ProjectV2ItemFieldTextValue { text } } } } } } }' |
-        jq -c --arg t "${schedule_project}" '.data.repository.issue.projectItems.nodes[] | select(.project.title == $t)
-            | {project: .project.id, item: .id, schedule: .schedule.name, status: .status.name, worktree: (.worktree.text // "")}'
-}
-
-# set_row sets a row's Status, by the option's name, and its Worktree, the project's fields found by name.
-set_row() {
-    local project="$1" item="$2" status="$3" link="$4" fields
-    fields="$(gh api graphql -f p="${project}" -f query='query($p: ID!) { node(id: $p) { ... on ProjectV2 { fields(first: 50) {
-        nodes { ... on ProjectV2FieldCommon { id name } ... on ProjectV2SingleSelectField { options { id name } } } } } } }' |
-        jq -c '[.data.node.fields.nodes[] | select(.name == "Status" or .name == "Worktree")] | INDEX(.name)')"
-    gh api graphql -f p="${project}" -f i="${item}" -f f="$(jq -r '.Status.id' <<<"${fields}")" \
-        -f o="$(jq -r --arg s "${status}" '.Status.options[] | select(.name == $s) | .id' <<<"${fields}")" \
-        -f query='mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue(input: {projectId: $p,
-        itemId: $i, fieldId: $f, value: {singleSelectOptionId: $o}}) { projectV2Item { id } } }' >/dev/null
-    gh api graphql -f p="${project}" -f i="${item}" -f f="$(jq -r '.Worktree.id' <<<"${fields}")" -f v="${link}" \
-        -f query='mutation($p: ID!, $i: ID!, $f: ID!, $v: String!) { updateProjectV2ItemFieldValue(input: {projectId: $p,
-        itemId: $i, fieldId: $f, value: {text: $v}}) { projectV2Item { id } } }' >/dev/null
-}
-
-# --- The steps: each one's issue records the merge, and its row closes (rule 13; agent-rules.md, rule 19) ---
-#
-# AFTER the merge and its span, since the records name the squash commit. Guarded on what each record holds (ruled
-# 2026-11-13): the step's row must link this branch, or this pull request when the script runs again; otherwise the
-# step has moved to another worktree, and the script stops. The issue's comment is posted once, and the issue closed
-# only while it is open. Each record is read back. A step that moves to another worktree, or closes without a merge,
-# is recorded by this script before git close-branch, its row linking where the work went. Leave the step out only
-# when the pull request lands no step.
-steps=(<issue>)
-link="https://github.com/${repository}/tree/<branch>"
-pr_url="https://github.com/${repository}/pull/${pr_number}"
-merged=$(gh pr view "${pr_number}" --repo "${repository}" --json mergeCommit,mergedAt --jq '"\(.mergeCommit.oid[0:7]) \(.mergedAt[0:10])"')
-for step in "${steps[@]}"; do
-    row="$(step_row "${step}")"
-    [[ -n "${row}" ]] || {
-        echo "#${step} has no row on ${schedule_project}"
-        exit 1
-    }
-    held="$(jq -r .worktree <<<"${row}")"
-    [[ "${held}" == "${link}" || "${held}" == "${pr_url}" ]] || {
-        echo "#${step}'s row links ${held:-nothing}, not ${link} or ${pr_url}: the step has moved"
-        exit 1
-    }
-    record="Merged in #${pr_number} as \`${merged% *}\` on ${merged#* } (UTC)."
-    gh api "repos/${repository}/issues/${step}/comments" --paginate --jq '.[].body' | grep -qxF -- "${record}" ||
-        gh issue comment "${step}" --repo "${repository}" --body "${record}" >/dev/null
-    [[ "$(gh issue view "${step}" --repo "${repository}" --json state --jq .state)" == CLOSED ]] ||
-        gh issue close "${step}" --repo "${repository}" --reason completed >/dev/null
-    set_row "$(jq -r .project <<<"${row}")" "$(jq -r .item <<<"${row}")" Closed "${pr_url}"
-    after="$(step_row "${step}")"
-    if ! gh api "repos/${repository}/issues/${step}/comments" --paginate --jq '.[].body' | grep -qxF -- "${record}" ||
-        [[ "$(gh issue view "${step}" --repo "${repository}" --json state --jq .state)" != CLOSED ]] ||
-        [[ "$(jq -r '"\(.status) \(.worktree)"' <<<"${after}")" != "Closed ${pr_url}" ]]; then
-        echo "#${step} does not read back as merged: its row reads $(jq -c 'del(.project, .item)' <<<"${after}")"
-        exit 1
-    fi
-    echo "#${step}: closed, its comment posted, its row $(jq -r '"\(.status), \(.worktree)"' <<<"${after}")"
-done
-
-# Clean up (works from both worktrees and regular branches)
-git close-branch
-
-# close-branch removed the worktree this script was standing in, and this script with it. Anything that runs
-# after it must first step back to the main clone, or it runs from a deleted directory and exits 128; bash
-# keeps reading the unlinked file, so nothing below is lost.
-cd ~/Workspace/<org>/<clone>
-
-# Pull after the merge, to confirm: git close-branch syncs the main clone -- the layer writ deploys from -- to
-# the target itself, and exits 75 when it cannot (#306), so this pull finds it current. Never fetch into the
-# target branch here: the main clone has it checked out, and git refuses.
-git pull --ff-only origin <target>
-git log --oneline -1
-
-# The commit that landed carries both trailers (rule 2), or the script says so and fails.
-landed=$(git log --max-count=1 --format=%B)
-
-if ! grep --quiet '^Signed-off-by: ' <<<"${landed}" || ! grep --quiet '^Assisted-by: ' <<<"${landed}"; then
-    echo "the squash commit on <target> lacks Signed-off-by or Assisted-by"
-    exit 1
-fi
-
-git status --short
-
-# --- The end-of-PR report, when one is asked for (rule 9) ---
-#
-# Not automatic: ruled 2026-09-12 (development-process.md), retiring the standing rule of 2026-09-04.
-# When the owner asks for it, scope it to what the pull request served with --filter on its epic, feature or
-# schedule (#379, ruled 2026-11-08); --silent, not 2>/dev/null.
-# star github schedule report --silent --output table --filter epic=<owner>/<repo>#<n> --jq 'map({issue, type, state, title})'
+watch_checks '[<checks>]'
+watch_checks '[<checks that need others>]'
 ```
 
----
+Replace `<checks>` with the names of the checks that start with the push, as JSON strings, and `<checks that need others>` with those whose jobs wait for others, or leave its line out where there are none. In this repository they are `"quality-gate","test-macos-part (1)","test-macos-part (2)","test-windows (windows-11-arm)","test-windows (windows-2025)"`, and `"test-macos"`.
 
-## Rules
+<a id="what-finish-does"></a>
 
-1. **Stage by name.** Never `git add -A` or `git add .`.
-2. **Every pull request is signed off and discloses AI; AI is never credited.** The description says AI assisted
-   and ends with two trailers, `Signed-off-by: <name> <email>` from git's configuration and
-   `Assisted-by: Claude Code`, as devlore-cli's and devlore-registry's CONTRIBUTING.md require. The merge step
-   writes the description, up to `## Time`, into the squash commit, and the script checks that the commit that
-   landed carries both. Commits on the branch carry no trailer. No `Co-Authored-By` line, no Generated-by footer,
-   no `Claude-Session:` link. Ruled 2026-10-03 (#254): "I want the prs, not the commits to carry these messages."
-   Ruled 2026-11-03: the description's form is to be kept in the account's pull request template, stored in its
-   `.github` repository with the account's other file templates
-   ([section 6](../architecture/issue-data-model/6-the-asset-and-its-sync.md#one-model-per-account) of the issue data
-   model design). Each account's is its `.github` repository's `.github/pull_request_template.md`, since 2026-11-09:
-   NobleFactor's with #431, and David-Noble-at-work's with #441, which stands in for David-Noble-at-work/personal#311.
-3. **HEREDOC for messages.** Both commit messages and PR bodies use `cat <<'EOF'` for safe formatting.
-4. **CI gate is tolerant.** Repos with no required checks proceed; real failures abort.
-5. **Merge gate before merge.** Check `mergeStateStatus` to catch conflicts, blocks, or staleness before attempting
-   `gh pr merge`.
-6. **`git close-branch` for cleanup.** Handles both worktree and regular-branch scenarios.
-   It also **removes the worktree the script is standing in**, so nothing after it may assume `cwd`
-   survives: `cd` to the main clone first. Observed as a spurious exit 128 after a successful merge
-   on devlore-cli#811. It **removes the script itself**, `<worktree>.bash` or `.ps1` beside the worktree
-   (#366); bash reads on from the unlinked file and PowerShell parsed the file before running it, so the
-   lines after it still run. Then it **syncs the main clone** to the target branch, whatever it had checked
-   out, prints what it had and the commit it is at now, and exits 75 when the sync cannot happen (#306).
-7. **One PR at a time.** Merge and clean up before starting the next branch.
-8. **Always `--squash`, never `--delete-branch`.** The merge command carries `--squash` and no other
-   deletion flag. `--delete-branch` deletes the local branch first, which fails when a linked
-   worktree holds it, and under `set -e` that aborts the script after the merge and before cleanup.
-   `git close-branch` deletes in the order that survives a failure: remote, then worktree, then local,
-   then the script. Then it syncs the main clone itself (rules 6 and 12).
-9. **The epic report ends a pull request when one is asked for.** Table form, all states, scoped to the
-   epic, feature or thread the pull request served, printed last, after cleanup, so the reader sees the
-   state the merge produced. Not automatic: ruled 2026-09-12 in `development-process.md`, which retired
-   the standing rule of 2026-09-04 that every pull request print one.
+## 3. What `git deliver-pr finish` does
 
-10. **Nothing left behind.** After `git add` by name, `git diff --quiet` must pass. A modified tracked
-    file the script did not stage is a change the PR silently omits; #161 merged without the rule
-    above for exactly this reason.
+After the Owner merges, the Owner runs `git deliver-pr finish --pr <number>` from the clone's main worktree, `~/Workspace/<org>/<clone>`, since it removes the topic worktree. It keeps no state of its own: each step asks git or GitHub where things stand, so running it again completes what an interrupted run left.
 
-11. **Every pull request records its time.** A `## Time` section in the pull request's own body, written by
-    the merge step from GitHub's own timestamps and verified there: `opened` (the branch's first commit),
-    `submitted` (the pull request's creation), `merged`, and the elapsed hours between them to one decimal.
-    Ruled 2026-09-08. One algorithm for every pull request -- a number computed differently each time is
-    noise, and the value is in the series. It measures how long the work was **open**, review gaps and nights
-    included; it is not effort and must not be read as one. Where a coding agent estimates active time from
-    its own session transcript, that estimate goes in the agent's end-of-PR message, labeled an estimate, and
-    never into the pull request as fact.
+It checks everything its steps need before the first of them. When a check fails, it lists everything that stands in the way, each with what to do about it, and stops with nothing changed: one round of fixes is enough. It makes these checks at once:
 
-12. **Pull before and after the merge.** Ruled 2026-09-24. Before the push, the branch takes the target by
-    a merge commit (`git pull --no-rebase`), so what CI passes is what merges. After the merge, `git
-    close-branch` syncs the main clone to the target, the squash commit with it, and exits 75 when it cannot
-    (#306); the script's `git pull --ff-only` then confirms it, finding the clone current. Every script
-    written on 2026-09-24 had to add both pulls by hand; the template owes them.
+- **The sign-in** has every permission the steps need, as `star github access check` finds ([ACCESS-010](../architecture/issue-data-model/4-storage-and-reach.decisions.md#access-010)).
+- **The merge:** `gh pr view` reports the pull request merged, and the merged commit, once `<target>` is fetched, ends with the `Signed-off-by:` and `Assisted-by:` lines, as `git interpret-trailers --parse --no-divider` reads them. A squash merge in GitHub can add a paragraph of `Co-authored-by:` lines below them, with or without a line of dashes above it, and `finish` reads the lines above that paragraph.
+- **The schedule:** GitHub lets the sign-in change each project and issue whose Schedule row the merge is recorded on, and the project has the Status to set.
+- **The branch on origin,** when it is there, is still at the merged head, and origin takes the push that deletes it, which `git push --dry-run` asks.
+- **The branch here:** `git close-branch --dry-run` would remove its worktree and the local branch, and bring the main worktree up to date. A changed or untracked file in the worktree, a commit made after the merge, a `<target>` that can't fast-forward, or a file in the main worktree that the update would overwrite stops `finish` here.
 
-13. **Every pull request records its steps as it lands.** Ruled 2026-10-25 (#401), and brought to the Schedule
-    project on 2026-11-13 (#450). After the merge and its span, the script records each step it lands: a comment on the
-    step's issue naming the pull request and its squash commit, the issue closed, and the step's row on its team's
-    Schedule project set Closed, its Worktree linking the pull request. A worktree's first script, once its branch is
-    pushed, sets each of its steps' rows In progress with the branch's link
-    ([§ A worktree's first script](#a-worktrees-first-script)), and runs `star github plan link` for the worktree's
-    plans, each by its path relative to `docs/plans`, which writes the `Plan and design documents` section of every
-    issue they serve from the plans, stopping unless it exits 0 (#557). Each row is found by its issue and the
-    project's title, and the fields and options by name, so no ID is pasted in. Ruled 2026-11-13: each record is
-    guarded on what it holds just before it is written. The first script writes only to a row that is on a schedule,
-    Open or In progress, and links no other branch; the merge script writes only to a row that links its branch, or its
-    pull request when it runs again; the comment is posted once, and the issue closed only while it is open. Each
-    record is read back. A merge that leaves its steps reading In progress keeps the owner in the dark on progress, and
-    every session that reads the schedule with them, this one too once its context is compacted
-    ([agent-rules.md](agent-rules.md), rule 19). #396 merged that way: its lanes on #301 kept reading "in progress" in a
-    worktree `git close-branch` had removed.
+Then it takes these steps, in order:
 
----
+1. Writes the `## Time` table, computed from the pull request's timestamps, as one comment on it between `<!-- pr-script:time:begin -->` and `<!-- pr-script:time:end -->`. A later run edits that comment, or leaves an identical one alone. The description is never edited.
+2. Finds the rows whose Worktree link is the branch or the pull request, on the owner's projects titled `Schedule: …`, or on the one project `--schedule-project <title>` names. On each row's issue it posts ``Merged in #<n> as `<sha>` on <date> (UTC).`` once, naming the pull request `<owner>/<repo>#<n>` on an issue in another repository. It sets the row's Status to `Closed` or `In progress`, as GitHub reports the issue, and its Worktree link to the pull request. When no row links the branch, it says so and records no issue.
+3. Deletes the branch on origin, when it is there, with `git push --force-with-lease=refs/heads/<branch>:<head>`, only while it points at the merged head. It stops when the branch has moved.
+4. Runs `git close-branch --local-only --branch <branch> --target <target>` from the main worktree when the local branch exists. That removes the worktree and the local branch, and brings the main worktree up to date with `<target>`. Exit 75, `EX_TEMPFAIL`, means it could not, though its check had passed; fix the main worktree and run `finish` again.
 
-## On Windows: PowerShell
+`git deliver-pr` never merges and never prints a merge command.
 
-On Windows the PR script is `<worktree>.ps1`, beside the worktree, PowerShell 7, written to the
-[PowerShell style guide](powershell-style-guidelines.md), every section of it: shebang, header, help, `#Requires`,
-`[CmdletBinding()]` and `param()`, the caller's error action noted and `$ErrorActionPreference = 'Stop'` set, the
-constants, a helpers region, then the main operation inside `try` and `catch`. It does what the bash template does, in
-the same order. The rules above hold; these are the ones PowerShell changes.
+<a id="rules"></a>
 
-1. **Every native command runs through `Invoke-Native`.** `$ErrorActionPreference = 'Stop'` doesn't cover a native
-   command's exit code, and there is no `set -e`. `Invoke-Native` runs `git`, `gh` and `star` through .NET's `Process`,
-   each argument passed as one and what the program writes read as UTF-8, as the style guide's § 7 asks of a script that
-   reads a native program's output. What the program writes to standard error goes to the verbose stream, and a non-zero
-   exit is a refusal unless the call allows it. Its argument list comes last, so that a long one breaks after a comma.
-2. **Errors are the style guide's § 7.** The script notes its caller's error action, sets `Stop`, and runs its work in
-   `try`. The `catch` puts the caller's error action back, reports the error with `$PSCmdlet.WriteError` and exits 1.
-   The `finally` removes the files the run made and returns the caller to the directory they ran it from (§ 8). Each
-   refusal is an error record of the script's own, with an id and a category, made by `ConvertTo-Refusal` and thrown
-   inside the work: never a thrown string, never `$PSCmdlet.ThrowTerminatingError`.
-3. **What it is doing goes to the verbose stream; its result is objects.** `Write-Verbose` says what the script is
-   doing, and each step it records and the pull request it merged are output objects. Nothing goes to the host or the
-   information stream, and the script sets no preference but `$ErrorActionPreference`.
-4. **Bodies are single-quoted here-strings.** The PR body and the jq program are `@'...'@`, so PowerShell expands
-   nothing in them. The body goes to `gh` through a file, `--body-file`.
-5. **The `## Time` section is written through a file,** `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F
-   body=@<file>`, as every Windows PR script has done. PowerShell has no `printf ... | --body-file -` idiom worth
-   copying, and a file keeps the body byte-for-byte.
-6. **Clean-up runs from the main clone.** `Set-Location` to it before `git close-branch`, because Windows won't
-   delete a directory that is a process's current directory. `git close-branch` also removes this script, which
-   PowerShell parsed in full before running, so the lines after it still run. Then `git pull --ff-only`, which
-   confirms the sync `git close-branch` made of the main clone (rule 12).
-7. **No PATH changes.** The script runs from a pwsh whose `git` is `Git\cmd\git.exe`, Git for Windows' launcher, which
-   gives git's children the `sh` and `bash` they need without putting them on PATH. From a pwsh started by Git Bash,
-   `git` resolves to the raw `Git\clangarm64\bin\git.exe`, and an HTTPS push, a credential helper or `git
-   close-branch` exits 128 with no message. The fix is where the script runs, never a PATH line in it.
-8. **The owner runs it with `-Verbose`.** The command handed over is
-   `! & 'C:/Users/<you>/Workspace/<org>/<clone>.<n>-<name>.ps1' -Verbose`, the script's full path in single quotes
-   with forward slashes. What the script is doing shows only on the verbose stream (rule 3), so without `-Verbose` a
-   run says nothing until it ends.
+<a id="4-rules"></a>
 
-```powershell
-#!/usr/bin/env pwsh
-# SPDX-License-Identifier: Apache-2.0
-# Copyright (c) 2026 Noble Factor. All rights reserved.
+## 4. Delivery rules
 
-<#
-.SYNOPSIS
-    PR script for <owner>/<repo>, issue #<n>.
+The rule numbers are stable references used across the handbook and plans.
 
-.DESCRIPTION
-    Opens the pull request for <branch>, waits for CI, checks the merge state,
-    squash-merges, records the pull request's time span and the steps it lands, and closes the branch. Every commit is
-    made and pushed; there is nothing to stage. What it is doing goes to the verbose stream: run it with -Verbose to see
-    it.
+1. **Commit only what was reviewed.** Stage changes by name, and stop unless `git status` lists exactly them.
+2. **Disclose assistance and sign off.** Follow the [PR disclosure requirements](../engineering/procedures/pull-request.md#review-boundary). Below a horizontal rule, `---`, the description says `Written with AI assistance.`, outside code blocks, and ends with `Signed-off-by:` for the person accountable and `Assisted-by: <host> (<model ID>)`, as the [shared agent rules](../../Home/common/.config/agents/AGENTS.md) say. Branch commits carry neither line. We add both lines to the commit message when we complete the merge, whatever the merge type, and `finish` checks that the merged commit ends with them, above any `Co-authored-by:` lines GitHub adds when it squashes.
+3. **Pass text through files.** Commit messages and descriptions go through here-documents or files, `git commit --file=-` and `gh pr create --body-file -`, never through interpolated arguments.
+4. **Wait for every check, and let GitHub hold the merge.** The script waits until GitHub lists the checks for the pushed commit, then waits with `gh pr checks --watch --fail-fast` and fails when a check fails. GitHub's branch rules hold the merge until the checks and reviews they require pass.
+5. **Stop at the open pull request.** Once the checks pass, the script stops for the Owner's review and merge in GitHub. A pull request waiting only for that review can be reported ready for it. Administrative bypass needs separate explicit approval from the Owner.
+6. **Delete the remote branch with a lease.** `finish` deletes origin's branch only while it points at the merged head, and leaves the local cleanup to `git close-branch` in the main worktree.
+7. **Respect the worktree boundary.** One active pull request belongs to a worktree. Never touch another worker's worktree or pull request.
+8. **Keep merge with the Owner.** Only the Owner merges in GitHub, and `finish` runs only after that merge lands.
+9. **Provide a report when asked.** An end-of-PR schedule report is printed only when requested and scoped to the served work.
+10. **Leave nothing overlooked.** The status check of rule 1 counts unstaged and untracked files too, so the script stops when anything else is changed.
+11. **Record time in a command-owned PR comment.** `finish` writes `## Time` as one marked comment and never edits the description.
+12. **Integrate by merge, never rebase.** Merge `origin/<target>` into the branch before staging. GitHub reports a conflict, and its branch rules can require an up-to-date branch.
+13. **Record progress as it happens.** Link the plan after pushing the branch, and let `finish` record the merge on each issue whose Schedule row links the branch.
+14. **Let the Owner follow every run.** The script adds everything it prints to its log and prints the log's path first. An agent's host can move a long run to the background, and from then on the run's output and its result reach the agent alone. The agent says so at once and gives the Owner the command that follows the log: `tail -f <log>`, or `Get-Content <log> -Wait` in PowerShell. When the run ends, the agent reports its result.
 
-.OUTPUTS
-    PSCustomObject: each step it records, its issue closed and its row Closed; then the pull request merged, its
-    number, link and squash commit.
+<a id="on-windows-powershell"></a>
 
-.EXAMPLE
-    & 'C:/Users/<you>/Workspace/<org>/<clone>.<n>-<name>.ps1' -Verbose
-#>
+<a id="5-on-windows-powershell"></a>
 
-#Requires -Version 7.0
+## 5. On Windows
 
-[CmdletBinding()]
-param()
-
-$callerErrorAction = $ErrorActionPreference
-$ErrorActionPreference = 'Stop'
-
-$branch = '<branch>'
-$repository = '<owner>/<repo>'
-$worktree = Join-Path -Path $HOME -ChildPath 'Workspace' -AdditionalChildPath '<org>',
-    '<clone>.<n>-<name>'
-$mainClone = Join-Path -Path $HOME -ChildPath 'Workspace' -AdditionalChildPath '<org>', '<clone>'
-$scheduleProject = 'Schedule: <team>'
-
-# The pull request's body and squash message go to gh through files, made and removed within the run.
-$bodyFile = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath 'pr-<n>-body.md'
-$squashFile = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath 'pr-<n>-squash.md'
-
-###########
-# Helper functions
-###########
-
-# Get-StepRow gets a step's row on the team's Schedule project, found by its issue and the project's title.
-#
-# fieldValueByName answers null for a field a project lacks, so every project the issue is a row of can be read in the
-# one query.
-#
-# Parameters:
-#   - `Issue`: The step's issue number, in $repository.
-#
-# Returns:
-#   - PSCustomObject: the row's `Project`, `Item`, `Schedule`, `Status` and `Worktree`; $null when the issue has no
-#     row on $scheduleProject.
-function Get-StepRow {
-    [CmdletBinding()]
-    [OutputType([PSCustomObject])]
-    param(
-        [Parameter(Mandatory)]
-        [Int32]
-        $Issue
-    )
-
-    $owner, $name = $repository -split '/', 2
-    $query = @'
-query($o: String!, $r: String!, $n: Int!) { repository(owner: $o, name: $r) { issue(number: $n) {
-projectItems(first: 20) { nodes { id project { id title }
-schedule: fieldValueByName(name: "Schedule") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
-status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
-worktree: fieldValueByName(name: "Worktree") { ... on ProjectV2ItemFieldTextValue { text } } } } } } }
-'@
-    $answer = Invoke-Native -Name gh -Operation "Reading #$Issue's row" -ArgumentList 'api', 'graphql',
-        '-F', "n=$Issue", '-f', "o=$owner", '-f', "r=$name", '-f', "query=$query"
-    $node = (ConvertFrom-Json -InputObject $answer.Output).data.repository.issue.projectItems.nodes |
-        Where-Object { $_.project.title -eq $scheduleProject } | Select-Object -First 1
-
-    if (-not $node) {
-        return $null
-    }
-
-    [PSCustomObject]@{
-        Project  = $node.project.id
-        Item     = $node.id
-        Schedule = [String]$node.schedule.name
-        Status   = [String]$node.status.name
-        Worktree = [String]$node.worktree.text
-    }
-}
-
-# Set-StepRow sets a row's Status, by the option's name, and its Worktree, the project's fields found by name.
-#
-# It changes the row on GitHub, so it supports ShouldProcess: with -WhatIf, it says what it would set and sets nothing.
-# A project that lacks the field or the option is a refusal, naming it.
-#
-# Parameters:
-#   - `Row`: The row, as Get-StepRow gets it.
-#   - `Status`: The name of the Status option to set.
-#   - `Link`: The Worktree's text: the branch's link, or the pull request's.
-function Set-StepRow {
-    [CmdletBinding(SupportsShouldProcess)]
-    param(
-        [Parameter(Mandatory)]
-        [PSCustomObject]
-        $Row,
-
-        [Parameter(Mandatory)]
-        [String]
-        $Status,
-
-        [Parameter(Mandatory)]
-        [String]
-        $Link
-    )
-
-    $target = "$($Row.Item) on $scheduleProject"
-
-    if (-not $PSCmdlet.ShouldProcess($target, "Set its Status to $Status and its Worktree to $Link")) {
-        return
-    }
-
-    $query = @'
-query($p: ID!) { node(id: $p) { ... on ProjectV2 { fields(first: 50) { nodes {
-... on ProjectV2FieldCommon { id name } ... on ProjectV2SingleSelectField { options { id name } } } } } } }
-'@
-    $answer = Invoke-Native -Name gh -Operation "Reading the fields of $scheduleProject" -ArgumentList 'api', 'graphql',
-        '-f', "p=$($Row.Project)", '-f', "query=$query"
-    $fields = (ConvertFrom-Json -InputObject $answer.Output).data.node.fields.nodes
-    $statusField = $fields | Where-Object { $_.name -eq 'Status' }
-    $worktreeField = $fields | Where-Object { $_.name -eq 'Worktree' }
-    $option = $statusField.options | Where-Object { $_.name -eq $Status }
-
-    if (-not $option -or -not $worktreeField) {
-        $message = "$scheduleProject has no Status option $Status, or no Worktree field."
-        throw (ConvertTo-Refusal -Message $message -Id 'NoScheduleField' -Category ObjectNotFound -Target $Row.Project)
-    }
-
-    $setOption = @'
-mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue(input: {projectId: $p, itemId: $i,
-fieldId: $f, value: {singleSelectOptionId: $o}}) { projectV2Item { id } } }
-'@
-    $null = Invoke-Native -Name gh -Operation "Setting $target's Status" -ArgumentList 'api', 'graphql',
-        '-f', "p=$($Row.Project)", '-f', "i=$($Row.Item)", '-f', "f=$($statusField.id)", '-f', "o=$($option.id)",
-        '-f', "query=$setOption"
-
-    $setText = @'
-mutation($p: ID!, $i: ID!, $f: ID!, $v: String!) { updateProjectV2ItemFieldValue(input: {projectId: $p, itemId: $i,
-fieldId: $f, value: {text: $v}}) { projectV2Item { id } } }
-'@
-    $null = Invoke-Native -Name gh -Operation "Setting $target's Worktree" -ArgumentList 'api', 'graphql',
-        '-f', "p=$($Row.Project)", '-f', "i=$($Row.Item)", '-f', "f=$($worktreeField.id)", '-f', "v=$Link",
-        '-f', "query=$setText"
-}
-
-# Get-PullRequestBody gets the pull request's description, ending with the two trailers and a Time section to fill.
-#
-# The description says AI assisted and ends with the trailers (rule 2), the sign-off from git's configuration. Its form
-# is kept in the account's pull request template, in its .github repository: NobleFactor's since #431,
-# David-Noble-at-work's since #441 (rule 2). The merge step below fills the Time section.
-#
-# Returns:
-#   - String: the description.
-function Get-PullRequestBody {
-    [CmdletBinding()]
-    [OutputType([String])]
-    param()
-
-    $name = Invoke-Native -Name git -Operation 'Reading git user.name' -ArgumentList 'config', 'user.name'
-    $email = Invoke-Native -Name git -Operation 'Reading git user.email' -ArgumentList 'config', 'user.email'
-    $signer = "$($name.Output.Trim()) <$($email.Output.Trim())>"
-
-    $description = @'
-## Summary
-
-- **Change 1** -- description
-
-## Test plan
-
-- [x] Verified item
-
-Resolves #<n>
-
-Written with AI assistance.
-'@
-
-    $trailers = "Signed-off-by: $signer`nAssisted-by: Claude Code"
-    "$description`n`n$trailers`n`n## Time`n`n_Filled by the merge step below._"
-}
-
-# Get-TimeSpanSection gets the pull request's Time section, its three markers from GitHub's own timestamps (rule 11).
-#
-# Parameters:
-#   - `Number`: The pull request's number.
-#
-# Returns:
-#   - String: the section, each marker's time and the hours between them.
-function Get-TimeSpanSection {
-    [CmdletBinding()]
-    [OutputType([String])]
-    param(
-        [Parameter(Mandatory)]
-        [Int32]
-        $Number
-    )
-
-    $program = @'
-(.commits[0].committedDate) as $opened | .createdAt as $submitted | .mergedAt as $merged |
-def hrs(a; b): (((b | fromdate) - (a | fromdate)) / 3600 * 10 | round) / 10;
-"## Time\n\n| Marker | UTC | Elapsed |\n| --- | --- | --- |\n" +
-"| opened (first commit) | \($opened) | \u2014 |\n" +
-"| submitted (PR opened) | \($submitted) | \(hrs($opened; $submitted)) h after opened |\n" +
-"| merged | \($merged) | \(hrs($submitted; $merged)) h after submitted; \(hrs($opened; $merged)) h in all |\n" +
-"\nComputed by the algorithm of noblefactor-ops#188 at merge."
-'@
-
-    $answer = Invoke-Native -Name gh -Operation "Reading #$Number's time span" -ArgumentList 'pr', 'view', $Number,
-        '--json', 'createdAt,mergedAt,commits', '--jq', $program
-    $answer.Output.TrimEnd()
-}
-
-# Invoke-Native runs a native program, its output read as UTF-8, and gets what it wrote and how it exited.
-#
-# The program runs through .NET's Process, each argument passed as one and its standard input closed, so that text
-# beyond ASCII survives a Windows console's code page (the style guide's section 7, Native programs). What it writes to
-# standard error, and to standard output with Narrate, goes to the verbose stream. A non-zero exit is a refusal naming
-# the operation, unless AllowFailure lets the caller read it.
-#
-# Parameters:
-#   - `Name`: The program, as the PATH finds it: git, gh or star.
-#   - `Operation`: What the call does, said on the verbose stream and in a refusal.
-#   - `AllowFailure`: Gets a non-zero exit, in place of refusing it.
-#   - `Narrate`: Says what the program writes to standard output on the verbose stream too.
-#   - `ArgumentList`: Its arguments, each one argument.
-#
-# Returns:
-#   - PSCustomObject: `ExitCode`; `Output`, what the program wrote to standard output; `ErrorText`, to standard error.
-function Invoke-Native {
-    [CmdletBinding()]
-    [OutputType([PSCustomObject])]
-    param(
-        [Parameter(Mandatory)]
-        [String]
-        $Name,
-
-        [Parameter(Mandatory)]
-        [String]
-        $Operation,
-
-        [Switch]
-        $AllowFailure,
-
-        [Switch]
-        $Narrate,
-
-        [Parameter(Mandatory)]
-        [String[]]
-        $ArgumentList
-    )
-
-    Write-Verbose $Operation
-    $program = (Get-Command -Name $Name -CommandType Application | Select-Object -First 1).Source
-    $start = [System.Diagnostics.ProcessStartInfo]::new($program)
-
-    foreach ($argument in $ArgumentList) {
-        $start.ArgumentList.Add($argument)
-    }
-
-    $start.WorkingDirectory = (Get-Location -PSProvider FileSystem).ProviderPath
-    $start.UseShellExecute = $false
-    $start.RedirectStandardInput = $true
-    $start.RedirectStandardOutput = $true
-    $start.RedirectStandardError = $true
-    $start.StandardOutputEncoding = [System.Text.UTF8Encoding]::new($false)
-    $start.StandardErrorEncoding = [System.Text.UTF8Encoding]::new($false)
-
-    $process = [System.Diagnostics.Process]::Start($start)
-    $process.StandardInput.Close()
-    $errorRead = $process.StandardError.ReadToEndAsync()
-    $output = $process.StandardOutput.ReadToEnd()
-    $process.WaitForExit()
-    $errorText = $errorRead.GetAwaiter().GetResult()
-    $said = $errorText
-
-    if ($Narrate) {
-        $said = $output + $errorText
-    }
-
-    foreach ($line in ($said -split '\r?\n' | Where-Object { $_ })) {
-        Write-Verbose "  $line"
-    }
-
-    if ($process.ExitCode -ne 0 -and -not $AllowFailure) {
-        $message = "$Operation failed: $Name exited $($process.ExitCode). $($errorText.Trim())"
-        throw (ConvertTo-Refusal -Message $message -Id 'NativeCommandFailed' -Category InvalidResult -Target $Name)
-    }
-
-    [PSCustomObject]@{
-        ExitCode  = $process.ExitCode
-        Output    = $output
-        ErrorText = $errorText
-    }
-}
-
-# ConvertTo-Refusal makes a refusal of the script's own, an error record with an id and a category, for it to throw.
-#
-# The script's catch reports it with $PSCmdlet.WriteError, so the caller sees the script's name, the id and the
-# category (the style guide's section 7).
-#
-# Parameters:
-#   - `Message`: What was refused and why.
-#   - `Id`: The refusal's id.
-#   - `Category`: Its category (default: InvalidOperation).
-#   - `Target`: What it was refused for (default: none).
-#
-# Returns:
-#   - ErrorRecord: the refusal.
-function ConvertTo-Refusal {
-    [CmdletBinding()]
-    [OutputType([System.Management.Automation.ErrorRecord])]
-    param(
-        [Parameter(Mandatory)]
-        [String]
-        $Message,
-
-        [Parameter(Mandatory)]
-        [String]
-        $Id,
-
-        [System.Management.Automation.ErrorCategory]
-        $Category = [System.Management.Automation.ErrorCategory]::InvalidOperation,
-
-        [Object]
-        $Target = $null
-    )
-
-    [System.Management.Automation.ErrorRecord]::new(
-        [System.InvalidOperationException]::new($Message),
-        $Id,
-        $Category,
-        $Target)
-}
-
-###########
-# Main
-###########
-
-try {
-    Push-Location -LiteralPath $worktree
-
-    # --- Pre-flight: nothing left behind, then the target merged in and the branch pushed ---
-
-    $unstaged = Invoke-Native -Name git -Operation 'Looking for unstaged changes' -AllowFailure -ArgumentList 'diff',
-        '--quiet'
-    $staged = Invoke-Native -Name git -Operation 'Looking for staged changes' -AllowFailure -ArgumentList 'diff',
-        '--cached', '--quiet'
-
-    if ($unstaged.ExitCode -ne 0 -or $staged.ExitCode -ne 0) {
-        $status = Invoke-Native -Name git -Operation 'Reading the worktree status' -ArgumentList 'status', '--short'
-        $message = "The worktree is not clean; nothing should be left behind:`n$($status.Output)"
-        throw (ConvertTo-Refusal -Message $message -Id 'WorktreeNotClean' -Target $worktree)
-    }
-
-    $null = Invoke-Native -Name git -Operation 'Merging <default-branch> into the branch' -Narrate -ArgumentList 'pull',
-        '--no-rebase', '--no-edit', 'origin', '<default-branch>'
-    $null = Invoke-Native -Name git -Operation "Pushing $branch" -Narrate -ArgumentList 'push', '-u', 'origin', $branch
-
-    # --- Create the PR ---
-
-    Set-Content -LiteralPath $bodyFile -Value (Get-PullRequestBody) -NoNewline
-    $null = Invoke-Native -Name gh -Operation 'Opening the pull request' -Narrate -ArgumentList 'pr', 'create',
-        '--base', '<default-branch>', '--head', $branch, '--body-file', $bodyFile,
-        '--title', '<type>(<scope>): <summary>'
-    $opened = Invoke-Native -Name gh -Operation "Reading $branch's pull request" -ArgumentList 'pr', 'view', $branch,
-        '--json', 'number', '--jq', '.number'
-    $number = [Int32]$opened.Output.Trim()
-
-    # --- CI gate ---
-
-    Start-Sleep -Seconds 5
-    $operation = "Waiting for #$number's checks"
-    $watched = Invoke-Native -Name gh -Operation $operation -AllowFailure -Narrate -ArgumentList 'pr', 'checks',
-        $number, '--watch'
-
-    if ($watched.ExitCode -ne 0) {
-        $operation = "Reading #$number's checks"
-        $checks = Invoke-Native -Name gh -Operation $operation -AllowFailure -ArgumentList 'pr', 'checks', $number
-
-        if (($checks.Output + $checks.ErrorText) -notmatch 'no checks reported') {
-            $message = "#$number's CI checks failed:`n$($checks.Output)"
-            throw (ConvertTo-Refusal -Message $message -Id 'ChecksFailed' -Category InvalidResult -Target $number)
-        }
-
-        Write-Verbose 'No CI checks are configured; proceeding.'
-    }
-
-    # --- Merge gate ---
-
-    $state = Invoke-Native -Name gh -Operation "Reading #$number's merge state" -ArgumentList 'pr', 'view', $number,
-        '--json', 'mergeStateStatus', '--jq', '.mergeStateStatus'
-    $mergeState = $state.Output.Trim()
-
-    switch ($mergeState) {
-        { $_ -in 'CLEAN', 'HAS_HOOKS', 'UNSTABLE', 'BLOCKED' } {
-            break
-        }
-        { $_ -in 'DIRTY', 'BEHIND' } {
-            $message = "#$number is not mergeable: its merge state is $mergeState."
-            throw (ConvertTo-Refusal -Message $message -Id 'NotMergeable' -Target $number)
-        }
-        default {
-            $message = "#$number's merge state is $mergeState, which this script does not know."
-            throw (ConvertTo-Refusal -Message $message -Id 'UnknownMergeState' -Category InvalidResult -Target $number)
-        }
-    }
-
-    # --- Squash merge: the message is the title and the description up to ## Time (rule 2) ---
-
-    $title = (Invoke-Native -Name gh -Operation "Reading #$number's title" -ArgumentList 'pr', 'view', $number,
-            '--json', 'title', '--jq', '.title').Output.Trim()
-    $description = (Invoke-Native -Name gh -Operation "Reading #$number's description" -ArgumentList 'pr', 'view',
-            $number, '--json', 'body', '--jq', '.body').Output
-    Set-Content -LiteralPath $squashFile -Value ($description -replace '(?s)## Time.*$', '').TrimEnd() -NoNewline
-    $null = Invoke-Native -Name gh -Operation "Merging #$number" -Narrate -ArgumentList 'pr', 'merge', $number,
-        '--squash', '--admin', '--subject', "$title (#$number)", '--body-file', $squashFile
-
-    # --- The span (rule 11) ---
-
-    $section = Get-TimeSpanSection -Number $number
-    $body = (Invoke-Native -Name gh -Operation "Reading #$number's body" -ArgumentList 'pr', 'view', $number,
-            '--json', 'body', '--jq', '.body').Output -replace '(?s)## Time.*$', ''
-    Set-Content -LiteralPath $bodyFile -Value ($body.TrimEnd() + "`n`n" + $section) -NoNewline
-    $null = Invoke-Native -Name gh -Operation "Writing #$number's Time section" -ArgumentList 'api', '-X', 'PATCH',
-        "repos/$repository/pulls/$number", '-F', "body=@$bodyFile"
-    $written = (Invoke-Native -Name gh -Operation "Reading #$number's body back" -ArgumentList 'pr', 'view', $number,
-            '--json', 'body', '--jq', '.body').Output
-
-    if ($written -notmatch '(?m)^## Time') {
-        $message = "#$number's body carries no ## Time section."
-        throw (ConvertTo-Refusal -Message $message -Id 'NoTimeSection' -Category InvalidResult -Target $number)
-    }
-
-    # --- The steps: each one's issue records the merge, and its row closes (rule 13; agent-rules.md, rule 19) ---
-    #
-    # AFTER the merge and its span, since the records name the squash commit. Guarded on what each record holds (ruled
-    # 2026-11-13): the step's row must link this branch, or this pull request when the script runs again; otherwise the
-    # step has moved to another worktree, and the script stops. The issue's comment is posted once, and the issue closed
-    # only while it is open. Each record is read back. A step that moves to another worktree, or closes without a merge,
-    # is recorded by this script before git close-branch, its row linking where the work went. Left out only when the
-    # pull request lands no step.
-
-    $steps = @(<issue>)
-    $link = "https://github.com/$repository/tree/<branch>"
-    $pullRequest = "https://github.com/$repository/pull/$number"
-    $squash = Invoke-Native -Name gh -Operation "Reading #$number's squash commit" -ArgumentList 'pr', 'view', $number,
-        '--repo', $repository, '--json', 'mergeCommit,mergedAt', '--jq', '"\(.mergeCommit.oid[0:7]) \(.mergedAt[0:10])"'
-    $sha, $day = $squash.Output.Trim() -split ' ', 2
-
-    foreach ($step in $steps) {
-        $row = Get-StepRow -Issue $step
-
-        if (-not $row) {
-            $message = "#$step has no row on $scheduleProject."
-            throw (ConvertTo-Refusal -Message $message -Id 'StepHasNoRow' -Category ObjectNotFound -Target $step)
-        }
-
-        if ($row.Worktree -ne $link -and $row.Worktree -ne $pullRequest) {
-            $message = "#$step's row links $($row.Worktree), not $link or ${pullRequest}: the step has moved."
-            throw (ConvertTo-Refusal -Message $message -Id 'StepMoved' -Target $step)
-        }
-
-        $record = "Merged in #$number as ``$sha`` on $day (UTC)."
-        $comments = (Invoke-Native -Name gh -Operation "Reading #$step's comments" -ArgumentList 'api',
-            "repos/$repository/issues/$step/comments", '--paginate', '--jq', '.[].body').Output -split '\r?\n'
-
-        if ($comments -cnotcontains $record) {
-            $null = Invoke-Native -Name gh -Operation "Recording the merge on #$step" -ArgumentList 'issue', 'comment',
-                $step, '--repo', $repository, '--body', $record
-        }
-
-        $state = (Invoke-Native -Name gh -Operation "Reading #$step's state" -ArgumentList 'issue', 'view', $step,
-                '--repo', $repository, '--json', 'state', '--jq', '.state').Output.Trim()
-
-        if ($state -ne 'CLOSED') {
-            $null = Invoke-Native -Name gh -Operation "Closing #$step" -ArgumentList 'issue', 'close', $step,
-                '--repo', $repository, '--reason', 'completed'
-        }
-
-        Set-StepRow -Row $row -Status 'Closed' -Link $pullRequest
-        $after = Get-StepRow -Issue $step
-        $comments = (Invoke-Native -Name gh -Operation "Reading #$step's comments back" -ArgumentList 'api',
-            "repos/$repository/issues/$step/comments", '--paginate', '--jq', '.[].body').Output -split '\r?\n'
-        $state = (Invoke-Native -Name gh -Operation "Reading #$step's state back" -ArgumentList 'issue', 'view', $step,
-                '--repo', $repository, '--json', 'state', '--jq', '.state').Output.Trim()
-        $issueRecorded = $comments -ccontains $record -and $state -eq 'CLOSED'
-        $rowRecorded = $after.Status -eq 'Closed' -and $after.Worktree -eq $pullRequest
-
-        if (-not $issueRecorded -or -not $rowRecorded) {
-            $message = "#$step does not read back as merged: its row reads $($after.Status), $($after.Worktree)."
-            throw (ConvertTo-Refusal -Message $message -Id 'StepNotRecorded' -Category InvalidResult -Target $step)
-        }
-
-        [PSCustomObject]@{
-            Step     = $step
-            State    = $state
-            Status   = $after.Status
-            Worktree = $after.Worktree
-        }
-    }
-
-    # --- Clean up, from the main clone ---
-
-    Set-Location -LiteralPath $mainClone
-    $null = Invoke-Native -Name git -Operation "Closing $branch" -Narrate -ArgumentList 'close-branch', $branch
-    $null = Invoke-Native -Name git -Operation 'Confirming the main clone is current' -Narrate -ArgumentList 'pull',
-        '--ff-only', 'origin', '<default-branch>'
-
-    # The commit that landed carries both trailers (rule 2), or the script says so and fails.
-    $landed = (Invoke-Native -Name git -Operation 'Reading the commit that landed' -ArgumentList 'log', '--max-count=1',
-            '--format=%B').Output
-
-    if ($landed -notmatch '(?m)^Signed-off-by: ' -or $landed -notmatch '(?m)^Assisted-by: ') {
-        $message = 'The squash commit lacks Signed-off-by or Assisted-by.'
-        throw (ConvertTo-Refusal -Message $message -Id 'TrailersMissing' -Category InvalidResult -Target $sha)
-    }
-
-    $null = Invoke-Native -Name git -Operation 'Reading the clone status' -Narrate -ArgumentList 'status', '--short'
-
-    [PSCustomObject]@{
-        PullRequest = $number
-        Link        = $pullRequest
-        Commit      = $sha
-        Merged      = $day
-    }
-}
-catch {
-    $caught = $_
-    $ErrorActionPreference = $callerErrorAction
-    $PSCmdlet.WriteError($caught)
-    exit 1
-}
-finally {
-    Remove-Item -LiteralPath $bodyFile, $squashFile -ErrorAction Ignore
-    Pop-Location
-}
-```
-
-### A worktree's first script, in PowerShell
-
-The same steps as [the bash form's](#a-worktrees-first-script), in a script of its own. Its preamble and helpers region
-are the merge script's above, less `$mainClone`, which only the merge script's clean-up uses, and less the two files
-only the merge script makes. Its help says what it does:
-
-```powershell
-<#
-.SYNOPSIS
-    First script for <owner>/<repo>, issue #<n>.
-
-.DESCRIPTION
-    Commits <branch>'s plan and pushes the branch,
-    then sets each step's row In progress, its Worktree linking the branch, and links the plans in the Plan and design
-    documents section of every issue they serve. What it is doing goes to the verbose stream: run it with -Verbose to
-    see it.
-
-.OUTPUTS
-    PSCustomObject: each step's row, In progress; then each issue star github plan link wrote, with what it did.
-
-.EXAMPLE
-    & 'C:/Users/<you>/Workspace/<org>/<clone>.<n>-<name>.ps1' -Verbose
-#>
-```
-
-Its main operation commits the plan, pushes the branch, and then, after the push, records the steps and links the
-plans. `star github plan link` refuses nothing by its exit: an issue refused, or a row the section drops, is in its
-records and exits 0, and any other exit stops the script (#557).
-
-```powershell
-###########
-# Main
-###########
-
-try {
-    Push-Location -LiteralPath $worktree
-
-    # --- The plan, committed, and the branch pushed ---
-
-    $null = Invoke-Native -Name git -Operation 'Staging the plan' -ArgumentList 'add', '--',
-        'docs/plans/<type>/<issue>-<name>.md'
-    $null = Invoke-Native -Name git -Operation 'Committing the plan' -Narrate -ArgumentList 'commit', '--message',
-        'docs(plans): the plan for #<issue>'
-    $null = Invoke-Native -Name git -Operation "Pushing $branch" -Narrate -ArgumentList 'push', '-u', 'origin', $branch
-
-    # --- The steps: each one's row In progress, its Worktree linking the branch (rule 13; agent-rules.md, rule 19) ---
-    #
-    # After the push, since a link to a branch GitHub doesn't have leads nowhere. Guarded on what each row holds (ruled
-    # 2026-11-13): on a schedule, Open or In progress, and linking no other branch; otherwise another worktree holds the
-    # step, and the script stops, naming it. Each row is read back.
-
-    $steps = @(<issue>)
-    $link = "https://github.com/$repository/tree/<branch>"
-
-    foreach ($step in $steps) {
-        $row = Get-StepRow -Issue $step
-
-        if (-not $row) {
-            $message = "#$step has no row on $scheduleProject."
-            throw (ConvertTo-Refusal -Message $message -Id 'StepHasNoRow' -Category ObjectNotFound -Target $step)
-        }
-
-        if (-not $row.Schedule) {
-            $message = "#$step's row on $scheduleProject names no schedule."
-            throw (ConvertTo-Refusal -Message $message -Id 'StepOnNoSchedule' -Target $step)
-        }
-
-        if ($row.Status -notin @('Open', 'In progress')) {
-            $message = "#$step's row is $($row.Status), not Open or In progress."
-            throw (ConvertTo-Refusal -Message $message -Id 'StepNotOpen' -Target $step)
-        }
-
-        if ($row.Worktree -and $row.Worktree -ne $link) {
-            $message = "#$step's row links $($row.Worktree): another worktree holds the step."
-            throw (ConvertTo-Refusal -Message $message -Id 'StepHeldElsewhere' -Category ResourceBusy -Target $step)
-        }
-
-        Set-StepRow -Row $row -Status 'In progress' -Link $link
-        $after = Get-StepRow -Issue $step
-
-        if ($after.Status -ne 'In progress' -or $after.Worktree -ne $link) {
-            $message = "#$step's row reads $($after.Status), $($after.Worktree)."
-            throw (ConvertTo-Refusal -Message $message -Id 'StepNotRecorded' -Category InvalidResult -Target $step)
-        }
-
-        [PSCustomObject]@{
-            Step     = $step
-            Schedule = $after.Schedule
-            Status   = $after.Status
-            Worktree = $after.Worktree
-        }
-    }
-
-    # --- The plans: each issue they serve links them in its Plan and design documents section (rule 13; #557) ---
-    #
-    # After the push, beside the steps' rows. Each plan is named by its path relative to docs/plans, and read from this
-    # worktree, since it has not merged; the plans on the default branches of writ's layers that serve the same issues
-    # are read with it.
-
-    $plans = @('<type>/<issue>-<name>.md')
-    $arguments = @('github', 'plan', 'link') + $plans + @('--silent', '--jq', 'map({issue, action, reason, dropped})')
-    $linked = Invoke-Native -Name star -Operation 'Linking the plans in their issues' -ArgumentList $arguments
-    ConvertFrom-Json -InputObject $linked.Output
-}
-catch {
-    $caught = $_
-    $ErrorActionPreference = $callerErrorAction
-    $PSCmdlet.WriteError($caught)
-    exit 1
-}
-finally {
-    Pop-Location
-}
-```
+On Windows the script is PowerShell, `<worktree>.ps1`, written to the [PowerShell style guide](powershell-style-guidelines.md), and runs the same `git` and `gh` commands. It keeps the same log by sending every stream of its script block to `Tee-Object`: `& { try { … } catch { $_; exit 1 } } *>&1 | Tee-Object -FilePath <log> -Append`. Without the `catch`, an error that stops the script never reaches the log. `Get-Content <log> -Wait` follows the log. `git deliver-pr finish` is the same compiled binary on macOS, Linux, and Windows: with `~/.local/bin` and Git for Windows' `Git/cmd/git.exe` on `PATH`, Git launches `git-deliver-pr.exe` directly. `finish` calls `git close-branch`, a Bash script, which needs Git Bash.

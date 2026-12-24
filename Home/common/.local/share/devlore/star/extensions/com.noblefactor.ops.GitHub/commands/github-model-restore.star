@@ -29,11 +29,11 @@ def run(_command, ctx):
     sources = parse(ctx.args.get("token") or "")
     refuse_dry_run(ctx.dry_run)
     check(sources)
-    check_access("star github model restore", scopes = ["repo", "project", "admin:org", "workflow"], dry_run = ctx.dry_run)
+    check_access("star github model restore", "configure", account = account, dry_run = ctx.dry_run)
     text = read_file(account + "/.github", "model.yaml", revision)
     if text == None:
         fail(account + "/.github holds no model.yaml at " + revision + ": back it up first, star github model backup " + account)
     model = yaml.decode(data = text)
     if type(model) != "dict" or model.get("account") != account:
         fail(account + "/.github's model.yaml at " + revision + " is not " + account + "'s backup")
-    return apply_model(model, account, ctx.args.get("prune") in [True, "true"], sources)
+    return apply_model(model, account, ctx.args.get("prune") in [True, "true"], sources, ctx.args.get("client-id"))

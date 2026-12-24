@@ -14,15 +14,19 @@
 # copy, copy_short_description, its owner's name for {owner} (#555, 2026-11-14).
 #
 # On the same account a thing matches by its ID, so a rename is a rename; across accounts, and against a reference,
-# which holds no IDs, by name. Every attribute is compared, whether the model names it or not: a value the model lacks is
-# drift against one GitHub holds (the owner, 2026-11-10), so a reference names every attribute.
+# which holds no IDs, by name. Every attribute is compared, whether the model names it or not: a value the model lacks
+# is drift against one GitHub holds (the owner, 2026-11-10), so a reference names every attribute.
 # A field whose options are each project's own, marked own_options in the common templates, is compared without them.
 #
 # One record for each difference: kind, path, change (missing: the model has it and GitHub does not; different;
 # renamed; extra: GitHub has it and the model does not), what GitHub holds, what the model holds, and by_hand when
 # GitHub's API cannot make the change, a view's grouping or sort. The .github files, and each participating
-# repository's Triage workflow, variable and secrets, come last, from participation.star (decision 12).
+# repository's Triage workflow, variable and secrets, come last, from participation.star (decision 12). diff adds a
+# token record for each secret the Triage workflow signs in with that the model's token record names no source for
+# (credentials.star, #451).
 
+load("commands/client_id.star", "client_id_difference")
+load("commands/credentials.star", "recorded", token_differences = "differences")
 load("commands/model.star", "extension_dir", "project_owners", "public", "read_account", "read_text", "with_owner")
 load("commands/participation.star", participation_compare = "compare", participation_read = "read")
 
@@ -44,7 +48,9 @@ KINDS = [
     "file",
     "workflow",
     "variable",
+    "squash",
     "secret",
+    "token",
 ]
 
 # What is compared of each thing, and what of it GitHub's API cannot write.
@@ -61,8 +67,8 @@ _TEMPLATE_LINKS = ["teams", "repositories"]
 _COPY = ["short_description", "readme"]
 _TEAM = ["name", "description", "privacy", "notification_setting", "parent", "roles", "repositories"]
 
-# What every reference entry names, a deliberate none written as one, null (the owner, 2026-11-10): an attribute left out
-# is an omission, refused, not a decision.
+# What every reference entry names, a deliberate none written as one, null (the owner, 2026-11-10): an attribute left
+# out is an omission, refused, not a decision.
 _REQUIRED = {
     "organization type": ["name", "color", "description", "enabled", "pinned_fields"],
     "user type": ["name", "label", "color", "description"],
@@ -195,6 +201,8 @@ def from_reference(ref, github):
                 _complete(source, "label", e)
     _complete_templates(source, ref.get("templates"))
     m = {"version": ref.get("version") or 1, "reference": True, "files_from": ref.get("files_from")}
+    if "token" in ref:
+        m["token"] = ref["token"]
     keep = ["name", "label", "level", "unplanned", "color", "description", "enabled", "pinned_fields"]
     m["types"] = [{k: t[k] for k in keep if k in t} for t in ref.get("types") or [] if type(t) == "dict"]
     if not user:
@@ -471,10 +479,12 @@ def every_difference(model, github, projects, kind, state):
     """The records of every difference: the model's, then the .github files', and each repository's workflow's."""
     return compare(model, github, projects, kind) + participation_compare(state, kind, github["account"])
 
-def differences(path, account):
+def differences(path, account, client_id = None):
     """What star github model diff returns.
 
     The records of every difference between the model a file holds and the account's, read from GitHub now.
     """
     model, github, projects, kind, state = prepare(path, account)
-    return every_difference(model, github, projects, kind, state)
+    records = every_difference(model, github, projects, kind, state) + token_differences(account, kind, state, model)
+    setting = client_id_difference(account, kind, client_id, recorded(model))
+    return records + ([setting] if setting != None else [])

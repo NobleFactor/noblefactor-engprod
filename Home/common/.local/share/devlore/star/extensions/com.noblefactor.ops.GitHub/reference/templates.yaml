@@ -40,7 +40,7 @@ templates:
           - { name: "Closed", color: "PURPLE", description: "The issue is closed. Closed does not always mean done" }
   - name: "Backlog"
     readme: |-
-      A team's Backlog project holds work that triage accepted and that isn't scheduled yet, ordered by priority.
+      A team's Backlog project holds work that triage accepted and that isn't scheduled yet, ordered by priority, and its epics and features, each until it closes.
 
       - Status is Open, In progress or Closed.
     public: false
@@ -66,8 +66,9 @@ templates:
         options:
           - { name: "Open", color: "GRAY", description: "The issue is open" }
           - { name: "In progress", color: "YELLOW", description: "Someone is working on the issue" }
-          - { name: "Closed", color: "PURPLE",
-              description: "The issue is closed; closed is not done until the record says so" }
+          - name: "Closed"
+            color: "PURPLE"
+            description: "The issue is closed; closed is not done until the record says so"
       - { name: "Step", type: number }
       - { name: "Worktree", type: text }
       - { name: "Iteration", type: iteration, configuration: { duration: 14, start_day: 1 } }
@@ -83,10 +84,10 @@ templates:
       - name: "By schedule"
         layout: table
         filter: ""
-        fields: ["Title", "Assignees", "Status", "Linked pull requests", "Sub-issues progress", "Step", "Worktree"]
+        fields: ["Title", "Assignees", "Status", "Linked pull requests", "Step", "Worktree"]
         group_by: ["Schedule"]
         vertical_group_by: []
-        sort_by: []
+        sort_by: [{ field: "Step", direction: "asc" }]
   - name: "Scenario"
     readme: |-
       A team's Scenario project holds its Scenario issues, and the tasks and bugs found while walking each one.
@@ -101,12 +102,13 @@ templates:
         options:
           - { name: "Open", color: "GRAY", description: "The issue is open" }
           - { name: "In progress", color: "YELLOW", description: "Someone is working on the issue" }
-          - { name: "Closed", color: "PURPLE",
-              description: "The issue is closed; closed is not done until the record says so" }
+          - name: "Closed"
+            color: "PURPLE"
+            description: "The issue is closed; closed is not done until the record says so"
       - { name: "Beat", type: number }
       - { name: "Scenario", type: single-select, own_options: true }
     views:
-      - name: "View 1"
+      - name: "Default"
         layout: table
         filter: ""
         fields: ["Title", "Assignees", "Status", "Linked pull requests", "Sub-issues progress"]

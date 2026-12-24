@@ -1,96 +1,86 @@
 ---
 title: "noblefactor-engprod"
-description: "The NobleFactor base layer: engineering standards, process tooling and star extensions, deployed by DevLore's writ"
+description: "NobleFactor engineering process, standards and deployed base-layer tools"
+updated: 2026-12-22
 ---
 
 # noblefactor-engprod
 
-This is the NobleFactor **base layer**: the organization's engineering standards, the tooling that
-runs its process, and the `star` extensions that ship with them. Every NobleFactor machine deploys
-it with DevLore's `writ`; every NobleFactor repository's `CLAUDE.md` points into it.
+This repository supplies NobleFactor's engineering handbook, standards, templates and process tools. Its `Home/` tree is a DevLore base layer deployed with `writ`.
 
-## What is here
+<a id="the-standards-claudemd-points-at"></a>
 
-### The standards CLAUDE.md points at
+## Engineering handbook
 
-| Document | Defines |
+Start with the [handbook](docs/engineering/index.md). Agents use the [common commandments and assigned role](docs/engineering/agents/commandments.md), together with mandatory repository/host instructions.
+
+| Resource | Purpose |
 | --- | --- |
-| [docs/documentation-standards.md](docs/documentation-standards.md) | Frontmatter: the two document families and their vocabularies |
-| [docs/guides/development-process.md](docs/guides/development-process.md) | How work is organized: one worktree, issue triage, plans, documents on every commit |
-| [docs/plans/TEMPLATE.md](docs/plans/TEMPLATE.md) | The plan document every task begins with |
-| [docs/guides/pr-script-template.md](docs/guides/pr-script-template.md) | The PR script format |
-| [docs/guides/go-style-guidelines.md](docs/guides/go-style-guidelines.md) | Go file layout, naming, comments, tests |
-| [docs/github-branch-protection.md](docs/github-branch-protection.md) | Branch protection and required checks |
-| [docs/guides/agent-rules.md](docs/guides/agent-rules.md) | The agents' document: rules whose only audience is a coding agent, each with the day it was broken |
+| [Engineering process](docs/engineering/process.md) | Plans, review, implementation, delivery and approvals |
+| [Work organization](docs/engineering/work-organization.md) | Issue ownership, schedules, dependencies and amendments |
+| [Work assets](docs/engineering/work-assets.md) | Designs, plans, document links, locations and completion evidence |
+| [Documentation standard](docs/standards/documentation.md) | Writing, metadata, source layout and structured decisions |
+| [Coding standards](docs/standards/coding/index.md) | Shared and language-specific code requirements |
+| [Templates](docs/templates/index.md) | Reusable structures for work records |
+| [Pull request scripts and `git deliver-pr`](docs/guides/pr-script-template.md) | What a pull request script does with git and gh, and what `git deliver-pr finish` records after the merge |
+| [Branch protection](docs/github-branch-protection.md) | Required checks and protected-branch policy |
 
-`.github/scripts/Test-Frontmatter.sh` is the reference implementation of the frontmatter standard.
-Repositories adopting the gate should use that script rather than a variant, so a document valid in
-one repository is valid in all of them.
+Repository instructions reference shared requirements and record approved local variations. The [documentation index](docs/index.md) also links designs, roadmaps and preserved review evidence.
 
-### The layer content
+<a id="what-is-here"></a>
 
-`Home/` is what `writ` deploys, laid out as the home directory it lands in. Today it holds the
-`com.noblefactor.ops.GitHub` star extension — `star github schedule report`, `star github triage sweep` and
-`star github model get|diff|apply|backup|restore` — under `Home/common/.local/share/devlore/star/extensions/`, where star looks for a
-user-scoped extension since devlore-cli#918. `Declare-BashScript` and the `git-*` process commands arrive with #147 and
-#146.
+<a id="the-layer-content"></a>
 
-### The star work is not here
+## Deployed layer
 
-`star` was a product of this repository until March 2026. Its code moved to **devlore-cli**, the Go
-and Starlark were removed on 2026-08-27 (#130), and the design documents followed on 2026-09-24
-(#228) — the three that describe code still shipping went with it, as `docs/architecture/9.1`, `9.2`
-and `9.3` there; the rest described retired implementations and were deleted.
+`Home/` mirrors the home-directory paths that `writ` deploys. It includes shell process helpers, Git workflow commands and the `com.noblefactor.ops.GitHub` extension under `Home/common/.local/share/devlore/star/extensions/`.
 
-An earlier revision of this section kept those documents deliberately, saying the reasoning outlived
-the code. An audit on 2026-09-23 found that one sentence covering three different things: records of
-retired code, the **only** written design of code that ships in devlore-cli, and guides that were
-never records at all. The first was worth keeping and the second was in the wrong repository, which
-is not a distinction one sentence can carry.
+The extension provides these command groups:
 
-Anything about `star` belongs in devlore-cli. What stays here is
-`docs/plans/feature/140-star-report-epics.md`, which designs the extension this layer ships, and
-`docs/plans/feature/566-remove-go-code.md`, which charters the CI gate this repository still runs.
+- `star github issue open|create|move|close|reopen`
+- `star github schedule report|list|get|open|create|close|reopen`
+- `star github scenario list|get|open|create|close|reopen`
+- `star github plan link`
+- `star github triage sweep`
+- `star github model get|diff|apply|backup|restore`
 
-### Tools
+The [issue-model command references](docs/architecture/issue-data-model/index.md) define their contracts. `create` is another spelling of `open`, not a separate issue lifecycle. Check the installed command's help and build before using a documented operation.
 
-The repository's own tools, not deployed, are in `bin/`, each with its manual in `share/man/man1`, which `--help`
-shows, and its completion in `share/bash-completion/completions`: `Test-Here` and `Test-OnHosts`, which `make test`
-runs, and `Test-Here.ps1`, their Windows half. The hosting setup tools live with the site they build, in
-NobleFactor/devlore.noblefactor.com's `bin/`.
+<a id="the-star-work-is-not-here"></a>
 
-## What is not here, despite what this file used to say
+<a id="tools"></a>
 
-Earlier revisions of this README described an `nf-ops` binary with key-ceremony, signing, and
-registry-audit commands, and a `cmd/nf-ops` / `internal/{ceremony,signing,index,audit}` layout. None
-of that was ever built. The only command this repository ever held was `cmd/star`, a copy left
-behind by the March move — which devlore-registry's CI went on building for five months, producing
-the wrong binary and the failure tracked as devlore-cli#695.
+<a id="what-is-not-here-despite-what-this-file-used-to-say"></a>
 
-Release signing and key management remain unimplemented. When they are built, they need an ADR
-before a README.
+## Shared skills
 
-## Deploying it
+The [open-design-schedule skill](Home/common/.config/agents/skills/open-design-schedule/SKILL.md) helps a Developer set up a design schedule's design and roadmap Tasks under their enabler Feature. The [open-implementation-schedule skill](Home/common/.config/agents/skills/open-implementation-schedule/SKILL.md) opens the implementation schedules that follow a design. See the [shared skills catalog](docs/engineering/agents/skills.md) for the other skills.
 
-`writ` is DevLore's environment deployer, part of [devlore-cli](https://github.com/NobleFactor/devlore-cli).
-Register this repository as the base layer, then deploy. `common` and the projects named for the
-configured layers — here, `noblefactor-engprod` — are implicit; nothing is named unless it is extra:
+## Product and repository tools
 
-```bash
-writ repo set base https://github.com/NobleFactor/noblefactor-engprod.git
-writ deploy
-```
+[devlore-cli](https://github.com/NobleFactor/devlore-cli) owns the `star` and `writ` binaries and their product documentation. This repository owns the extension and base-layer assets it deploys.
 
-Layers above it — a team repository, a personal one — are registered the same way and deployed
-together. `writ` merges them into one home directory, and where two layers provide the same path
-the higher layer wins. Until devlore-cli#791 and devlore-cli#850 ship, the binary still spells
-these two lines `writ repo add` and `writ deploy common`.
+Repository-only tools live in `bin/`, with manuals in `share/man/man1/` and completions in `share/bash-completion/completions/`. They include `Test-Here`, `Test-OnHosts`, the Windows `Test-Here.ps1` entry point, and `Test-CodexHost`, which tests what a fresh Codex session loads. Site-hosting tools belong to their owning site repository.
 
-## CI
+`workflow-templates/` holds the source of the workflow templates each account's `.github` repository publishes, the Triage workflow and the daily credentials check, and of the steps a job that signs in ends with, to report its own failure. They are tested here, by `tests/Test-CredentialsCheck` and `tests/Test-TriageTemplates`. It also holds the check's script and permissions file, which every participating repository's workflows run from here, at `develop`, and keep no copy of ([ACCESS-009](docs/architecture/issue-data-model/4-storage-and-reach.decisions.md#access-009)).
 
-One job, `quality-gate`: frontmatter validation and spelling. The name is fixed — organization
-ruleset 12426847 requires that context on every repository, so renaming it would leave a required
-check that never arrives.
+<a id="deploying-it"></a>
+
+## Deployment
+
+Use [DevLore's installation and deployment documentation](https://github.com/NobleFactor/devlore-cli#install) to register this repository as the base layer and deploy it. Team and personal layers can be registered above it. `writ` combines layer content into the home directory; a higher layer wins when layers supply the same path.
+
+Verify the installed product's supported registration/deployment syntax rather than copy a command from a different release. Source examples and installed behavior are separate evidence.
+
+<a id="ci"></a>
+
+## Verification
+
+Use the repository's `Makefile` targets for its checks and tests. `make check` runs the gates and the tests at once, `make test` runs the scripts under `tests/` and the Go tests at once, and `make build PLATFORM=all` builds for every platform at once; `JOBS=1` runs everything one at a time. `make test HOSTS="<host> <host>"` tests every host named at once. [CI](.github/workflows/ci.yaml) runs `make check` on Linux, the tests `make test` runs on two Macs at once, each with half of the scripts, and PowerShell tests on Windows arm64/amd64. Preserve the `quality-gate` check name required by protection policy.
+
+After each `writ deploy`, run `make test-codex`. It starts a fresh, read-only Codex session in an empty folder and fails unless the session loads the shared rules and every shared skill, and none of the retired skills the test names. It needs a signed-in Codex, so neither `make check` nor CI runs it.
+
+[The frontmatter checker](.github/scripts/Test-Frontmatter.sh) is the reference implementation for the shared document families. Repositories adopting that gate use the same script. Spelling, shell/Starlark checks and tests follow the current `Makefile` and CI configuration.
 
 ## License
 

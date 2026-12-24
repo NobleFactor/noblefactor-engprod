@@ -30,7 +30,8 @@ COLLECTION = "Collection:"
 # repository, reviewers, parent issue, sub-issue progress, tracks) are every project's and say nothing of the model.
 FIELD_TYPES = {"SINGLE_SELECT": "single-select", "TEXT": "text", "NUMBER": "number", "DATE": "date", "ITERATION": "iteration"}
 
-# A team's privacy as GitHub's REST calls name it, which apply writes a team through; GraphQL's VISIBLE is REST's closed.
+# A team's privacy as GitHub's REST calls name it, which apply writes a team through; GraphQL's VISIBLE is REST's
+# closed.
 TEAM_PRIVACY = {"VISIBLE": "closed", "SECRET": "secret"}
 
 # The issue field types the model records.
@@ -45,14 +46,15 @@ _NAME = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
 # ── the shell ───────────────────────────────────────────────────────────────
 
-# star's --dry-run skips every shell.exec, reads with writes, until NobleFactor/devlore-cli#1170 lands, and a skipped read
-# answers empty, not None: so a command that reads the model refuses --dry-run before it reads (refuse_dry_run).
+# star's --dry-run skips every shell.exec, reads with writes, until NobleFactor/devlore-cli#1170 lands, and a skipped
+# read answers empty, not None: so a command that reads the model refuses --dry-run before it reads (refuse_dry_run).
 _DRY_RUN = "star's --dry-run skips every read until NobleFactor/devlore-cli#1170 lands, so the model cannot be read from GitHub under it"
 
 def refuse_dry_run(dry_run):
     """Fails, naming devlore-cli#1170, when star's --dry-run is on: no read of the model can run under it yet."""
 
-    # TODO(NobleFactor/devlore-cli#1170): remove once a dry run runs the reads; the model is then read, and nothing written.
+    # TODO(NobleFactor/devlore-cli#1170): remove once a dry run runs the reads; the model is then read, and nothing
+    # written.
     if dry_run:
         fail(_DRY_RUN)
 
@@ -148,6 +150,27 @@ def rest(method, path, body = None):
     out = sh(command).strip()
     return json.decode(data = out) if out.startswith("{") else None
 
+def option_literal(o):
+    """A project option as GraphQL's input takes it, with its ID when it has one."""
+    parts = []
+    if o.get("id"):
+        parts.append("id: " + json.encode(o["id"]))
+    parts.append("name: " + json.encode(o["name"]))
+    parts.append("color: " + (o.get("color") or "GRAY"))
+    parts.append("description: " + json.encode(o.get("description") or ""))
+    return "{" + ", ".join(parts) + "}"
+
+def write_options(field_id, options, operation):
+    """A project's single-select field's options written whole, each kept option with its ID, so no row loses its value.
+
+    GitHub's updateProjectV2Field replaces the field's options with those it is sent: an option sent without its ID is
+    made anew, and one not sent is deleted, blanking every row that held it. star github model apply writes a field's
+    options this way, and star github schedule open and scenario open add one (#509). operation is the mutation's name,
+    each caller's own, as every query the extension makes is named for the module that makes it.
+    """
+    graphql("mutation " + operation + " { r: updateProjectV2Field(input: {fieldId: " + json.encode(field_id) + ", singleSelectOptions: [" +
+            ", ".join([option_literal(o) for o in options]) + "]}) { projectV2Field { ... on ProjectV2FieldCommon { id } } } }")
+
 _UNRESERVED = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~"
 _HEX = "0123456789ABCDEF"
 
@@ -186,11 +209,15 @@ VIEW_LAYOUTS = {"TABLE_LAYOUT": "table", "BOARD_LAYOUT": "board", "ROADMAP_LAYOU
 # The names of the fields in a connection of a view's fields.
 _FIELD_NAMES = "nodes { ... on ProjectV2FieldCommon { name } }" + _PAGE_INFO
 
-# What is read of a project: its own attributes and links, its fields with their options, and its views; of each
+# The teams a project is linked to, read in an organization alone: a user account has none, and GitHub refuses a query that
+# names a team's slug, whatever it would find, to a token without read:org, which a user account's never needs (#741).
+_PROJECT_TEAMS = "teams(first: 20) { nodes { slug }" + _PAGE_INFO + " } "
+
+# What is read of a project besides: its own attributes and links, its fields with their options, and its views; of each
 # connection, whether GitHub holds another page (#484).
 _PROJECT_SELECTION = (
-    "id number title template closed shortDescription readme public teams(first: 20) { nodes { " +
-    "slug }" + _PAGE_INFO + " } repositories(first: 50) { nodes { nameWithOwner }" + _PAGE_INFO + " } fields(first: 50) { nodes { " +
+    "id number title template closed shortDescription readme public " +
+    "repositories(first: 50) { nodes { nameWithOwner }" + _PAGE_INFO + " } fields(first: 50) { nodes { " +
     "... on ProjectV2FieldCommon { id name dataType isIssueField } ... on " +
     "ProjectV2SingleSelectField { options { id name color description } } ... on " +
     "ProjectV2IterationField { configuration { duration startDay } } }" + _PAGE_INFO + " } views(first: 25) { " +
@@ -234,21 +261,27 @@ def _view(node, project):
         ],
     }
 
+def _project_selection(kind):
+    """What is read of a project of an account of the kind given, "organization" or "user"."""
+    return (_PROJECT_TEAMS if kind == "organization" else "") + _PROJECT_SELECTION
+
 def read_all_projects(login, kind):
-    """Every open project of the account with its fields, options and views, or None when the token cannot read projects.
+    """Every open project of the account with its fields, options and views.
 
     The templates are the model's; diff and apply read the projects made from them too, to hold each to its template.
+    When GitHub doesn't give them, the command stops with what GitHub said: check_access has held the sign-in to the
+    scopes star knows this takes, so a guess at one here would send the reader after the wrong thing (#741).
     """
-    query = ("query starProjects { " + kind + "(login: \"" + login + "\") { projectsV2(first: 50) { nodes { " + _PROJECT_SELECTION +
-             " }" + _PAGE_INFO + " } } }")
-    out = sh("gh api graphql -f query=" + quote(query) + " 2>/dev/null; true")
-    if not out.strip().startswith("{"):
-        return None
-    data = json.decode(data = out)
-    if data.get("errors") or not data.get("data") or not data["data"].get(kind):
-        return None
+    query = ("query starProjects { " + kind + "(login: \"" + login + "\") { projectsV2(first: 50) { nodes { " +
+             _project_selection(kind) + " }" + _PAGE_INFO + " } } }")
+    out = sh("gh api graphql -f query=" + quote(query) + " 2>/dev/null; true").strip()
+    answer = json.decode(data = out) if out.startswith("{") else {}
+    account = (answer.get("data") or {}).get(kind)
+    if answer.get("errors") or not account:
+        said = [e.get("message") for e in answer.get("errors") or [] if e.get("message")] or [answer.get("message")]
+        fail(login + "'s projects can't be read. GitHub said: " + (" ".join([s for s in said if s]) or "nothing"))
     projects = []
-    for node in page(data["data"][kind]["projectsV2"], "projects of " + login):
+    for node in page(account["projectsV2"], "projects of " + login):
         if node.get("closed"):
             continue
         projects.append(_project(node, login))
@@ -294,9 +327,12 @@ def _project(node, login = ""):
         "views": views,
     }
 
-def read_project(project_id):
-    """One project by its node ID, as read_all_projects reads each: the one apply has just made or copied."""
-    query = ("query starProject { node(id: \"" + project_id + "\") { ... on ProjectV2 { " + _PROJECT_SELECTION + " } } }")
+def read_project(project_id, kind):
+    """One project by its node ID, as read_all_projects reads each: the one apply has just made or copied.
+
+    kind is its account's, "organization" or "user".
+    """
+    query = ("query starProject { node(id: \"" + project_id + "\") { ... on ProjectV2 { " + _project_selection(kind) + " } } }")
     node = graphql(query).get("node")
     if type(node) != "dict":
         fail("GitHub has no project " + project_id)
@@ -306,19 +342,12 @@ def public(project):
     """A project without the IDs apply writes through, as a record holds it."""
     return {k: project[k] for k in project if not k.startswith("_")}
 
-def read_projects(login, kind):
-    """The account's open templates with their fields, options and views, or None when the token cannot read projects.
-
-    An organization's templates are the projects it marks as templates. A user account cannot mark one, so its templates
-    are its copies of those the user reference names. The projects made from them are not part of the model.
-    """
-    projects = read_all_projects(login, kind)
-    if projects == None:
-        return None
-    return templates_of(projects, kind)
-
 def templates_of(projects, kind):
-    """The templates among an account's projects: an organization's marked ones, or a user account's copies, by name."""
+    """The templates among an account's projects: an organization's marked ones, or a user account's copies, by name.
+
+    A user account cannot mark one, so its templates are its copies of those the user reference names. The projects made
+    from them are not part of the model.
+    """
     if kind == "organization":
         return [p for p in projects if p["template"]]
     copies = _template_names()
@@ -616,8 +645,6 @@ def read_account(account, strict = True):
         types = [dict(t, unplanned = True) if t["name"] in unplanned else t for t in types]
         types = [dict(t, pinned_fields = pinned.get(t["name"]) or []) for t in types]
     projects = read_all_projects(account, kind)
-    if projects == None:
-        fail(account + "'s projects cannot be read: the token lacks read:project; run gh auth refresh -s read:project")
     model["types"] = types
     model["labels"] = labels
     model["projects"] = [_template(p, projects, project_owners(model, kind)) for p in templates_of(projects, kind)]

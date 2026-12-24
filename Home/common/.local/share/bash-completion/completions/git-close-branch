@@ -11,7 +11,7 @@ _git_close_branch() {
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD - 1]}"
 
-    opts="-h --help -b --branch -t --target -m --merged -n --dry-run -f --force"
+    opts="-h --help -b --branch -t --target -m --merged -n --dry-run -f --force --local-only"
     branches=$(git branch -a 2>/dev/null | sed 's/^[* ]*//' | sed 's|remotes/origin/||' | sort -u)
 
     case "${prev}" in

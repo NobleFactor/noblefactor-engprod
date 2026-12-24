@@ -22,12 +22,29 @@
 # starts on the model's start day, and one whose start day or duration differs is set to the model's, each of its
 # iterations sent back with its ID so that no row loses its sprint (ruled 2026-11-11). What GitHub's API cannot write,
 # a type's pinned fields, a view's grouping and sort, is a step by hand, named in the record; the steps for the parts of
-# a template or project just made are on its own record.
+# a template or project just made are on its own record. Before its first write, apply runs credentials.star's
+# preflight, and refuses an account whose Triage workflow signs in with a token the model doesn't identify, or that
+# GitHub doesn't hold where its record says (#451, decided 2026-11-20).
 #
 # Issue types and issue fields are written through GitHub's REST calls, which take the database IDs get records; the
 # rest through GraphQL, each mutation's input written as literals, so that every value is in the call star narrates.
 
-load("commands/model.star", "escape", "graphql", "owner_id", "page", "quote", "read_project", "rest", "sh", "templates_of")
+load("commands/client_id.star", "apply_client_id", "client_id_difference")
+load("commands/credentials.star", "HELD", "preflight", "recorded", "refusal")
+load(
+    "commands/model.star",
+    "escape",
+    "graphql",
+    "option_literal",
+    "owner_id",
+    "page",
+    "quote",
+    "read_project",
+    "rest",
+    "sh",
+    "templates_of",
+    "write_options",
+)
 load("commands/participation.star", "TEMPLATE", "token_records", participation_apply = "apply")
 load("commands/reconcile.star", "differs", "every_difference", "match", "own_options", "prepare", "template_renames")
 load("commands/tokens.star", "for_secrets")
@@ -218,16 +235,9 @@ def _labels(c, records, done):
             _done(done, "label", r["path"], "deleted", {"touches": touches})
 
 # ── a project brought to its template ───────────────────────────────────────
-
-def _option_literal(o):
-    """A project option as GraphQL's input takes it, with its ID when it has one."""
-    parts = []
-    if o.get("id"):
-        parts.append("id: " + _s(o["id"]))
-    parts.append("name: " + _s(o["name"]))
-    parts.append("color: " + (o.get("color") or "GRAY"))
-    parts.append("description: " + _s(o.get("description") or ""))
-    return "{" + ", ".join(parts) + "}"
+#
+# An option's literal and a field's options written whole are model.star's, which star github schedule open and
+# scenario open share (#509).
 
 def _days(date):
     """The days from 1970-01-01 to a date written YYYY-MM-DD: Howard Hinnant's days_from_civil."""
@@ -300,7 +310,7 @@ def _create_field(c, project_id, mf):
     if kind == "single-select":
         # A field whose options are each project's own is made with one, a placeholder, as GitHub needs at least one.
         options = mf.get("options") or [{"name": "placeholder", "color": "GRAY", "description": ""}]
-        extra = ", singleSelectOptions: [" + ", ".join([_option_literal(dict(o, id = None)) for o in options]) + "]"
+        extra = ", singleSelectOptions: [" + ", ".join([option_literal(dict(o, id = None)) for o in options]) + "]"
     elif kind == "iteration":
         configuration = mf.get("configuration") or {}
         extra = (", iterationConfiguration: {startDate: " + _s(_start_date(configuration)) + ", duration: " +
@@ -344,8 +354,7 @@ def _options(c, gf, mf, path, kind, renames, by_id, done):
             final.append(go)
     if [a for a in marks.values() if a != "kept"]:
         # TODO(NobleFactor/devlore-cli#1219): ask before each deletion, naming the rows it blanks (#470).
-        mutate("mutation starUpdateOptions { r: updateProjectV2Field(input: {fieldId: " + _s(gf["id"]) + ", singleSelectOptions: [" +
-               ", ".join([_option_literal(o) for o in final]) + "]}) { projectV2Field { ... on ProjectV2FieldCommon { id } } } }")
+        write_options(gf["id"], final, "starUpdateOptions")
     for path, action in marks.items():
         _done(done, kind, path, action, {"touches": None} if action == "deleted" else {})
 
@@ -498,7 +507,7 @@ def _templates(c, records, done):
         if gt == None:
             project_id = mutate("mutation starCreateProject { r: createProjectV2(input: {ownerId: " + _s(c["owner"]) + ", title: " +
                                 _s(mt["name"]) + "}) { projectV2 { id } } }")
-            project = read_project(project_id)
+            project = read_project(project_id, c["kind"])
             _attributes(project_id, mt, project)
 
             # It holds nothing of the account's yet, only what GitHub gives every new project, so it is brought to the
@@ -543,7 +552,7 @@ def _kind_projects(c, records, done):
                    "}) { team { id } } }")
             mutate("mutation starTeamRole { r: updateProjectV2Collaborators(input: {projectId: " + _s(project_id) +
                    ", collaborators: [{teamId: " + _s(team["id"]) + ", role: WRITER}]}) { collaborators { totalCount } } }")
-        made = read_project(project_id)
+        made = read_project(project_id, c["kind"])
         c["made"][r["path"]] = made["number"]
         _update_project(project_id, _texts(r["model"], made))
         converge(c, project_id, made, templates[template], r["path"], _PROJECT_KINDS, {}, done, copy = True)
@@ -607,7 +616,7 @@ def _teams(c, records, done):
 
 # ── apply ───────────────────────────────────────────────────────────────────
 
-def apply_model(source, account, prune, sources = []):
+def apply_model(source, account, prune, sources = [], client_id = None):
     """What star github model apply and restore return: each difference, with what apply did about it.
 
     Args:
@@ -615,6 +624,7 @@ def apply_model(source, account, prune, sources = []):
       account: the account, an organization or a user.
       prune: delete what the model lacks, a team, its roles, a project and a template excepted.
       sources: where --token says each secret comes from, parsed and checked (tokens.star).
+      client_id: the optional --client-id override for the organization.
     """
     model, github, projects, kind, state = prepare(source, account)
     records = every_difference(model, github, projects, kind, state)
@@ -637,10 +647,26 @@ def apply_model(source, account, prune, sources = []):
         "made": {},
         "tokens": for_secrets(sources, names, where),
     }
+
+    # The preflight, before the first write: the account's token identified and held where its record says (#451).
+    problems = preflight(account, kind, state, model, c["tokens"])
+    id_sources = recorded(model)
+    id_sources.update(c["tokens"])
+    setting = client_id_difference(account, kind, client_id, id_sources)
+    if setting != None and (setting["kind"] == "client-id" or setting["change"] == "unverified"):
+        problems.append(setting["reason"])
+    if problems:
+        fail(refusal(account, kind, names, problems))
+    c["recorded"] = {n: s for n, s in recorded(model).items() if s != HELD}
     records = records + token_records(c, state, records)
 
     # TODO(NobleFactor/devlore-cli#1219): ask before applying, showing what will change, defaulting to yes (#470).
     done = {}
+    if setting != None:
+        apply_client_id(account, setting)
+        records.append(setting)
+        action = "created" if setting["change"] == "missing" else "changed"
+        _done(done, setting["kind"], setting["path"], action)
     _types(c, records, done)
     _fields(c, records, done)
     _labels(c, records, done)

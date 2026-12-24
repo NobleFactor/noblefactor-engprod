@@ -1,0 +1,101 @@
+# The daily Triage sweep (#738). Triage's own workflow places an issue when it opens; this run catches every issue that
+# missed it. star github triage sweep reads the open issues of the account's repositories, adds each one that breaks a
+# classification rule to its team's Triage project, an issue on no project among them, and comments on it to say why.
+#
+# It runs here for NobleFactor. Another account's repository calls it from a workflow of its own, on a schedule of its
+# own, with its kind and its token.
+name: Triage sweep
+on:
+  schedule:
+    - cron: '30 15 * * *'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      kind:
+        description: The kind of the caller's account, organization or user
+        type: string
+        default: organization
+      assignee:
+        description: Who a failing sweep's alert is assigned to
+        type: string
+        default: David-Noble-at-work
+    secrets:
+      NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY:
+        description: The app's private key, for an organization
+        required: false
+      ADD_TO_PROJECT_PAT:
+        description: The classic token, for a user account
+        required: false
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: triage-sweep
+jobs:
+  sweep:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Sign in as the organization's app
+        id: app
+        if: inputs.kind != 'user'
+        uses: actions/create-github-app-token@v3.3.0
+        with:
+          client-id: ${{ vars.ISSUE_TRACKING_CLIENT_ID }}
+          private-key: ${{ secrets.NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      # noblefactor-engprod at this workflow's own commit, for star's GitHub commands and the tool installer.
+      - uses: actions/checkout@v6
+        with:
+          repository: NobleFactor/noblefactor-engprod
+          ref: ${{ job.workflow_sha }}
+
+      - name: Install star
+        run: ./.github/scripts/Install-CITools.sh star
+
+      # star first checks that the token has every permission the sweep needs, and names each one it lacks with how to add
+      # it (#741). What it says when it stops goes to the alert below.
+      - name: Sweep the account's open issues
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.ADD_TO_PROJECT_PAT }}
+          XDG_DATA_HOME: ${{ github.workspace }}/Home/common/.local/share
+        run: |
+          star github triage sweep "${GITHUB_REPOSITORY_OWNER}" --silent --output json \
+            >"${RUNNER_TEMP}/sweep.json" 2>"${RUNNER_TEMP}/sweep.err" || {
+            status=$?
+            cat -- "${RUNNER_TEMP}/sweep.err" >&2
+            exit "${status}"
+          }
+          jq -r '[.[] | select(.action == "added")]
+            | "Added to Triage: \(length)", (.[] | "- [\(.issue)](\(.url)), \(.project): \(.rules)")' \
+            "${RUNNER_TEMP}/sweep.json" | tee -a "${GITHUB_STEP_SUMMARY}"
+
+      # The run's own token raises the alert, so that it doesn't depend on the token that may have failed. There is one
+      # alert at a time: each failing day comments on it, and the next sweep that passes closes it.
+      - name: Raise an alert when the sweep fails, and close it when one passes
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          STATUS: ${{ job.status }}
+          ASSIGNEE: ${{ inputs.assignee || 'David-Noble-at-work' }}
+          TITLE: 'Alert: the daily Triage sweep is failing'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          alert="$(gh issue list --state open --search "in:title \"${TITLE}\"" --json number,title \
+            --jq '[.[] | select(.title == env.TITLE) | .number][0] // empty')"
+          said="$(sed -n '/^Error in [^ ]*: /,$ { s///; p; }' "${RUNNER_TEMP}/sweep.err" 2>/dev/null || true)"
+          if [[ ${STATUS} == success ]]; then
+            [[ -z ${alert} ]] || gh issue close "${alert}" --comment "The sweep passed: ${RUN_URL}"
+          elif [[ -n ${alert} ]]; then
+            gh issue comment "${alert}" --body "It failed again: ${RUN_URL}${said:+
+
+          ${said}}"
+          else
+            gh issue create --title "${TITLE}" --assignee "${ASSIGNEE}" --body "The daily Triage sweep failed, so an issue that missed Triage may stay out of it: ${RUN_URL}${said:+
+
+          ${said}}
+
+          This alert closes when a sweep passes."
+          fi

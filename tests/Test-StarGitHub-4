@@ -1,0 +1,778 @@
+#!/usr/bin/env bash
+
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Noble Factor. All rights reserved.
+
+# Test-StarGitHub-4 - Tests the com.noblefactor.ops.GitHub star extension against a stand-in gh, part 4 of 6, cases 107
+# to 146: open and close of star github schedule and star github scenario (#509, #512), as
+# docs/plans/doc/507-scenario-commands.md's test plan lists them; star github issue close, reopen and open (#590, #587,
+# #338), and create and reopen of schedule and scenario (#595); and issue move into Triage or the Backlog (#597)
+
+[[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
+    printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
+    exit 72 # EX_OSFILE
+}
+
+# shellcheck source=SCRIPTDIR/lib/StarGitHub.bash
+source "$(dirname "$0")/lib/StarGitHub.bash"
+
+# 107 to 112: star github schedule open and star github scenario open (#509), as
+# docs/plans/doc/507-scenario-commands.md's test plan case 10 has them, each named for it. Their data directory's
+# NobleFactor has a Priority issue field, which the shared fixture's lacks, and each account's .github repository holds
+# its Schedule and Scenario forms. Each case starts from base_world, changed where it says, and reads back what new left
+# in it.
+form_accounts
+schedule_flags=(--area Engineering --deliverable "The schedule commands, built." --exit-criteria "Each command proved."
+    --evidence "A comment with each proof.")
+scenario_flags=(--area Product --wants "To start." --walk $'1. Install it.\n2. Run it.' --features "Task #509")
+declare -r documents='"| Document | Link |\n| --- | --- |\n| Plan | Not yet opened |\n"'
+declare -r schedule_body='def schedule_body($project; $link; $name): "## Deliverable\n\nThe schedule commands, built.\n\n## Exit criteria\n\n" +
+    "Each command proved.\n\n## Evidence of completion\n\nA comment with each proof.\n\n## Plan and design documents\n\n" + '"${documents}"' +
+    "\n## Steps\n\nThe steps are the rows of [\($project)](\($link))\nunder the Schedule option \"\($name)\", worked in step order.\n\n" +
+    "## Amendments\n";'
+declare -r scenario_body='def scenario_body($project; $link; $name): "### What the person wants to do\n\nTo start.\n\n" +
+    "### How to walk through it\n\n1. Install it.\n2. Run it.\n\n### The features it uses\n\nTask #509\n\n" +
+    "The beats are the rows of [\($project)](\($link))\nunder the Scenario option \"\($name)\", in Beat order.\n\n" +
+    "### Plan and design documents\n\n" + '"${documents}"';'
+
+# 107 (plan 10). schedule open in an organization files Schedule: issue tracking, iteration 2 in NobleFactor/alpha, of
+# type Schedule, Area Engineering, Priority Medium, assigned to who ran it, its body the form's sections at ##, in the
+# form's order, then Steps, linking view 2 of Schedule: engprod filtered to the option as #346's line does, and an empty
+# Amendments; adds the option last to the Schedule field, GRAY, naming the issue, s1 and s2 sent back with their IDs,
+# s1's color kept; and puts the issue's own row, Open, after the last row with an option and before #41's, which has
+# none. It touches no Triage row (ruled 2026-11-16). issue move then puts a step on the new schedule, amending its
+# body.
+world '.projects.PVT_s_eng.fields |= map(if .name == "Schedule" then .options[0].color = "BLUE" else . end)
+    | .projects.PVT_s_eng.items += [{id: "IT_alpha_41", content: "I_alpha_41", values: {Status: "Open"}}]'
+run_star "${data_new}" github schedule open NobleFactor/alpha "issue tracking, iteration 2" "${schedule_flags[@]}"
+expect "107 (plan 10): schedule open makes the issue, the option and the row" ok '. == [{
+    kind: "Schedule", issue: "NobleFactor/alpha#44", title: "Schedule: issue tracking, iteration 2", project: "Schedule: engprod",
+    option: "issue tracking, iteration 2", issue_action: "made", option_action: "made", row_action: "made"}]'
+check "107 (plan 10): the issue reads back with its title, type, assignee, Area and Priority" world_holds \
+    '.issues.I_alpha_44 | {title, state, type, assignees, fields} == {title: "Schedule: issue tracking, iteration 2", state: "OPEN",
+        type: "Schedule", assignees: ["stand-in"], fields: {Area: "Engineering", Priority: "Medium"}}'
+check "107 (plan 10): its body is the form's sections at ##, then Steps and an empty Amendments, every byte" world_holds \
+    "${schedule_body}"' .issues.I_alpha_44.body == schedule_body("Schedule: engprod";
+        "https://github.com/orgs/NobleFactor/projects/26/views/2?filterQuery=schedule%3A%22issue+tracking%2C+iteration+2%22";
+        "issue tracking, iteration 2")'
+check "107 (plan 10): the option is last, GRAY, naming #44, and s1 and s2 are kept, s1 BLUE" world_holds \
+    '[.projects.PVT_s_eng.fields[] | select(.name == "Schedule") | .options[] | [.id, .name, .color, .description]] == [
+        ["O_s1", "s1", "BLUE", "NobleFactor/alpha#20"], ["O_s2", "s2", "GRAY", "NobleFactor/alpha#30"],
+        ["O_issue_tracking__iteration_2", "issue tracking, iteration 2", "GRAY", "NobleFactor/alpha#44"]]'
+check "107 (plan 10): every existing option was sent with its ID" calls_hold \
+    '[.[] | .[] | select(type == "string" and startswith("query=mutation starStepOptions"))] as $w | ($w | length) == 1
+        and ($w[0] | contains("{id: \"O_s1\", name: \"s1\", color: BLUE") and contains("{id: \"O_s2\", name: \"s2\""))'
+check "107 (plan 10): its own row is Open, after s2's last and before #41's, which has no option" world_holds \
+    '(.projects.PVT_s_eng.items | map(.content)) == ["I_alpha_20", "I_alpha_21", "I_alpha_22", "I_alpha_23", "I_alpha_24",
+        "I_alpha_30", "I_alpha_31", "I_alpha_32", "I_alpha_33", "I_alpha_44", "I_alpha_41"]
+        and (.projects.PVT_s_eng.items[] | select(.content == "I_alpha_44") | .values) == {Status: "Open", Schedule: "issue tracking, iteration 2"}'
+check "107 (plan 10): it deletes no row and waits for none: no Triage row is its to touch" calls_hold \
+    '[.[] | select(.[0] == "sleep" or any(.[]; type == "string" and startswith("query=mutation starStepDeleteRow")))] == []'
+run_star "${data_new}" github issue move NobleFactor/alpha#41 --schedule NobleFactor/alpha#44 --reason "Its first step."
+expect "107 (plan 10): issue move puts a step on the new schedule" ok '[.[] | select(.action == "added") | .step] == [1]'
+check "107 (plan 10): and amends its empty Amendments section" world_holds \
+    '.issues.I_alpha_44.body | endswith("## Amendments\n\n- '"${today}"', by stand-in: step 1 was added, Task NobleFactor/alpha#41, a spare task. Its first step.\n")'
+
+# 108 (plan 10). scenario open in an organization files Scenario: first run, of type Scenario, Area Product, Priority
+# High as --priority gives it, its body the form's sections at ###, in the form's order, and its beats line just above
+# its Plan and design documents heading; adds its option after walk's; and puts its own row, Open, after #27's.
+world
+run_star "${data_new}" github scenario open NobleFactor/alpha "first run" "${scenario_flags[@]}" --priority High
+expect "108 (plan 10): scenario open makes the issue, the option and the row" ok '. == [{kind: "Scenario", issue: "NobleFactor/alpha#44",
+    title: "Scenario: first run", project: "Scenario: engprod", option: "first run", issue_action: "made", option_action: "made",
+    row_action: "made"}]'
+check "108 (plan 10): the issue reads back, of type Scenario, Area Product and Priority High" world_holds \
+    '.issues.I_alpha_44 | {type, assignees, fields} == {type: "Scenario", assignees: ["stand-in"], fields: {Area: "Product", Priority: "High"}}'
+check "108 (plan 10): its body is the form's sections at ###, its beats line above its documents heading, every byte" world_holds \
+    "${scenario_body}"' .issues.I_alpha_44.body == scenario_body("Scenario: engprod";
+        "https://github.com/orgs/NobleFactor/projects/27/views/2?filterQuery=scenario%3A%22first+run%22"; "first run")'
+check "108 (plan 10): the option is last, naming #44, walk kept, and the row Open after #27's" world_holds \
+    '[.projects.PVT_c_eng.fields[] | select(.name == "Scenario") | .options[] | [.id, .name, .description]] == [
+        ["O_walk", "walk", "NobleFactor/alpha#40"], ["O_first_run", "first run", "NobleFactor/alpha#44"]]
+        and (.projects.PVT_c_eng.items | map(.content)) == ["I_alpha_40", "I_alpha_27", "I_alpha_44"]
+        and (.projects.PVT_c_eng.items[2].values == {Status: "Open", Scenario: "first run"})'
+
+# 109 (plan 10). In a user account, whose types, Area and Priority are labels: schedule open files test-user/personal#21,
+# labeled schedule, area:product and priority:medium, its line linking the user's project 7; scenario open files #22,
+# labeled scenario, area:engineering and priority:medium, assigned to --assignee, its line linking project 8.
+world
+run_star "${data_new}" github schedule open test-user/personal home --area Product --deliverable "The schedule commands, built." \
+    --exit-criteria "Each command proved." --evidence "A comment with each proof."
+expect "109 (plan 10): schedule open in a user account" ok '. == [{kind: "Schedule", issue: "test-user/personal#21",
+    title: "Schedule: home", project: "Schedule: test-user", option: "home", issue_action: "made", option_action: "made",
+    row_action: "made"}]'
+check "109 (plan 10): its issue is labeled for its type, Area and Priority, its body linking the user's project" world_holds \
+    "${schedule_body}"' .issues.I_personal_21 | .labels == ["schedule", "area:product", "priority:medium"] and .type == null
+        and .body == schedule_body("Schedule: test-user"; "https://github.com/users/test-user/projects/7/views/2?filterQuery=schedule%3A%22home%22"; "home")'
+check "109 (plan 10): its option and its row" world_holds \
+    '[.projects.PVT_s_user.fields[] | select(.name == "Schedule") | .options[] | [.name, .description]] == [["u1", "test-user/personal#10"],
+        ["home", "test-user/personal#21"]] and (.projects.PVT_s_user.items | map(.content)) == ["I_personal_10", "I_personal_11", "I_personal_21"]'
+run_star "${data_new}" github scenario open test-user/personal "evening walk" --area Engineering --wants "To start." \
+    --walk $'1. Install it.\n2. Run it.' --features "Task #509" --assignee other
+expect "109 (plan 10): scenario open in a user account" ok 'map([.issue, .project, .issue_action]) ==
+    [["test-user/personal#22", "Scenario: test-user", "made"]]'
+check "109 (plan 10): its issue labeled scenario, area:engineering and priority:medium, assigned to other, linking project 8" world_holds \
+    "${scenario_body}"' .issues.I_personal_22 | .labels == ["scenario", "area:engineering", "priority:medium"] and .assignees == ["other"]
+        and .body == scenario_body("Scenario: test-user";
+            "https://github.com/users/test-user/projects/8/views/2?filterQuery=scenario%3A%22evening+walk%22"; "evening walk")'
+
+# 110 (plan 10). Each refusal names why, and nothing is written: a name whose issue, option and row are all there; a
+# name that is an option naming an issue that is not an open issue of that title; a section of the form left unfilled;
+# a --walk that numbers no step; --area missing, or neither Product nor Engineering; a repository no team maintains, or,
+# in a user account, one without the topic issue-model; a team with no Schedule project; and star's --dry-run.
+world
+run_star "${data_new}" github schedule open NobleFactor/alpha s1 "${schedule_flags[@]}"
+expect "110 (plan 10): a name whose issue, option and row are all there is refused" error "${no_writes}" \
+    "NobleFactor/alpha#20 is already the schedule s1: its issue, its option and its row are all there" text
+world '.issues.I_alpha_20.state = "CLOSED"'
+run_star "${data_new}" github schedule open NobleFactor/alpha s1 "${schedule_flags[@]}"
+expect "110 (plan 10): a name that is already an option, its issue closed, is refused" error "${no_writes}" \
+    "s1 is already an option of Schedule: engprod's Schedule field, NobleFactor/alpha#20's" text
+world
+run_star "${data_new}" github schedule open NobleFactor/alpha later --area Engineering --deliverable "D." --exit-criteria "E."
+expect "110 (plan 10): a section of the form left unfilled is refused" error "${no_writes}" \
+    "--evidence is missing: it fills the form's section Evidence of completion" text
+run_star "${data_new}" github scenario open NobleFactor/alpha loose --area Product --wants "W." --walk "Wander, then stop." --features "F."
+expect "110 (plan 10): a --walk that numbers no step is refused" error "${no_writes}" "--walk numbers no step" text
+run_star "${data_new}" github schedule open NobleFactor/alpha later --deliverable "D." --exit-criteria "E." --evidence "V."
+expect "110 (plan 10): --area missing is refused" error "${no_writes}" "--area is missing: Product or Engineering" text
+run_star "${data_new}" github schedule open NobleFactor/alpha later --area Marketing --deliverable "D." --exit-criteria "E." --evidence "V."
+expect "110 (plan 10): and --area that is neither" error "${no_writes}" "--area is Product, Engineering: Marketing" text
+run_star "${data_new}" github schedule open NobleFactor/gamma later "${schedule_flags[@]}"
+expect "110 (plan 10): a repository no team maintains is refused" error "${no_writes}" \
+    "NobleFactor/gamma takes no part in NobleFactor's issue model: no team maintains it" text
+run_star "${data_new}" github schedule open test-user/elsewhere later "${schedule_flags[@]}"
+expect "110 (plan 10): and a user account's without the topic issue-model" error "${no_writes}" \
+    "test-user/elsewhere takes no part in test-user's issue model: it lacks the topic issue-model" text
+world 'del(.projects.PVT_s_dev)'
+run_star "${data_new}" github schedule open NobleFactor/beta later "${schedule_flags[@]}"
+expect "110 (plan 10): a team with no Schedule project is refused" error "${no_writes}" "NobleFactor has no open project Schedule: devlore" text
+run_star "${data_new}" github schedule open NobleFactor/alpha later "${schedule_flags[@]}" --dry-run
+expect "110 (plan 10): and star's --dry-run, until devlore-cli#1170" error "${no_writes}" "1170" text
+
+# 111 (plan 10). A run that stops after filing the issue, before its option, is run again: it finds the issue by its
+# title, files no second one, and adds the option and the row.
+world '.fail_on = "starStepOptions"'
+quiet=""
+run_star "${data_new}" github schedule open NobleFactor/alpha later "${schedule_flags[@]}"
+quiet="--silent"
+expect "111 (plan 10): a run that stops before the option says what it filed" error "" "filed NobleFactor/alpha#44, Schedule: later"
+run_star "${data_new}" github schedule open NobleFactor/alpha later "${schedule_flags[@]}"
+expect "111 (plan 10): the same command run again finishes it, the issue found" ok \
+    'map([.issue, .issue_action, .option_action, .row_action]) == [["NobleFactor/alpha#44", "found", "made", "made"]]'
+check "111 (plan 10): one issue titled Schedule: later, with its option and its row" world_holds \
+    '([.issues[] | select(.title == "Schedule: later")] | length) == 1
+        and ([.projects.PVT_s_eng.fields[] | select(.name == "Schedule") | .options[] | select(.name == "later") | .description]
+            == ["NobleFactor/alpha#44"])
+        and ([.projects.PVT_s_eng.items[] | select(.content == "I_alpha_44") | .values] == [{Status: "Open", Schedule: "later"}])'
+
+# 112 (plan 10). A run that stops after the row is made, before it is placed and given its option, is run again: it
+# finds the issue, the option naming it, and the row without the option, which it finishes.
+world '.fail_on = "starStepPlace"'
+run_star "${data_new}" github scenario open NobleFactor/alpha "first run" "${scenario_flags[@]}"
+expect "112 (plan 10): a run that stops at placing the row" error ""
+run_star "${data_new}" github scenario open NobleFactor/alpha "first run" "${scenario_flags[@]}"
+expect "112 (plan 10): the same command run again finishes the row" ok \
+    'map([.issue_action, .option_action, .row_action]) == [["found", "found", "made"]]'
+check "112 (plan 10): one issue, one option, and its own row, Open, under the option, after #27's" world_holds \
+    '([.issues[] | select(.title == "Scenario: first run")] | length) == 1
+        and ([.projects.PVT_c_eng.fields[] | select(.name == "Scenario") | .options[] | select(.name == "first run")] | length) == 1
+        and (.projects.PVT_c_eng.items | map(.content)) == ["I_alpha_40", "I_alpha_27", "I_alpha_44"]
+        and (.projects.PVT_c_eng.items[2].values == {Status: "Open", Scenario: "first run"})'
+
+# 113 to 118: star github schedule close and star github scenario close (#512), as
+# docs/plans/doc/507-scenario-commands.md's test plan cases 11 and 12 have them, each named for its case. Each starts
+# from base_world, changed where it says, and reads back what each left in it.
+
+# A finished s1: #20's Exit criteria both ticked, and every step closed. #21 and #24 are closed by alpha's #101, which
+# GitHub records as closing each; #22 by a commit whose merged pull request is beta's #102, its title holding a pipe;
+# and #23, a duplicate, by no pull request, its Resolution Duplicate, though alpha's #103, never merged, would have
+# closed it.
+declare -r finished='
+    def pull($repo; $n; $title; $merged): {number: $n, title: $title, merged: ($merged != null), mergedAt: $merged,
+        mergeCommit: {oid: ("c" + ($n | tostring))}, repository: {nameWithOwner: $repo}};
+    .issues.I_alpha_20.body = ("## Deliverable\n\nWhat s1 delivers.\n\n## Exit criteria\n\n- [x] Each step closed.\n" +
+        "- [x] Its proof shown.\n\n## Steps\n\nThe steps are the rows under s1.\n\n## Amendments\n\n")
+    | .issues.I_alpha_21 += {closedAt: "2026-11-01T09:00:00Z",
+        references: [pull("NobleFactor/alpha"; 101; "the first work"; "2026-11-01T08:00:00Z")]}
+    | .issues.I_alpha_22 += {state: "CLOSED", closedAt: "2026-11-03T09:00:00Z", closer: {__typename: "Commit", oid: "c102",
+        associatedPullRequests: {nodes: [pull("NobleFactor/beta"; 102; "the second | work"; "2026-11-03T08:00:00Z")]}}}
+    | .issues.I_alpha_23 += {closedAt: "2026-11-02T09:00:00Z", fields: {Resolution: "Duplicate"},
+        references: [pull("NobleFactor/alpha"; 103; "a try that did not merge"; null)]}
+    | .issues.I_alpha_24 += {state: "CLOSED", closedAt: "2026-11-01T10:00:00Z",
+        references: [pull("NobleFactor/alpha"; 101; "the first work"; "2026-11-01T08:00:00Z")]}'
+
+# 113 (plan 11). close refuses, writing nothing, a schedule with a step open, one with an exit criterion unticked, a key
+# that names no open Schedule issue, and star's --dry-run.
+world
+run_star "${data}" github schedule close NobleFactor/alpha#20
+expect "113 (plan 11): close refuses a schedule with steps open, naming them" error "${no_writes}" \
+    "not every step is closed: 2, Task #22; 4, Task #24 are open" text
+world "${finished}"' | .issues.I_alpha_20.body |= sub("- \\[x\\] Its proof"; "- [ ] Its proof")'
+run_star "${data}" github schedule close NobleFactor/alpha#20
+expect "113 (plan 11): and one with an exit criterion unticked, naming it" error "${no_writes}" \
+    "not every exit criterion is ticked: Its proof shown." text
+world "${finished}"' | .issues.I_alpha_20.state = "CLOSED"'
+run_star "${data}" github schedule close NobleFactor/alpha#20
+expect "113 (plan 11): and a schedule already closed" error "${no_writes}" "NobleFactor/alpha#20 is closed" text
+run_star "${data}" github schedule close NobleFactor/alpha#40
+expect "113 (plan 11): and a key that names no Schedule issue" error "${no_writes}" \
+    "NobleFactor/alpha#40 is not a Schedule issue: its type is Scenario" text
+world "${finished}"
+run_star "${data}" github schedule close NobleFactor/alpha#20 --dry-run
+expect "113 (plan 11): and star's --dry-run, until devlore-cli#1170" error "${no_writes}" "1170" text
+
+# 114 (plan 11). close on a finished schedule: its own row Closed, then the evidence comment, then the Schedule issue
+# closed as completed; the option kept. The comment is its template's, rendered from the fixed data above: What merged,
+# in the order the pull requests merged, a step closed by a pull request GitHub records as closing it, #101's two, and
+# one closed by a commit, #102's, its title's pipe escaped and its key another repository's; then Closed with no pull
+# request, #23 with its Resolution, the unmerged #103 not counting.
+world "${finished}"
+run_star "${data}" github schedule close NobleFactor/alpha#20
+expect "114 (plan 11): close ends the finished schedule, counting the steps under each heading" ok '. == [{
+    issue: "NobleFactor/alpha#20", kind: "Schedule", comment: "IC_I_alpha_20_0", state: "closed", status: "Closed",
+    steps_merged: 3, steps_with_no_pull_request: 1}]'
+check "114 (plan 11): the evidence comment, every byte, both headings, a step by reference, one by commit, one by Resolution" \
+    world_holds '.issues.I_alpha_20.comments == ["**Evidence of completion**, written by `star github schedule close` on '"${today}"', " +
+        "run by stand-in. All 4 steps of s1 are closed, and its 2 exit criteria are ticked.\n\n**What merged**\n\n" +
+        "| Merged | Pull request | Steps it closed |\n| --- | --- | --- |\n" +
+        "| 2026-11-01 | #101, the first work | 1, Task #21; 4, Task #24 |\n" +
+        "| 2026-11-03 | NobleFactor/beta#102, the second \\| work | 2, Task #22 |\n\n" +
+        "**Closed with no pull request**\n\n| Step | How it closed |\n| --- | --- |\n| 3, Bug #23 | Duplicate, 2026-11-02 |"]'
+check "114 (plan 11): the Schedule issue is closed as completed, its row Closed, and the option s1 kept" world_holds \
+    '(.issues.I_alpha_20 | [.state, .stateReason]) == ["CLOSED", "COMPLETED"]
+        and (.projects.PVT_s_eng.items[] | select(.id == "IT_alpha_20") | .values) == {Schedule: "s1", Status: "Closed"}
+        and ([.projects.PVT_s_eng.fields[] | select(.name == "Schedule") | .options[].name] == ["s1", "s2"])'
+check "114 (plan 11): the row is set Closed first, then the comment written, then the issue closed" calls_hold "${in_order}"'
+    in_order([["starStepSetOption", "i=IT_alpha_20"], ["starStepComment", "s=I_alpha_20"], ["starStepClose", "i=I_alpha_20"]])'
+
+# 115 (plan 11). In a user account: u1's one step, #11, open, is refused; closed as not planned, labeled
+# resolution:declined, it is the one step of u1, under Closed with no pull request, its Resolution its label's, and
+# What merged left out. #10's exit criteria are its Evidence of completion's, at ###, since it has no Exit criteria.
+world '.issues.I_personal_10.body |= sub("## Steps"; "### Evidence of completion\n\n- [x] Shown.\n\n## Steps")'
+run_star "${data}" github schedule close test-user/personal#10
+expect "115 (plan 11): close refuses a user account's schedule with its step open" error "${no_writes}" \
+    "not every step is closed: 1, Task #11 is open" text
+world '.issues.I_personal_10.body |= sub("## Steps"; "### Evidence of completion\n\n- [x] Shown.\n\n## Steps")
+    | .issues.I_personal_11 += {state: "CLOSED", stateReason: "NOT_PLANNED", closedAt: "2026-11-05T09:00:00Z",
+        labels: ["task", "resolution:declined"]}'
+run_star "${data}" github schedule close test-user/personal#10
+expect "115 (plan 11): close ends a user account's finished schedule" ok \
+    'map([.issue, .state, .status, .steps_merged, .steps_with_no_pull_request]) == [["test-user/personal#10", "closed", "Closed", 0, 1]]'
+check "115 (plan 11): its comment, the one step under Closed with no pull request, its Resolution its label's" world_holds \
+    '.issues.I_personal_10.comments == ["**Evidence of completion**, written by `star github schedule close` on '"${today}"', " +
+        "run by stand-in. The one step of u1 is closed, and its one exit criterion is ticked.\n\n" +
+        "**Closed with no pull request**\n\n| Step | How it closed |\n| --- | --- |\n| 1, Task #11 | Declined, 2026-11-05 |"]
+        and (.issues.I_personal_10 | [.state, .stateReason]) == ["CLOSED", "COMPLETED"]
+        and (.projects.PVT_s_user.items[] | select(.id == "IT_personal_10") | .values.Status) == "Closed"'
+
+# 116 (plan 12). close refuses, writing nothing, a scenario with an open item, naming it; one whose Scenario issue has
+# a Resolution; no --reason; and star's --dry-run.
+world
+run_star "${data}" github scenario close NobleFactor/alpha#40 --reason "The walk is gone."
+expect "116 (plan 12): close refuses a scenario with an open item, naming it" error "${no_writes}" \
+    "not every item has moved on: NobleFactor/alpha#27 at beat 1 is open on it" text
+world '.issues.I_alpha_27.state = "CLOSED" | .issues.I_alpha_40.fields = {Resolution: "Declined"}'
+run_star "${data}" github scenario close NobleFactor/alpha#40 --reason "The walk is gone."
+expect "116 (plan 12): and one whose Scenario issue has a Resolution" error "${no_writes}" \
+    "its issue has the Resolution Declined, and a closed scenario has none" text
+world '.issues.I_alpha_27.state = "CLOSED"'
+run_star "${data}" github scenario close NobleFactor/alpha#40
+expect "116 (plan 12): and no --reason" error "${no_writes}" "close needs --reason" text
+run_star "${data}" github scenario close NobleFactor/alpha#40 --reason "The walk is gone." --dry-run
+expect "116 (plan 12): and star's --dry-run, until devlore-cli#1170" error "${no_writes}" "1170" text
+
+# 117 (plan 12). close on a scenario whose one item is closed: its own row Closed, then the comment with the reason,
+# then the Scenario issue closed as completed with no Resolution; the option kept.
+world '.issues.I_alpha_27.state = "CLOSED"'
+run_star "${data}" github scenario close NobleFactor/alpha#40 --reason "The walk is gone."
+expect "117 (plan 12): close ends the scenario" ok '. == [{issue: "NobleFactor/alpha#40", kind: "Scenario", comment: "IC_I_alpha_40_0",
+    state: "closed", status: "Closed"}]'
+check "117 (plan 12): its comment names the date, who ran it and the reason" world_holds \
+    '.issues.I_alpha_40.comments == ["**Closed** by `star github scenario close` on '"${today}"', run by stand-in: The walk is gone."]'
+check "117 (plan 12): the Scenario issue is closed as completed with no Resolution, its row Closed, and walk kept" world_holds \
+    '(.issues.I_alpha_40 | [.state, .stateReason, (.fields // {}).Resolution]) == ["CLOSED", "COMPLETED", null]
+        and (.projects.PVT_c_eng.items[] | select(.id == "IT_alpha_40") | .values) == {Scenario: "walk", Status: "Closed"}
+        and ([.projects.PVT_c_eng.fields[] | select(.name == "Scenario") | .options[].name] == ["walk"])'
+
+# 118 (plan 12). In a user account, close ends the user walk, which has no item: closed as completed, with no
+# resolution: label, its row Closed and its option kept.
+world
+run_star "${data}" github scenario close test-user/personal#20 --reason "No one walks it now."
+expect "118 (plan 12): close ends a user account's scenario" ok \
+    'map([.issue, .kind, .state, .status]) == [["test-user/personal#20", "Scenario", "closed", "Closed"]]'
+check "118 (plan 12): closed as completed, labeled no resolution:, its row Closed, its option kept" world_holds \
+    '(.issues.I_personal_20 | [.state, .stateReason, ([.labels[] | select(startswith("resolution:"))] | length)]) == ["CLOSED", "COMPLETED", 0]
+        and (.projects.PVT_c_user.items[] | select(.id == "IT_personal_20") | .values) == {Scenario: "user walk", Status: "Closed"}
+        and ([.projects.PVT_c_user.fields[] | select(.name == "Scenario") | .options[].name] == ["user walk"])
+        and .issues.I_personal_20.comments == ["**Closed** by `star github scenario close` on '"${today}"', run by stand-in: No one walks it now."]'
+
+# 119 (#531). issue move reads the schedule an issue leaves before it writes anything: s2's own row has lost its option,
+# as Start-Claude's schedule #301's had on 2026-11-12, so #32, on s2, is refused, and nothing is written, not even the
+# amendment in progress on #20.
+world '(.projects.PVT_s_eng.items[] | select(.content == "I_alpha_30") | .values) |= del(.Schedule)'
+run_star "${data}" github issue move NobleFactor/alpha#32 --schedule NobleFactor/alpha#20 --reason "R."
+expect "119 (#531): an issue on a schedule that can't be read is refused, nothing written" error "${no_writes}" \
+    "NobleFactor/alpha#32 is on the schedule NobleFactor/alpha#30, which issue move can't read: NobleFactor/alpha#30 has 0 rows" text
+
+# 120 (#531). So it reads the scenario an issue leaves: walk's option names no Scenario issue, so #27, on walk, is
+# refused, and nothing is written.
+world '(.projects.PVT_c_eng.fields[] | select(.name == "Scenario") | .options[] | select(.name == "walk") | .description) = ""'
+run_star "${data}" github issue move NobleFactor/alpha#27 --schedule NobleFactor/alpha#20 --reason "R."
+expect "120 (#531): an issue on a scenario whose option names no Scenario issue is refused, nothing written" error "${no_writes}" \
+    "NobleFactor/alpha#27 is on Scenario: engprod's scenario walk, whose option names no Scenario issue" text
+
+# 121 (#531). --triage of #22, off s1, and #27, off walk, whose option names no Scenario issue: refused before s1's
+# amendment is written, and nothing is written.
+world '(.projects.PVT_c_eng.fields[] | select(.name == "Scenario") | .options[] | select(.name == "walk") | .description) = ""'
+run_star "${data}" github issue move NobleFactor/alpha#22 NobleFactor/alpha#27 --triage --reason "R."
+expect "121 (#531): --triage off a schedule and a broken scenario is refused, nothing written" error "${no_writes}" \
+    "NobleFactor/alpha#27 is on Scenario: engprod's scenario walk, whose option names no Scenario issue" text
+
+# 122 (#590). issue close with --resolution: #22, step 2 of s1, closed as completed with Resolution Declined, in section
+# 10's order: the comment saying why, the Resolution, the issue closed, then its row kept and set Closed.
+world
+run_star "${data}" github issue close NobleFactor/alpha#22 --resolution declined --reason "Not needed now."
+expect "122 (#590): issue close closes #22 with Resolution Declined, its row Closed" ok \
+    'map([.action, .issue, .project, .resolution]) == [["closed", "NobleFactor/alpha#22", null, "Declined"],
+        ["row-closed", "NobleFactor/alpha#22", "Schedule: engprod", null]]'
+check "122 (#590): #22 is closed as completed with Resolution Declined, its comment says why, and its row is kept, Closed" world_holds \
+    '(.issues.I_alpha_22 | [.state, .stateReason, .fields.Resolution]) == ["CLOSED", "COMPLETED", "Declined"]
+        and .issues.I_alpha_22.comments == ["Closed by `star github issue close` on '"${today}"', run by stand-in, with Resolution Declined: Not needed now."]
+        and (.projects.PVT_s_eng.items[] | select(.content == "I_alpha_22") | .values) == {Schedule: "s1", Step: 2, Status: "Closed"}'
+check "122 (#590): the comment, then the Resolution, then the issue closed, and its row last" calls_hold "${in_order}"'
+    in_order([["starStepComment", "s=I_alpha_22"], ["starStepSetField", "i=I_alpha_22"], ["starStepClose", "i=I_alpha_22"],
+        ["starStepSetOption", "i=IT_alpha_22"]])'
+
+# 123 (#590). issue close with --evidence: #26, in Triage, its row removed, the evidence its comment, headed with the
+# issue's title since the file has no heading, and no Resolution.
+world
+printf 'Shipped in #99.\n' >"${run_directory}/evidence-26.md"
+run_star "${data}" github issue close NobleFactor/alpha#26 --evidence "${run_directory}/evidence-26.md"
+expect "123 (#590): issue close closes #26 with its evidence, and it leaves Triage" ok \
+    'map([.action, .project]) == [["closed", null], ["left", "Triage: engprod"]]'
+check "123 (#590): #26 is closed, its evidence its comment, headed, with no Resolution, and its Triage row is gone" world_holds \
+    '(.issues.I_alpha_26 | [.state, .stateReason, (.fields.Resolution // null)]) == ["CLOSED", "COMPLETED", null]
+        and .issues.I_alpha_26.comments == ["## Evidence: a bug from triage\n\nShipped in #99."]
+        and ([.projects.PVT_t_eng.items[].content] | index("I_alpha_26")) == null'
+
+# 124 (#590). An item on a scenario leaves it when it closes (section 9, question 7): a comment on #40, the Scenario
+# issue, then #27's row removed; its evidence, which has a heading of its own, is its comment as it is.
+world
+printf '## Evidence: walked\n\nThe walk passes.\n' >"${run_directory}/evidence-27.md"
+run_star "${data}" github issue close NobleFactor/alpha#27 --evidence "${run_directory}/evidence-27.md"
+expect "124 (#590): issue close closes #27, and it leaves the scenario walk" ok \
+    'map([.action, .project, .scenario]) == [["closed", null, null], ["left", "Scenario: engprod", "NobleFactor/alpha#40"]]'
+check "124 (#590): #40 says #27 closed and left it, walk keeps only #40's own row, and #27's evidence is as written" world_holds \
+    '.issues.I_alpha_40.comments == ["NobleFactor/alpha#27 closed on '"${today}"', and so left this scenario, by `star github issue close`, run by stand-in."]
+        and ([.projects.PVT_c_eng.items[].content] == ["I_alpha_40"])
+        and .issues.I_alpha_27.comments == ["## Evidence: walked\n\nThe walk passes."] and .issues.I_alpha_27.state == "CLOSED"'
+check "124 (#590): the issue is closed, then #40 is told, then the row is removed" calls_hold "${in_order}"'
+    in_order([["starStepComment", "s=I_alpha_27"], ["starStepClose", "i=I_alpha_27"], ["starStepComment", "s=I_alpha_40"],
+        ["starStepDeleteRow", "p=PVT_c_eng"]])'
+
+# 125 (#590). issue close doesn't close a parent with its last open child (ruled 2026-11-17): #41's feature, #50, has
+# #41 open and #29 closed, so the record names #50, which stays open.
+world '.issues.I_alpha_50 = {id: "I_alpha_50", repo: "NobleFactor/alpha", number: 50, title: "a feature", state: "OPEN",
+    type: "Feature", labels: [], assignees: [], blockedBy: [], body: ""}
+    | .issues.I_alpha_41.parent = "I_alpha_50" | .issues.I_alpha_29.parent = "I_alpha_50"'
+printf 'Done.\n' >"${run_directory}/evidence-41.md"
+run_star "${data}" github issue close NobleFactor/alpha#41 --evidence "${run_directory}/evidence-41.md"
+expect "125 (#590): closing #41, its feature's last open child, names the feature" ok \
+    'map([.action, .last_child_of]) == [["closed", "NobleFactor/alpha#50"]]'
+check "125 (#590): the feature, #50, stays open" world_holds '.issues.I_alpha_50.state == "OPEN"'
+
+# 126 (#590). In a user account, which has no issue fields, the Resolution is the resolution: label.
+world
+run_star "${data}" github issue close test-user/personal#12 --resolution Duplicate --reason "The same as #11."
+expect "126 (#590): issue close closes test-user/personal#12 with Resolution Duplicate" ok \
+    'map([.action, .resolution]) == [["closed", "Duplicate"]]'
+check "126 (#590): #12 carries resolution:duplicate, and is closed as completed" world_holds \
+    '(.issues.I_personal_12 | [.state, .stateReason, (.labels | index("resolution:duplicate") != null)]) == ["CLOSED", "COMPLETED", true]'
+
+# 127 (#590, #609). An issue already closed, though still a row of Triage: engprod, gets what one complete run of close
+# would have given it (D-013): its closing comment, since its history holds none, and its Triage row removed.
+world '.projects.PVT_t_eng.items += [{id: "IT_alpha_29", content: "I_alpha_29", values: {Status: "Open"}}]'
+printf 'Done.\n' >"${run_directory}/evidence-29.md"
+run_star "${data}" github issue close NobleFactor/alpha#29 --evidence "${run_directory}/evidence-29.md"
+expect "127 (#609): a closed issue still in Triage gets its closing comment, and leaves Triage" ok \
+    'map([.action, .already, .project]) == [["closed", true, null], ["left", null, "Triage: engprod"]]'
+check "127 (#609): #29 holds its evidence, once, and no Triage row" world_holds \
+    '(.issues.I_alpha_29.comments | length) == 1 and ([.projects.PVT_t_eng.items[].content] | index("I_alpha_29")) == null'
+
+# 128 (#590). issue close refuses, writing nothing: a Schedule issue; neither --evidence nor --resolution, and both;
+# --resolution without --reason, and one the account doesn't have; --reason with --evidence; a missing evidence file; an
+# item on a scenario whose option names no Scenario issue; and star's --dry-run.
+world
+run_star "${data}" github issue close NobleFactor/alpha#20 --evidence "${run_directory}/evidence-41.md"
+expect "128 (#590): a Schedule issue is refused, naming its group's close" error "${no_writes}" \
+    "NobleFactor/alpha#20 is a Schedule issue: star github schedule close closes it" text
+run_star "${data}" github issue close NobleFactor/alpha#41
+expect "128 (#590): neither --evidence nor --resolution is refused" error "${no_writes}" "neither was given" text
+run_star "${data}" github issue close NobleFactor/alpha#41 --evidence "${run_directory}/evidence-41.md" --resolution Declined --reason "R."
+expect "128 (#590): and both" error "${no_writes}" "both were given" text
+run_star "${data}" github issue close NobleFactor/alpha#41 --resolution Declined
+expect "128 (#590): --resolution without --reason is refused" error "${no_writes}" "--resolution needs --reason" text
+run_star "${data}" github issue close NobleFactor/alpha#41 --resolution Wontfix --reason "R."
+expect "128 (#590): a resolution that is not one of the three is refused" error "${no_writes}" \
+    "--resolution is one of Declined, Duplicate, Invalid, not Wontfix" text
+run_star "${data}" github issue close NobleFactor/alpha#41 --evidence "${run_directory}/evidence-41.md" --reason "R."
+expect "128 (#590): --reason with --evidence is refused" error "${no_writes}" "--reason goes with --resolution" text
+run_star "${data}" github issue close NobleFactor/alpha#41 --evidence "${run_directory}/no-such-evidence.md"
+expect "128 (#590): a missing evidence file is refused" error "${no_writes}" "which is missing or empty" text
+world '(.projects.PVT_c_eng.fields[] | select(.name == "Scenario") | .options[] | select(.name == "walk") | .description) = ""'
+run_star "${data}" github issue close NobleFactor/alpha#27 --evidence "${run_directory}/evidence-41.md"
+expect "128 (#590): an item on a scenario whose option names no Scenario issue is refused" error "${no_writes}" \
+    "NobleFactor/alpha#27 is on Scenario: engprod's scenario walk, whose option names no Scenario issue" text
+run_star "${data}" github issue close NobleFactor/alpha#41 --evidence "${run_directory}/evidence-41.md" --dry-run
+expect "128 (#590): and star's --dry-run, until devlore-cli#1170" error "${no_writes}" "1170" text
+
+# 129 (#587). issue reopen of #21, a closed step of s1 with Resolution Declined, under the closed feature #60 and epic
+# #61, s1 itself closed with its every-step exit criterion ticked: in section 10's order, #21 reopened, its Resolution
+# cleared and its comment; its row Open; #60 and then #61 reopened, each comment naming #21, and each, with no row, given
+# a Triage row; and s1 reopened, its own row In progress and its every-step criterion unticked, the other criterion left
+# as it was.
+world "${closed_parents}"'
+    | .issues.I_alpha_21 += {fields: {Resolution: "Declined"}, parent: "I_alpha_60"}
+    | .issues.I_alpha_20.state = "CLOSED"
+    | .issues.I_alpha_20.body = ("## Exit criteria\n\n- [x] Every step closed, or moved to a later schedule by amendment\n"
+        + "- [x] Triage holds only issues that await a decision\n\n" + .issues.I_alpha_20.body)
+    | (.projects.PVT_s_eng.items[] | select(.content == "I_alpha_20") | .values.Status) = "Closed"'
+run_star "${data}" github issue reopen NobleFactor/alpha#21 --reason "Not done after all."
+expect "129 (#587): issue reopen reopens #21, its row, its feature and epic, and its schedule" ok \
+    'map([.action, .issue, .resolution_cleared, .for]) == [["reopened", "NobleFactor/alpha#21", "Declined", null],
+        ["row-opened", "NobleFactor/alpha#21", null, null], ["reopened", "NobleFactor/alpha#60", null, "NobleFactor/alpha#21"],
+        ["triaged", "NobleFactor/alpha#60", null, null], ["reopened", "NobleFactor/alpha#61", null, "NobleFactor/alpha#21"],
+        ["triaged", "NobleFactor/alpha#61", null, null], ["reopened", "NobleFactor/alpha#20", null, "NobleFactor/alpha#21"]]
+        and (.[6].criteria_unticked == ["Every step closed, or moved to a later schedule by amendment"])'
+check "129 (#587): #21 is open with no Resolution, its comment says why, and its row is Open" world_holds \
+    '(.issues.I_alpha_21 | [.state, (.fields.Resolution // null)]) == ["OPEN", null]
+        and .issues.I_alpha_21.comments == ["Reopened by `star github issue reopen` on '"${today}"', run by stand-in: Not done after all."]
+        and (.projects.PVT_s_eng.items[] | select(.content == "I_alpha_21") | .values) == {Schedule: "s1", Step: 1, Status: "Open"}'
+check "129 (#587): #60 and #61 are open, each comment naming #21, and each a row of Triage: engprod, Open" world_holds \
+    '([.issues.I_alpha_60, .issues.I_alpha_61] | all(.state == "OPEN" and .comments == ["Reopened by `star github issue reopen` on '"${today}"', run by stand-in, for NobleFactor/alpha#21: Not done after all."]))
+        and ([.projects.PVT_t_eng.items[] | select(.content == "I_alpha_60" or .content == "I_alpha_61") | [.content, .values.Status]]
+            == [["I_alpha_60", "Open"], ["I_alpha_61", "Open"]])'
+check "129 (#587): s1 is open, its own row In progress, its every-step criterion unticked and the other still ticked" world_holds \
+    '.issues.I_alpha_20.state == "OPEN"
+        and (.projects.PVT_s_eng.items[] | select(.content == "I_alpha_20") | .values.Status) == "In progress"
+        and (.issues.I_alpha_20.body | startswith("## Exit criteria\n\n- [ ] Every step closed, or moved to a later schedule by amendment\n- [x] Triage holds only issues that await a decision\n"))'
+check "129 (#587): #21 reopened, cleared and commented, then its row; then #60, #61, and s1 reopened, told, its row, its body" calls_hold "${in_order}"'
+    in_order([["starStepReopen", "i=I_alpha_21"], ["starStepClearField", "i=I_alpha_21"], ["starStepComment", "s=I_alpha_21"],
+        ["starStepSetOption", "i=IT_alpha_21"], ["starStepReopen", "i=I_alpha_60"], ["starStepAddRow", "c=I_alpha_60"],
+        ["starStepReopen", "i=I_alpha_61"], ["starStepAddRow", "c=I_alpha_61"],
+        ["starStepReopen", "i=I_alpha_20"], ["starStepComment", "s=I_alpha_20"], ["starStepSetOption", "i=IT_alpha_20"],
+        ["starStepAmend", "i=I_alpha_20"]])'
+
+# 130 (#587). Rows in an organization: #25, closed, its Backlog row Closed, gets that row Open; #41, a closed task with no
+# row left, as close leaves one it took off Triage, gets a Triage row Open; and so does #61, a closed epic, since an open
+# epic is a row of Triage or the Backlog (#597).
+world "${closed_parents}"'
+    | .issues.I_alpha_25.state = "CLOSED" | .issues.I_alpha_41.state = "CLOSED"
+    | (.projects.PVT_b_eng.items[] | select(.content == "I_alpha_25") | .values.Status) = "Closed"'
+run_star "${data}" github issue reopen NobleFactor/alpha#25 NobleFactor/alpha#41 NobleFactor/alpha#61 --reason "R."
+expect "130 (#587): a Backlog row is set Open, and a task and an epic with no row go to Triage" ok \
+    'map([.action, .issue, .project]) == [["reopened", "NobleFactor/alpha#25", null], ["row-opened", "NobleFactor/alpha#25", "Backlog: engprod"],
+        ["reopened", "NobleFactor/alpha#41", null], ["triaged", "NobleFactor/alpha#41", "Triage: engprod"], ["reopened", "NobleFactor/alpha#61", null],
+        ["triaged", "NobleFactor/alpha#61", "Triage: engprod"]]'
+check "130 (#587): #25's Backlog row is Open, and #41 and #61 are rows of Triage: engprod, Open" world_holds \
+    '(.projects.PVT_b_eng.items[] | select(.content == "I_alpha_25") | .values.Status) == "Open"
+        and (.projects.PVT_t_eng.items[] | select(.content == "I_alpha_41") | .values.Status) == "Open"
+        and (.projects.PVT_t_eng.items[] | select(.content == "I_alpha_61") | .values.Status) == "Open"
+        and ([.issues.I_alpha_25, .issues.I_alpha_41, .issues.I_alpha_61] | all(.state == "OPEN"))'
+
+# 131 (#587). In a user account, the Resolution is the resolution: label, removed; test-user/personal#12, with no row,
+# goes to the account's Triage project.
+world '.issues.I_personal_12 += {state: "CLOSED", labels: ["task", "resolution:duplicate"]}'
+run_star "${data}" github issue reopen test-user/personal#12 --reason "Not a duplicate."
+expect "131 (#587): issue reopen reopens test-user/personal#12, clears its Resolution, and puts it in Triage" ok \
+    'map([.action, .resolution_cleared, .project]) == [["reopened", "Duplicate", null], ["triaged", null, "Triage: test-user"]]'
+check "131 (#587): #12 is open, its resolution:duplicate label gone, its task label kept, a row of Triage: test-user" world_holds \
+    '(.issues.I_personal_12 | [.state, .labels]) == ["OPEN", ["task"]]
+        and (.projects.PVT_t_user.items[] | select(.content == "I_personal_12") | .values.Status) == "Open"'
+
+# 132 (#587, #609). An issue already open is not reopened again, its rows left as they are, but its closed feature is
+# reopened, and, with no row, given a Triage row; its epic, open but with no row, is given one too, with no comment,
+# since it has never closed (D-013); and one with nothing closed about it is unchanged, nothing written.
+world "${closed_parents}"' | .issues.I_alpha_22.parent = "I_alpha_60" | .issues.I_alpha_61.state = "OPEN"'
+run_star "${data}" github issue reopen NobleFactor/alpha#22 --reason "R."
+expect "132 (#587): #22, open, has its closed feature #60 reopened and put in Triage, and its open epic #61 a Triage row" ok \
+    'map([.action, .issue, .for, .already]) == [["reopened", "NobleFactor/alpha#60", "NobleFactor/alpha#22", null],
+        ["triaged", "NobleFactor/alpha#60", null, null], ["reopened", "NobleFactor/alpha#61", "NobleFactor/alpha#22", true],
+        ["triaged", "NobleFactor/alpha#61", null, null]]'
+check "132 (#609): #61, never closed, gets no comment" world_holds '(.issues.I_alpha_61.comments // []) == []'
+check "132 (#587): #22 is not reopened again, and gets no comment" world_holds '(.issues.I_alpha_22.comments // []) == []'
+world
+run_star "${data}" github issue reopen NobleFactor/alpha#24 --reason "R."
+expect "132 (#587): #24, open, on an open schedule, with no parent, is unchanged, and nothing is written" ok \
+    "${no_writes}"' and map([.action, .issue]) == [["unchanged", "NobleFactor/alpha#24"]]'
+
+# 133 (#587). A closed schedule with no every-step criterion, s1 as the base world has it, with no Exit criteria
+# section, is reopened, its own row In progress, and its body is not written.
+world '.issues.I_alpha_20.state = "CLOSED"'
+run_star "${data}" github issue reopen NobleFactor/alpha#23 --reason "R."
+expect "133 (#587): s1 is reopened for #23, with no criterion to untick" ok \
+    'map([.action, .issue]) == [["reopened", "NobleFactor/alpha#23"], ["row-opened", "NobleFactor/alpha#23"], ["reopened", "NobleFactor/alpha#20"]]
+        and .[2].criteria_unticked == []'
+check "133 (#587): s1's body is not written" calls_hold \
+    '([.[] | select(any(.[]; type == "string" and test("mutation starStepAmend")))] | length) == 0'
+
+# 134 (#587). issue reopen refuses, writing nothing: a Schedule issue, naming star github schedule reopen; no --reason; a
+# closed step on a schedule whose option names no Schedule issue; and star's --dry-run.
+world
+run_star "${data}" github issue reopen NobleFactor/alpha#20 --reason "R."
+expect "134 (#587): a Schedule issue is refused, naming its group's reopen" error "${no_writes}" \
+    "NobleFactor/alpha#20 is a Schedule issue: star github schedule reopen reopens it" text
+run_star "${data}" github issue reopen NobleFactor/alpha#21
+expect "134 (#587): no --reason is refused" error "${no_writes}" "issue reopen needs --reason" text
+world '(.projects.PVT_s_eng.fields[] | select(.name == "Schedule") | .options[] | select(.name == "s1") | .description) = ""'
+run_star "${data}" github issue reopen NobleFactor/alpha#21 --reason "R."
+expect "134 (#587): a step on a schedule whose option names no Schedule issue is refused" error "${no_writes}" \
+    "NobleFactor/alpha#21 is on Schedule: engprod's schedule s1, whose option names no Schedule issue" text
+world
+run_star "${data}" github issue reopen NobleFactor/alpha#21 --reason "R." --dry-run
+expect "134 (#587): and star's --dry-run, until devlore-cli#1170" error "${no_writes}" "1170" text
+
+# 135 to 140: star github issue open, and create, its synonym (#338). They run with the data directory of the schedule
+# new cases, whose NobleFactor has a Priority issue field. Each account's .github repository holds its forms; each run
+# names its clone with --directory, a clone whose origin names the repository; and the world adds #60, a feature, under
+# #61, an epic, both open.
+for clone in personal:test-user/personal nowhere:NobleFactor/nowhere; do
+    git init --quiet --initial-branch=main "${run_directory}/clone-${clone%%:*}"
+    git -C "${run_directory}/clone-${clone%%:*}" remote add origin "https://github.com/${clone#*:}.git"
+done
+mkdir -p -- "${run_directory}/no-clone"
+printf '### What happens\n\nIt breaks.\n\n### Evidence of completion\n\nA case.\n\n%s' "${documents_table}" >"${run_directory}/bug.md"
+printf '### Deliverable\n\nA feature.\n\n### Evidence of completion\n\nA demo.\n\n%s' "${documents_table}" >"${run_directory}/feature.md"
+printf '### Goal\n\nAn epic.\n\n### Evidence of completion\n\nA demo.\n\n%s' "${documents_table}" >"${run_directory}/epic.md"
+printf '### Problem\n\nIt is missing.\n\n%s' "${documents_table}" >"${run_directory}/no-evidence.md"
+printf '### Problem\n\nIt is missing.\n\n### Evidence of completion\n\nA case.\n\n### Plan and design documents\n\nNone yet.\n' \
+    >"${run_directory}/no-table.md"
+cat >"${run_directory}/monthly.md" <<'TEMPLATE'
+---
+type: Task
+parent: NobleFactor/alpha#60
+title: "Update CI, {month}: the workflows' actions"
+area: Engineering
+priority: High
+---
+### Problem
+
+The actions for {month} are behind; ${HOME} is left as it is.
+
+### Evidence of completion
+
+The workflows pass.
+
+### Plan and design documents
+
+| Kind | Document |
+| --- | --- |
+| Plan | Not yet opened |
+TEMPLATE
+declare -r one_write='([.[] | select(any(.[]; type == "string" and test("mutation star")))] | length) == 1'
+
+# 135 (#338). A task opened under #60 from flags: its type, its parent, Area Product, Priority Medium and Severity N/A in
+# one createIssue, no one assigned, and no row, since the Triage workflow gives it its Triage row.
+world "${open_world}"
+run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent NobleFactor/alpha#60 --area Product \
+    --title "A new task" --body-file "${run_directory}/task.md"
+expect "135 (#338): issue open opens NobleFactor/alpha#62, a Task under #60, Medium and N/A by default" ok \
+    'map([.action, .issue, .type, .parent, .area, .priority, .severity, .assignee])
+        == [["opened", "NobleFactor/alpha#62", "Task", "NobleFactor/alpha#60", "Product", "Medium", "N/A", null]]'
+check "135 (#338): #62 holds its type, parent, fields and body, no one assigned, and is a row of no project" world_holds \
+    '(.issues.I_alpha_62 | [.type, .parent, .fields, .assignees, .title, (.body | startswith("### Problem\n\nIt is missing."))])
+        == ["Task", "I_alpha_60", {Area: "Product", Priority: "Medium", Severity: "N/A"}, [], "A new task", true]
+        and ([.projects[].items[] | select(.content == "I_alpha_62")] == [])'
+check "135 (#338): one write, its createIssue" calls_hold "${one_write}"
+
+# 136 (#338, #609). From a template, its blank filled by --set, ${HOME} left as it is, Priority High; and run again, it
+# opens a second issue, since open checks for no duplicate (D-014).
+world "${open_world}"
+run_star "${data_new}" github issue open "${alpha[@]}" --template "${run_directory}/monthly.md" --set month=November
+expect "136 (#338): issue open opens the template's task, its blanks filled" ok \
+    'map([.action, .issue, .title, .area, .priority]) == [["opened", "NobleFactor/alpha#62", "Update CI, November: the workflows'"'"' actions", "Engineering", "High"]]'
+check "136 (#338): its body has November for {month}, and a shell variable as it was" world_holds \
+    '.issues.I_alpha_62.body | contains("The actions for November are behind; ${HOME} is left as it is.")'
+run_star "${data_new}" github issue open "${alpha[@]}" --template "${run_directory}/monthly.md" --set month=November
+expect "136 (#609): run again, it opens a second issue, #63" ok 'map([.action, .issue]) == [["opened", "NobleFactor/alpha#63"]]'
+
+# 137 (#338). A bug, its type named in any case: Severity Medium by default, as the Triage workflow starts a bug, and
+# what --severity names when it is given.
+world "${open_world}"
+run_star "${data_new}" github issue open "${alpha[@]}" --type bug --parent NobleFactor/alpha#60 --area product \
+    --title "A bug" --body-file "${run_directory}/bug.md"
+expect "137 (#338): a bug's Severity is Medium by default" ok 'map([.type, .area, .severity]) == [["Bug", "Product", "Medium"]]'
+world "${open_world}"
+run_star "${data_new}" github issue open "${alpha[@]}" --type Bug --parent NobleFactor/alpha#60 --area Product \
+    --severity High --title "A bug" --body-file "${run_directory}/bug.md"
+expect "137 (#338): and High when --severity names it" ok 'map([.type, .severity]) == [["Bug", "High"]]'
+check "137 (#338): #62's Severity is High" world_holds '.issues.I_alpha_62.fields.Severity == "High"'
+
+# 138 (#338). In a user account, an epic, with no parent, assigned: the labels that stand in for its type and fields.
+world
+run_star "${data_new}" github issue open --directory "${run_directory}/clone-personal" --type Epic --area Engineering \
+    --title "A personal epic" --body-file "${run_directory}/epic.md" --assignee test-user
+expect "138 (#338): issue open opens test-user/personal#21, an Epic, assigned to test-user" ok \
+    'map([.action, .issue, .type, .parent, .severity, .assignee]) == [["opened", "test-user/personal#21", "Epic", null, "N/A", "test-user"]]'
+check "138 (#338): #21 carries epic, area:engineering, priority:medium and severity:n/a, and no parent" world_holds \
+    '(.issues.I_personal_21 | [.labels, .assignees, .parent]) == [["epic", "area:engineering", "priority:medium", "severity:n/a"], ["test-user"], null]'
+
+# 139 (#338). create, open's synonym (ruled 2026-11-17): a feature under #61.
+world "${open_world}"
+run_star "${data_new}" github issue create "${alpha[@]}" --type Feature --parent NobleFactor/alpha#61 --area Product \
+    --title "A feature" --body-file "${run_directory}/feature.md"
+expect "139 (#338): issue create opens a Feature under #61, as open does" ok \
+    'map([.action, .issue, .type, .parent]) == [["opened", "NobleFactor/alpha#62", "Feature", "NobleFactor/alpha#61"]]'
+
+# 140 (#338). issue open refuses, writing nothing.
+world "${open_world}"
+run_star "${data_new}" github issue open "${alpha[@]}" --type Schedule --area Product --title "S" --body-file "${run_directory}/task.md"
+expect "140 (#338): a Schedule issue, naming its group's open" error "${no_writes}" \
+    "a Schedule issue is opened by star github schedule open, not by issue open" text
+run_star "${data_new}" github issue open "${alpha[@]}" --area Product --title "T" --body-file "${run_directory}/task.md"
+expect "140 (#338): no --type" error "${no_writes}" "issue open needs --type, or --template" text
+run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent NobleFactor/alpha#60 --title "T" --body-file "${run_directory}/task.md"
+expect "140 (#338): no --area" error "${no_writes}" "issue open needs --area, or --template" text
+run_star "${data_new}" github issue open "${alpha[@]}" --type Task --area Product --title "T" --body-file "${run_directory}/task.md"
+expect "140 (#338): a task with no parent" error "${no_writes}" "a Task needs a parent, a Feature" text
+run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent NobleFactor/alpha#61 --area Product --title "T" \
+    --body-file "${run_directory}/task.md"
+expect "140 (#338): a parent at the wrong level" error "${no_writes}" \
+    "NobleFactor/alpha#61 is of type Epic: a Task's parent is a Feature" text
+run_star "${data_new}" github issue open "${alpha[@]}" --type Epic --parent NobleFactor/alpha#61 --area Product --title "E" \
+    --body-file "${run_directory}/epic.md"
+expect "140 (#338): an epic with a parent" error "${no_writes}" "an Epic is at the top of the hierarchy, and has no parent" text
+run_star "${data_new}" github issue open "${alpha[@]}" --type Epic --area Product --title "E" --body-file "${run_directory}/epic.md" --unique
+expect "140 (#609): --unique is no flag of open's" error "${no_writes}" "unknown flag: --unique" text
+cat >"${run_directory}/unique.md" <<'TEMPLATE'
+---
+type: Task
+parent: NobleFactor/alpha#60
+title: "A task"
+area: Product
+unique: true
+---
+### Problem
+
+It is missing.
+TEMPLATE
+run_star "${data_new}" github issue open "${alpha[@]}" --template "${run_directory}/unique.md"
+expect "140 (#609): a template whose header names unique is refused" error "${no_writes}" "header has unique" text
+run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent NobleFactor/alpha#60 --area Product --title "T" \
+    --body-file "${run_directory}/no-evidence.md"
+expect "140 (#338): a body without a section its form requires" error "${no_writes}" \
+    "the body lacks its section Evidence of completion, which the Task form asks for" text
+run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent NobleFactor/alpha#60 --area Product --title "T" \
+    --body-file "${run_directory}/no-table.md"
+expect "140 (#338): a documents section without its table" error "${no_writes}" \
+    "the body lacks the table of its Plan and design documents section" text
+run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent NobleFactor/alpha#60 --area Product --severity High \
+    --title "T" --body-file "${run_directory}/task.md"
+expect "140 (#338): --severity on a task" error "${no_writes}" "--severity is for a Bug: a Task's Severity is N/A" text
+run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent NobleFactor/alpha#60 --area Product --title "T" \
+    --body-file "${run_directory}/task.md" --set month=May
+expect "140 (#338): --set without --template" error "${no_writes}" "--set goes with --template, and it was not given" text
+run_star "${data_new}" github issue open "${alpha[@]}" --template "${run_directory}/monthly.md"
+expect "140 (#338): a blank left unfilled" error "${no_writes}" "a blank is left unfilled: {month}; --set fills each" text
+run_star "${data_new}" github issue open "${alpha[@]}" --template "${run_directory}/monthly.md" --set month=May --area Product
+expect "140 (#338): a flag beside --template" error "${no_writes}" "--template takes no flag but --set and --directory: --area given" text
+run_star "${data_new}" github issue open --directory "${run_directory}/no-clone" --type Task --parent NobleFactor/alpha#60 \
+    --area Product --title "T" --body-file "${run_directory}/task.md"
+expect "140 (#338): a directory that is no clone" error "${no_writes}" "no-clone is no clone" text
+run_star "${data_new}" github issue open --directory "${run_directory}/clone-nowhere" --type Task --parent NobleFactor/alpha#60 \
+    --area Product --title "T" --body-file "${run_directory}/task.md"
+expect "140 (#338): a repository that takes no part" error "${no_writes}" \
+    "NobleFactor/nowhere takes no part in NobleFactor's issue model: no team maintains it" text
+run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent NobleFactor/alpha#60 --area Product --title "T" \
+    --body-file "${run_directory}/task.md" --dry-run
+expect "140 (#338): and star's --dry-run, until devlore-cli#1170" error "${no_writes}" "1170" text
+check "140 (#315): --set's split carries the #315 TODO" todo_beside github-issue-open.star --set '(value or "").split(",")'
+
+# 141 (#595). schedule create is schedule open by another name: the same issue, option and row.
+world
+run_star "${data_new}" github schedule create NobleFactor/alpha "issue tracking, iteration 2" "${schedule_flags[@]}"
+expect "141 (#595): schedule create opens a schedule as schedule open does" ok \
+    'map([.kind, .issue, .issue_action, .option_action, .row_action]) == [["Schedule", "NobleFactor/alpha#44", "made", "made", "made"]]'
+run_star "${data_new}" github schedule new NobleFactor/alpha later "${schedule_flags[@]}"
+expect "141 (#595): schedule new is no longer a command" error "${no_writes}" 'unknown command "new" for "star github schedule"' text
+
+# 142 (#595). scenario create is scenario open by another name.
+world
+run_star "${data_new}" github scenario create NobleFactor/alpha "first run" "${scenario_flags[@]}"
+expect "142 (#595): scenario create opens a scenario as scenario open does" ok \
+    'map([.kind, .issue, .issue_action, .option_action, .row_action]) == [["Scenario", "NobleFactor/alpha#44", "made", "made", "made"]]'
+
+# 143 (#595). schedule reopen of s1, closed, its own row Closed and its every-step criterion ticked: the issue reopened
+# with its comment, its own row In progress, and that criterion unticked, the other left as it was. Run again, s1 is
+# open, so it is unchanged and nothing is written.
+world '.issues.I_alpha_20.state = "CLOSED"
+    | .issues.I_alpha_20.body = ("## Exit criteria\n\n- [x] Every step closed, or moved to a later schedule by amendment\n"
+        + "- [x] Triage holds only issues that await a decision\n\n" + .issues.I_alpha_20.body)
+    | (.projects.PVT_s_eng.items[] | select(.content == "I_alpha_20") | .values.Status) = "Closed"'
+run_star "${data}" github schedule reopen NobleFactor/alpha#20 --reason "A step was reopened."
+expect "143 (#595): schedule reopen reopens s1, its own row In progress, its every-step criterion unticked" ok \
+    'map([.issue, .action, .status, .criteria]) == [["NobleFactor/alpha#20", "reopened", "In progress",
+        ["Every step closed, or moved to a later schedule by amendment"]]]'
+check "143 (#595): #20 is open, its comment says why, its own row In progress, and only the every-step box unticked" world_holds \
+    '.issues.I_alpha_20.state == "OPEN"
+        and .issues.I_alpha_20.comments == ["Reopened by `star github schedule reopen` on '"${today}"', run by stand-in: A step was reopened."]
+        and (.projects.PVT_s_eng.items[] | select(.content == "I_alpha_20") | .values.Status) == "In progress"
+        and (.issues.I_alpha_20.body | startswith("## Exit criteria\n\n- [ ] Every step closed, or moved to a later schedule by amendment\n- [x] Triage holds"))'
+check "143 (#595): the issue reopened, then its comment, then its row, then its body" calls_hold "${in_order}"'
+    in_order([["starStepReopen", "i=I_alpha_20"], ["starStepComment", "s=I_alpha_20"], ["starStepSetOption", "i=IT_alpha_20"],
+        ["starStepAmend", "i=I_alpha_20"]])'
+run_star "${data}" github schedule reopen NobleFactor/alpha#20 --reason "A step was reopened."
+expect "143 (#595): run again, s1 is open, so it is unchanged and nothing is written" ok \
+    "${no_writes}"' and map([.issue, .action]) == [["NobleFactor/alpha#20", "unchanged"]]'
+
+# 144 (#595). scenario reopen of walk, closed, its own row Closed: the issue reopened with its comment and its own row
+# Open. Run again, it is unchanged.
+world '.issues.I_alpha_40.state = "CLOSED" | (.projects.PVT_c_eng.items[] | select(.content == "I_alpha_40") | .values.Status) = "Closed"'
+run_star "${data}" github scenario reopen NobleFactor/alpha#40 --reason "The walk is back."
+expect "144 (#595): scenario reopen reopens walk, its own row Open" ok \
+    'map([.issue, .kind, .action, .status]) == [["NobleFactor/alpha#40", "Scenario", "reopened", "Open"]]'
+check "144 (#595): #40 is open, its comment says why, and its own row is Open" world_holds \
+    '.issues.I_alpha_40.state == "OPEN"
+        and .issues.I_alpha_40.comments == ["Reopened by `star github scenario reopen` on '"${today}"', run by stand-in: The walk is back."]
+        and (.projects.PVT_c_eng.items[] | select(.content == "I_alpha_40") | .values.Status) == "Open"'
+run_star "${data}" github scenario reopen NobleFactor/alpha#40 --reason "The walk is back."
+expect "144 (#595): run again, it is unchanged and nothing is written" ok \
+    "${no_writes}"' and map([.issue, .action]) == [["NobleFactor/alpha#40", "unchanged"]]'
+
+# 145 (#595). reopen refuses, writing nothing: a schedule reopen of a Scenario issue, a scenario reopen of a Schedule
+# issue, no --reason, and star's --dry-run.
+world '.issues.I_alpha_20.state = "CLOSED" | .issues.I_alpha_40.state = "CLOSED"'
+run_star "${data}" github schedule reopen NobleFactor/alpha#40 --reason "R."
+expect "145 (#595): schedule reopen of a Scenario issue" error "${no_writes}" \
+    "NobleFactor/alpha#40 is not a Schedule issue: its type is Scenario" text
+run_star "${data}" github scenario reopen NobleFactor/alpha#20 --reason "R."
+expect "145 (#595): scenario reopen of a Schedule issue" error "${no_writes}" \
+    "NobleFactor/alpha#20 is not a Scenario issue: its type is Schedule" text
+run_star "${data}" github schedule reopen NobleFactor/alpha#20
+expect "145 (#595): schedule reopen with no --reason" error "${no_writes}" "schedule reopen needs --reason" text
+run_star "${data}" github scenario reopen NobleFactor/alpha#40
+expect "145 (#595): scenario reopen with no --reason" error "${no_writes}" "scenario reopen needs --reason" text
+run_star "${data}" github schedule reopen NobleFactor/alpha#20 --reason "R." --dry-run
+expect "145 (#595): and star's --dry-run, until devlore-cli#1170" error "${no_writes}" "1170" text
+
+# 146 (#597). Into Triage or the Backlog from wherever an issue is: #26 from Triage to the Backlog, #25 from the Backlog
+# to Triage, and #41, on no project, to the Backlog; each one's old row removed after its new one is made.
+world
+run_star "${data}" github issue move NobleFactor/alpha#26 --backlog --reason "Accepted."
+expect "146 (#597): #26 goes from Triage to the Backlog" ok 'map([.action, .project]) == [["left", "Triage: engprod"], ["added", "Backlog: engprod"]]'
+check "146 (#597): #26 is a row of the Backlog, Open, and of no Triage project" world_holds \
+    '[.projects.PVT_b_eng.items[] | select(.content == "I_alpha_26") | .values] == [{Status: "Open"}]
+        and ([.projects.PVT_t_eng.items[].content] | index("I_alpha_26")) == null'
+check "146 (#597): its Backlog row is made before its Triage row is removed" calls_hold "${in_order}"'
+    in_order([["starStepAddRow", "p=PVT_b_eng"], ["starStepDeleteRow", "p=PVT_t_eng"]])'
+world
+run_star "${data}" github issue move NobleFactor/alpha#25 --triage --reason "Back for a look."
+expect "146 (#597): #25 goes from the Backlog to Triage" ok 'map([.action, .project]) == [["left", "Backlog: engprod"], ["added", "Triage: engprod"]]'
+world
+run_star "${data}" github issue move NobleFactor/alpha#41 --backlog --reason "Accepted."
+expect "146 (#597): #41, on no project, goes to the Backlog" ok 'map([.action, .project]) == [["added", "Backlog: engprod"]]'
+run_star "${data}" github issue move NobleFactor/alpha#41 --backlog --reason "Accepted."
+expect "146 (#597): run again, it is unchanged, and nothing is written" ok "${no_writes}"' and map(.action) == ["unchanged"]'
+
+report_cases

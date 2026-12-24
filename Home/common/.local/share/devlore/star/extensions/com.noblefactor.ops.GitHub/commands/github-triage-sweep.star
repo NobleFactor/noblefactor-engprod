@@ -10,9 +10,9 @@
 # already there, to its team's Triage project with Status Open, reading the row back, and comments on it naming each
 # rule it broke (ruled 2026-11-04), so that triage knows why it came. It never removes a row from any
 # project: a Triage row sits beside an issue's home and never takes it off a schedule or a scenario (ruled 2026-11-08).
-# Its result is its output: one flat record for each issue it added, found in Triage with a fault, or found a Triage row,
-# so that star's --filter and --jq narrow it and CSV renders it as they do the report's (ruled 2026-11-08); a non-zero
-# exit is an error and nothing else (ruled 2026-11-08).
+# Its result is its output: one flat record for each issue it added, found in Triage with a fault, or found a Triage
+# row, so that star's --filter and --jq narrow it and CSV renders it as they do the report's (ruled 2026-11-08); a
+# non-zero exit is an error and nothing else (ruled 2026-11-08).
 
 load("commands/access.star", "check_access")
 load("commands/accounts.star", "default_accounts")
@@ -76,11 +76,16 @@ def faults(r, node, model, by_key):
     level = t.get("level") if t != None else None
     leaf = leaf_level(model)
 
+    # An open issue is in Triage until it has a home (issue standards, section 3), so one that has neither missed its
+    # intake or lost its row (#738). A Schedule's or a Scenario's own issue never goes to Triage.
+    if not r["home"] and not r["in_triage"] and r["type"] not in [_SCHEDULE_KIND, _SCENARIO_KIND]:
+        out.append(_fault("no-home", "on no Backlog, Schedule or Scenario project, and not in Triage"))
     if len(r["home"]) > 1:
         out.append(_fault("two-homes", "more than one home: " + _projects(r["home"])))
-    if len(r["home"]) > 0 and level != None and level != leaf:
-        out.append(_fault("epic-on-collection", "a " + r["type"] + " is a row of " + _projects(r["home"]) +
-                                                "; an epic or a feature is on no Backlog, Schedule or Scenario project"))
+    collections = [h for h in r["home"] if (h["project"] or "").startswith(_SCHEDULE_KIND + ": ") or (h["project"] or "").startswith(_SCENARIO_KIND + ": ")]
+    if collections and level != None and level != leaf:
+        out.append(_fault("epic-on-collection", "a " + r["type"] + " is a row of " + _projects(collections) +
+                                                "; an epic or a feature is on no Schedule or Scenario project"))
     if len([h for h in r["home"] if (h["project"] or "").startswith(_SCENARIO_KIND + ": ")]) > 0:
         return out
 
@@ -105,8 +110,8 @@ def faults(r, node, model, by_key):
             if len(mine) > 1:
                 out.append(_fault("two-labels", "two " + family["key"] + ": labels: " + ", ".join(mine)))
 
-        # GitHub allows an issue one issue type; a user account's types are labels, and nothing stops an issue carrying two
-        # (noblefactor-engprod#426). type_of takes the first the model lists, so the second is silently ignored.
+        # GitHub allows an issue one issue type; a user account's types are labels, and nothing stops an issue carrying
+        # two (noblefactor-engprod#426). type_of takes the first the model lists, so the second is silently ignored.
         types = [label for label in [t.get("label") for t in model["hierarchy"] + model["collections"]] if label and label in r["labels"]]
         if len(types) > 1:
             out.append(_fault("two-types", "two type labels: " + ", ".join(types)))
@@ -277,8 +282,8 @@ def run(_command, ctx):
         NobleFactor/devlore-cli#1170 lets a dry run read.
     """
     refuse_dry_run(ctx.dry_run)
-    check_access("star github triage sweep", scopes = ["project"], dry_run = ctx.dry_run)
     accounts = [a.strip() for a in (ctx.args.get("accounts") or []) if a.strip()] or default_accounts()
+    check_access("star github triage sweep", "write", accounts = accounts, dry_run = ctx.dry_run)
     models = models_for(accounts)
     records = []
     for account in accounts:

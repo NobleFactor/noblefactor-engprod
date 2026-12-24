@@ -1,0 +1,57 @@
+# The PowerShell format and lint check other repositories call (#712): this repository's
+# .github/scripts/Test-PowerShell.ps1, run in the caller's tree, checks the PowerShell scripts git tracks there with
+# PSScriptAnalyzer and this repository's rules. The job checks this repository out into .base, at the commit of this
+# workflow the caller named, and takes from it PSScriptAnalyzer, at the version .github/scripts/Install-CITools.sh
+# pins, Test-PowerShell.ps1, and the rules, which Test-PowerShell.ps1 finds beside itself under
+# .base/Home/common/.config/PSScriptAnalyzer/. It lists the scripts to check with git ls-files in the working
+# directory, which it never changes. A caller keeps a copy of none of them, and a caller that names @develop moves
+# with this repository. A caller's job:
+#
+#   jobs:
+#     powershell-lint:
+#       uses: NobleFactor/noblefactor-engprod/.github/workflows/powershell-lint.yml@develop
+#
+# Its check is named after the caller's job and this one: powershell-lint / PowerShell format & lint. A ruleset that
+# requires a check by another name never sees it arrive, so a repository whose rulesets require its own job names, as
+# this one's require quality-gate, keeps those jobs and runs Install-CITools.sh in them.
+
+name: PowerShell lint
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  powershell-lint:
+    name: PowerShell format & lint
+    runs-on: ubuntu-26.04
+    steps:
+      # Given no repository or commit, actions/checkout would check out the caller's own repository as .base, and a
+      # call from this repository would pass without testing the checkout at all.
+      - name: Name the base layer's commit
+        env:
+          REPOSITORY: ${{ job.workflow_repository }}
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [[ -z "${REPOSITORY}" || -z "${SHA}" ]]; then
+            echo "::error::GitHub gave this job no job.workflow_repository or job.workflow_sha to check the base layer out at."
+            exit 1
+          fi
+          echo "The base layer: ${REPOSITORY} at ${SHA}"
+
+      - uses: actions/checkout@v6
+
+      - name: Check out the base layer at this workflow's commit
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .base
+
+      - name: Tools
+        run: .base/.github/scripts/Install-CITools.sh psscriptanalyzer
+
+      - name: PowerShell format & lint (Test-PowerShell.ps1)
+        run: pwsh -NoProfile -File .base/.github/scripts/Test-PowerShell.ps1
