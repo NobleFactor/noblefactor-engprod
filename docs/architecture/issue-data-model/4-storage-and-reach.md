@@ -85,9 +85,9 @@ The diagram shows responsibilities and data access. It does not grant the CLI, a
 | Intake destination | Repository variable `TRIAGE_PROJECT_URL` |
 | Model backup | `model.yaml` in the account's `.github` repository |
 
-The rows for the check, the sweep and their templates describe our own accounts, NobleFactor and David-Noble-at-work. An account that somebody sets up with `Install-IssueTracking` keeps its own copies, under names of their own, and runs nothing from noblefactor-engprod ([Setting up an account, § 6](11-setting-up-an-account.md#6-what-an-account-receives)).
+The rows for the issue forms, the workflows and their templates, the check, the sweep and the intake destination describe our own accounts, NobleFactor and David-Noble-at-work. An account that somebody sets up with `Install-IssueTracking` keeps its forms in the repositories that take part, has copies of its own of the rest, and runs nothing from noblefactor-engprod. For its files, secrets and variables, here and wherever this model names one of ours, [Setting up an account, § 6](11-setting-up-an-account.md#6-what-an-account-receives) is the one definition.
 
-Shared issue forms and PR files use GitHub's account fallback where applicable. A repository-local override takes precedence and must not accidentally create a second definition. The Triage workflow is installed explicitly from its account template; the design does not depend on a user-account template appearing in GitHub's template picker.
+In our own accounts, shared issue forms and PR files use GitHub's account fallback where applicable. A repository-local override takes precedence and must not accidentally create a second definition. The Triage workflow is installed explicitly from its account template; the design does not depend on a user-account template appearing in GitHub's template picker.
 
 The `.github` repository participates in the model and follows its repository quality gates. [Model synchronization](6-the-asset-and-its-sync.md) owns reading live state, applying definitions and publishing backups. Commands needing the model read GitHub; the backup is not a runtime cache.
 

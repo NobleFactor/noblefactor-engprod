@@ -1,7 +1,7 @@
 ---
 title: "Setting up an account"
 status: draft
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 <a id="11-setting-up-an-account"></a>
@@ -45,6 +45,7 @@ The system is for somebody outside Noble Factor who owns a GitHub account and wa
 | 9 | GitHub turns off a public repository's scheduled workflows after 60 days without activity in it | [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) |
 | 10 | A `star` command can't ask a question | [devlore-cli#1136](https://github.com/NobleFactor/devlore-cli/issues/1136) |
 | 11 | The base layer's scripts need bash 5.3 or later and GNU getopt | [Declare-BashScript](../../../Home/common/.local/bin/Declare-BashScript) |
+| 12 | An organization can have 25 issue fields, and an issue type 10 pins. Deleting a field deletes its values | [Managing issue fields](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-fields#limits) |
 
 ## 3. Scope
 
@@ -105,7 +106,7 @@ The account is the target. GitHub says whether it's an organization or a user ac
 | 2 | 64 EX_USAGE (command line usage error) | The account's name is missing or wrong, or there is no terminal to ask in |
 | 3 | 69 EX_UNAVAILABLE (service unavailable) | A tool is missing |
 | 4 | 70 EX_SOFTWARE (internal software error) | The account reads back different from the preview |
-| 5 | 75 EX_TEMPFAIL (temporary failure) | The person stopped, GitHub didn't answer, or the account changed after the preview. Running it again carries on |
+| 5 | 75 EX_TEMPFAIL (temporary failure) | The person stopped, GitHub didn't answer, or the account isn't as the preview showed it. Running it again carries on |
 | 6 | 77 EX_NOPERM (permission denied) | The sign-in isn't the owner's, or lacks a permission |
 | 7 | 78 EX_CONFIG (configuration error) | The account, its plan or its settings can't be supported |
 | 8 | 130 (interrupted by SIGINT) | Somebody pressed Control-C |
@@ -121,26 +122,34 @@ The script says what it will need: an account the person owns, a few minutes in 
 | # | Question | Organization | User account |
 | --- | --- | --- | --- |
 | 1 | Which repositories take part? | Each needs one team with the Maintain role. Where there is none, the person names the team, and the build makes it if it isn't there | Any that the account owns |
-| 2 | Who gets the alerts? | Somebody GitHub can assign an issue to in every one of those repositories | Nobody to name, because the account gets them |
-| 3 | What about the open issues already there? | Leave them alone, or bring them in. The script says how many there are | The same |
+| 2 | Who gets the alerts? | Somebody GitHub can assign an issue to in every one of those repositories. Until the account has a `.github` repository, an owner of the organization, because GitHub can assign an owner in any | Nobody to name, because the account gets them |
+| 3 | What about the open issues already there? | In each repository that this run adds, leave them alone or bring them in. The script says how many there are | The same |
 
-On GitHub Free, the script offers an organization's public repositories only, and says why.
+The script lists every repository, and says why one can't take part:
+
+1. It's archived, so nobody can change it. The sweep passes over one that's archived later.
+2. It's empty, so a pull request has nothing to go into. It can take part once the person makes a first commit.
+3. It's private, and its organization is on GitHub Free.
+
+A repository that already has the topic `issue-model` is shown as taking part. Leaving it out takes it out of the system.
 
 ### 5.2 The preview
 
 The preview comes from `star github model diff`. It lists every change, in this order:
 
 1. **What the build replaces.** Each label, field, view, project, secret, variable, file or setting that the account already has and that will differ.
-2. **What the person does by hand,** from [section 5.3](#53-the-manual-steps).
-3. **What the build makes.** The projects of a new team, and the account's `.github` repository if it's missing, are in this list too. So is the number of open issues that will get a Triage row and a comment, if the person chose to bring them in.
-4. **What stays, although our model doesn't have it.** A view or a label of the account's own, for example.
+2. **What the build takes away** from a repository that took part until now and wasn't chosen this time: the setup's files and variables, its access to the credential, and its topic.
+3. **What the person does by hand,** from [section 5.3](#53-the-manual-steps).
+4. **What the build makes.** The projects of a new team, and the account's `.github` repository if it's missing, are in this list too. So is the number of open issues that will get a Triage row and a comment, if the person chose to bring them in.
+5. **What stays, although our model doesn't have it.** A view or a label of the account's own, for example.
 
-It also names what would stop the build. For each of these, the person leaves that repository out, or takes on the fix as a manual step, which comes after they agree:
+It also names what would stop the build. The person leaves that repository out, or takes on the fix as a manual step, which comes after they agree. For the last two, only the fix will do:
 
 1. A rule that keeps an owner from merging, such as a review by somebody else.
 2. A repository that more than one team maintains, because its issues go to one team.
 3. A repository's own secret or variable that a workflow would get instead of the organization's.
-4. A `.github` repository that is private. This one can't be left out.
+4. A `.github` repository that is private, archived or empty.
+5. An organization with no room for a field or a pin that our model needs. The preview says how many it's over by, and the person decides which of their own to give up.
 
 The person agrees once. That covers the list and nothing else. Before each change, the build makes sure that the account still reads as the preview showed. If it doesn't, the build stops there, and the next run shows a new preview.
 
@@ -153,21 +162,22 @@ The script takes the person through each step that the preview named. It says ex
 | # | Step | Organization | User account | How the script checks it |
 | --- | --- | --- | --- | --- |
 | 1 | Change what would stop the build | Issues or projects that are turned off, Actions settings that would stop the workflows, and whatever the preview named | Issues or Actions that are turned off, and whatever the preview named | Reads it again |
-| 2 | Pin fields to issue types | Only where somebody has removed GitHub's default types or fields. The script makes those first, because a field can't be pinned to a type that isn't there | None | Reads the pins |
-| 3 | Group or sort an existing view | Only where a view of the same name has another grouping or sorting | The same | Reads the view |
+| 2 | Put back GitHub's default types, fields and pins | Only where one is missing. The script says what each has to be | None | Reads the types, the fields and the pins |
+| 3 | Group or sort an existing view | Only where a view of the same name has another grouping or sorting. If its project lacks the field for that, the person adds the field first | The same | Reads the view |
 | 4 | Make the credential, in a browser | A GitHub App: confirm it, then install it on all the organization's repositories | A classic token, typed at a prompt that doesn't show it | Its account, its permissions or scopes, its expiry, and that an app reaches every repository |
 
 ### 5.4 The build
 
 The build asks nothing. It does these in order:
 
-1. Makes the account's public `.github` repository, if it's missing.
-2. Marks each repository that takes part with the topic `issue-model`, and in an organization gives it its team.
-3. Makes the types and fields or the labels, then the projects and their views.
-4. Stores the secrets and variables.
-5. Adds the files to each repository through a pull request, and merges it.
-6. Runs the daily check in each repository and the daily sweep, and waits for each to pass.
-7. Reads everything back, and deletes the credential from this machine.
+1. Makes the account's public `.github` repository, if it's missing, and checks that GitHub can assign the alerts there.
+2. Takes away what the preview lists for each repository that's leaving. The topic goes last, so that the next run still finds the repository if this one stops.
+3. Marks each repository that takes part with the topic `issue-model`, and in an organization gives it its team. Where the person leaves the issues alone, it first stores the time they agreed.
+4. Makes the types and fields or the labels, then the projects and their views.
+5. Stores the secrets and variables.
+6. Adds the files to each repository through a pull request, and merges it.
+7. Runs the daily check in each repository and the daily sweep, and waits for each to pass.
+8. Reads everything back, and deletes the credential from this machine.
 
 The setup is done when everything in the preview reads back as shown, and every check has passed with the new credential. What the account kept of its own doesn't count against it. The script ends by saying where to open the first issue, and when a user account's token expires.
 
@@ -179,16 +189,16 @@ The script keeps one thing on the machine: the app's ID and key, or the token. T
 | --- | --- | --- |
 | 1 | Before the person agreed | Starts over. Nothing has changed |
 | 2 | After GitHub made the app and before its key arrived, which GitHub allows an hour for | Opens the organization's list of apps, and has the person generate a key on the app's page |
-| 3 | With the key or the token on this machine | Carries on with it. On another machine, the person generates another key, or types the token again |
-| 4 | After making a project and before finishing it | Finds it by its name and by its short description, which says that it's being set up, and finishes it |
-| 5 | With a pull request open | Finds it by its branch, whose name comes from the content of the change, and finishes it |
+| 3 | After the credential was made | Carries on with the copy on this machine. Where there's no copy, as on another machine, the person makes a new credential. That one goes everywhere, to the repositories already done as well, and the old one is retired last |
+| 4 | After GitHub made a project and before it's finished | Finds it by its title, which ends in `(being set up)` from the call that makes or copies it, and finishes that one |
+| 5 | With a pull request open | Finds it by its branch, whose name comes from the content of the change. Finishes it only if it comes from this repository, holds exactly the changes in the preview, and goes into the branch in the preview. Otherwise it stops |
 | 6 | With some repositories done | Does the others |
 
 The build's branches are named `issue-tracking/` and the first 12 digits of the change's SHA-256. It touches no other branch, and stops if one of these holds anything else. When GitHub refuses a change partway through, the script says what it made and what it didn't. It never takes anything back.
 
 ### 5.6 Renewing the key or the token
 
-On an account that's set up, the script offers to renew the app's key or the token. It makes the new one, stores it everywhere, and runs the daily check with it. Only then does it have the person delete the old one, on GitHub's page. The daily check raises an alert 14 days before a token expires.
+On an account that's set up, the script offers to renew the app's key or the token. It has the person make the new one, stores that everywhere, and runs the daily check with it in each repository. Only then does it have the person delete the old one, on GitHub's page. The daily check raises an alert 14 days before a token expires.
 
 ### 5.7 Taking an update
 
@@ -196,13 +206,14 @@ The person updates the base layer and runs the script again. The preview shows w
 
 ### 5.8 Taking the system out
 
-Everything that the setup adds is named for issue tracking, so it's easy to find. The guide lists what to remove, and nothing else has to go:
+The guide lists what to remove by its exact name, because the account can have a file or a secret of its own whose name begins as ours do:
 
-1. In each repository, the files whose names begin with `issue-tracking`, and in the `.github` repository, the folder `.github/issue-tracking`.
-2. The secrets and variables whose names begin with `ISSUE_TRACKING`.
-3. The organization's app, or the user account's token, once nothing else uses it.
+1. The files in [section 6.1](#61-the-files). The folder there has a list of its own files.
+2. The secrets and variables in [section 6](#6-what-an-account-receives), each once no workflow of the account's own uses it.
+3. The topic on each repository.
+4. The organization's app, or the user account's token, once nothing else uses it.
 
-The issues, projects, types, fields and labels stay, and work as plain GitHub features.
+Everything else stays, the account's own forms among them. The issues, projects, types, fields and labels work as plain GitHub features.
 
 <a id="6-what-an-account-receives"></a>
 
@@ -215,22 +226,24 @@ The issues, projects, types, fields and labels stay, and work as plain GitHub fe
 | 3 | The Triage, Backlog, Schedule and Scenario projects | A template of each, and one of each for every team whose repositories take part | A copy of each to make others from, and one of each for the account |
 | 4 | Secrets | `ISSUE_TRACKING_APP_ID` and `ISSUE_TRACKING_APP_PRIVATE_KEY`, which only the repositories that take part can read | `ISSUE_TRACKING_TOKEN`, on each repository that takes part |
 | 5 | Variables for the account | `ISSUE_TRACKING_CLIENT_ID` and `ISSUE_TRACKING_ALERTS_TO`, for the same repositories | None |
-| 6 | Variables for a repository | `ISSUE_TRACKING_TRIAGE_PROJECT` on each that takes part, and `ISSUE_TRACKING_SINCE` on `.github`, the date from which the sweep looks at issues | The same |
+| 6 | Variables for a repository | `ISSUE_TRACKING_TRIAGE_PROJECT`, and where its issues are left alone, `ISSUE_TRACKING_SINCE`: the time the person agreed. The sweep passes over an issue opened before it | The same |
 
 ### 6.1 The files
 
-Every file is under `.github/` in a repository of the account, and its name begins with `issue-tracking`, so none replaces a file that the account has. The script fills in the account's name and kind, and names each of GitHub's own actions by its full commit SHA.
+Every file of ours is under `.github/` in a repository of the account, and its name begins with `issue-tracking`, so it hardly ever meets one that the account has. Where it does, the preview says that it would replace it. The script fills in the account's name and kind, and names each of GitHub's own actions by its full commit SHA.
 
 | # | File | In which repositories | When it runs | What it does |
 | --- | --- | --- | --- | --- |
-| 1 | `ISSUE_TEMPLATE/issue-tracking-<type>.yml`, six forms | Each that takes part | Somebody opens an issue | Asks for what triage needs, and sets the issue's type, or its label in a user account |
+| 1 | `ISSUE_TEMPLATE/issue-tracking-<type>.yml`, six forms | Each that takes part, except `.github` | Somebody opens an issue | Asks for what triage needs, and sets the issue's type, or its label in a user account |
 | 2 | `workflows/issue-tracking-triage.yml` | Each that takes part | An issue is opened or transferred | Puts the issue in Triage, and fills in its Area and Severity. When it can't, it raises an alert |
 | 3 | `workflows/issue-tracking-check.yml` | Each that takes part | Every day, and by hand | Calls file 4, and passes it this account's credential by name and nothing else |
 | 4 | `workflows/issue-tracking-shared-check.yml` | `.github` | Only when file 3 calls it | Proves the credential, and raises or closes alerts in the repository that called it |
 | 5 | `workflows/issue-tracking-sweep.yml` | `.github` | Every day, and by hand | Adds each issue that missed Triage, and comments on it to say why |
-| 6 | `issue-tracking/`, a folder | `.github` | Files 2, 4 and 5 use it | Holds the check's script and settings, the `star` commands and reference data that the sweep runs, the SHA-256 of the `star` release, and our license |
+| 6 | `issue-tracking/`, a folder | `.github` | Files 2, 4 and 5 use it | Holds the check's script and settings, the `star` commands and reference data that the sweep runs, the SHA-256 of the `star` release, our license, and a list of these files |
 
-The `.github` repository takes part like any other, so it has files 1 to 3 as well. An organization's workflows sign in with the app, and a user account's with the token. The script writes that into each file, so no scheduled run has to be told which kind it's for.
+**The forms go only where the person chose.** GitHub would show forms in the `.github` repository in every repository that has none of its own, so the setup puts none there. A chosen repository that shows the account's default forms would lose them once it has ours, so the same pull request copies those in too, with their own names and configuration.
+
+The `.github` repository takes part like any other, so it has files 2 and 3 as well. An organization's workflows sign in with the app, and a user account's with the token. The script writes that into each file, so no scheduled run has to be told which kind it's for.
 
 An account receives nothing else of ours. Our own license page, contributing, security and support pages, pull request template, quality gate and plans stay with us, and so does the way we merge pull requests.
 
@@ -238,7 +251,7 @@ An account receives nothing else of ours. Our own license page, contributing, se
 
 ## 7. Credentials and independence
 
-**The app,** `<account>-issue-tracking`, belongs to the organization and is installed on all its repositories. It may write issues and projects, and may read metadata, issue fields, issue types, members and the organization's administration. It has no access to code. Only workflows in the repositories that take part can sign in as it, because GitHub gives its key to no others.
+**The app,** `<account>-issue-tracking`, belongs to the organization and is installed on all its repositories. It may write issues and projects, and may read metadata, issue fields, issue types, members, repository variables and the organization's administration. It has no access to code. Only workflows in the repositories that take part can sign in as it, because GitHub gives its key to no others.
 
 **The token** belongs to the user account. It has the `repo` and `project` scopes, because GitHub gives a user account's projects to nothing narrower ([credentials guide, § 10](../../reference/issue-tracking-credentials.md#why)).
 
@@ -250,11 +263,11 @@ Once the build ends, GitHub alone holds the app's key or the token. No value app
 
 **Our own accounts take no part in this.** NobleFactor and David-Noble-at-work go on running their checks from noblefactor-engprod ([ACCESS-009](4-storage-and-reach.decisions.md#access-009)). The extension keeps a profile for them, with their names, permissions and workflows, so that `model diff` and `model apply` leave those as they are.
 
-**Public logs name nothing private.** The logs of the sweep and the check show counts and the kind of failure. They never name a private repository, its issues or its projects. The comment on each issue says why the sweep moved it. To see more, the owner runs the same command on their own machine.
+**Public logs name nothing private.** The logs of the sweep and the check show counts and the kind of failure. They never name a private repository, its issues or its projects, and no step has such a name in its environment, because a log shows that too. The comment on each issue says why the sweep moved it. To see more, the owner runs the same command on their own machine.
 
-**Alerts** are issues in the repository they concern. In a user account, they're assigned to the account. In an organization, they're assigned to the person it names in `ISSUE_TRACKING_ALERTS_TO`.
+**Alerts** are issues in the repository whose job raises them. In a user account, they're assigned to the account. In an organization, they're assigned to the person it names in `ISSUE_TRACKING_ALERTS_TO`.
 
-**Quiet accounts.** Each Triage run and each daily check also looks at when the sweep last ran, and raises an alert when that's more than two days ago. So when GitHub turns the sweep off after 60 quiet days, the next daily check or new issue anywhere in the account tells the person.
+**Daily jobs that stop.** Each Triage run looks at when the sweep and its own repository's daily check last passed on schedule, and each daily check looks at the sweep. More than two days ago raises an alert. So when GitHub turns a job off after 60 quiet days, the next issue in that repository tells the person. For the sweep, the next daily check or issue anywhere in the account does. A job that somebody turned off by hand raises none, and stays off unless they agree in the preview to turn it on.
 
 ## 8. Architecture decisions
 
@@ -280,36 +293,46 @@ Each architecture decision record (ADR) is in the [decisions companion](11-setti
 | 16 | [SETUP-016](11-setting-up-an-account.decisions.md#setup-016): Rely on GitHub's own pins, and ask for one only where it's gone | Proposed |
 | 17 | [SETUP-017](11-setting-up-an-account.decisions.md#setup-017): Leave existing issues alone unless the person brings them in | Proposed |
 | 18 | [SETUP-018](11-setting-up-an-account.decisions.md#setup-018): Put no private name in a public log | Proposed |
-| 19 | [SETUP-019](11-setting-up-an-account.decisions.md#setup-019): Let the next activity report a sweep that stopped | Proposed |
+| 19 | [SETUP-019](11-setting-up-an-account.decisions.md#setup-019): Let the next activity report a daily job that stopped | Proposed |
 
 ## 9. Quality and proof
 
 | # | Situation | Required result |
 | --- | --- | --- |
-| 1 | Something the build needs is missing | The script names it and waits. It builds nothing |
+| 1 | Something the build needs is missing, such as a default field, a pin alone, or a first commit | The script names it and waits. It builds nothing |
 | 2 | The person doesn't agree to the preview | Nothing on GitHub has changed |
 | 3 | The account already has a label, field, view, project or secret of the same name | The preview says whether it's replaced or kept. Nothing else of the account's changes |
 | 4 | The account changes between the preview and the build | The build stops before the change that would overwrite it, and says what differs |
-| 5 | A run stops at any point in [section 5.5](#55-stopping-and-running-again) | The next run finishes. The projects keep their IDs, and nothing is made twice |
+| 5 | A run stops at any point in [section 5.5](#55-stopping-and-running-again), even just after GitHub makes or copies a project | The next run finishes. The projects keep their IDs and have their teams' access, and nothing is made twice |
 | 6 | The build ends | Everything in the preview reads back as shown, and an issue opened from a form reaches Triage with its type or label |
 | 7 | The app or the token lacks a permission | The script names each one before the build |
-| 8 | The person leaves their existing issues alone | None of those issues changes |
+| 8 | The person leaves their existing issues alone | None of those issues changes, even one opened earlier that day. An issue opened after they agreed is looked at, and a repository added later has a time of its own |
 | 9 | The sweep moves an issue of a private repository | The public log shows a count, and no name |
 | 10 | We merge a change, or move or close a repository of ours | The account's workflows run as before. None of them names a repository of ours, except where the sweep downloads `star` |
 | 11 | The setup runs while NobleFactor and David-Noble-at-work can't be reached | It works the same |
 | 12 | Somebody searches a new account for our name | They find it only in links to our published guides, in license notices, and in the address of the `star` release |
 | 13 | Somebody gives the script NobleFactor or David-Noble-at-work | It refuses, and changes nothing |
 | 14 | The account has more repositories or projects than GitHub gives in one answer | The script reads them all |
+| 15 | A repository that took part is left out of the next run | The preview shows what it loses. After the build, it has no file, topic or credential of the setup's, and the sweep passes over it |
+| 16 | A pull request from the build's branch goes into another branch than the preview's | The build stops, and leaves it as it is |
+| 17 | The credential is gone when a run goes on, with some repositories done | Every repository gets the new one, and its daily check passes with it, before the person deletes the old one |
+| 18 | A chosen repository showed the account's default forms | It shows those and ours. A repository that takes no part shows what it did before |
+| 19 | The account has no `.github` repository, or a repository that only some people can read takes part | An alert raised in either reaches the person chosen |
+| 20 | A repository is archived or empty, or the organization is at its limit of fields or pins | The script says so before the person agrees |
+| 21 | A repository's daily check stops while the sweep still runs | The next issue there raises an alert. A check turned off by hand raises none, and the next run leaves it off unless the person agrees |
+| 22 | The person takes the system out | The account's own files, secrets and variables stay, even those whose names begin as ours do |
 
-The tests run the script against the stand-in for GitHub, for both kinds of account, and refuse it any read of our two accounts. They can't show what GitHub itself does, so the proof runs on two GitHub test accounts: the organization NobleFactor-sandbox and the user account David-Noble-at-work-sandbox. They hold no other work, and are there to prove that the system can be built on an empty account of each kind. The Owner and the Developer do these on each:
+The tests run the script against the stand-in for GitHub, for both kinds of account and every row above, and refuse it any read of our two accounts. They can't show what GitHub itself does, so the proof runs on two GitHub test accounts: the organization NobleFactor-sandbox and the user account David-Noble-at-work-sandbox. They hold no other work, and are there to prove that the system can be built on an empty account of each kind. The Owner and the Developer do these on each:
 
 | # | Run | What it proves |
 | --- | --- | --- |
-| 1 | `Clear-TestAccount`, then a form, a label, a workflow and open issues for the account to call its own. A setup with a new app or token, stopped once after the credential is made and once after the first project, then finished | A first setup, stopping and running again, and that nothing of the account's changes but what the preview showed |
-| 2 | The script again, with nothing left to do | It keeps the credential that's there, the preview is empty, and nothing changes |
-| 3 | An issue from its form to Triage, the Backlog, a schedule and its closing, and one opened while the credential is wrong | The workflows, and their alert |
+| 1 | `Clear-TestAccount`, then things for the account to call its own: a label, a workflow, open issues, and a file and a secret whose names begin as ours do. The user account gets default forms as well. The organization has no `.github` repository, one of its default fields is deleted, and another loses a pin. A setup with a new app or token, stopped right after GitHub makes the first project, right after it copies one, and between two repositories, then finished from another machine | A first setup, with and without a `.github` repository, putting back a field and a pin, stopping and running again without the credential, and that nothing of the account's changes but what the preview showed |
+| 2 | The script again, with nothing left to do. Then again, with one repository added and another left out | It keeps the credential that's there, the first preview is empty, and nothing changes. The added repository has a time of its own, and the one left out is out |
+| 3 | An issue from its form to Triage, the Backlog, a schedule and its closing. While the credential is wrong, another issue is opened and the sweep runs. The forms that a chosen repository offers, and one left out | The workflows, that their alerts reach the person, in `.github` too, and that the forms show only where they should |
 | 4 | The daily check and the daily sweep, each by schedule and by hand. In the user account, the sweep has an issue of a private repository to move | The daily jobs, and that their logs name nothing private |
-| 5 | A renewed credential, and then the system taken out | The old credential stops working, and the issues stay |
+| 5 | A renewed credential, and then the system taken out | The old credential stops working. The issues stay, and so do the file and the secret whose names begin as ours do |
+
+The test accounts can't show two things at all, so only the tests cover them: an alert for somebody who isn't an owner, in a repository that not everybody can read, and a job that GitHub turns off after 60 quiet days.
 
 NobleFactor-sandbox is on GitHub Free, so this proves an organization with public repositories. NobleFactor is on GitHub Team, and runs the same workflows with private ones every day. The guide says which kinds of account were proved from nothing.
 
@@ -321,7 +344,7 @@ NobleFactor-sandbox is on GitHub Free, so this proves an organization with publi
 | 2 | The build's pull requests say `Assisted-by: Claude Code`, whoever runs it | [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614), before anybody outside Noble Factor runs the script |
 | 3 | The oldest `gh` that works isn't known | The tests settle it before the guide names a version |
 | 4 | An organization on a paid plan, with private repositories, isn't built from nothing in the proof | The guide says so. A test organization on a paid plan would settle it |
-| 5 | GitHub doesn't say what it counts as activity in a quiet repository | Nothing here depends on it: an alert comes from the date of the last run |
+| 5 | GitHub doesn't say what it counts as activity in a quiet repository | Nothing here depends on it: an alert comes from when a job last passed |
 
 ## 11. Delivery references
 

@@ -3,7 +3,7 @@ title: "Issue tracking setup roadmap"
 type: Roadmap
 status: Draft
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 <a id="issue-tracking-setup-roadmap"></a>
@@ -23,9 +23,9 @@ Each increment leaves something the Owner can see working. Each brings its own p
 | # | Increment | What the Owner sees | Decisions |
 | --- | --- | --- | --- |
 | 1 | **Everything up to the preview.** The script takes the target account, checks the tools and the sign-in, asks its questions, and shows every change that the build would make, for both kinds of account | They run it on both test accounts. It lists what each would get, names nothing of ours, and changes nothing | [SETUP-001](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-001) to [003](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-003), [005](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-005), [009](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-009), [012](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-012), [014](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-014), [015](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-015), [017](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-017) |
-| 2 | **A user account, built.** The manual steps and the token, then the labels, projects with their views, forms, Triage workflow and daily check, all the account's own | `Clear-TestAccount` empties David-Noble-at-work-sandbox. They run the script, make the token when it asks, and it builds without another question. An issue opened from a form reaches Triage | [SETUP-004](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-004), [006](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-006), [008](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-008), [010](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-010), [013](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-013) |
-| 3 | **An organization, built.** The types and fields, the teams, and the app with its smaller permissions, whose key only the chosen repositories can read | The same on NobleFactor-sandbox, where they confirm and install the app when the script asks | [SETUP-007](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-007), [011](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-011), [016](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-016) |
-| 4 | **It looks after itself.** The daily sweep, logs that name nothing private, alerts when the daily jobs stop, a renewed key or token, and updates | On both test accounts, the sweep finds an issue that missed Triage, a wrong credential raises an alert, and a renewal closes it | [SETUP-018](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-018), [019](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-019) |
+| 2 | **A user account, built.** The manual steps and the token, then the labels, projects with their views, forms, Triage workflow and daily check, all the account's own | `Clear-TestAccount` empties David-Noble-at-work-sandbox. They run the script, make the token when it asks, and it builds without another question. Stopped partway and run again from another machine, it finishes with a new token. An issue opened from a form reaches Triage | [SETUP-004](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-004), [006](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-006), [008](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-008), [010](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-010), [013](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-013) |
+| 3 | **An organization, built.** The types and fields, the teams, and the app with its smaller permissions, whose key only the chosen repositories can read | The same on NobleFactor-sandbox, where they confirm and install the app when the script asks, and put back a default field and a pin that were taken away first | [SETUP-007](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-007), [011](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-011), [016](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-016) |
+| 4 | **It looks after itself.** The daily sweep, logs that name nothing private, alerts when the daily jobs stop, a renewed key or token, updates, and repositories that join or leave on a later run | On both test accounts, the sweep finds an issue that missed Triage and passes over the ones left alone, a wrong credential raises an alert, and a renewal closes it. A repository left out of the next run is out of the system | [SETUP-018](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-018), [019](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-019) |
 | 5 | **Proved from nothing, twice.** Each test account is emptied, set up from the guide alone, stopped partway and finished, used, and then taken out of the system | The evidence that [#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748) asks for, from the [runs in the design](../architecture/issue-data-model/11-setting-up-an-account.md#9-quality-and-proof). The guide is merged, and the issue data model links it | All |
 
 ## 2. Dependencies
@@ -45,10 +45,11 @@ It's done when the Owner has run it on NobleFactor-sandbox and David-Noble-at-wo
 
 1. a run with no sign-in, and one with a sign-in that isn't the owner's, each stop with the step to take
 2. the preview lists each change that a build would make, with what it replaces first
-3. a repository that the Owner leaves out, although a team maintains it, isn't in the preview
+3. a repository that the Owner leaves out isn't in the preview, although a team maintains it. If it already has the topic, the preview shows what it loses
 4. an account with more repositories than GitHub gives in one answer is read whole
 5. it reads nothing from NobleFactor or David-Noble-at-work, and refuses both
 6. nothing on either account has changed
+7. the tests show what it says about an archived repository, an empty one, a missing pin, and an organization with no room for a field or a pin
 
 ## 4. Left out of the first version
 

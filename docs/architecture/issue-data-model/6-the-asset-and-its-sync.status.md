@@ -2,7 +2,7 @@
 title: "Model command delivery references"
 type: Reference
 status: Draft
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 <a id="6-the-asset-and-its-sync--status"></a>
@@ -33,10 +33,12 @@ The commands were built for our own accounts. [Setting up an account](11-setting
 
 - `model apply` with a reference copies the files of the account that the reference's `files_from` names, NobleFactor or David-Noble-at-work, and sets the squash-merge setting. The design has the extension carry the files, and leaves that setting alone.
 - `model diff` compares only the repositories that already take part, and `model apply` compares again before it writes, instead of making what a preview showed.
-- `model apply` shares an organization's secrets with all its repositories, and publishes from fixed branches that it moves by force.
+- `model apply` shares an organization's secrets with all its repositories. It publishes from fixed branches that it moves by force, and takes over whatever pull request is open from one.
 - A run that stops after making a project, and before marking it as a template, makes another on the next run.
 - `token make` needs `--vault`.
 - The commands refuse an account with more repositories or projects than GitHub gives in one answer.
+- `issue open`, `schedule open` and `scenario open` read the forms from the account's `.github` repository. The design keeps the forms where the issues open.
+- `triage sweep` looks at every open issue, whenever it was opened and even in an archived repository, and no command takes a repository out of the system.
 
 <a id="completion"></a>
 

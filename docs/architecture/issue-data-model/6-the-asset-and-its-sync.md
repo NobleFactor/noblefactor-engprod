@@ -1,7 +1,7 @@
 ---
 title: "Issue model commands and recovery"
 status: draft
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 <a id="6-the-asset-and-its-sync"></a>
@@ -124,9 +124,9 @@ Deleting a label removes issue assignments; deleting a field or option destroys 
 
 ### 5.2 Account files and repository configuration
 
-With a reference, shared files come from the extension, filled in from a profile: one for any target account, and one for NobleFactor and David-Noble-at-work, which keep the names and workflows they have. With a backup, they come from the backup's own account: replace that account's name with the target's, except in the address `NobleFactor/noblefactor-engprod`, which our own accounts' checks run from. Either way, preserve the target's unrelated files, and manage the backup and installed Triage workflow separately. Publish shared-file changes from `doc/issue-model-files`.
+With a reference, shared files come from the extension, filled in from a profile: one for any target account, and one for NobleFactor and David-Noble-at-work, which keep the names and workflows they have. With a backup, they come from the backup's own account: replace that account's name with the target's, except in the address `NobleFactor/noblefactor-engprod`, which our own accounts' checks run from. Either way, preserve the target's unrelated files, and manage the backup and installed Triage workflow separately.
 
-Each participating repository receives its Triage workflow through a PR from `feature/triage-workflow`. Set `TRIAGE_PROJECT_URL` to the owning team's Triage project or the user account's equivalent.
+Shared files and each participating repository's Triage workflow arrive through pull requests, and a variable on the repository names the owning team's Triage project or the user account's equivalent. The profile gives the names. NobleFactor and David-Noble-at-work use the branches `doc/issue-model-files` and `feature/triage-workflow`, and the variable `TRIAGE_PROJECT_URL`. For every other account, [Setting up an account](11-setting-up-an-account.md) is the one definition: [§ 5.5](11-setting-up-an-account.md#55-stopping-and-running-again) for the branches, and [§ 6](11-setting-up-an-account.md#6-what-an-account-receives) for the files, their places and the variables.
 
 With a backup, configure squash merges with `PR_TITLE` and `PR_BODY` so the landed commit retains the PR description and its required trailers, and read back the setting. A reference leaves the account's merge settings alone. If repository-admin access is unavailable, identify the required manual step rather than claim configuration succeeded.
 

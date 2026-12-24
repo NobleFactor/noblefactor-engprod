@@ -2,7 +2,7 @@
 title: "Issue standards"
 type: Process
 status: Approved
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 <a id="issue-standards"></a>
@@ -154,7 +154,7 @@ New non-collection issues enter their team's Triage project. A finding logged du
 
 Each participating repository installs the account's Triage workflow. It runs on issue opening/transfer and uses `TRIAGE_PROJECT_URL` for normal intake. The account's .github repository owns the workflow template, issue forms and PR template. Do not depend on a user-account template picker to install the workflow. Project-row changes are not assumed to trigger repository Actions.
 
-The workflow copies the form's Area into the issue field/label and initializes Severity. The filing command independently checks required Area/body sections and establishes metadata. A form alone does not establish that every API or private-repository filing path was validated. [Storage and access](architecture/issue-data-model/4-storage-and-reach.md#triage) defines credentials and routing.
+The workflow copies the form's Area into the issue field/label and initializes Severity. The filing command independently checks required Area/body sections and establishes metadata. A form alone does not establish that every API or private-repository filing path was validated. [Storage and access](architecture/issue-data-model/4-storage-and-reach.md#triage) defines credentials and routing, and [its section 3](architecture/issue-data-model/4-storage-and-reach.md#where-each-part-lives) says where an account that isn't ours keeps these.
 
 <a id="triage-classifies-and-adds-attributes"></a>
 

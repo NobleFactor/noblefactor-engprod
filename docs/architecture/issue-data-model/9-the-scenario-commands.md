@@ -1,7 +1,7 @@
 ---
 title: "Scenario commands"
 status: draft
-updated: 2026-11-19
+updated: 2026-12-24
 ---
 
 <a id="9-the-scenario-commands"></a>
@@ -94,7 +94,7 @@ Recurring cleanup delivery is tracked by [Scenario cleanup (#593)](https://githu
 
 ## 7. Account representations
 
-Organizations use the native Scenario Type and Area/Priority fields in the team's `Scenario: <team>` project. User accounts use type and attribute labels in `Scenario: <account>`. Both read `.github/ISSUE_TEMPLATE/scenario.yml` from the account's shared repository.
+Organizations use the native Scenario Type and Area/Priority fields in the team's `Scenario: <team>` project. User accounts use type and attribute labels in `Scenario: <account>`. Both read the account's Scenario form, which our own accounts keep in their shared repository as `.github/ISSUE_TEMPLATE/scenario.yml` ([Storage and access, § 3](4-storage-and-reach.md#where-each-part-lives)).
 
 The project uses Default and By scenario views, with Scenario, Beat and Status fields. Status is Open, In progress or Closed. These are row states, not a substitute for a Scenario execution result.
 
