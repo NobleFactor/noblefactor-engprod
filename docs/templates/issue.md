@@ -2,7 +2,7 @@
 title: "Issue template"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # Issue template
@@ -15,7 +15,7 @@ Use the selected account form as the issue's body template. This guide supplies 
 
 Use the forms in [NobleFactor's account repository](https://github.com/NobleFactor/.github/tree/main/.github/ISSUE_TEMPLATE) or [David-Noble-at-work's account repository](https://github.com/David-Noble-at-work/.github/tree/main/.github/ISSUE_TEMPLATE). Follow [Issue standards](../issue-standards.md) for type, parent, Area, attributes, and project placement. A design or research outcome can be an [enabler Feature](../issue-standards.md#enabler-features); describe its purpose while retaining Type Feature.
 
-[Issue forms (#572)](https://github.com/NobleFactor/noblefactor-engprod/issues/572) records the Owner-approved Task/Bug sections and the remaining form decisions during this migration. The forms and their standard references are reconciled there. Preserve the selected form's heading labels when preparing a body through another supported filing path.
+Each form asks for what its own type delivers, and marks the sections it requires. When you write a body another way, keep the form's headings. [`star github issue open`](../architecture/issue-data-model/10-the-issue-commands.md#opening-an-issue-open-and-create) reads the form each time it runs, and refuses a body that lacks a required section.
 
 ## 2. Supply the shared work context
 
