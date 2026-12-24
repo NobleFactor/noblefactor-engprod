@@ -63,6 +63,7 @@ load(
     "parse_key",
     "project_of",
     "read_row",
+    "refuse_unwritable",
     "row_items",
     "set_option",
     "today",
@@ -248,6 +249,11 @@ def run(_command, ctx):
         setting, others = None, []
         if plan != None:
             setting, others = _resolution_writes(model, r, plan)
+        commented = _closing_found(events, evidence_comment)
+
+        # What close is about to change, unless an earlier run left it nothing to write.
+        if r["state"] != "closed" or changes or setting != None or others or not commented:
+            refuse_unwritable(refused, model, [r], [c.get("project") or c["row"]["project"] for c in changes])
         work.append({
             "r": r,
             "model": model,
@@ -257,7 +263,7 @@ def run(_command, ctx):
             "others": others,
             "events": events,
             "evidence": evidence_comment,
-            "commented": _closing_found(events, evidence_comment),
+            "commented": commented,
             "parent": parent_of(k) if r["state"] != "closed" else None,
         })
     if refused:

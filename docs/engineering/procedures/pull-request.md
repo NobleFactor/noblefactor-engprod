@@ -45,7 +45,7 @@ A candidate blocked solely on the Owner's review can be reported ready for that 
 
 The Owner merges after the required reviews, checks and conversations are resolved. Administrative bypass requires separate explicit approval naming the PR and bypassed requirement. Delivery or integration authority does not include that approval, and this procedure changes no protection setting.
 
-Model-command PRs use this same boundary. Backup, apply and restore may prepare or reuse publication PRs and report their head/check state, then stop for the Owner's review and merge in GitHub. Invoking a command, using --unattended or satisfying CI does not authorize an automatic merge. Observe the Owner's actual merge before reporting a checkpoint as delivered or performing authorized post-merge cleanup.
+Model commands are the one exception. `star github model backup`, `apply` and `restore` merge the pull requests they open, once every required check has passed: running the command approves the change it makes ([decision 71](../review/decisions.md#decision-71)). [Merging](../../architecture/issue-data-model/6-the-asset-and-its-sync.md#61-merging) says when one stops instead.
 
 <a id="4-issue-closure"></a>
 

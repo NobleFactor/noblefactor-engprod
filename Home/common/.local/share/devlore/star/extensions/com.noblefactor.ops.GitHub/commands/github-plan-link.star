@@ -775,7 +775,7 @@ def run(_command, ctx):
         if done["action"] in ["written", "appended"] and not check:
             back = _write(issue, done["body"])
             if back == None:
-                errors.append("GitHub refused to write " + key + "'s body")
+                errors.append("GitHub refused to write " + key + "'s body, which takes Write on " + key.split("#")[0])
             else:
                 note("wrote " + key + "'s " + _TITLE + " section, " + done["action"])
                 if not _reads_back(back, done["content"]):

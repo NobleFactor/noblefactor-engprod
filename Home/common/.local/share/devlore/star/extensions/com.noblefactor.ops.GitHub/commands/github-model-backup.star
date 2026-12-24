@@ -13,8 +13,9 @@
 # byte for byte, since backup runs it. It merges only once every workflow run on the pull request's head commit has
 # finished and every check main requires has passed: a job that needs another is not listed until that one finishes,
 # so the runs, not the checks, say when the checks are all there; a backup that stops leaves its pull request open, and
-# the next reuses it. For now it asks nothing (ruled 2026-11-09): devlore's TUI cannot ask yet
-# (NobleFactor/devlore-cli#1219), and NobleFactor/noblefactor-engprod#470 tracks the questions it will ask.
+# the next reuses it. Running it approves the merge (the handbook's decision 71, 2026-12-23), and for now it asks nothing
+# (ruled 2026-11-09): devlore's TUI cannot ask yet (NobleFactor/devlore-cli#1219), and
+# NobleFactor/noblefactor-engprod#470 tracks the questions it will ask.
 
 load("commands/access.star", "check_access")
 load("commands/model.star", "quote", "refuse_dry_run", "sh")
@@ -39,7 +40,7 @@ def run(_command, ctx):
     if account == "":
         fail("name the account: star github model backup <account>")
     refuse_dry_run(ctx.dry_run)
-    check_access("star github model backup", "backup", account = account, dry_run = ctx.dry_run)
+    check_access("star github model backup", "model", account = account, dry_run = ctx.dry_run)
     repository = account + "/.github"
     model = sh("star github model get " + quote(account) + " --output yaml --silent --no-pager").rstrip("\n") + "\n"
 

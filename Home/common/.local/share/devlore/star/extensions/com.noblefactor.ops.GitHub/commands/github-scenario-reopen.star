@@ -13,7 +13,7 @@ load("commands/ending.star", "reopen_scenario", "scenario_reopening")
 load("commands/issues.star", "render")
 load("commands/model.star", "refuse_dry_run")
 load("commands/scheme.star", "model_of", "models_for")
-load("commands/steps.star", "SCENARIO_KIND", "parse_key", "today", "viewer")
+load("commands/steps.star", "SCENARIO_KIND", "parse_key", "refuse_unwritable", "today", "viewer")
 
 _COMMAND = "star github scenario reopen"
 
@@ -41,5 +41,9 @@ def run(_command, ctx):
     own = plan["scen"]["issue"]
     if own["state"] != "closed":
         return [{"issue": own["key"], "kind": SCENARIO_KIND, "action": "unchanged", "status": None}]
+    refused = []
+    refuse_unwritable(refused, model, [own], [plan["scen"]["project"]])
+    if refused:
+        fail("nothing was written: " + own["key"] + " cannot be reopened:\n  " + "\n  ".join(refused))
     body = render("issue-reopen.md.template", {"command": _COMMAND, "date": today(), "login": viewer(), "reason": reason, "cause": ""})
     return [dict(reopen_scenario(plan, body), action = "reopened")]

@@ -15,7 +15,7 @@ commands:
       - name: for
         type: string
         default: "write"
-        help: "The kind of work: read, write, link, backup, configure or token"
+        help: "The kind of work: read, write, sweep, link, model, configure or token; sweep, model, configure and token take the account's owner"
       - name: command
         type: string
         default: ""

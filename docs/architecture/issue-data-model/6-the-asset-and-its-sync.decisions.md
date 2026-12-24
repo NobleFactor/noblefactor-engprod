@@ -1,7 +1,7 @@
 ---
 title: "Model command decisions"
 status: draft
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Model command decisions
@@ -225,4 +225,4 @@ recorded_at: '2026-11-21T06:42:51Z'
 
 ## 10. Shared review policy
 
-Model-command publication uses the [shared Owner review boundary](../../engineering/procedures/pull-request.md#merge-authorization-and-gates). [Handbook decision 62](../../engineering/review/decisions.md#decision-62) records the Owner's approval. The model design references that policy; it does not define an automatic-merge exception.
+Backup, apply and restore merge the pull requests they open. [Handbook decision 71](../../engineering/review/decisions.md#decision-71) records the Owner's approval. It replaced [decision 62](../../engineering/review/decisions.md#decision-62), which had them stop for the Owner to review and merge. Every other pull request follows the [shared Owner review boundary](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).

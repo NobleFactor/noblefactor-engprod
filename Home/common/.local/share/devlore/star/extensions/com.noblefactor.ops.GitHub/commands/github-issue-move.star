@@ -58,6 +58,7 @@ load(
     "read_row",
     "read_scenario",
     "read_schedule",
+    "refuse_unwritable",
     "rows",
     "scenario",
     "schedule",
@@ -345,6 +346,20 @@ def _source_scenario(r, row, model, cache):
     cache[key] = {"key": key, "issue": scen["issue"]}
     return cache[key], ""
 
+def _refuse_changes(refused, model, read, coll, schedules):
+    """Add to refused what a move onto coll, a schedule or a scenario, would change and the sign-in may not (#745).
+
+    It changes each issue read and every project the issue has a row on; coll's project, and a schedule's own issue, which
+    holds its Amendments; and each schedule the issues leave, its rows and its issue the same.
+    """
+    colls = ([coll] if coll["field"] == SCHEDULE_KIND else []) + [s["sched"] for s in schedules.values()]
+    refuse_unwritable(
+        refused,
+        model,
+        read + [c["issue"] for c in colls],
+        [coll["project"]] + [c["project"] for c in colls] + [row["project"] for r in read for row in r["rows"] if row["kind"] != None],
+    )
+
 def _first(schedules, model):
     """Each schedule issues leave, its rows read after the refusals, for the one-act check before the first write."""
     for key in sorted(schedules.keys()):
@@ -450,6 +465,7 @@ def _onto_schedule(sk, keys, after, blockers, assignee, reason):
             else:
                 sources[row["item"]] = source
     blocking = {b: issue(b, model)["id"] for b in blockers}
+    _refuse_changes(refused, model, read, sched, schedules)
     if refused:
         fail("nothing was written:\n  " + "\n  ".join(refused))
     _first(schedules, model)
@@ -618,6 +634,7 @@ def _onto_scenario(ck, keys, beat, reason):
                 refused.append(fault)
             else:
                 sources[row["item"]] = source
+    _refuse_changes(refused, model, read, scen, schedules)
     if refused:
         fail("nothing was written:\n  " + "\n  ".join(refused))
     _first(schedules, model)
@@ -796,6 +813,14 @@ def _off(keys, kind, reason):
             _group(groups, order, pending, model, r, None)
         elif not p["plain"] and [row for row in r["rows"] if row["project"]["id"] == p["dest"]["id"]]:
             p["unchanged"] = True
+
+    # What it's about to change: each issue and every project it has a row on, its team's project of kind, and each
+    # schedule it leaves, with the issue that holds the schedule's Amendments (#745).
+    for p in plans:
+        if p["dest"] != None and not p["unchanged"]:
+            refuse_unwritable(refused, p["model"], [p["r"]], [p["dest"]] + [row["project"] for row in p["r"]["rows"] if row["kind"] != None])
+    for g in groups.values():
+        refuse_unwritable(refused, g["model"], [g["sched"]["issue"]], [g["sched"]["project"]])
     if refused:
         fail("nothing was written:\n  " + "\n  ".join(refused))
 

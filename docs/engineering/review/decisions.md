@@ -2,7 +2,7 @@
 title: "Decisions established in review"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # Decisions established in review
@@ -1085,8 +1085,10 @@ Evidence: David Noble answered yes on 2026-11-19 to the proposal that model-comm
 
 ```yaml
 id: '62'
-status: accepted
+status: superseded
 supersedes: []
+superseded_by:
+- '71'
 proposed_by: Codex
 approved_by: David Noble
 recorded_by: Codex
@@ -1269,4 +1271,26 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-20'
 recorded_at: '2026-12-21T04:01:14Z'
+```
+
+<a id="decision-71"></a>
+
+## 71. Let the model commands merge the pull requests they open
+
+`star github model backup`, `apply` and `restore` merge the pull requests they open, once every required check has passed. Running one of these commands approves the change it makes. Every other pull request still waits for the Owner to review and merge it. The [PR procedure](../procedures/pull-request.md#merge-authorization-and-gates) holds the policy, and the [model design](../../architecture/issue-data-model/6-the-asset-and-its-sync.md#61-merging) says how the commands merge.
+
+This replaces [decision 62](#decision-62) of 2026-11-19, which had them stop for the Owner's review and merge. The commands were never changed to do that, so the design and the code disagreed for five weeks. The alternative was to change the code to follow decision 62. The Owner chose to change the design.
+
+Evidence: on 2026-12-23, David Noble was shown a numbered list of the points where the design and the code disagree. Row 1 read: "The design leaves merging a model command's pull request to you, but the code merges it itself." The Owner answered: "on 1: update the design". [Model publication (#614)](https://github.com/NobleFactor/noblefactor-engprod/issues/614) keeps what is left to change in the code: the disclosure line, the reading of a 403, and a head that moves after its checks.
+
+```yaml
+id: '71'
+status: accepted
+supersedes:
+- '62'
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-23'
+recorded_at: '2026-12-23T23:42:51Z'
 ```

@@ -18,6 +18,11 @@ quoted, with no fix claimed. Every call after the login's stops the same way whe
 #741: the check holds the sign-in to everything the command needs, NEEDS, before the command reads or writes anything,
 and names all that is missing at once, with the steps that add it for that kind of sign-in: a gh login, a token in a
 variable, or an app. A person's command makes no request for it that it didn't make before; an app's makes one.
+
+#745: the check also asks what the sign-in can reach, since GitHub refuses no one who sees part of an account: it leaves
+the rest out and gives no error. Work on a whole account takes its owner, one more request, and an app takes every
+repository. A command that changes issues finds out from what it reads whether it may change each one, and refuses before
+its first write (steps.star, refuse_unwritable).
 """
 
 # access.star
@@ -34,33 +39,41 @@ _APP_READS = {
     "organization_projects": "read",
 }
 
+# What a command that writes issues and their project rows needs of an app.
+_APP_WRITES = dict(_APP_READS, issues = "write", organization_projects = "write")
+
+# Both kinds of account.
+_EITHER = ["organization", "user"]
+
 # What each kind of work needs of a sign-in, the one list of it (#741): a command names its kind to check_access. A gh
 # login and a classic token hold scopes; an app holds permissions, each at a level. The scopes are listed whole, those a
 # gh login always has among them, since a token in a variable has only what it was made with. None for the permissions is
 # work that takes a person's sign-in.
 #
+# owner_of is the kinds of account the work takes the owner of, since it reads or changes the whole of one (#745).
+#
 # The daily credentials check proves a token or an app before any work needs it, from
 # workflow-templates/credentials-check.json, and a new app is made with templates/automation-app.json. The tests hold
 # both to this list.
 NEEDS = {
-    # The gets, the lists and the report.
-    "read": {"scopes": ["repo", "read:org", "read:project"], "permissions": _APP_READS},
-    # The commands that write issues and their project rows, the Triage sweep among them.
-    "write": {
-        "scopes": ["repo", "read:org", "project"],
-        "permissions": dict(_APP_READS, issues = "write", organization_projects = "write"),
-    },
+    # The gets, the lists and the report of schedules and scenarios.
+    "read": {"scopes": ["repo", "read:org", "read:project"], "permissions": _APP_READS, "owner_of": []},
+    # The commands that write issues and their project rows.
+    "write": {"scopes": ["repo", "read:org", "project"], "permissions": _APP_WRITES, "owner_of": []},
+    # The Triage sweep, which writes the same over every repository and Triage project of an account.
+    "sweep": {"scopes": ["repo", "read:org", "project"], "permissions": _APP_WRITES, "owner_of": _EITHER},
     # plan link, which reads plans' files too, and writes issues but no project row.
     "link": {
         "scopes": ["repo", "read:org", "read:project"],
         "permissions": dict(_APP_READS, contents = "read", issues = "write"),
+        "owner_of": [],
     },
-    # model backup merges its own pull request as an administrator, so it takes a person's sign-in.
-    "backup": {"scopes": ["repo", "read:org", "read:project"], "permissions": None},
+    # model get, diff and backup, which read the whole model. GitHub lists an organization's secrets to admin:org alone.
+    "model": {"scopes": ["repo", "admin:org", "read:project"], "permissions": None, "owner_of": _EITHER},
     # model apply and restore.
-    "configure": {"scopes": ["repo", "project", "admin:org", "workflow"], "permissions": None},
-    # token make.
-    "token": {"scopes": ["repo", "admin:org"], "permissions": None},
+    "configure": {"scopes": ["repo", "project", "admin:org", "workflow"], "permissions": None, "owner_of": _EITHER},
+    # token make. A user account's token is made on GitHub's own page, signed in there as the account.
+    "token": {"scopes": ["repo", "admin:org"], "permissions": None, "owner_of": ["organization"]},
 }
 
 # The scopes only an organization's data needs. A user account has no teams, so work on one goes without them.
@@ -274,14 +287,18 @@ def _permission_lines(needed):
     return "\n".join(sorted(lines)) + "\n"
 
 def _check_app(command, login, organization, needed, rerun):
-    """Stop, naming every permission an app lacks in an organization and the two steps that grant them (#741)."""
+    """Stop, naming every permission an app lacks in an organization, and whether it has every repository, with the fixes.
+
+    An app given some repositories sees no others, and GitHub gives no error for them (#745), so its work would pass over
+    them. The same answer says both, in one request (#741).
+    """
     if login["account"] == _RUN_TOKEN:
         fail("A workflow run's own token reaches only its repository, never a project, so it can't run " + command +
              ".\nSign in with the organization's app, or a user account's classic token: " + _GUIDE + "\n" + rerun)
     _check_name(organization, rerun)
     app = login["account"][:-len(_BOT)]
     code, answer = _run("gh api --paginate 'orgs/" + organization + "/installations?per_page=100' --jq " +
-                        "'.installations[] | select(.app_slug == \"" + app + "\") | {permissions, html_url} | tojson'")
+                        "'.installations[] | select(.app_slug == \"" + app + "\") | {permissions, repository_selection, html_url} | tojson'")
     page = "https://github.com/organizations/" + organization + "/settings/installations"
     steps = ("An owner of " + organization + " grants them in two steps:\n" +
              "  1. Set and save them: https://github.com/organizations/" + organization + "/settings/apps/" + app + "/permissions\n" +
@@ -300,10 +317,18 @@ def _check_app(command, login, organization, needed, rerun):
         fail("The app " + app + " isn't installed on " + organization + ".\n" +
              "Install it on all repositories: https://github.com/apps/" + app + "/installations/new\n" + rerun)
     granted = installed[0].get("permissions") or {}
+    page = installed[0].get("html_url") or page
     short = {p: needed[p] for p in needed if _LEVELS.get(granted.get(p), 0) < _LEVELS[needed[p]]}
+    problems = []
     if short:
-        fail("The app " + app + " lacks permissions " + command + " needs in " + organization + ":\n" +
-             _permission_lines(short) + steps + (installed[0].get("html_url") or page) + "\n" + rerun)
+        problems.append("The app " + app + " lacks permissions " + command + " needs in " + organization + ":\n" +
+                        _permission_lines(short) + steps + page)
+    if installed[0].get("repository_selection") != "all":
+        problems.append("The app " + app + " has only some of " + organization + "'s repositories, and GitHub leaves out the " +
+                        "others without an error.\n" +
+                        "An owner of " + organization + " gives it all of them, under Repository access: " + page)
+    if problems:
+        fail("\n".join(problems) + "\n" + rerun)
 
 def _check_needs(command, login, needs, accounts, kinds, rerun):
     """Stop, naming everything the sign-in lacks for this kind of work on these accounts, and how to add it (#741)."""
@@ -324,6 +349,46 @@ def _check_needs(command, login, needs, accounts, kinds, rerun):
             missing = [s for s in missing if s not in _ORGANIZATION_SCOPES]
     if missing:
         _lacks(command, login, missing, rerun)
+
+def _check_owner(command, login, account, owner_of, kinds, rerun):
+    """Stop, for work on the whole of an account, unless the sign-in owns it (#745).
+
+    GitHub shows an account's owner all of it, and anyone else a part, with no error for the rest: a secret team, or a
+    private repository or project. So a model anyone else read would be short, and nothing would say so. An app has what
+    its installation gives it instead (_check_app). A user account's own sign-in takes no request; another takes one.
+    """
+    if not owner_of or login["account"].endswith(_BOT):
+        return
+    _check_name(account, rerun)
+    who = login["account"] or "this login"
+    kind = "user"
+    owns = login["account"].lower() == account.lower()
+    if not owns:
+        code, answer = _run("gh api graphql -f query='query starAccess { repositoryOwner(login: \"" + account + "\") " +
+                            "{ __typename ... on Organization { viewerCanAdminister } ... on User { isViewer } } }' --jq " +
+                            "'.data.repositoryOwner | \"\\(.__typename) \\(.viewerCanAdminister == true or .isViewer == true)\"'")
+        if code != 0:
+            _stopped(command, login, "ask whether " + who + " owns " + account, answer, rerun)
+        answer = answer.strip().split(" ")
+        kind = {"Organization": "organization", "User": "user"}.get(answer[0], "")
+        owns = answer[-1] == "true"
+    if kind == "":
+        _kind(command, login, account, kinds, rerun)
+    if kind not in owner_of:
+        return
+    if login["scopes"] == None:
+        fail("GitHub shows nobody what a fine-grained token can reach, and " + who + " is signed in with one, so " + command +
+             " can't tell whether it would see all of " + account + ".\n" +
+             "Sign in with gh auth login, or with a classic token, " + rerun)
+    if owns:
+        return
+    if kind == "user":
+        fail(command + " works on all of " + account + "'s account, and " + who + " isn't " + account + ".\n" +
+             "GitHub shows anyone else only part of it, with no error for the rest, such as a private repository or project.\n" +
+             "Sign in as " + account + ":  gh auth login --hostname github.com\n" + rerun)
+    fail(command + " works on all of " + account + ", and " + who + " doesn't own it.\n" +
+         "GitHub shows anyone else only part of it, with no error for the rest, such as a secret team, or a private repository or project.\n" +
+         "An owner of " + account + " runs it, or makes " + who + " an owner: https://github.com/orgs/" + account + "/people\n" + rerun)
 
 def _limited(head, answer):
     """Whether an answer is GitHub's rate limit: a 429, or a 403 with a Retry-After, no requests left, or the words."""
@@ -349,13 +414,40 @@ def _local_time(seconds):
     _, at = _run("date -d @" + seconds + shape + " 2>/dev/null || date -r " + seconds + shape)
     return at.strip()
 
+def _check_organization(command, login, org, rerun):
+    """Stop, saying why, when a login can't reach an organization a command names, though its token has every scope (#626)."""
+    code, answer = _run("gh api -i orgs/" + org)
+    head = answer.replace("\r", "").split("\n")[0].strip()
+    if not head.startswith("HTTP"):
+        if code != 0:
+            _stopped(command, login, "read the organization " + org, answer, rerun)
+        return
+    if _limited(head, answer):
+        wait = _header(answer, "retry-after")
+        until = "" if wait else _local_time(_header(answer, "x-ratelimit-reset"))
+        when = ", for " + wait + " seconds" if wait else (", until " + until if until else "")
+        fail("GitHub's rate limit stopped the check reading the organization " + org + when + ".\n" +
+             "No access or token needs changing: rerun " + command + (" after that." if when else " later."))
+    if " 401 " in head + " ":
+        _rejected(login, rerun)
+    if " 404 " in head + " " or " 403 " in head + " ":
+        who = login["account"] or "this login"
+        fail(who + " cannot see the organization " + org + " (GitHub answered " + head.split(" ", 1)[-1] +
+             "), though the token holds every scope " + command + " needs.\n" +
+             "No command here fixes this: an owner of " + org + " must grant " + who + " access to it.")
+
+    # Any other failed answer, a server error among them, proves nothing about the token, and stops the command.
+    if code != 0:
+        fail("gh couldn't read the organization " + org + ": GitHub answered " + _scrub(head.split(" ", 1)[-1]) +
+             ".\nNo fix is known for that answer; " + rerun)
+
 def check_access(command, work, account = "", accounts = [], dry_run = False):
     """Fail with the fix when gh cannot do what command needs.
 
     It checks, in order: gh is there, signed in, with a live token; GitHub's rate limit; that the sign-in has everything
-    the command's kind of work needs, naming all it lacks at once (#741); and the account: that GitHub has it, and, for
-    an organization, that this login can reach it (#626). A check that can't reach GitHub stops the command, named as a
-    connection failure (#621).
+    the command's kind of work needs, naming all it lacks at once (#741); the account a command names: that GitHub has
+    it, and, for an organization, that this login can reach it (#626); and, for work on the whole of an account, that the
+    sign-in owns it (#745). A check that can't reach GitHub stops the command, named as a connection failure (#621).
 
     Args:
       command: the command as the user typed it, star github <...>, named in every message.
@@ -400,35 +492,15 @@ def check_access(command, work, account = "", accounts = [], dry_run = False):
              "Rerun " + command + " after that.")
 
     kinds = {}
+    needs = NEEDS[work]
     named = {a: True for a in ([account] if account else accounts) if a}
-    _check_needs(command, login, NEEDS[work], named.keys(), kinds, rerun)
+    _check_needs(command, login, needs, named.keys(), kinds, rerun)
 
-    if not account:
-        return ""
-    kind = _kind(command, login, account, kinds, rerun)
-    if kind == "organization":
-        org = account
-        code, answer = _run("gh api -i orgs/" + org)
-        head = answer.replace("\r", "").split("\n")[0].strip()
-        if not head.startswith("HTTP"):
-            if code != 0:
-                _stopped(command, login, "read the organization " + org, answer, rerun)
-            return kind
-        if _limited(head, answer):
-            wait = _header(answer, "retry-after")
-            until = "" if wait else _local_time(_header(answer, "x-ratelimit-reset"))
-            when = ", for " + wait + " seconds" if wait else (", until " + until if until else "")
-            fail("GitHub's rate limit stopped the check reading the organization " + org + when + ".\n" +
-                 "No access or token needs changing: rerun " + command + (" after that." if when else " later."))
-        if " 401 " in head + " ":
-            _rejected(login, rerun)
-        if " 404 " in head + " " or " 403 " in head + " ":
-            fail(who + " cannot see the organization " + org + " (GitHub answered " + head.split(" ", 1)[-1] +
-                 "), though the token holds every scope " + command + " needs.\n" +
-                 "No command here fixes this: an owner of " + org + " must grant " + who + " access to it.")
-
-        # Any other failed answer, a server error among them, proves nothing about the token, and stops the command.
-        if code != 0:
-            fail("gh couldn't read the organization " + org + ": GitHub answered " + _scrub(head.split(" ", 1)[-1]) +
-                 ".\nNo fix is known for that answer; " + rerun)
+    kind = ""
+    if account:
+        kind = _kind(command, login, account, kinds, rerun)
+        if kind == "organization":
+            _check_organization(command, login, account, rerun)
+    for a in named.keys():
+        _check_owner(command, login, a, needs["owner_of"], kinds, rerun)
     return kind

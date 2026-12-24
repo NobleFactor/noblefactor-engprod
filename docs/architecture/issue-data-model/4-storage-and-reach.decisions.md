@@ -245,3 +245,30 @@ recorded_by: Claude Code
 decided_at: "2026-12-23"
 recorded_at: "2026-12-23T20:01:24Z"
 ```
+
+<a id="access-011"></a>
+
+## 11. Check that a sign-in can reach what its work needs, not only that it holds the scopes
+
+Before a command reads or writes anything, its check makes sure that the sign-in can reach everything the work needs. Work on a whole account takes its owner: `model get`, `diff`, `backup`, `apply` and `restore`, `token make` for an organization, and a Triage sweep. A command that changes issues takes Write on each repository and project it's about to change, and refuses before its first write. An app takes every repository of its organization. Whatever is missing is named at once, with who gives it.
+
+Scope: every `star github` command, and the kinds of work in `NEEDS` ([ACCESS-010](#access-010)), which each say whether the work takes an account's owner.
+
+**Reason:** GitHub refuses nobody who can see part of an account. It leaves the rest out and gives no error. On 2026-12-23, a sign-in that doesn't own the organization `cli` asked for its teams and its projects, and GitHub answered that it has none. So a backup made by anyone but an owner would be short, and nothing would say so. The scopes in the list were short too: GitHub lists an organization's secrets to `admin:org` alone, a backup asked for `read:org`, and `model get` left out the secrets it wasn't shown.
+
+**Alternatives:** Comparing a backup with the reference before saving it was rejected by the Owner: a backup saves whatever GitHub holds. Checking every repository and project of the account at the start of every command was rejected: it costs a request each time, and it refuses people for things the command doesn't touch. Leaving it to GitHub's own refusals was rejected: they come after the first write, or not at all.
+
+**Consequence:** Work on a whole account takes one more request, about a third of a second, except for the account's own sign-in and for an app. A command that changes issues takes none, since GitHub says what may be changed with each issue and project read. `plan link` is the exception to refusing first: an error on one issue stops no other, so it reports a refused write and goes on. A fine-grained token can't do work on a whole account, because GitHub shows nobody what one can reach. A team's Write on its projects can't be checked, for the same reason.
+
+Evidence: the Owner's direction on 2026-12-23, "the model should save whatever GitHub holds. the permissions check should ensure that the identities that matter have the permissions they need to access the model elements they need", recorded in [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745); `tests/Test-StarGitHub-6`, cases 279 to 284, and `tests/Test-StarGitHub-5`, cases 285 to 289.
+
+```yaml
+id: "ACCESS-011"
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-23"
+recorded_at: "2026-12-23T23:42:51Z"
+```

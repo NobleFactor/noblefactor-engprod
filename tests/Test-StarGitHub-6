@@ -4,9 +4,9 @@
 # Copyright (c) 2026 Noble Factor. All rights reserved.
 
 # Test-StarGitHub-6 - Tests the com.noblefactor.ops.GitHub star extension against a stand-in gh, part 6 of 6, cases 195
-# to 255 and 258 to 278: the token each account's Triage workflow signs in with, and star github token make, which makes
+# to 255 and 258 to 284: the token each account's Triage workflow signs in with, and star github token make, which makes
 # it (#451); an organization's App and its public ID (#688); and the access check every command makes first (#621, #626),
-# with everything each kind of work needs of a sign-in (#741, #742)
+# with everything each kind of work needs of a sign-in (#741, #742), and what the sign-in has to reach (#745)
 
 [[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
     printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
@@ -470,7 +470,7 @@ check "231 (#621): the token appears nowhere in the message" \
 rm -f -- "${auth}"
 
 # 232 (#621). A missing scope is named, as before.
-signs_in tester keyring repo,read:org
+signs_in tester keyring repo,admin:org
 run_star "${data}" github model get NobleFactor
 expect "232 (#621): a missing scope is named" error "${stopped}" 'lacks the scope .* needs: read:project' text
 expect "232 (#621): its fix adds the scope" error "" 'gh auth refresh --hostname github.com --scopes read:project' text
@@ -544,7 +544,7 @@ expect "243 (#626): no fix is claimed for it" error "" 'No fix is known for that
 refuses
 for command in "model get NobleFactor" "model diff noblefactor.json NobleFactor" \
     "model apply changed.json NobleFactor" "model backup NobleFactor" "model restore NobleFactor" \
-    "token make NobleFactor --vault kv-acme-test"; do
+    "schedule list NobleFactor" "scenario list NobleFactor" "token make NobleFactor --vault kv-acme-test"; do
     read -r -a words <<<"${command}"
     run_star "${data}" github "${words[@]}"
     expect "244 (#626): star github ${words[0]} ${words[1]} checks the organization it names" error "" \
@@ -619,7 +619,7 @@ rm -f -- "${remotes}/org-answer"
 app='noblefactor-automation[bot]'
 printf 'installation NobleFactor 2791147 noblefactor-automation\n' >"${remotes}/installations"
 declare -r before_reads='([$calls[] | select(.[0] == "api" and .[1] != "rate_limit"
-    and (any(.[]; test("starOwner|^orgs/[^/]+/installations")) | not))] | length) == 0'
+    and (any(.[]; test("starOwner|starAccess|^orgs/[^/]+/installations")) | not))] | length) == 0'
 
 # 262. A user account's classic token, with the scopes the daily credentials check proves and no others, runs the sweep.
 # It needs no read:org: star asks a user account's projects for no teams, which GitHub refuses without it.
@@ -732,6 +732,7 @@ signs_in tester keyring ''
 key=NobleFactor/alpha#3
 made="--type Task --title t --area Product --parent NobleFactor/alpha#2 --body-file body.md --directory clone"
 reads='repo, read:org, read:project' writes_rows='repo, read:org, project' configures='repo, project, admin:org, workflow'
+whole='repo, admin:org, read:project'
 tried=""
 while IFS='|' read -r command needs; do
     read -r -a words <<<"${command}"
@@ -761,9 +762,9 @@ scenario reopen ${key} --reason why|${writes_rows}
 triage sweep NobleFactor|${writes_rows}
 access check NobleFactor|${writes_rows}
 plan link --all --repository NobleFactor/alpha|${reads}
-model get NobleFactor|${reads}
-model diff noblefactor.json NobleFactor|${reads}
-model backup NobleFactor|${reads}
+model get NobleFactor|${whole}
+model diff noblefactor.json NobleFactor|${whole}
+model backup NobleFactor|${whole}
 model apply changed.json NobleFactor|${configures}
 model restore NobleFactor|${configures}
 token make NobleFactor --vault kv-acme-test|repo, admin:org
@@ -771,13 +772,18 @@ COMMANDS
 registered="$(sed -n 's/^  - name: github\.\([a-z]*\)\.\([a-z]*\)$/\1 \2/p' "${extension_source}/extension.yaml" | sort)"
 check "273 (#741): and no command the extension registers is left out" same_text "${registered}" "$(sort <<<"${tried%$'\n'}")"
 
-# 274. A person's sign-in makes no request for the check that it didn't make before: its scopes come with the login's
-# status, and the rate limit's is the only other.
+# 274 (#741, #745). A person's scopes come with the login's status, so the check asks GitHub only for the rate limit; for
+# work on a whole account, it makes one request more, which asks whether the sign-in owns the account.
 signs_out
-run_star "${data}" github triage sweep NobleFactor
+world
+run_star "${data}" github schedule list NobleFactor
 expect "274 (#741): a login with every scope is checked with the login's status and the rate limit alone" ok \
     '$calls[0][0:2] == ["auth", "status"] and $calls[1][0:2] == ["api", "rate_limit"]
-        and ($calls[2] | any(.[]; test("starOwner"))) and ($calls[3] | any(.[]; test("starOwner")) | not)'
+        and (any($calls[]; any(.[]; test("starAccess"))) | not)'
+run_star "${data}" github triage sweep NobleFactor
+expect "274 (#745): work on a whole account asks once who owns it, before it reads anything else" ok \
+    '$calls[0][0:2] == ["auth", "status"] and $calls[1][0:2] == ["api", "rate_limit"] and ($calls[2] | any(.[]; test("starAccess")))
+        and ([$calls[] | select(any(.[]; test("starAccess")))] | length) == 1'
 
 # 275. When GitHub still doesn't give an account's projects, the command stops with GitHub's words, and guesses no scope.
 make_extension "${run_directory}/data-refused"
@@ -818,6 +824,91 @@ expect "278 (#742): which the user runs again" error "" 'then rerun git deliver-
 signs_out
 run_star "${data}" github access check NobleFactor --for everything
 expect "278 (#742): a kind of work it doesn't know is refused, before any request" error '($calls | length) == 0' \
-    'is a kind of work, read, write, link, backup, configure, token, not everything' text
+    'is a kind of work, read, write, sweep, link, model, configure, token, not everything' text
+
+# 279 to 284 (#745). GitHub shows an account's owner all of it, and anyone else a part, with no error for the rest. So work
+# on a whole account takes its owner, and an app takes every repository of its organization. checked_alone holds when a run
+# made no request but the check's own, the one that reads the organization among them.
+declare -r checked_alone='([$calls[] | select(.[0] == "api" and .[1] != "rate_limit"
+    and (any(.[]; test("starOwner|starAccess|^orgs/[^/]+(/installations.*)?$")) | not))] | length) == 0'
+
+# 279. Every command that works on a whole account stops for anyone but its owner, before it reads anything.
+printf '%s\n' NobleFactor test-user >"${remotes}/not-owner"
+while read -r command; do
+    read -r -a words <<<"${command}"
+    run_star "${data}" github "${words[@]}"
+    expect "279 (#745): star github ${words[0]} ${words[1]} takes an owner of the organization" error "${checked_alone}" \
+        "star github ${words[0]} ${words[1]} works on all of NobleFactor, and tester doesn't own it\\." text
+done <<'COMMANDS'
+model get NobleFactor
+model diff noblefactor.json NobleFactor
+model backup NobleFactor
+model apply changed.json NobleFactor
+model restore NobleFactor
+triage sweep NobleFactor
+token make NobleFactor --vault kv-acme-test
+COMMANDS
+expect "279 (#745): it says what GitHub would leave out" error "" \
+    'GitHub shows anyone else only part of it, with no error for the rest, such as a secret team, or a private repository or project\.' text
+expect "279 (#745): and who can run it" error "" \
+    'An owner of NobleFactor runs it, or makes tester an owner: https://github\.com/orgs/NobleFactor/people$' text
+for command in "model get test-user" "model diff noblefactor.json test-user" "triage sweep test-user"; do
+    read -r -a words <<<"${command}"
+    run_star "${data}" github "${words[@]}"
+    expect "279 (#745): star github ${words[0]} ${words[1]} takes a user account's own sign-in" error "${checked_alone}" \
+        "star github ${words[0]} ${words[1]} works on all of test-user's account, and tester isn't test-user\\." text
+done
+expect "279 (#745): and how to sign in as it" error "" 'Sign in as test-user:  gh auth login --hostname github\.com$' text
+
+# 280. A user account's token is made on GitHub's own page, so token make asks for no owner there.
+run_star "${data}" github token make test-user --vault kv-user-test
+check "280 (#745): token make takes any sign-in for a user account" bash -c "! grep -q 'works on all of' '${run_directory}/errors'"
+
+# 281. A user account's own sign-in is its owner without asking: the daily sweep makes no request more.
+signs_in test-user GH_TOKEN "${user_scopes}"
+run_star "${data}" github triage sweep test-user
+expect "281 (#745): a user account's own token sweeps it, and the check asks nothing more" ok \
+    'any($calls[]; any(.[]; test("starAccess"))) | not'
+rm -f -- "${remotes}/not-owner"
+
+# 282. A fine-grained token lists no scopes, and GitHub shows nobody what it reaches, so work on a whole account refuses it.
+# A command that works on less goes on, and GitHub refuses what the token doesn't permit.
+signs_in tester GH_TOKEN
+run_star "${data}" github model get NobleFactor
+expect "282 (#745): a fine-grained token isn't taken for work on a whole account" error "${checked_alone}" \
+    "tester is signed in with one, so star github model get can't tell whether it would see all of NobleFactor\\." text
+run_star "${data}" github schedule list NobleFactor
+check "282 (#745): and is, for less" bash -c "! grep -q 'fine-grained' '${run_directory}/errors'"
+signs_out
+
+# 283. model get stops when GitHub refuses to list the secrets at a place one is kept: left out, it would look like a
+# secret GitHub doesn't hold.
+printf '%s\n' "${nf_secrets}" >"${secrets}"
+printf 'NobleFactor\nNobleFactor/beta\n' >"${remotes}/secrets-refused"
+run_star "${data}" github model get NobleFactor
+expect "283 (#745): a refused listing stops model get, the place and the secret named" error "" \
+    "GitHub refused to list the secrets at NobleFactor/alpha/NOBLEFACTOR_AUTOMATION_APP_ID, NobleFactor/beta/NOBLEFACTOR_AUTOMATION_APP_ID, so NobleFactor's model can't say whether NOBLEFACTOR_AUTOMATION_APP_ID is held there\\." text
+rm -f -- "${remotes}/secrets-refused"
+run_star "${data}" github model get NobleFactor
+expect "283 (#745): and once GitHub lists them, the model names both" ok \
+    '(.token.secrets | keys) == ["NOBLEFACTOR_AUTOMATION_APP_ID", "NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY"]'
+
+# 284. An app that has only some of its organization's repositories is stopped, with the page that gives it the others,
+# beside any permission it lacks.
+printf 'installation NobleFactor 2791147 noblefactor-automation\n' >"${remotes}/installations"
+signs_in "${app}" GH_TOKEN
+grants
+touch "${remotes}/installations-selected"
+run_star "${data}" github triage sweep NobleFactor
+expect "284 (#745): an app with only some repositories is stopped before anything is read" error "${checked_alone}" \
+    "app noblefactor-automation has only some of NobleFactor's repositories, and GitHub leaves out the others without an error\\." text
+expect "284 (#745): its fix is on the installation's page" error "" \
+    "gives it all of them, under Repository access: ${settings}/installations/2791147\$" text
+grants 'del(.issues)'
+run_star "${data}" github triage sweep NobleFactor
+expect "284 (#745): a permission it lacks is named with it" error "" '^  Repository permissions > Issues: Read and write$' text
+expect "284 (#745): and the repositories still are" error "" 'has only some of NobleFactor.s repositories' text
+rm -f -- "${remotes}/installations-selected"
+signs_out
 
 report_cases

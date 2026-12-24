@@ -4,9 +4,9 @@
 # Copyright (c) 2026 Noble Factor. All rights reserved.
 
 # Test-StarGitHub-5 - Tests the com.noblefactor.ops.GitHub star extension against a stand-in gh, part 5 of 6, cases 147
-# to 171 and 175 to 194: more of star github issue move, between Triage, the Backlog, schedules and scenarios (#597,
-# #531); the defects two reviews found, a case each; and star github issue close and reopen run again after a run that
-# stopped partway (#609)
+# to 171, 175 to 194 and 285 to 289: more of star github issue move, between Triage, the Backlog, schedules and scenarios
+# (#597, #531); the defects two reviews found, a case each; star github issue close and reopen run again after a run that
+# stopped partway (#609); and a sign-in that may not change what a command is about to (#745)
 
 [[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
     printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
@@ -631,5 +631,83 @@ check "194 (#609): s1's own row is In progress, and s1 holds one comment" world_
         and ((.issues.I_alpha_20.comments // []) | length) == 1'
 run_star "${data}" github issue reopen NobleFactor/alpha#21 --reason "Not done after all."
 expect "194 (#609): a repeat writes nothing" ok "${no_writes}"' and map(.action) == ["unchanged"]'
+
+# 285 to 289 (#745). A command that changes issues says, before its first write, which repositories and projects its sign-in
+# can't change, each once, with who gives the access. GitHub says so with every issue and project the command reads.
+schedule_flags=(--area Engineering --deliverable "Built." --exit-criteria "Proved." --evidence "Shown.")
+scenario_flags=(--area Product --wants "To start." --walk $'1. Install it.\n2. Run it.' --features "One.")
+declare -r reads_eng='.read_only = ["NobleFactor/alpha", "Triage: engprod", "Backlog: engprod", "Schedule: engprod", "Scenario: engprod"]'
+declare -r joins_eng='an owner of NobleFactor gives it by adding you to the team engprod: https://github\.com/orgs/NobleFactor/teams/engprod/members$'
+
+# refuses_read_only runs a command that changes issues of NobleFactor/alpha, for a sign-in that can only read it and
+# engprod's four projects: the command names the repository and each project it was about to change, and writes nothing.
+#
+# Parameters:
+#   - `$1`: a jq program that changes base_world first; `.` for none.
+#   - `$2`: the projects the command changes, comma-separated; empty for none.
+#   - `${@:3}`: the command, after star github.
+#
+# Returns:
+#   - 0, the cases counted.
+function refuses_read_only {
+    local setup="$1" projects="$2" before project
+    local -a titles=()
+    shift 2
+
+    world "${setup} | ${reads_eng}"
+    before="$(jq -S . "${run_directory}/remotes/world.json")"
+    run_star "${data_new}" github "$@"
+    expect "285 (#745): $1 $2 names the repository whose issues it can't change" error "${no_writes}" \
+        "NobleFactor/alpha's issues take Write on it to change, and you have Read: ${joins_eng}" text
+    check "285 (#745): $1 $2 names it once" bash -c "[[ \"\$(grep -c 'issues take Write' '${run_directory}/errors')\" -eq 1 ]]"
+    [[ -z "${projects}" ]] || IFS=, read -r -a titles <<<"${projects}"
+    for project in "${titles[@]}"; do
+        expect "285 (#745): $1 $2 names ${project}" error "" "${project} takes Write to change, and you don't have it: ${joins_eng}" text
+    done
+    check "285 (#745): $1 $2 names no other project" \
+        bash -c "[[ \"\$(grep -c 'takes Write to change' '${run_directory}/errors')\" -eq ${#titles[@]} ]]"
+    check "285 (#745): $1 $2 changes nothing" same_text "${before}" "$(jq -S . "${run_directory}/remotes/world.json")"
+}
+
+refuses_read_only "${open_world}" "" issue open "${alpha[@]}" --type Task --parent NobleFactor/alpha#60 --area Product \
+    --title "A new task" --body-file "${run_directory}/task.md"
+refuses_read_only . "Schedule: engprod" issue close NobleFactor/alpha#22 --resolution Declined --reason R.
+refuses_read_only . "Schedule: engprod" issue reopen NobleFactor/alpha#21 --reason R.
+refuses_read_only . "Schedule: engprod,Backlog: engprod" issue move NobleFactor/alpha#25 --schedule NobleFactor/alpha#20 --reason R.
+refuses_read_only . "Scenario: engprod,Triage: engprod" issue move NobleFactor/alpha#26 --scenario NobleFactor/alpha#40 --beat 1 --reason R.
+refuses_read_only . "Backlog: engprod,Schedule: engprod" issue move NobleFactor/alpha#22 --backlog --reason R.
+refuses_read_only . "Schedule: engprod" schedule open NobleFactor/alpha s9 "${schedule_flags[@]}"
+refuses_read_only . "Schedule: engprod" schedule close NobleFactor/alpha#20
+refuses_read_only '.issues.I_alpha_20.state = "CLOSED"' "Schedule: engprod" schedule reopen NobleFactor/alpha#20 --reason R.
+refuses_read_only . "Scenario: engprod" scenario open NobleFactor/alpha w9 "${scenario_flags[@]}"
+refuses_read_only . "Scenario: engprod" scenario close NobleFactor/alpha#40 --reason R.
+refuses_read_only '.issues.I_alpha_40.state = "CLOSED"' "Scenario: engprod" scenario reopen NobleFactor/alpha#40 --reason R.
+
+# 286. In a user account, which has no teams, the account itself gives the access.
+world '.read_only = ["test-user/personal", "Schedule: test-user"]'
+run_star "${data}" github issue close test-user/personal#11 --resolution Declined --reason R.
+expect "286 (#745): a user account's repository is its account's to share" error "${no_writes}" \
+    "test-user gives it by adding you as a collaborator: https://github\\.com/test-user/personal/settings/access\$" text
+expect "286 (#745): and so is its project" error "" \
+    "Schedule: test-user takes Write to change, and you don't have it: test-user gives it in the project's settings, under Manage access\$" text
+
+# 287. An app has no role on a repository, and its permissions were checked first, so nothing here stops it.
+world '.viewer = "noblefactor-automation[bot]" | '"${reads_eng}"
+run_star "${data}" github issue close NobleFactor/alpha#22 --resolution Declined --reason R.
+expect "287 (#745): an app isn't held to a person's role" ok '.[0].action == "closed"'
+
+# 288. An issue with nothing left to write is refused nothing.
+world
+run_star "${data}" github issue close NobleFactor/alpha#22 --resolution Declined --reason R.
+jq "${reads_eng}" "${run_directory}/remotes/world.json" >"${run_directory}/remotes/world.next"
+mv -- "${run_directory}/remotes/world.next" "${run_directory}/remotes/world.json"
+run_star "${data}" github issue close NobleFactor/alpha#22 --resolution Declined --reason R.
+expect "288 (#745): an issue already closed whole is unchanged, whatever the sign-in may change" ok "${no_writes}"' and map(.action) == ["unchanged"]'
+
+# 289. The answer comes with what the command reads already: no request asks for it.
+world
+run_star "${data}" github issue close NobleFactor/alpha#22 --resolution Declined --reason R.
+expect "289 (#745): close asks nothing more to learn what it may change" ok \
+    '([$calls[] | select(any(.[]; test("starViewer")))] | length) == 1 and (any($calls[]; any(.[]; test("starAccess"))) | not)'
 
 report_cases

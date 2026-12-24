@@ -134,6 +134,8 @@ A token acts with its issuing account's access; its reach can exceed this workfl
 | Organization owner | Administration of account-level settings and grants |
 | Account administrator configuring model support | Access required for repository settings, workflows and secret installation |
 
+Before a `star github` command changes anything, it checks that its sign-in has the access this table gives for what the command is about to change ([ACCESS-011](4-storage-and-reach.decisions.md#access-011)).
+
 Team membership is the normal grant for work in an organization's owned repositories and projects. Project Write permits edits to fields and views; account administration retains settings and access management. Repository and project permissions remain separate.
 
 Public repository visibility does not grant a participant permission to manage its issues. A cross-team parent link depends on access to both repositories, not merely visibility. Provision any required account membership before granting team work.
