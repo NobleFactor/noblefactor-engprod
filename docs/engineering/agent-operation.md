@@ -2,7 +2,7 @@
 title: "Agent operation"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Agent operation
@@ -64,7 +64,9 @@ Check prior audits and incident history during every audit to catch recurring pa
 
 ## 3. Writing for publication
 
-Turn the Owner's direction into clear, direct US English that follows [Documentation standards](../standards/documentation.md), **arc42** for architecture, and **Google's writing guides** for prose. Preserve the Owner's meaning, scope, and decisions while improving structure, clarity, and precision. Mark verbatim quotes and keep exact wording whenever requested or materially important.
+Turn the Owner's direction into clear, direct US English that follows [Documentation standards](../standards/documentation.md), **arc42** for architecture, and **Google's writing guides** for prose. Preserve the Owner's meaning, scope, and decisions while improving structure, clarity, and precision.
+
+**Never quote what the Owner writes in chat.** The Owner writes there in haste, to you alone. A document, an issue, or a pull request is for other readers, so keep the meaning and improve on the words. State a ruling in a plain sentence with its date, as in this example: The Owner ruled on 2026-12-23 that Noble Factor's accounts stay independent of everybody else's. Quote the Owner only when they ask you to.
 
 Read existing decisions and prior findings before treating a question as open. Apply settled decisions unless new direction or real ambiguity requires review. Ask when meaning is unclear, not for routine wording polish. Editorial edits never create policy; see [Decision records](../standards/documentation.md#decision-records) for the line between inquiry, proposal, and approval.
 
