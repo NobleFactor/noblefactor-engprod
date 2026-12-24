@@ -150,7 +150,7 @@ The script keeps the app's ID and key, or the token, in a folder that only the p
 3. Without its own copy of the credential, the script can't tell which one a repository holds. So a new one goes everywhere, to the repositories already done as well. The person retires the old one once every repository's check has passed with the new one.
 4. What the person agreed to for each repository is in the setup's record on GitHub ([SETUP-015](#setup-015)), stored in one write. The build makes nothing before that but a missing `.github` repository. So a run that goes on has all of it, on any machine, and one that stopped earlier had built nothing, so the next one asks again.
 5. The record also says which run is building. A second one stops, unless the person has it take over.
-6. The copy is only as private as its folder and its own file. The script checks who owns both and who has access, before the person makes a credential and before a run uses the copy. When that isn't the person alone, or it can't tell, it stops. On Windows, the system and its administrators don't count as somebody else.
+6. The copy is only as private as its folder and its own file. Before the person makes a credential, the script checks who owns the folder and an empty file that it makes there, and who has access to them. Before a run uses a copy, it checks the folder and that copy. When that isn't the person alone, or it can't tell, it stops. On Windows, the system and its administrators don't count as somebody else. Every file that holds a secret is in that folder, a temporary one too.
 
 **Evidence:** `apply` marks a project as a template only after filling it in, and `templates_of` recognizes only marked ones, so a run stopped between the two makes a second. It moves the branches `doc/issue-model-files` and `feature/triage-workflow` by force, whoever made them, and takes the first open pull request from one, whatever branch that goes into. GitHub's calls that create and copy a project take a title, and no short description. `token make` already keeps a new key in a folder of this kind ([MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009)).
 
@@ -162,7 +162,7 @@ proposed_by: Claude Code
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-24'
-recorded_at: '2026-12-24T21:34:46Z'
+recorded_at: '2026-12-24T21:41:09Z'
 ```
 
 <a id="setup-005"></a>
@@ -479,7 +479,7 @@ The variable `ISSUE_TRACKING_REPOSITORIES` of the account's `.github` repository
 9. The record needs no guard of its own. Whoever can change it can already change the workflows that go by it, so it's as safe as the repository that it's in.
 10. NobleFactor keeps its own rule, in the profile that the extension has for Noble Factor's own accounts.
 
-**Evidence:** `read_organization` in `model.star` takes every repository that a team maintains, `read_user` every one with the topic, and `_owner_of` in `participation.star` the first team it finds. None of them checks for an archived repository. GitHub makes an archived one read-only ([Archiving repositories](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories)). Reading a repository's variable takes a collaborator's access ([Get a repository variable](https://docs.github.com/en/rest/actions/variables#get-a-repository-variable)), changing one takes write access, and one holds up to 48 KB ([Variables reference](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#limits-for-configuration-variables)). The sweep chooses its issues before it writes anything, and fails when an issue's team has no Triage project (`_sweep` in `github-triage-sweep.star`). On 2026-12-24, `https://api.github.com/repositories/1135463241` led to `NobleFactor/noblefactor-engprod`, and the same kind of link to a private repository gave somebody who wasn't signed in a 404. The Owner ruled on 2026-12-24 that a repository's link is enough to identify it. Anybody can follow the link and see, so the setup is as safe as git itself.
+**Evidence:** `read_organization` in `model.star` takes every repository that a team maintains, `read_user` every one with the topic, and `_owner_of` in `participation.star` the first team it finds. None of them checks for an archived repository. GitHub makes an archived one read-only ([Archiving repositories](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories)). Reading a repository's variable takes a collaborator's access ([Get a repository variable](https://docs.github.com/en/rest/actions/variables#get-a-repository-variable)), changing one takes write access, and one holds up to 48 KB ([Variables reference](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#limits-for-configuration-variables)). The sweep chooses its issues before it writes anything, and fails when an issue's team has no Triage project (`_sweep` in `github-triage-sweep.star`). On 2026-12-24, `https://api.github.com/repositories/1135463241` led to `NobleFactor/noblefactor-engprod`, and the same kind of link to a private repository gave somebody who wasn't signed in a 404. The Owner ruled on 2026-12-24 that a repository's link is enough to identify it. Whoever has access to the repository can follow the link and see, so the setup is as safe as git itself.
 
 ```yaml
 id: SETUP-015
@@ -489,7 +489,7 @@ proposed_by: Claude Code
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-24'
-recorded_at: '2026-12-24T21:34:46Z'
+recorded_at: '2026-12-24T21:41:09Z'
 ```
 
 <a id="setup-016"></a>

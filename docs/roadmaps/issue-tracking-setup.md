@@ -50,7 +50,7 @@ It's done when the Owner has run it on NobleFactor-sandbox and David-Noble-at-wo
 5. It reads nothing from NobleFactor or David-Noble-at-work, and refuses both.
 6. Nothing on either account has changed.
 7. The tests show what it says about an archived repository, an empty one, a missing pin, no room for something that the setup needs, a file of the account's own in the place of one of the setup's, two forms of the same name, and a daily job that somebody turned off.
-8. A run on Windows, from PowerShell, shows the same preview. So does one where Git's home folder isn't in the person's profile.
+8. A run on Windows, from PowerShell, shows the same preview. So does one where Git's home folder isn't in the person's profile, with `XDG_DATA_HOME` and `XDG_STATE_HOME` unset.
 
 ## 4. Left out of the first version
 
