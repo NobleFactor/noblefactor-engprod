@@ -2,7 +2,7 @@
 title: "Documentation standards"
 status: draft
 created: 2026-10-28
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Documentation standards
@@ -110,7 +110,7 @@ Name the decisions a Developer delivers with a design *architecture decisions*. 
 
 Apply this format to handbook decisions and architecture decision records. [Arc42](https://docs.arc42.org/section-9/) supplies the decision content; [Google's writing guidance](https://developers.google.com/style) supplies the presentation. Use the [decision template](../templates/decision.md). Templates demonstrate this standard and do not introduce separate requirements.
 
-Lead with a descriptive headline that states the chosen or proposed outcome. Follow it with the decision's scope, context, reasons, considered alternatives and their tradeoffs, consequences, and links to available evidence. Separate observations from assumptions. Identify the reasons for rejecting alternatives when recorded; do not invent alternatives, research or approval evidence to fill a gap. Scale the explanation to the significance of the decision.
+Lead with a descriptive headline that states the chosen or proposed outcome. Follow it with the decision's scope, context, reasons, considered alternatives and their tradeoffs, consequences, and links to available evidence. When the evidence is a ruling of the Owner's, state it in a plain sentence with its date, and [never quote it](../engineering/agent-operation.md#all-agents-writing-for-publication). Separate observations from assumptions. Identify the reasons for rejecting alternatives when recorded; don't invent alternatives, research or approval evidence to fill a gap. Scale the explanation to the significance of the decision.
 
 End each record with one fenced `yaml` block using the fields below in this order. A file containing several decisions has one footer per decision. These fields describe the individual decision; the document's frontmatter still describes the whole file.
 

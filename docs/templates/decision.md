@@ -2,7 +2,7 @@
 title: "Decision record template"
 status: draft
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-24
 ---
 
 # Decision record template
@@ -21,7 +21,7 @@ Use the [decision-record standard](../standards/documentation.md#decision-record
 
 **Consequences:** [Describe useful results, costs, risks and limitations.]
 
-**Evidence:** [Link the supporting research, observations and approval record where available. Identify what remains assumed or unknown.]
+**Evidence:** [Link the supporting research, observations and approval record where available. State the Owner's rulings in plain sentences with their dates, never as quotations. Identify what remains assumed or unknown.]
 
 ```yaml
 id: "<stable decision identifier>"
