@@ -315,24 +315,24 @@ Each architecture decision record (ADR) is in the [decisions companion](11-setti
 | # | Decision | Status |
 | --- | --- | --- |
 | 1 | [SETUP-001](11-setting-up-an-account.decisions.md#setup-001): Ask and check everything first, then build without asking | Accepted |
-| 2 | [SETUP-002](11-setting-up-an-account.decisions.md#setup-002): Use one git command, written in bash, that runs `star` commands | Proposed |
-| 3 | [SETUP-003](11-setting-up-an-account.decisions.md#setup-003): Show every change first, ask once, and build exactly that | Proposed |
-| 4 | [SETUP-004](11-setting-up-an-account.decisions.md#setup-004): Keep only the credential on the machine, and read GitHub for the rest | Proposed |
-| 5 | [SETUP-005](11-setting-up-an-account.decisions.md#setup-005): On GitHub Free, only an organization's public repositories take part | Proposed |
-| 6 | [SETUP-006](11-setting-up-an-account.decisions.md#setup-006): Keep the credential in GitHub alone, for the repositories that take part | Proposed |
-| 7 | [SETUP-007](11-setting-up-an-account.decisions.md#setup-007): Give the app only what issue tracking uses | Proposed |
-| 8 | [SETUP-008](11-setting-up-an-account.decisions.md#setup-008): Create project views through the REST API | Proposed |
-| 9 | [SETUP-009](11-setting-up-an-account.decisions.md#setup-009): Give an account its own copies of a named list of files | Proposed |
+| 2 | [SETUP-002](11-setting-up-an-account.decisions.md#setup-002): Use one git command, written in bash, that runs `star` commands | Accepted |
+| 3 | [SETUP-003](11-setting-up-an-account.decisions.md#setup-003): Show every change first, ask once, and build exactly that | Accepted |
+| 4 | [SETUP-004](11-setting-up-an-account.decisions.md#setup-004): Keep only the credential on the machine, and read GitHub for the rest | Accepted |
+| 5 | [SETUP-005](11-setting-up-an-account.decisions.md#setup-005): On GitHub Free, only an organization's public repositories take part | Accepted |
+| 6 | [SETUP-006](11-setting-up-an-account.decisions.md#setup-006): Keep the credential in GitHub alone, for the repositories that take part | Accepted |
+| 7 | [SETUP-007](11-setting-up-an-account.decisions.md#setup-007): Give the app only what issue tracking uses | Accepted |
+| 8 | [SETUP-008](11-setting-up-an-account.decisions.md#setup-008): Create project views through the REST API | Accepted |
+| 9 | [SETUP-009](11-setting-up-an-account.decisions.md#setup-009): Give an account its own copies of a named list of files | Accepted |
 | 10 | [SETUP-010](11-setting-up-an-account.decisions.md#setup-010): Keep every target account independent of Noble Factor's | Accepted |
-| 11 | [SETUP-011](11-setting-up-an-account.decisions.md#setup-011): Assign alerts to somebody in the account | Proposed |
-| 12 | [SETUP-012](11-setting-up-an-account.decisions.md#setup-012): Name everything the setup adds for issue tracking, not for Noble Factor | Proposed |
-| 13 | [SETUP-013](11-setting-up-an-account.decisions.md#setup-013): Empty the test accounts with a tool that refuses any other | Proposed |
+| 11 | [SETUP-011](11-setting-up-an-account.decisions.md#setup-011): Assign alerts to somebody in the account | Accepted |
+| 12 | [SETUP-012](11-setting-up-an-account.decisions.md#setup-012): Name everything the setup adds for issue tracking, not for Noble Factor | Accepted |
+| 13 | [SETUP-013](11-setting-up-an-account.decisions.md#setup-013): Empty the test accounts with a tool that refuses any other | Accepted |
 | 14 | [SETUP-014](11-setting-up-an-account.decisions.md#setup-014): Take a target account, and follow its kind's process | Accepted |
-| 15 | [SETUP-015](11-setting-up-an-account.decisions.md#setup-015): Keep one record of the repositories that take part | Proposed |
-| 16 | [SETUP-016](11-setting-up-an-account.decisions.md#setup-016): Rely on GitHub's own pins, and ask for one only where it's gone | Proposed |
-| 17 | [SETUP-017](11-setting-up-an-account.decisions.md#setup-017): Leave existing issues alone unless the person brings them in | Proposed |
-| 18 | [SETUP-018](11-setting-up-an-account.decisions.md#setup-018): Put no private name in public | Proposed |
-| 19 | [SETUP-019](11-setting-up-an-account.decisions.md#setup-019): Let the next activity report a daily job that stopped | Proposed |
+| 15 | [SETUP-015](11-setting-up-an-account.decisions.md#setup-015): Keep one record of the repositories that take part | Accepted |
+| 16 | [SETUP-016](11-setting-up-an-account.decisions.md#setup-016): Rely on GitHub's own pins, and ask for one only where it's gone | Accepted |
+| 17 | [SETUP-017](11-setting-up-an-account.decisions.md#setup-017): Leave existing issues alone unless the person brings them in | Accepted |
+| 18 | [SETUP-018](11-setting-up-an-account.decisions.md#setup-018): Put no private name in public | Accepted |
+| 19 | [SETUP-019](11-setting-up-an-account.decisions.md#setup-019): Let the next activity report a daily job that stopped | Accepted |
 | 20 | [SETUP-020](11-setting-up-an-account.decisions.md#setup-020): Delete the old key or token after the build | Accepted |
 
 ## 9. Quality and proof

@@ -76,7 +76,7 @@ It's done when the Owner has run it on NobleFactor-sandbox and David-Noble-at-wo
 
 The Owner has ruled on what shapes the work. The input is a target account, and each kind follows its own process ([SETUP-014](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-014)). Every question and manual step comes before the build ([SETUP-001](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-001)), except deleting an old key or token, which comes last ([SETUP-020](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-020)). A target account is independent of Noble Factor's ([SETUP-010](../architecture/issue-data-model/11-setting-up-an-account.decisions.md#setup-010)).
 
-Approving the design accepts the other decisions. Rows 3 and 4 of [section 4](#4-left-out-of-the-first-version) are the ones that limit who can use the first version.
+The Owner accepted the other 16 decisions on 2026-12-24. Rows 3 and 4 of [section 4](#4-left-out-of-the-first-version) are the ones that limit who can use the first version.
 
 ## 7. Proposed schedule
 

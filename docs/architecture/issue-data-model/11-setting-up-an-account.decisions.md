@@ -10,31 +10,31 @@ updated: 2026-12-24
 
 [Architecture](11-setting-up-an-account.md)
 
-These architecture decision records (ADRs) explain the choices behind [setting up an account](11-setting-up-an-account.md). SETUP-001, SETUP-010, SETUP-014 and SETUP-020 record the Owner's rulings. The Owner hasn't ruled on the others, which are proposals. SETUP-015 follows a rule that the Owner gave.
+These architecture decision records (ADRs) explain the choices behind [setting up an account](11-setting-up-an-account.md). The index gives the status of each. A record's footer says who proposed it, and who approved it and when.
 
 ## 1. Decision index
 
 | # | ID | Decision | Status |
 | --- | --- | --- | --- |
 | 1 | [SETUP-001](#setup-001) | Ask and check everything first, then build without asking | Accepted |
-| 2 | [SETUP-002](#setup-002) | Use one git command, written in bash, that runs `star` commands | Proposed |
-| 3 | [SETUP-003](#setup-003) | Show every change first, ask once, and build exactly that | Proposed |
-| 4 | [SETUP-004](#setup-004) | Keep only the credential on the machine, and read GitHub for the rest | Proposed |
-| 5 | [SETUP-005](#setup-005) | On GitHub Free, only an organization's public repositories take part | Proposed |
-| 6 | [SETUP-006](#setup-006) | Keep the credential in GitHub alone, for the repositories that take part | Proposed |
-| 7 | [SETUP-007](#setup-007) | Give the app only what issue tracking uses | Proposed |
-| 8 | [SETUP-008](#setup-008) | Create project views through the REST API | Proposed |
-| 9 | [SETUP-009](#setup-009) | Give an account its own copies of a named list of files | Proposed |
+| 2 | [SETUP-002](#setup-002) | Use one git command, written in bash, that runs `star` commands | Accepted |
+| 3 | [SETUP-003](#setup-003) | Show every change first, ask once, and build exactly that | Accepted |
+| 4 | [SETUP-004](#setup-004) | Keep only the credential on the machine, and read GitHub for the rest | Accepted |
+| 5 | [SETUP-005](#setup-005) | On GitHub Free, only an organization's public repositories take part | Accepted |
+| 6 | [SETUP-006](#setup-006) | Keep the credential in GitHub alone, for the repositories that take part | Accepted |
+| 7 | [SETUP-007](#setup-007) | Give the app only what issue tracking uses | Accepted |
+| 8 | [SETUP-008](#setup-008) | Create project views through the REST API | Accepted |
+| 9 | [SETUP-009](#setup-009) | Give an account its own copies of a named list of files | Accepted |
 | 10 | [SETUP-010](#setup-010) | Keep every target account independent of Noble Factor's | Accepted |
-| 11 | [SETUP-011](#setup-011) | Assign alerts to somebody in the account | Proposed |
-| 12 | [SETUP-012](#setup-012) | Name everything the setup adds for issue tracking, not for Noble Factor | Proposed |
-| 13 | [SETUP-013](#setup-013) | Empty the test accounts with a tool that refuses any other | Proposed |
+| 11 | [SETUP-011](#setup-011) | Assign alerts to somebody in the account | Accepted |
+| 12 | [SETUP-012](#setup-012) | Name everything the setup adds for issue tracking, not for Noble Factor | Accepted |
+| 13 | [SETUP-013](#setup-013) | Empty the test accounts with a tool that refuses any other | Accepted |
 | 14 | [SETUP-014](#setup-014) | Take a target account, and follow its kind's process | Accepted |
-| 15 | [SETUP-015](#setup-015) | Keep one record of the repositories that take part | Proposed |
-| 16 | [SETUP-016](#setup-016) | Rely on GitHub's own pins, and ask for one only where it's gone | Proposed |
-| 17 | [SETUP-017](#setup-017) | Leave existing issues alone unless the person brings them in | Proposed |
-| 18 | [SETUP-018](#setup-018) | Put no private name in public | Proposed |
-| 19 | [SETUP-019](#setup-019) | Let the next activity report a daily job that stopped | Proposed |
+| 15 | [SETUP-015](#setup-015) | Keep one record of the repositories that take part | Accepted |
+| 16 | [SETUP-016](#setup-016) | Rely on GitHub's own pins, and ask for one only where it's gone | Accepted |
+| 17 | [SETUP-017](#setup-017) | Leave existing issues alone unless the person brings them in | Accepted |
+| 18 | [SETUP-018](#setup-018) | Put no private name in public | Accepted |
+| 19 | [SETUP-019](#setup-019) | Let the next activity report a daily job that stopped | Accepted |
 | 20 | [SETUP-020](#setup-020) | Delete the old key or token after the build | Accepted |
 
 ## 2. Decision records
@@ -51,7 +51,7 @@ One interactive script takes a person through every question and every manual st
 
 **Consequences:** The script has to know everything the build needs, and be able to check it, before the build starts.
 
-**Evidence:** The Owner, on 2026-12-23: "what i'm seeing is an interactive script with pauses between steps that instruct the user on any manual step they must complete. We should front-load those so that going into the scripts, we know we've got what we need." Then: "we'll do the work and test it with me on the accounts we've already got." And then: "the test accounts that we've already got."
+**Evidence:** The Owner ruled on 2026-12-23 that an interactive script gives instructions for each manual step, and that all of those steps come before the build, so that it starts with everything it needs. The Owner tests the work with the Developer, on the two GitHub test accounts that Noble Factor already has.
 
 ```yaml
 id: SETUP-001
@@ -61,7 +61,7 @@ proposed_by: David Noble
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-23'
-recorded_at: '2026-12-24T04:06:00Z'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-002"></a>
@@ -90,17 +90,17 @@ recorded_at: '2026-12-24T04:06:00Z'
 6. `Declare-BashScript` stops with status 78 when bash is older than 5.3 or GNU `getopt` is missing, before the script can explain anything, so the guide names both first.
 7. When `star` can ask, the script can become a `star` command.
 
-**Evidence:** The Owner wrote "We have an issue with windows where there is no bash" on 2026-12-24, and "Except when running a git sub command written in bash" right after that. [Git for Windows' source](https://github.com/git-for-windows/git/blob/v2.56.1.windows.2/compat/mingw.c#L3957-L3985) adds the folder that holds its bash, `getopt` and `sh` to the `PATH` of whatever git runs. Its [release notes](https://github.com/git-for-windows/build-extra/blob/4393889d6dc5efc9f377d8cc608027fb3237e206/ReleaseNotes.md) name the bash in each version, and the [list of what it installs](https://github.com/git-for-windows/build-extra/blob/4393889d6dc5efc9f377d8cc608027fb3237e206/make-file-list.sh#L465) has `getopt`. [Its bash](https://github.com/git-for-windows/MSYS2-packages/blob/b2405d2cc02d218f93275b18c5ab6b53ebfc435d/bash/0005-bash-4.3-msys2-fix-lineendings.patch) skips carriage returns. Consequence 3 is about `_open` and `_state` in `github-token-make.star`, and about `problem` and `_windows_readers` in `tokens.star`. On Windows, CI tests nothing of the extension ([#474](https://github.com/NobleFactor/noblefactor-engprod/issues/474)). [MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009) records why `star github token make` never prompts. devlore-cli#1136 was open on 2026-12-24.
+**Evidence:** The Owner pointed out on 2026-12-24 that Windows has no bash, except where git runs a command written in it. [Git for Windows' source](https://github.com/git-for-windows/git/blob/v2.56.1.windows.2/compat/mingw.c#L3957-L3985) adds the folder that holds its bash, `getopt` and `sh` to the `PATH` of whatever git runs. Its [release notes](https://github.com/git-for-windows/build-extra/blob/4393889d6dc5efc9f377d8cc608027fb3237e206/ReleaseNotes.md) name the bash in each version, and the [list of what it installs](https://github.com/git-for-windows/build-extra/blob/4393889d6dc5efc9f377d8cc608027fb3237e206/make-file-list.sh#L465) has `getopt`. [Its bash](https://github.com/git-for-windows/MSYS2-packages/blob/b2405d2cc02d218f93275b18c5ab6b53ebfc435d/bash/0005-bash-4.3-msys2-fix-lineendings.patch) skips carriage returns. Consequence 3 is about `_open` and `_state` in `github-token-make.star`, and about `problem` and `_windows_readers` in `tokens.star`. On Windows, CI tests nothing of the extension ([#474](https://github.com/NobleFactor/noblefactor-engprod/issues/474)). [MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009) records why `star github token make` never prompts. devlore-cli#1136 was open on 2026-12-24.
 
 ```yaml
 id: SETUP-002
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T21:32:58Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-003"></a>
@@ -124,13 +124,13 @@ The preview lists every change, the manual ones included, before anything on Git
 
 ```yaml
 id: SETUP-003
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T18:37:19Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-004"></a>
@@ -156,13 +156,13 @@ The script keeps the app's ID and key, or the token, in a folder that only the p
 
 ```yaml
 id: SETUP-004
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T21:32:58Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-005"></a>
@@ -181,13 +181,13 @@ In an organization on GitHub Free, the script offers only the public repositorie
 
 ```yaml
 id: SETUP-005
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T04:06:00Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-006"></a>
@@ -215,13 +215,13 @@ Once the build ends, the app's private key or the user account's token is a GitH
 
 ```yaml
 id: SETUP-006
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T19:28:25Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-007"></a>
@@ -240,13 +240,13 @@ A target organization's app may write issues and projects. It may read metadata,
 
 ```yaml
 id: SETUP-007
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T19:06:47Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-008"></a>
@@ -268,13 +268,13 @@ recorded_at: '2026-12-24T19:06:47Z'
 
 ```yaml
 id: SETUP-008
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T04:06:00Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-009"></a>
@@ -311,13 +311,13 @@ An account receives six issue forms, the Triage workflow, the daily check and th
 
 ```yaml
 id: SETUP-009
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T19:34:01Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-010"></a>
@@ -332,7 +332,7 @@ Once it's set up, a target account depends on none of Noble Factor's. Everything
 
 **Consequences:** This replaces ACCESS-009 for every account but NobleFactor and David-Noble-at-work, which run the check as they do. A fix reaches a target account only when its owner updates the base layer and runs the script again. [SETUP-009](#setup-009) says how an account gets its own copies, and names the one thing it still downloads.
 
-**Evidence:** "Our accounts are completely decoupled from any other accounts that may adopt our issue tracking system. This, I think, is as spec'd" (the Owner, on 2026-12-23).
+**Evidence:** The Owner ruled on 2026-12-23 that Noble Factor's accounts are independent of every other account that adopts the issue tracking system, as the model already intends.
 
 ```yaml
 id: SETUP-010
@@ -342,7 +342,7 @@ proposed_by: David Noble
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-23'
-recorded_at: '2026-12-24T05:31:00Z'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-011"></a>
@@ -361,13 +361,13 @@ In a user account, each job assigns its alerts to the account. In an organizatio
 
 ```yaml
 id: SETUP-011
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-012"></a>
@@ -386,13 +386,13 @@ Each of the setup's files has a name that begins with `issue-tracking`, and ever
 
 ```yaml
 id: SETUP-012
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T19:06:47Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-013"></a>
@@ -413,17 +413,17 @@ recorded_at: '2026-12-24T19:06:47Z'
 4. The other repositories and their issues stay, as an account in use would have them.
 5. The tool prints what the account holds when it's done, which is the starting point of the proof.
 
-**Evidence:** GitHub Docs give the 90 days. The Owner keeps both accounts for this proof, in the words quoted in SETUP-001. Renaming a `.github` repository wasn't tried.
+**Evidence:** GitHub Docs give the 90 days. The Owner keeps both accounts for this proof ([SETUP-001](#setup-001)). Renaming a `.github` repository wasn't tried.
 
 ```yaml
 id: SETUP-013
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T06:05:00Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-014"></a>
@@ -438,7 +438,7 @@ The script's one input is the name of the target account. GitHub says whether it
 
 **Consequences:** One run sets up one account. Somebody with two runs the script twice, because each account has its own sign-in and its own manual steps.
 
-**Evidence:** The Owner, on 2026-12-23: "what we want are target accounts as input. We then create projects, issue types, etc. we have a different process for individual vs organization accounts."
+**Evidence:** The Owner ruled on 2026-12-23 that the setup takes a target account and creates the projects, the issue types and the rest in it, and that an organization and an individual account each have a process of their own.
 
 ```yaml
 id: SETUP-014
@@ -448,7 +448,7 @@ proposed_by: David Noble
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-23'
-recorded_at: '2026-12-24T05:31:00Z'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-015"></a>
@@ -479,17 +479,17 @@ The variable `ISSUE_TRACKING_REPOSITORIES` of the account's `.github` repository
 9. The record needs no guard of its own. Whoever can change it can already change the workflows that go by it, so it's as safe as the repository that it's in.
 10. NobleFactor keeps its own rule, in the profile that the extension has for Noble Factor's own accounts.
 
-**Evidence:** `read_organization` in `model.star` takes every repository that a team maintains, `read_user` every one with the topic, and `_owner_of` in `participation.star` the first team it finds. None of them checks for an archived repository. GitHub makes an archived one read-only ([Archiving repositories](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories)). Reading a repository's variable takes a collaborator's access ([Get a repository variable](https://docs.github.com/en/rest/actions/variables#get-a-repository-variable)), changing one takes write access, and one holds up to 48 KB ([Variables reference](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#limits-for-configuration-variables)). The sweep chooses its issues before it writes anything, and fails when an issue's team has no Triage project (`_sweep` in `github-triage-sweep.star`). On 2026-12-24, `https://api.github.com/repositories/1135463241` led to `NobleFactor/noblefactor-engprod`, and the same kind of link to a private repository gave somebody who wasn't signed in a 404. The Owner, on 2026-12-24: "you cannot fake a repo. you always have a link to chase. you can confirm that you are looking at a github repos or any other git repo by chasing the link. we are no more vulnerable than git itself."
+**Evidence:** `read_organization` in `model.star` takes every repository that a team maintains, `read_user` every one with the topic, and `_owner_of` in `participation.star` the first team it finds. None of them checks for an archived repository. GitHub makes an archived one read-only ([Archiving repositories](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories)). Reading a repository's variable takes a collaborator's access ([Get a repository variable](https://docs.github.com/en/rest/actions/variables#get-a-repository-variable)), changing one takes write access, and one holds up to 48 KB ([Variables reference](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#limits-for-configuration-variables)). The sweep chooses its issues before it writes anything, and fails when an issue's team has no Triage project (`_sweep` in `github-triage-sweep.star`). On 2026-12-24, `https://api.github.com/repositories/1135463241` led to `NobleFactor/noblefactor-engprod`, and the same kind of link to a private repository gave somebody who wasn't signed in a 404. The Owner ruled on 2026-12-24 that a repository's link is enough to identify it. Anybody can follow the link and see, so the setup is as safe as git itself.
 
 ```yaml
 id: SETUP-015
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T19:16:20Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-016"></a>
@@ -508,13 +508,13 @@ The reference model pins fields to three issue types: Priority and Effort to Bug
 
 ```yaml
 id: SETUP-016
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T18:37:19Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-017"></a>
@@ -539,13 +539,13 @@ For each repository that joins, the script offers to leave alone every issue up 
 
 ```yaml
 id: SETUP-017
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T19:16:20Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-018"></a>
@@ -564,13 +564,13 @@ The logs, summaries and alerts of the sweep and the check give counts and the ki
 
 ```yaml
 id: SETUP-018
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T19:06:47Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-019"></a>
@@ -589,13 +589,13 @@ Every Triage run looks at when the sweep and its own repository's daily check la
 
 ```yaml
 id: SETUP-019
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-12-24T18:26:54Z'
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
 
 <a id="setup-020"></a>
@@ -613,7 +613,7 @@ When a new key or token has replaced an old one, the person deletes the old one 
 
 **Consequences:** The script says which day the old one dates from, opens GitHub's page for it, and asks the person to say when it's deleted. The record keeps a note until then, and every run asks again.
 
-**Evidence:** On 2026-12-24 the Developer asked the Owner, "May deleting the old key or token be the one manual step that comes after the build?" The Owner answered, "Yes." GitHub's REST API has no call for an app's private keys, and [Revoke a list of credentials](https://docs.github.com/en/rest/credentials/revoke) takes the credentials themselves.
+**Evidence:** The Owner ruled on 2026-12-24 that deleting the old key or token may be the one manual step after the build. GitHub's REST API has no call for an app's private keys, and [Revoke a list of credentials](https://docs.github.com/en/rest/credentials/revoke) takes the credentials themselves.
 
 ```yaml
 id: SETUP-020
@@ -623,5 +623,5 @@ proposed_by: Claude Code
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-24'
-recorded_at: '2026-12-24T19:28:25Z'
+recorded_at: '2026-12-24T21:34:46Z'
 ```
