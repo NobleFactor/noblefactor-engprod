@@ -35,6 +35,7 @@ These architecture decision records (ADRs) explain the choices behind [setting u
 | 17 | [SETUP-017](#setup-017) | Leave existing issues alone unless the person brings them in | Proposed |
 | 18 | [SETUP-018](#setup-018) | Put no private name in public | Proposed |
 | 19 | [SETUP-019](#setup-019) | Let the next activity report a daily job that stopped | Proposed |
+| 20 | [SETUP-020](#setup-020) | Delete the old key or token after the build | Accepted |
 
 ## 2. Decision records
 
@@ -191,7 +192,7 @@ Once the build ends, the app's private key or the user account's token is a GitH
 3. In a user account, each repository holds a copy of the token, and nobody can read one back. So a repository that joins later takes a new token, and that goes to every other one as well.
 4. An archived repository can't take a new copy, and would come back with a token that no longer works. So in a user account, the person unarchives it before the new token is made.
 5. A renewal starts only when every daily check and the sweep are on, because nothing else proves the new credential.
-6. The person deletes the old key or token after the build, on GitHub's page, because no call deletes one that nobody can read back, and it has to work until the new one is proved. That's one exception to [SETUP-001](#setup-001), for the Owner to accept or refuse. The account is set up without it, and every run of the script asks for the old one to be deleted, until the person says that it is.
+6. The person deletes the old key or token after the build ([SETUP-020](#setup-020)).
 7. A repository's own secret of the same name would win over the organization's, so the preview names one.
 8. When the last repository is taken out, the organization's secrets and variables are deleted too.
 
@@ -205,7 +206,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T19:08:03Z'
+recorded_at: '2026-12-24T19:28:25Z'
 ```
 
 <a id="setup-007"></a>
@@ -580,4 +581,32 @@ approved_by: null
 recorded_by: Claude Code
 decided_at: null
 recorded_at: '2026-12-24T18:26:54Z'
+```
+
+<a id="setup-020"></a>
+
+### 2.20. SETUP-020: Delete the old key or token after the build
+
+When a new key or token has replaced an old one, the person deletes the old one on GitHub's page, after the build. That's the one manual step that doesn't come before it, and so the one exception to [SETUP-001](#setup-001). The account is set up without it.
+
+**Context and reasons:** The old one has to work until every repository's daily check has passed with the new one. No script can delete it. GitHub has no call that deletes an app's key, and one that revokes a token takes the token itself, which nobody can read back.
+
+**Alternatives:**
+
+1. Delete the old one before the build. Issue tracking then stops in the account until the build ends, and stays stopped if the build does.
+2. Leave it, and say nothing. The old one still gives access to whoever has it.
+
+**Consequences:** The script says on which day the old one was made, opens GitHub's page for it, and asks the person to say when it's deleted. The record keeps a note until then, and every run asks again.
+
+**Evidence:** On 2026-12-24 the Owner was asked, "May deleting the old key or token be the one manual step that comes after the build?" They answered, "Yes." GitHub's REST API has no call for an app's private keys, and [Revoke a list of credentials](https://docs.github.com/en/rest/credentials/revoke) takes the credentials themselves.
+
+```yaml
+id: SETUP-020
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T19:28:25Z'
 ```

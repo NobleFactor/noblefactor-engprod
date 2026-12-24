@@ -220,7 +220,7 @@ On an account that's set up, the script offers to renew the app's key or the tok
 
 The script has the person make the new one, stores it everywhere, and runs the daily check with it in each repository. The daily check raises an alert 14 days before a token expires.
 
-**Deleting the old one comes after that,** because it has to work until the new one is proved. It's the one thing that a person does after the build. The account is set up without it. The script says on which day the old key or token was made and opens GitHub's page for it, and the person deletes it there and says so. The record keeps a note until then, and every run reminds them.
+**Deleting the old one comes after that,** because it has to work until the new one is proved. It's the one thing that a person does after the build ([SETUP-020](11-setting-up-an-account.decisions.md#setup-020)). The account is set up without it. The script says on which day the old key or token was made and opens GitHub's page for it, and the person deletes it there and says so. The record keeps a note until then, and every run reminds them.
 
 ### 5.7 Taking an update
 
@@ -325,6 +325,7 @@ Each architecture decision record (ADR) is in the [decisions companion](11-setti
 | 17 | [SETUP-017](11-setting-up-an-account.decisions.md#setup-017): Leave existing issues alone unless the person brings them in | Proposed |
 | 18 | [SETUP-018](11-setting-up-an-account.decisions.md#setup-018): Put no private name in public | Proposed |
 | 19 | [SETUP-019](11-setting-up-an-account.decisions.md#setup-019): Let the next activity report a daily job that stopped | Proposed |
+| 20 | [SETUP-020](11-setting-up-an-account.decisions.md#setup-020): Delete the old key or token after the build | Accepted |
 
 ## 9. Quality and proof
 
@@ -395,8 +396,7 @@ NobleFactor-sandbox is on GitHub Free, so this proves an organization with publi
 | 2 | The build's pull requests say `Assisted-by: Claude Code`, whoever runs it | [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614), before anybody outside Noble Factor runs the script |
 | 3 | The oldest `gh` that works isn't known | The tests settle it before the guide names a version |
 | 4 | An organization on a paid plan, with private repositories, isn't built from nothing in the proof | The guide says so. A test organization on a paid plan would settle it |
-| 5 | Deleting an old key or token is a manual step after the build, and [SETUP-001](11-setting-up-an-account.decisions.md#setup-001) puts every manual step before it | The Owner decides. [SETUP-006](11-setting-up-an-account.decisions.md#setup-006) proposes it as the one exception, because the old one has to work until the new one is proved |
-| 6 | GitHub doesn't say what it counts as activity in a quiet repository | Nothing here depends on it: an alert comes from when a job last passed |
+| 5 | GitHub doesn't say what it counts as activity in a quiet repository | Nothing here depends on it: an alert comes from when a job last passed |
 
 ## 11. Delivery references
 
