@@ -1,7 +1,7 @@
 ---
 title: "Issue data model"
 status: draft
-updated: 2026-11-20
+updated: 2026-12-23
 ---
 
 <a id="issue-data-model--one-hierarchy-its-attributes-and-the-collections-that-order-it"></a>
@@ -81,7 +81,7 @@ The developer environment supplies the GitHub extension and `gh` credentials. Or
 
 Public account `.github` repositories own forms, workflow templates, PR templates and model backups. Participating repositories run installed intake workflow copies and name their Triage destination. Model application reconciles shared project configuration while preserving each project's execution data.
 
-Qualification uses the dedicated organization and user sandbox accounts. Installed host capabilities, credentials, repository settings and workflow behavior need evidence for that deployment.
+Commands are checked in the accounts that use them, and a build on an empty account in two GitHub test accounts ([section 6, § 9](6-the-asset-and-its-sync.md#where-star-githubs-proofs-run)). Installed host capabilities, credentials, repository settings and workflow behavior need evidence for that deployment.
 
 ## 8. Shared concepts
 

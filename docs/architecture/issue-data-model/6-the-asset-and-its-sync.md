@@ -239,7 +239,9 @@ A source file must be readable only by its owner, mode 600 or stricter on Unix. 
 | A required check fails or never reports | Leave the pull request open and unmerged, with the cause in a comment on it |
 | The model on `main` doesn't read back as the one saved | Fail, and say so on the pull request |
 
-Live command proofs use the dedicated organization `NobleFactor-sandbox` and user account `David-Noble-at-work-sandbox`, with their own run-specific issues and collection options. Those environments qualify both account paths without treating production changes as test fixtures. Windows and host-prompt limitations need their own evidence.
+Once the automated tests pass, a command is checked on the real GitHub in the accounts that use it: NobleFactor for an organization, and David-Noble-at-work for a user account. A check that writes makes issues of its own, and closes them. Never run `apply --prune` there as a test, because a restore can't bring back the values it deletes.
+
+Two GitHub test accounts, the organization `NobleFactor-sandbox` and the user account `David-Noble-at-work-sandbox`, prove one thing: that the system can be built on an empty account of each kind ([MODEL-010](6-the-asset-and-its-sync.decisions.md#model-010)). They hold no other work. Windows and host-prompt limitations need their own evidence.
 
 Model drift, destructive deletion, text references after renames and partial remote writes remain operational risks. Source observations and completed tests are retained in the delivery records; this design does not establish a new successful deployment.
 

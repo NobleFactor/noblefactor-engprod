@@ -150,7 +150,7 @@ A token already in the vault under those names is adopted: checked, and its reco
 
    `apply` sets both as organization secrets, visible to all repositories. Store the key where you keep secrets, then delete the downloaded file.
 
-NobleFactor's app has these permissions, and others for work outside issue tracking. The Triage workflow needs only Issues, Projects and Issue Fields. The daily Triage sweep also reads the issue types, the teams with Members, and its own permissions with Administration. Contents and Pull requests are for the workflows that write files. A sandbox organization gets the same permissions, so that a proof there means what it would in production. A sandbox never installs a production app or holds a production key.
+NobleFactor's app has these permissions, and others for work outside issue tracking. The Triage workflow needs only Issues, Projects and Issue Fields. The daily Triage sweep also reads the issue types, the teams with Members, and its own permissions with Administration. Contents and Pull requests are for the workflows that write files. The organization test account's app gets the same permissions, so that a proof there means what it would in production. A GitHub test account never installs a production app or holds a production key.
 
 <a id="making-a-user-accounts-token"></a>
 
@@ -258,4 +258,4 @@ An alert closes only when the check proves its own condition gone: fixing one th
 - **A user account uses a classic token.** A GitHub App can't be granted a user account's projects, and a fine-grained token can't reach them either; only a classic token with the `project` scope can, with `repo` for a private repository. One token serves all the account's participating repositories.
 - **The `gh` logins** are what `star` runs as: `repo` for private repositories and their issues, `project` for projects, `admin:org` for an organization's secrets and variables, and `workflow` to land workflow files. The `model` commands, `token make` for an organization, and a Triage sweep you run yourself also take the account's owner: GitHub shows anyone else only part of an account, without an error. To check a sign-in, run `star github access check <account> --for model`; [section 6 of the design, § 8](../architecture/issue-data-model/6-the-asset-and-its-sync.md#access) lists the kinds of work.
 
-Any NobleFactor workflow that must write beyond its own repository can mint a token the same way, from the same two organization secrets. It gets exactly the app's permissions. A new permission is added on the app's page and then accepted on each installation, production's and the sandbox's alike.
+Any NobleFactor workflow that must write beyond its own repository can mint a token the same way, from the same two organization secrets. It gets exactly the app's permissions. A new permission is added on the app's page and then accepted on each installation, production's and the test account's alike.
