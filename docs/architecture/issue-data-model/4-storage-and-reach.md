@@ -22,7 +22,7 @@ Each organization or user account has its own model. Managed project rows, produ
 
 Work waiting on another account uses a stand-in issue in its own account. The stand-in references the external work by URL; local blocked-by relationships point to it. An account does not place another account's private work in its own projects.
 
-An organization's owning team is identified through its Maintain role on a repository. User-account repositories participate through the `issue-model` topic, and so do an organization's in an account that somebody sets up with `Install-IssueTracking`, where the daily sweep also asks for a number of the repository's own ([SETUP-015](11-setting-up-an-account.decisions.md#setup-015)). Participation determines which repositories the commands manage; it does not grant access to them.
+An organization's owning team is identified through its Maintain role on a repository. User-account repositories participate through the `issue-model` topic, and so do an organization's in an account that somebody sets up with `Install-IssueTracking` ([SETUP-015](11-setting-up-an-account.decisions.md#setup-015)). Participation determines which repositories the commands manage; it does not grant access to them.
 
 <a id="an-organizations-account"></a>
 <a id="a-user-account"></a>

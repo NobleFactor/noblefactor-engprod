@@ -30,7 +30,7 @@ These architecture decision records (ADRs) explain the choices behind [setting u
 | 12 | [SETUP-012](#setup-012) | Name everything the setup adds for issue tracking, not for us | Proposed |
 | 13 | [SETUP-013](#setup-013) | Empty the test accounts with a tool that refuses any other | Proposed |
 | 14 | [SETUP-014](#setup-014) | Take a target account, and follow its kind's process | Accepted |
-| 15 | [SETUP-015](#setup-015) | Mark the repositories that take part with a topic and a number | Proposed |
+| 15 | [SETUP-015](#setup-015) | Mark the repositories that take part with a topic | Proposed |
 | 16 | [SETUP-016](#setup-016) | Rely on GitHub's own pins, and ask for one only where it's gone | Proposed |
 | 17 | [SETUP-017](#setup-017) | Leave existing issues alone unless the person brings them in | Proposed |
 | 18 | [SETUP-018](#setup-018) | Put no private name in a public log | Proposed |
@@ -432,21 +432,21 @@ recorded_at: '2026-12-24T05:31:00Z'
 
 <a id="setup-015"></a>
 
-### 2.15. SETUP-015: Mark the repositories that take part with a topic and a number
+### 2.15. SETUP-015: Mark the repositories that take part with a topic
 
-A repository takes part when it has the topic `issue-model` and a number in its variable `ISSUE_TRACKING_AFTER` ([SETUP-017](#setup-017)), in a target organization as in a user account. An organization's repository also needs exactly one team with the Maintain role, whose projects its issues go to. The script adds repositories, and never takes one out.
+A repository takes part when it has the topic `issue-model`, in a target organization as in a user account. The build puts the topic on last, and the guide's steps for taking a repository out take it off first. An organization's repository also needs exactly one team with the Maintain role, whose projects its issues go to. The script adds repositories, and never takes one out.
 
 **Context and reasons:** In our organization, every repository that a team maintains takes part. Somebody else's teams were there first. On GitHub Free, that rule would take in private repositories whose workflows can't sign in, and on any plan it would take in ones that the person didn't choose. Where two teams maintain a repository, `star` sends its issues to whichever comes first.
 
-**Alternatives:** Keeping the rule and refusing such an account shuts out many organizations for a reason that they can't see. A list of repositories in a file is one more thing to keep in step with the account. The topic alone would take in a repository that has it for another purpose, and the number alone would have the sweep ask about every repository of the account, every day. Having the script take out a repository that isn't chosen again would remove things because of an answer, and can't work on an archived one.
+**Alternatives:** Keeping the rule and refusing such an account shuts out many organizations for a reason that they can't see. A list of repositories in a file is one more thing to keep in step with the account. A mark in a file or in a variable can't be read by everybody who needs it: the app has no access to code, and a repository's variables take a collaborator's access. Two marks that have to agree can be read while only one of them is there. Having the script take out a repository that isn't chosen again would remove things because of an answer, and can't work on an archived one.
 
 **Consequences:**
 
-1. The person's answer, the preview, the build and the daily sweep all go by the same rule. Somebody can leave out a repository that a team maintains.
-2. The number is the switch. The build gives it to a repository last, when the team, the projects, the credential and the files are there and the daily check has passed. A sweep that runs before that leaves the repository alone, even if it had the topic already.
-3. Where a run stopped, a repository has some of the setup's things and no number. The next run asks about its issues again, and finishes it.
-4. A repository stays in until the person takes it out by the guide's steps. They turn off the sweep, wait for one that's running, and delete the number first.
-5. Only the setup and the sweep read the number, because a repository's variables take more access than the repository does. The commands that a person runs on issues, schedules and scenarios go by the topic, which everybody who can see a repository can read. They write only what the person asks for.
+1. The person's answer, the preview, the build, the daily sweep and the commands that a person runs all go by the topic, which everybody who can see a repository can read. Somebody can leave out a repository that a team maintains.
+2. The topic goes on when the team, the projects, the credential and the files are there and the daily check has passed. No sweep looks at the repository before that.
+3. A repository can have the topic already, for a purpose of its own, which shows because it has no number ([SETUP-017](#setup-017)). If it's chosen, the build takes the topic off before it does anything else there. If it isn't, it would count as taking part, so the build doesn't start until the person has taken the topic off.
+4. Where a run stopped, a repository has its number and no topic. The next run finishes it.
+5. A repository stays in until the person takes it out by the guide's steps. Before the topic comes off, they turn off the jobs that could still write there, and wait until none is running or in the queue.
 6. Nothing in an archived repository can change, so the build and the sweep pass over it. Once it's unarchived, it takes part as before, and running the script brings it up to date.
 7. The script stops at a repository that more than one team maintains, until one is left or the repository is.
 8. NobleFactor keeps its own rule, in the profile that the extension has for our accounts.
@@ -461,7 +461,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T18:36:10Z'
+recorded_at: '2026-12-24T18:45:42Z'
 ```
 
 <a id="setup-016"></a>
@@ -493,7 +493,7 @@ recorded_at: '2026-12-24T18:37:19Z'
 
 ### 2.17. SETUP-017: Leave existing issues alone unless the person brings them in
 
-For each repository that joins, the script says how many open issues it has, and asks whether to bring them in. If the person leaves them alone, the sweep passes over every issue up to the last one that was there when the preview was made. It goes by the issue's number, and each repository has its own.
+For each repository that joins, the script offers to leave alone every issue up to the last one there. The person can give an earlier number instead, or 0 to bring them all in. The sweep passes over every issue up to that number, and each repository has its own.
 
 **Context and reasons:** The daily sweep adds every open issue that breaks a rule to Triage, and comments on it. In an account in use that is nearly all of them, because none has our types and fields yet. Hundreds of comments on the first day is nothing that anybody would agree to unseen. One date for the whole account wouldn't prevent it: that would take in an issue opened earlier the same day, and every older issue of a repository added a month later. A time for each repository would still be unclear about an issue opened in the same second. GitHub numbers a repository's issues in the order they're opened, so a number is never unclear.
 
@@ -501,10 +501,11 @@ For each repository that joins, the script says how many open issues it has, and
 
 **Consequences:**
 
-1. The number is in the repository's variable `ISSUE_TRACKING_AFTER`. It's 0 where the person brought the issues in, so the answer is always there to read, and later runs keep it.
-2. The preview shows the number, and how many issues will get a Triage row and a comment. An issue opened after the preview has a higher number, so it's new. So is one that's moved in from another repository, because it gets a new number there.
-3. The sweep asks GitHub for the number of each repository that has the topic. It passes over one without a number, and stops when GitHub gives no clear answer.
-4. The person can change their mind by setting the number to 0.
+1. The number is in the repository's variable `ISSUE_TRACKING_AFTER`. The build stores it before anything else, and nothing reads it until the repository has the topic. Later runs keep it.
+2. Where a run stopped, or an earlier setup left a number, the script shows it and offers to keep it. So an issue that was opened in between still counts as new.
+3. The preview shows the number, and how many issues will get a Triage row and a comment. An issue opened after the preview has a higher number, so it's new. So is one that's moved in from another repository, because it gets a new number there.
+4. The sweep asks GitHub for the number of each repository that has the topic. It leaves alone one without a number, and stops when GitHub gives no clear answer.
+5. The person can change their mind later by changing the number.
 
 **Evidence:** `github-triage-sweep.star` adds a project row and a comment for each issue with a fault. GitHub gives the time an issue was opened to the second. On 2026-12-24, the newest 100 issues and pull requests of `NobleFactor/noblefactor-engprod`, and of `cli/cli`, had their numbers in the order they were opened.
 
@@ -516,7 +517,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T18:26:54Z'
+recorded_at: '2026-12-24T18:45:42Z'
 ```
 
 <a id="setup-018"></a>
@@ -529,7 +530,7 @@ The logs, summaries and alerts of the sweep and the check give counts and the ki
 
 **Alternatives:** Running the sweep in a private repository would hide its log, but a public repository can't call a workflow there, and on GitHub Free a private one can't read the organization's secrets. Hiding only the private repositories' lines depends on asking correctly for each one.
 
-**Consequences:** The comment that the sweep leaves on an issue says why it was moved, to people who can read the issue. The owner sees a failure's details by running the same command on their own machine.
+**Consequences:** Our own accounts have the same rule ([ACCESS-012](4-storage-and-reach.decisions.md#access-012)). The comment that the sweep leaves on an issue says why it was moved, to people who can read the issue. The owner sees a failure's details by running the same command on their own machine.
 
 **Evidence:** [Using workflow run logs](https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs) says who can read a public repository's runs. A log prints each step's environment, as [one of this repository's checks](https://github.com/NobleFactor/noblefactor-engprod/actions/runs/51523797117/job/159237843212) does with `RESULT`.
 
@@ -541,7 +542,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:45:42Z'
 ```
 
 <a id="setup-019"></a>
