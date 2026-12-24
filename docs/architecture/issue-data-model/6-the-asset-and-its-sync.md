@@ -81,7 +81,7 @@ References name all compared attributes, including type colors: purple for Epic 
 
 An organization reference supplies its issue fields and corresponding views. A user reference supplies type and attribute label families and the project copies used in place of organization templates. A kind-specific view replaces the common view of the same name.
 
-`files_from` identifies the source account for shared `.github` files. It is not a source for copying another account's live work. Applying a reference is an explicit adoption operation; merely reading an account does not opt it into these definitions.
+The extension also carries the files that an account receives with a reference: the issue forms, the workflows and the scripts they run ([Setting up an account, § 6](11-setting-up-an-account.md#6-what-an-account-receives)). Applying a reference reads nothing from another account. It is an explicit adoption operation; merely reading an account does not opt it into these definitions.
 
 A template's `copy_short_description` describes projects created from it, with `{owner}` replaced by the team slug or user account. Live reads derive this pattern from same-kind copies; a tie uses the oldest copy, and no copies yield an empty pattern.
 
@@ -124,11 +124,11 @@ Deleting a label removes issue assignments; deleting a field or option destroys 
 
 ### 5.2 Account files and repository configuration
 
-Shared files come from `files_from`, or the backup's own account. Replace source-account wording with the target account, except in the address `NobleFactor/noblefactor-engprod`, which every account's checks run from, preserve the target's unrelated files, and manage the backup and installed Triage workflow separately. Publish shared-file changes from `doc/issue-model-files`.
+With a reference, shared files come from the extension, filled in with the target account's values. With a backup, they come from the backup's own account: replace that account's name with the target's, except in the address `NobleFactor/noblefactor-engprod`, which our own accounts' checks run from. Either way, preserve the target's unrelated files, and manage the backup and installed Triage workflow separately. Publish shared-file changes from `doc/issue-model-files`.
 
-Each participating repository receives the source Triage workflow through a PR from `feature/triage-workflow`. Set `TRIAGE_PROJECT_URL` to the owning team's Triage project or the user account's equivalent.
+Each participating repository receives its Triage workflow through a PR from `feature/triage-workflow`. Set `TRIAGE_PROJECT_URL` to the owning team's Triage project or the user account's equivalent.
 
-Configure squash merges with `PR_TITLE` and `PR_BODY` so the landed commit retains the PR description and its required trailers. Read back the setting. If repository-admin access is unavailable, identify the required manual step rather than claim configuration succeeded.
+With a backup, configure squash merges with `PR_TITLE` and `PR_BODY` so the landed commit retains the PR description and its required trailers, and read back the setting. A reference leaves the account's merge settings alone. If repository-admin access is unavailable, identify the required manual step rather than claim configuration succeeded.
 
 Missing workflow secrets are supplied through explicit sources or reported as manual work. Existing secrets remain unchanged without a supplied replacement.
 

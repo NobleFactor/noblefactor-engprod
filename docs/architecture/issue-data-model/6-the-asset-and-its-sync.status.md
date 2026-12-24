@@ -25,9 +25,15 @@ The model commands merge their own pull requests, as [section 6.1](6-the-asset-a
 - It takes a 403 on the rules of any private repository to mean that no check is required. GitHub's free plan gives that answer, but so could a sign-in that may not read the rules.
 - It merges the pull request's current head, without checking that this is still the commit whose checks it read.
 
+<a id="reference-files"></a>
+
+## 3. Files that come with a reference
+
+`model apply` with a reference copies the files of the account that the reference's `files_from` names, NobleFactor or David-Noble-at-work, and sets the squash-merge setting. The design has the extension carry the files, and leaves that setting alone ([references](6-the-asset-and-its-sync.md#reference-models-read-on-demand), [account files](6-the-asset-and-its-sync.md#52-account-files-and-repository-configuration)). [#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748) makes the change.
+
 <a id="completion"></a>
 
-## 3. Review and follow-up
+## 4. Review and follow-up
 
 The [rewrite review](../../engineering/review/rewrite-review.md) tracks M01/M02 and the check-configuration finding, source hashes and proposed corrections. The [active plan](../../plans/doc/581-schedule-command-consumers.md) records the approval and documentation work. Runtime changes and their tests need their own approved scope.
 
