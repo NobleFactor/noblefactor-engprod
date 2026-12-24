@@ -1,7 +1,7 @@
 ---
 title: "Issue attribute decisions"
 status: draft
-updated: 2026-11-20
+updated: 2026-12-24
 ---
 
 # Issue attribute decisions
@@ -109,4 +109,29 @@ approved_by: null
 recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
+```
+
+<a id="attribute-006"></a>
+
+## 6. Require a Priority on a Backlog, and nowhere else
+
+Every issue on a Backlog has a Priority. On a Schedule, a Priority is optional.
+
+**Reason:** A Backlog sorts by Priority, and the team takes the highest first. On a Schedule, the step order already says what comes next.
+
+**Alternatives:** Requiring one everywhere asks for a value that nothing uses on a Schedule. Requiring none leaves a Backlog without an order.
+
+**Consequence:** Triage sets a Priority on what it sends to a Backlog. The commands that place an issue there and the daily sweep have to check for one.
+
+**Evidence:** The Owner ruled on 2026-12-24, on row 13 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-13). That day, 4 of the 44 open issues on the two accounts' Backlogs had no Priority, and 88 of 168 on NobleFactor's Schedules.
+
+```yaml
+id: "ATTRIBUTE-006"
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-24"
+recorded_at: "2026-12-24T23:51:20Z"
 ```

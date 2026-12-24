@@ -61,7 +61,7 @@ The repository's Triage workflow routes opened or transferred issues. In Noble F
 
 ### 3.1 Triage decisions
 
-Triage establishes Type, the required parent, Area and the appropriate Severity, and sets Priority. A missing Area is an error. An issue leaves Triage classified, or closes with a recorded reason.
+Triage establishes Type, the required parent, Area and the appropriate Severity, and sets a Priority on what goes to a Backlog. A missing Area is an error. An issue leaves Triage classified, or closes with a recorded reason.
 
 | Decision | Result |
 | --- | --- |

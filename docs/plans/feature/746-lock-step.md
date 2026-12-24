@@ -26,7 +26,7 @@ The certificate says that every rule was compared and nothing is known to disagr
 
 ## Issue 746
 
-An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 and 75, which row 12 added.
+An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 76, which rows 12 and 13 added.
 
 ## 2. How the work goes
 
@@ -127,8 +127,9 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **What it causes:** Nobody can say whether a missing Priority is a fault.
 - **Recommended:** Required on the Backlog, which sorts by it. Not on a schedule, where the step order decides.
 - **Evidence:** `STD:163`, against `M/2-attributes.md:22`. † for the counts.
-- **Ruling:** Not yet given.
-- **Done:** Nothing yet.
+- **Ruling:** The Owner ruled on 2026-12-24 that a Priority is required on the Backlog and optional on a schedule.
+- **Done:** ATTRIBUTE-006, and sections 1 and 2 of the design and `docs/issue-standards.md` follow it. The four issues on a Backlog without a Priority have Medium, the default for a new issue: devlore-cli#798, #333, #526 and an epic in David-Noble-at-work.
+- **Left:** [row 76](#4-the-design-is-right-the-code-changes), so that the commands check it.
 
 <a id="row-14"></a>
 
@@ -238,6 +239,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 44 | Every project should open on a view named Default. The Triage and Backlog projects open on others. | People miss the rows those views hide. | `M/10-the-issue-commands.decisions.md:388`; live views of the templates and all six team projects. |
 | 45 | `blocked_by` means the open blockers in `schedule get`, and all of them in `schedule report`. | A finished dependency looks as if it still blocks. | `M/8-the-schedule-commands.md:38`; `C/steps.star:293-297`, against `C/records.star:243`. |
 | 74 | Nothing checks that every box of an issue is ticked when it closes. `issue close` closes it anyway, and `git deliver-pr finish` says nothing of an issue that a merge closed with an empty one. | A promise that nobody checked looks kept. | `STD` § 6, against `C/github-issue-close.star` and `cmd/git-deliver-pr`. `schedule close` refuses already. |
+| 76 | Nothing checks that an issue on a Backlog has a Priority. `issue move --backlog` takes one without it, and the daily sweep doesn't report it. | The Backlog holds work that nobody has put in order. | `M/2-attributes.md` § 1.2, against `C/github-issue-move.star` and `C/github-triage-sweep.star`. |
 
 ## 5. The code is right: the documents and forms change
 

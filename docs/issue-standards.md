@@ -160,7 +160,7 @@ The workflow copies the form's Area into the issue field/label and initializes S
 
 ### 3.2. Triage decisions
 
-Triage determines Type, parent, Area, Priority and Severity. An accepted issue leaves with valid classification; a Scenario finding must be classified before it enters a Schedule. Decline work with Resolution Declined, or move accepted work to Backlog or an approved Schedule. Accepted Epics/Features go to Backlog.
+Triage determines Type, parent, Area and Severity, and a Priority for what goes to a Backlog. Every issue on a Backlog has one, because the Backlog sorts by it. On a Schedule the step order decides, and a Priority is optional. An accepted issue leaves with valid classification; classify a Scenario finding before it enters a Schedule. Decline work with Resolution Declined, or move accepted work to Backlog or an approved Schedule. Accepted Epics/Features go to Backlog.
 
 Remove the Triage row as part of its disposition. `star github issue close` removes Triage and Backlog rows. Closure through GitHub's UI or a PR closing reference can leave a Triage row for triage or the command's documented recovery to resolve. The sweep never removes one.
 
