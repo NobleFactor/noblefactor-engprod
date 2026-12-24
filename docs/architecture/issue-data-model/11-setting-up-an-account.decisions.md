@@ -103,7 +103,7 @@ The preview lists every change, the manual ones included, before anything on Git
 3. Ask at each change. That interrupts the build, against [SETUP-001](#setup-001).
 4. Refuse an account that is in use. That shuts out most people.
 
-**Consequences:** `model diff` takes the repositories that will take part and their teams, and lists projects, secrets, variables and settings with the rest. It also counts an organization's fields and pins against GitHub's limits, and names what would stop the build, such as a daily job that somebody turned off. `model apply` takes that list and checks each item before it writes. An organization's client ID is on the list as pending, because it isn't known until the app exists.
+**Consequences:** `model diff` takes the repositories that will take part and their teams, and lists projects, secrets, variables and settings with the rest. It also counts an organization's types, fields and pins against GitHub's limits, and names what would stop the build, such as a daily job that somebody turned off. `model apply` takes that list and checks each item before it writes. An organization's client ID is on the list as pending, because it isn't known until the app exists.
 
 **Evidence:** `apply_model` compares again before its first write, and `token_records` adds a change for each secret that the account already has. On NobleFactor-sandbox, on 2026-12-23, a comparison said that a build would replace the README of its `.github` repository.
 
@@ -115,7 +115,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T18:26:54Z'
+recorded_at: '2026-12-24T18:37:19Z'
 ```
 
 <a id="setup-004"></a>
@@ -182,7 +182,15 @@ Once the build ends, the app's private key or the user account's token is a GitH
 
 **Alternatives:** Requiring a vault shuts most people out. Sharing the key with every repository is what `star` does for our own accounts, and gives it to workflows that never need it. Offering a vault as an option in the script isn't needed, because `star github token make --vault` still makes that copy.
 
-**Consequences:** This changes [MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009) in part: `--vault` becomes optional. When a repository is added later, the build shares the organization's secrets and variables with it too. A renewal starts only when every daily check and the sweep are on, because nothing else proves the new credential. A repository's own secret of the same name would win over the organization's, so the preview names one.
+**Consequences:**
+
+1. This changes [MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009) in part: `--vault` becomes optional.
+2. When a repository joins an organization's set later, the build shares the secrets and variables with it too.
+3. In a user account, each repository holds a copy of the token, and nobody can read one back. So a repository that joins later takes a new token, and that goes to every other one as well.
+4. An archived repository can't take a new copy, and would come back with a token that no longer works. So in a user account, the person unarchives it before the new token is made.
+5. A renewal starts only when every daily check and the sweep are on, because nothing else proves the new credential.
+6. A repository's own secret of the same name would win over the organization's, so the preview names one.
+7. When the last repository is taken out, the organization's secrets and variables are deleted too.
 
 **Evidence:** `github-token-make.star` stops when `--vault` is missing or `az` isn't signed in. `set_secret` in `tokens.star` shares an organization's secret with all repositories, and GitHub also takes a list of chosen ones ([Using secrets in GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)).
 
@@ -194,7 +202,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T18:26:54Z'
+recorded_at: '2026-12-24T18:36:10Z'
 ```
 
 <a id="setup-007"></a>
@@ -273,7 +281,7 @@ An account receives six issue forms, the Triage workflow, the daily check and th
 4. The scripts keep their license notices, and the license comes with them, in the same folder. The account's own license isn't touched.
 5. NobleFactor and David-Noble-at-work keep their files. The extension has a profile for them, and a test fills it in and compares it with the files our accounts run, so that the two can't drift apart.
 6. The short descriptions of a user account's four project copies call them copies of NobleFactor's templates, and stop saying so.
-7. A repository that shows the account's default forms gets copies of them and of their configuration, in the same pull request as ours, because forms of its own hide them. The copies don't follow later changes to the defaults. GitHub wants every form in a repository to have a name of its own, so where one has the name of ours, ours gets `(issue tracking)` after it.
+7. A repository that shows the account's default forms gets copies of them and of their configuration, in the same pull request as ours, because forms of its own hide them. The copies don't follow later changes to the defaults. GitHub wants every form in a repository to have a name of its own. So the script compares the names of all of them, the copied ones too, and where one of ours is taken, it gets `(issue tracking)` after it, or the first number with that which is free.
 8. The `star` commands that open issues read the form in the repository where the issue opens. For `.github`, which has none, they use the extension's copy.
 9. Each repository holds a list of the files that the setup added there, copied forms among them, with the SHA-256 of each. So an update or a removal knows which ones are ours, and which somebody has changed.
 10. The build never replaces a file that isn't on that list. The preview names one that's in the place of ours, and the person moves it.
@@ -288,7 +296,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T18:26:54Z'
+recorded_at: '2026-12-24T18:36:10Z'
 ```
 
 <a id="setup-010"></a>
@@ -435,13 +443,15 @@ A repository takes part when it has the topic `issue-model` and a number in its 
 **Consequences:**
 
 1. The person's answer, the preview, the build and the daily sweep all go by the same rule. Somebody can leave out a repository that a team maintains.
-2. The number is stored before the topic. A run that stops between the two leaves a repository that doesn't take part yet, and the next run asks about it again.
-3. A repository that takes part stays in until the person takes it out by the guide's steps. The first step deletes its number, and the sweep passes over it from then on, whatever is left to do.
-4. Nothing in an archived repository can change, so the build, the sweep and a renewal pass over it. Once it's unarchived, it takes part as before, and running the script brings it up to date.
-5. The script stops at a repository that more than one team maintains, until one is left or the repository is.
-6. NobleFactor keeps its own rule, in the profile that the extension has for our accounts.
+2. The number is the switch. The build gives it to a repository last, when the team, the projects, the credential and the files are there and the daily check has passed. A sweep that runs before that leaves the repository alone, even if it had the topic already.
+3. Where a run stopped, a repository has some of the setup's things and no number. The next run asks about its issues again, and finishes it.
+4. A repository stays in until the person takes it out by the guide's steps. They turn off the sweep, wait for one that's running, and delete the number first.
+5. Only the setup and the sweep read the number, because a repository's variables take more access than the repository does. The commands that a person runs on issues, schedules and scenarios go by the topic, which everybody who can see a repository can read. They write only what the person asks for.
+6. Nothing in an archived repository can change, so the build and the sweep pass over it. Once it's unarchived, it takes part as before, and running the script brings it up to date.
+7. The script stops at a repository that more than one team maintains, until one is left or the repository is.
+8. NobleFactor keeps its own rule, in the profile that the extension has for our accounts.
 
-**Evidence:** `read_organization` in `model.star` takes every repository that a team maintains, `read_user` every one with the topic, and `_owner_of` in `participation.star` the first team it finds. None of them looks at whether a repository is archived. GitHub makes an archived one's issues and topics read-only ([Archiving repositories](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories)).
+**Evidence:** `read_organization` in `model.star` takes every repository that a team maintains, `read_user` every one with the topic, and `_owner_of` in `participation.star` the first team it finds. None of them looks at whether a repository is archived. GitHub makes an archived one read-only ([Archiving repositories](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories)). Reading a repository's variable takes a collaborator's access ([Get a repository variable](https://docs.github.com/en/rest/actions/variables#get-a-repository-variable)). The sweep chooses its issues before it writes anything, and fails when an issue's team has no Triage project (`_sweep` in `github-triage-sweep.star`).
 
 ```yaml
 id: SETUP-015
@@ -451,7 +461,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T18:26:54Z'
+recorded_at: '2026-12-24T18:36:10Z'
 ```
 
 <a id="setup-016"></a>
@@ -466,7 +476,7 @@ Our model pins fields to three issue types: Priority and Effort to Bug and Task,
 
 **Consequences:** Most organizations never see this step. The comparison reads the pins themselves, so it finds one that's missing even where its type and its field are there. An organization keeps the pins and fields of its own, and the preview lists those that ours adds. When there's no room for ours, the preview says so, and the person decides what to give up.
 
-**Evidence:** GitHub Docs list the four default fields and their pins, which are the ones in `organization.yaml`, and the limits of 25 fields and of 10 pins for each type ([Managing issue fields](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-fields)). NobleFactor-sandbox, made on 2026-11-12, has those fields and pins. On 2026-12-24, neither the GraphQL inputs for issue types and fields nor GitHub's REST API description had one for a pin. `read_organization` in `model.star` already reads each type's pins.
+**Evidence:** GitHub Docs list the four default fields and their pins, which are the ones in `organization.yaml`, and the limits of 25 fields and of 10 pins for each type ([Managing issue fields](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-fields)). They allow 25 types ([Managing issue types](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-types)). NobleFactor-sandbox, made on 2026-11-12, has those fields and pins. On 2026-12-24, neither the GraphQL inputs for issue types and fields nor GitHub's REST API description had one for a pin. `read_organization` in `model.star` already reads each type's pins.
 
 ```yaml
 id: SETUP-016
@@ -476,7 +486,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:37:19Z'
 ```
 
 <a id="setup-017"></a>
