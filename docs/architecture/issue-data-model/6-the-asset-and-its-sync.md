@@ -38,7 +38,7 @@ Each model command requires an explicit account. The extension's general account
 | `projects` | Organization templates or user-account template copies, including fields, options, views and shared copy configuration |
 | `token` | The account's issue-tracking token: its kind, and for each secret its Triage workflow signs in with, where the value comes from: `env:`, `file:`, `vault:` or `held`; never its uses or permissions |
 
-The token record appears when the account's `.github` repository holds a Triage workflow template ([MODEL-007](6-the-asset-and-its-sync.decisions.md#model-007)). A secret is `held` when GitHub holds it at every binding, each place a workflow reads it: a user account's repository secret in each participating repository, or an organization's secret, which must reach each participating repository, or that repository's own secret of the same name. Get writes, for each secret held at every binding, the source the account's current backup records, or `held`; it leaves out a secret not held everywhere. A reference records the kind alone.
+The token record appears when the account's `.github` repository holds a Triage workflow template ([MODEL-007](6-the-asset-and-its-sync.decisions.md#model-007)). A secret is `held` when GitHub holds it at every binding, each place a workflow reads it: a user account's repository secret in each participating repository, or an organization's secret, which must reach each participating repository, or that repository's own secret of the same name. Get writes, for each secret held at every binding, the source the account's current backup records, or `held`; it leaves out a secret not held everywhere, and stops when GitHub refuses to list a binding, since the secret would then look like one GitHub doesn't hold. A reference records the kind alone.
 
 The schema version is 1. The record excludes issues, issue-level values, project rows, projects created from templates, built-in project workflows and organization default labels. Those exclusions define the backup's recovery limits.
 
@@ -63,8 +63,8 @@ star github model restore <account> [<revision>] [--prune] [--token <sources>]
 | --- | --- | --- |
 | `get` | One record of the live account model | None |
 | `diff` | One record per difference between the supplied model and live state | None |
-| `apply` | Difference records annotated with the action taken or required | Account configuration and any required publication PRs |
-| `backup` | A current checkpoint or a PR awaiting Owner review; delivery only after an observed merge | The account's `.github` repository through a PR |
+| `apply` | Difference records annotated with the action taken or required | Account configuration, and files through pull requests that it merges |
+| `backup` | `current` when `main` holds the model already; otherwise `merged`, with the pull request | The account's `.github` repository, through a pull request that it merges |
 | `restore` | Apply results for the selected backup revision | The same configuration scope as apply |
 
 A supplied model is a file in the live-record format, an account backup or an extension reference. Star's output options render returned data; `--output yaml` produces the serialized model. There is no separate model `--asset` option or default account.
@@ -134,27 +134,29 @@ Missing workflow secrets are supplied through explicit sources or reported as ma
 
 ## 6. Back up and publish
 
-Backup reads the live model and compares its deterministic YAML with model.yaml on main in the account's .github repository. Matching content returns current without opening a PR. Otherwise it creates or reuses a doc/model-<date> publication PR and records its progress.
+Backup saves whatever GitHub holds. It reads the live model and compares its YAML with `model.yaml` on `main` in the account's `.github` repository. When they match, it returns `current` and opens no pull request. It compares nothing with a reference: whether the model is right is what `model diff` is for.
 
-The Owner authorizes repository creation and clone maintenance separately where required. The backup path uses /Users/<user>/Workspace/<account>/.github on macOS, or the corresponding home Workspace path on another platform, and refuses a dirty clone. Configuration-file publication uses GitHub git-data operations without needing a local clone for those writes.
+Otherwise it commits the model on a branch named `doc/model-<date>`, opens a pull request, or reuses the one open from that branch, and merges it. It works in the clone `~/Workspace/<account>/.github`, and refuses one with uncommitted changes. When the account has no `.github` repository, it makes a public one, and when the clone is missing, it makes that too.
 
-### 6.1 Owner review boundary
+Apply and restore publish files the same way, but commit them through GitHub's Git data API, with no local clone.
 
-All model-command PRs follow the shared [Owner review and merge policy](../../engineering/procedures/pull-request.md#merge-authorization-and-gates). Prepare the change, identify the exact PR head, report its checks and unresolved requirements, then stop for the Owner to review and merge in GitHub. Invoking backup, apply or restore does not authorize an automatic merge. Neither --unattended nor a future prompt supplies merge authority.
+### 6.1 Merging
 
-Wait for the qualified head's workflow runs to start and finish, then establish the required check results. A run not starting within 60 seconds, a failed check, a changed head or an unreadable requirement leaves the PR unmerged with its cause recorded. An empty check list or a branch-rules 403 does not by itself prove that no checks are required; a no-check path needs verified policy. Reuse the pending PR without treating an earlier head's result as current.
+Backup, apply and restore merge the pull requests they open. Running one of them approves the change it makes, so it asks for no other review ([decision 71](../../engineering/review/decisions.md#decision-71)). Every other pull request follows the [Owner review and merge policy](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).
 
-Return the PR identity and the observed review/check state. Report it as awaiting Owner review rather than merged. Apply and restore may already have changed remote configuration before reaching a file-publication PR; stopping at that PR does not roll back those writes. Their authorization and partial outcomes remain distinct from merge approval.
+A command waits for every workflow run on the pull request's head commit to finish. It merges when every check on the pull request has passed or was skipped, and every check the base branch requires is among them. When the branch requires none, it merges at once. It squashes, as an administrator, with the pull request's title and description as the commit message.
+
+It stops, says why, and leaves the pull request open in any other case: no run starts within 60 seconds, a check fails or never reports, or GitHub doesn't say what the branch requires. One refusal counts as an answer: GitHub gives a private repository on its free plan no rules, and says so with a 403, so such a repository requires no check. The next run of the command reuses the open pull request.
+
+A pull request that stops apply or restore doesn't undo what they have already changed in the account's configuration.
 
 ### 6.2 Delivery evidence
 
-After the Owner merges, an authorized follow-up observes the PR's merged state and full merge commit ID, verifies the checkpoint or files at that revision, and confirms the landed message's sign-off and assistance disclosure. It must not substitute the latest target commit when concurrent work advances the branch.
+Each step is a comment on the pull request: the checks that passed or stopped it, the merge, and the branch's removal. After its merge, backup brings the clone to `main`, removes the branch here and on GitHub, and reads `model.yaml` back from `main`. When that isn't the model it read, it fails and says so. Apply and restore remove the branch and record the pull request on each difference it settled.
 
-Record delivery and retain pending obligations before authorized branch removal or clone synchronization. Report a merged checkpoint only after observing it. Preserve the candidate and review evidence when the PR is still open or delivery cannot be established.
+Descriptions and squash messages follow the [shared disclosure requirements](../../engineering/procedures/pull-request.md#review-boundary). Branch commits have no disclosure trailers. Known differences from this design are in the [delivery reference](6-the-asset-and-its-sync.status.md).
 
-Descriptions and squash messages follow the [shared disclosure requirements](../../engineering/procedures/pull-request.md#review-boundary), naming the actual submitting agent. Branch commits have no disclosure trailers. Source implementation gaps belong in the [delivery reference](6-the-asset-and-its-sync.status.md), not in this architecture's definition.
-
-The Owner runs mutating commands under the applicable authorization. This design grants no execution, repository administration or credential authority. Prompt support remains separate work under [Model command prompts (#470)](https://github.com/NobleFactor/noblefactor-engprod/issues/470).
+Asking before a command creates, merges or deletes anything is separate work, in [Model command prompts (#470)](https://github.com/NobleFactor/noblefactor-engprod/issues/470).
 
 <a id="recovery"></a>
 
@@ -180,7 +182,7 @@ Use diff to inspect the selected backup against live state before restoration. P
 
 ## 8. Access and secret handling
 
-Every GitHub operation checks its sign-in before its first read or write. It stops there when the check can't be completed, or when the sign-in lacks anything the work needs. It does not sign in, refresh credentials or add scopes on the user's behalf.
+Every GitHub operation checks its sign-in before its first read or write. It makes sure of two things: that the sign-in holds every scope or permission the work needs, and that it can reach everything the work reads or changes ([ACCESS-011](4-storage-and-reach.decisions.md#access-011)). It stops when either is missing, or when the check can't be completed. It does not sign in, refresh credentials or add scopes on the user's behalf.
 
 | Failure | Required explanation |
 | --- | --- |
@@ -189,21 +191,27 @@ Every GitHub operation checks its sign-in before its first read or write. It sto
 | Rejected token | Only a 401 or `Bad credentials` in gh's error line, not gh's own "invalid" line, which it prints for a login it couldn't check; distinguish stored login from `GH_TOKEN` or `GITHUB_TOKEN`; identify renewal or replacement |
 | Any other failure | Quote gh's error line, or the status line of an answer GitHub gave, a server error among them, scrubbed of anything shaped like a token wherever it starts, and claim no fix |
 | Missing scopes or permissions | Name every one that is missing at once, and how to add it: `gh auth refresh` for a login; the token's page for a token in `GH_TOKEN` or `GITHUB_TOKEN`; for an app, its permissions page, then the organization's acceptance on the installation's page. `project` includes `read:project`, and `admin:org` includes `read:org` (#741) |
+| Not the account's owner, for work on a whole account | Say that GitHub would leave out part of the account without an error, and who can run the command or make them an owner; in a user account, how to sign in as it. A fine-grained token is refused too, since GitHub shows nobody what one can reach (#745) |
+| Less than Write on a repository or a project the command is about to change | Name each one, once, among the command's other refusals, before its first write, with the team to join, or in a user account who gives access (#745) |
+| An app without every repository of its organization | Say that GitHub would leave out the others without an error, and name the installation's page, which gives it all of them (#745) |
 | Account unavailable despite scopes | Every command that names an account checks it: one GitHub doesn't have is named, and an organization that refuses the login, as one enforcing single sign-on does, is named with who must grant access (#626) |
 | Rate limit exhausted | Report the reset time in local time; a rate limit reading an organization, a 429 or a rate-limited 403, is named as one, with how long to wait or until when, as GitHub says, never as access to grant (#626) |
 
 What each kind of work needs is one list, `NEEDS` in the extension's `commands/access.star`, and each command names its kind ([ACCESS-010](4-storage-and-reach.decisions.md#access-010)). A login and a classic token hold scopes; an organization's app holds permissions.
 
-| Work | Commands | Scopes | An app's permissions |
-| --- | --- | --- | --- |
-| Read | `schedule` and `scenario` `get` and `list`, `schedule report`, `model get` and `diff` | `repo`, `read:project`, and `read:org` in an organization | Issues, Metadata, Issue Fields, Issue Types, Members and Projects, read-only |
-| Write | The commands that write issues, schedules and scenarios, `triage sweep`, and `git deliver-pr finish` | `repo`, `project`, and `read:org` in an organization | As for reading, with Issues and Projects read and write |
-| Link plans | `plan link` | As for reading | As for reading, with Contents read-only, and Issues read and write |
-| Back up | `model backup` | As for reading | None: it takes a person's sign-in |
-| Configure | `model apply` and `restore` | `repo`, `project`, `workflow`, and `admin:org` in an organization | None: it takes a person's sign-in |
-| Make a token | `token make` | `repo`, and `admin:org` in an organization | None: it takes a person's sign-in |
+| Work | Commands | Scopes | An app's permissions | Has to reach |
+| --- | --- | --- | --- | --- |
+| Read | `schedule` and `scenario` `get` and `list`, and `schedule report` | `repo`, `read:project`, and `read:org` in an organization | Issues, Metadata, Issue Fields, Issue Types, Members and Projects, read-only | What it shows, which is what the sign-in can see |
+| Write | The commands that write issues, schedules and scenarios, and `git deliver-pr finish` | `repo`, `project`, and `read:org` in an organization | As for reading, with Issues and Projects read and write | Write on each repository and project it changes |
+| Sweep | `triage sweep` | As for writing | As for writing | The whole account |
+| Link plans | `plan link` | As for reading | As for reading, with Contents read-only, and Issues read and write | Write on each repository whose issues it writes. An error on one issue stops no other, so it reports a refused write and goes on |
+| Read the model | `model get`, `diff` and `backup` | `repo`, `read:project`, and `admin:org` in an organization, the only scope GitHub lists its secrets to | None: it takes a person's sign-in | The whole account |
+| Configure | `model apply` and `restore` | `repo`, `project`, `workflow`, and `admin:org` in an organization | None: it takes a person's sign-in | The whole account |
+| Make a token | `token make` | `repo`, and `admin:org` in an organization | None: it takes a person's sign-in | The whole organization. A user account's token is made on GitHub's own page, signed in there as the account |
 
-A login's scopes come with its status, so a person's command makes no further request to check them. An app's token lists nothing: the check reads its permissions from the organization's installations, one more request, for which the app needs Administration, read-only, in the organization. A fine-grained token lists nothing either, and GitHub shows its permissions nowhere, so the command goes on and GitHub refuses what the token doesn't permit. The check does not replace repository, organization or project permissions.
+Only an account's owner sees the whole of it. GitHub refuses nobody else: it leaves out what they can't see, such as a secret team or a private repository, and gives no error. So work on a whole account takes a sign-in that owns it: an organization's owner, or the user account itself. An app has to be installed on every repository of its organization.
+
+A login's scopes come with its status, so checking them takes a person's command no request. Work on a whole account takes one, which asks whether the sign-in owns the account; a user account's own sign-in needs none. A command that changes issues learns what it may change from the issues and projects it reads anyway. An app's token lists nothing: the check reads its permissions from the organization's installations, one more request, for which the app needs Administration, read-only, in the organization. A fine-grained token lists nothing either, and GitHub shows its permissions nowhere. Work on a whole account refuses one; any other command goes on, and GitHub refuses what the token doesn't permit. One thing can't be checked: GitHub tells people only about their own access to a project, so nobody can ask whether a team has Write on its projects. `model apply` grants it.
 
 `star github access check <account> --for <work>` makes this check and nothing else, for a program that makes requests of its own. `git deliver-pr finish` runs it with its other checks, before it writes anything, and shows what it says.
 
@@ -228,8 +236,8 @@ A source file must be readable only by its owner, mode 600 or stricter on Unix. 
 | Compare a reference with omitted required data | Fail with the omitted attribute named |
 | Restore a deleted project | Identify the lost row data rather than claim full recovery |
 | Lose access during a write sequence | Expose the failure and known partial outcome |
-| Finish publication checks | Leave the PR for Owner review; perform no automatic merge |
-| Observe delivery while another PR advances the target | Verify this PR's recorded full merge commit, its content and trailers |
+| A required check fails or never reports | Leave the pull request open and unmerged, with the cause in a comment on it |
+| The model on `main` doesn't read back as the one saved | Fail, and say so on the pull request |
 
 Live command proofs use the dedicated organization `NobleFactor-sandbox` and user account `David-Noble-at-work-sandbox`, with their own run-specific issues and collection options. Those environments qualify both account paths without treating production changes as test fixtures. Windows and host-prompt limitations need their own evidence.
 
