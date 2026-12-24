@@ -203,7 +203,7 @@ What each kind of work needs is one list, `NEEDS` in the extension's `commands/a
 | --- | --- | --- | --- | --- |
 | Read | `schedule` and `scenario` `get` and `list`, and `schedule report` | `repo`, `read:project`, and `read:org` in an organization | Issues, Metadata, Issue Fields, Issue Types, Members and Projects, read-only | What it shows, which is what the sign-in can see |
 | Write | The commands that write issues, schedules and scenarios, and `git deliver-pr finish` | `repo`, `project`, and `read:org` in an organization | As for reading, with Issues and Projects read and write | Write on each repository and project it changes |
-| Sweep | `triage sweep` | As for writing | As for writing. In an account that isn't ours, Variables as well, read-only, for each repository's number ([SETUP-017](11-setting-up-an-account.decisions.md#setup-017)) | The whole account |
+| Sweep | `triage sweep` | As for writing | As for writing. In an account that isn't ours, Variables as well, read-only, for the record of the repositories that take part ([SETUP-015](11-setting-up-an-account.decisions.md#setup-015)) | The whole account |
 | Link plans | `plan link` | As for reading | As for reading, with Contents read-only, and Issues read and write | Write on each repository whose issues it writes. An error on one issue stops no other, so it reports a refused write and goes on |
 | Read the model | `model get`, `diff` and `backup` | `repo`, `read:project`, and `admin:org` in an organization, the only scope GitHub lists its secrets to | None: it takes a person's sign-in | The whole account |
 | Configure | `model apply` and `restore` | `repo`, `project`, `workflow`, and `admin:org` in an organization | None: it takes a person's sign-in | The whole account |

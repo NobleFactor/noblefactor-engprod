@@ -38,7 +38,7 @@ The commands were built for our own accounts. [Setting up an account](11-setting
 - `token make` needs `--vault`.
 - The commands refuse an account with more repositories or projects than GitHub gives in one answer.
 - `issue open`, `schedule open` and `scenario open` read the forms from the account's `.github` repository. The design keeps the forms where the issues open.
-- `triage sweep` takes in every repository that a team maintains, or in a user account every one with the topic, archived ones among them, and every open issue there. The design goes by the topic alone in every account that isn't ours, and passes over the issues up to each repository's number.
+- `triage sweep` takes in every repository that a team maintains, or in a user account every one with the topic, archived ones among them, and every open issue there. In every account that isn't ours, the design goes by one record of the repositories, and passes over the issues up to each one's number. A comment of the sweep's names projects, a schedule or a waiting issue, and a Triage run's log names a scenario's project. The design names none of them.
 
 <a id="completion"></a>
 

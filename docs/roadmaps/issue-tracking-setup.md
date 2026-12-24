@@ -49,7 +49,7 @@ It's done when the Owner has run it on NobleFactor-sandbox and David-Noble-at-wo
 4. an account with more repositories than GitHub gives in one answer is read whole
 5. it reads nothing from NobleFactor or David-Noble-at-work, and refuses both
 6. nothing on either account has changed
-7. the tests show what it says about an archived repository, an empty one, a missing pin, no room for a type, a field, a pin or a topic, a file of the account's own in the place of one of ours, two forms of the same name, and a daily job that somebody turned off
+7. the tests show what it says about an archived repository, an empty one, a missing pin, no room for something that the setup needs, a file of the account's own in the place of one of ours, two forms of the same name, and a daily job that somebody turned off
 
 ## 4. Left out of the first version
 
