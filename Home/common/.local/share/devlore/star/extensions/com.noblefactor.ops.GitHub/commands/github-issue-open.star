@@ -36,7 +36,7 @@ load("commands/model.star", "read_text", "refuse_dry_run")
 load("commands/participation.star", "read_file")
 load("commands/records.star", "quote", "sh")
 load("commands/scheme.star", "USER_ATTRIBUTES", "canonical_repo", "model_of", "models_for", "team_of", "type_named")
-load("commands/steps.star", "issue", "issue_fields", "parse_key")
+load("commands/steps.star", "issue", "issue_fields", "parse_key", "refuse_unwritable")
 
 _COMMAND = "star github issue open"
 _FORMS = ".github/ISSUE_TEMPLATE/"
@@ -199,15 +199,16 @@ def _classes(model, t, values, refused):
     return {"fields": fields, "labels": []}
 
 def _repository(repo):
-    """A repository's node ID, its issue types and its labels, each name to its node ID."""
+    """A repository's node ID, the sign-in's role on it, and its issue types and its labels, each name to its node ID."""
     owner, name = repo.split("/")
-    query = ("query starStepRepository { repository(owner: \"" + owner + "\", name: \"" + name + "\") { id " +
+    query = ("query starStepRepository { repository(owner: \"" + owner + "\", name: \"" + name + "\") { id viewerPermission " +
              "issueTypes(first: 25) { nodes { id name } } labels(first: 100) { nodes { id name } } } }")
     node = json.decode(data = _call(query, {}, ".data.repository") or "null")
     if node == None:
         fail("no repository " + repo)
     return {
         "id": node["id"],
+        "permission": node.get("viewerPermission"),
         "types": {n["name"]: n["id"] for n in ((node.get("issueTypes") or {}).get("nodes") or [])},
         "labels": {n["name"]: n["id"] for n in ((node.get("labels") or {}).get("nodes") or [])},
     }
@@ -328,6 +329,7 @@ def run(_command, ctx):
         assignee = _user(values["assignee"])
         if assignee == "":
             refused.append("no GitHub user " + values["assignee"])
+    refuse_unwritable(refused, model, [{"repo": repo, "permission": held["permission"]}], [])
     if refused:
         fail("nothing was opened:\n  " + "\n  ".join(refused))
 

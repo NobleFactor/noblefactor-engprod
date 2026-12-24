@@ -59,6 +59,7 @@ load(
     "project_of",
     "put_open",
     "read_row",
+    "refuse_unwritable",
     "reopen_issue",
     "set_option",
     "today",
@@ -115,6 +116,7 @@ def _unfinished(r, model, projects):
     }
     if r["state"] != "closed" and w["clear"] == None and not w["comment"] and not changes:
         return None, refused
+    refuse_unwritable(refused, model, [r], [c["project"] for c in changes])
     return w, refused
 
 def _rows(r, model, projects):
@@ -167,6 +169,7 @@ def _schedules(r, model, planned):
         if fault:
             refused.append(fault)
         elif schedule_unfinished(plan):
+            refuse_unwritable(refused, model, [plan["sched"]["issue"]], [plan["sched"]["project"]])
             plans.append(plan)
     return plans, refused
 
