@@ -1,7 +1,7 @@
 ---
 title: "noblefactor-engprod"
 description: "NobleFactor engineering process, standards and deployed base-layer tools"
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # noblefactor-engprod
@@ -62,7 +62,7 @@ The [open-design-schedule skill](Home/common/.config/agents/skills/open-design-s
 
 Repository-only tools live in `bin/`, with manuals in `share/man/man1/` and completions in `share/bash-completion/completions/`. They include `Test-Here`, `Test-OnHosts`, the Windows `Test-Here.ps1` entry point, and `Test-CodexHost`, which tests what a fresh Codex session loads. Site-hosting tools belong to their owning site repository.
 
-`workflow-templates/` holds the source of the workflow templates each account's `.github` repository publishes, the Triage workflow and the daily credentials check, and of the steps a job that signs in ends with, to report its own failure. They are tested here, by `tests/Test-CredentialsCheck` and `tests/Test-TriageTemplates`. It also holds the check's script and permissions file, which every participating repository's workflows run from here, at `develop`, and keep no copy of ([ACCESS-009](docs/architecture/issue-data-model/4-storage-and-reach.decisions.md#access-009)).
+`workflow-templates/` holds the source of the workflow templates each account's `.github` repository publishes, the Triage workflow and the daily credentials check, and of the steps a job that signs in ends with, to report its own failure. They are tested here, by `tests/Test-CredentialsCheck` and `tests/Test-TriageTemplates`. It also holds the check's script and permissions file, which the workflows of NobleFactor's and David-Noble-at-work's participating repositories run from here, at `develop`, and keep no copy of ([ACCESS-009](docs/architecture/issue-data-model/4-storage-and-reach.decisions.md#access-009)). An account that somebody else sets up [runs its own copies](docs/architecture/issue-data-model/11-setting-up-an-account.md).
 
 <a id="deploying-it"></a>
 

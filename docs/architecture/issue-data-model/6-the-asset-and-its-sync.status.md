@@ -27,9 +27,16 @@ The model commands merge their own pull requests, as [section 6.1](6-the-asset-a
 
 <a id="reference-files"></a>
 
-## 3. Files that come with a reference
+## 3. Setting up another account
 
-`model apply` with a reference copies the files of the account that the reference's `files_from` names, NobleFactor or David-Noble-at-work, and sets the squash-merge setting. The design has the extension carry the files, and leaves that setting alone ([references](6-the-asset-and-its-sync.md#reference-models-read-on-demand), [account files](6-the-asset-and-its-sync.md#52-account-files-and-repository-configuration)). [#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748) makes the change.
+The commands were built for our own accounts. [Setting up an account](11-setting-up-an-account.md) asks more of them, and [#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748) tracks these differences:
+
+- `model apply` with a reference copies the files of the account that the reference's `files_from` names, NobleFactor or David-Noble-at-work, and sets the squash-merge setting. The design has the extension carry the files, and leaves that setting alone.
+- `model diff` compares only the repositories that already take part, and `model apply` compares again before it writes, instead of making what a preview showed.
+- `model apply` shares an organization's secrets with all its repositories, and publishes from fixed branches that it moves by force.
+- A run that stops after making a project, and before marking it as a template, makes another on the next run.
+- `token make` needs `--vault`.
+- The commands refuse an account with more repositories or projects than GitHub gives in one answer.
 
 <a id="completion"></a>
 
