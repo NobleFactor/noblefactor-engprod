@@ -204,7 +204,7 @@ Scope: every repository that takes part in triage. This replaces one part of [AC
 
 **Alternatives:** Landing each version in every repository was the earlier arrangement, and is how the copies drifted. Calling a workflow everywhere, as the daily check does, was rejected for the rest: a called workflow runs as a whole job, never as steps in one, and Triage and the signing-in jobs run the check as steps.
 
-**Consequence:** A change to the check merged into `develop` reaches every repository at its next run, with no pull request there, and a mistake in it does too, so `tests/Test-CredentialsCheck` has to pass here first. The repositories of a user account can call the workflow because noblefactor-engprod is public. Each account's `.github` still publishes the Triage and daily check workflows, as [ACCESS-002](#access-002) has it.
+**Consequence:** A change to the check merged into `develop` reaches every repository at its next run, with no pull request there, and a mistake in it does too, so `tests/Test-CredentialsCheck` has to pass here first. The repositories of a user account can call the workflow because noblefactor-engprod is public. Each account's `.github` still publishes the Triage and daily check workflows, as [ACCESS-002](#access-002) has it. [SETUP-010](11-setting-up-an-account.decisions.md#setup-010) keeps this to NobleFactor and David-Noble-at-work.
 
 Evidence: the Owner's direction on 2026-12-19, recorded in [#712](https://github.com/NobleFactor/noblefactor-engprod/issues/712), which also lists each repository's change, and `tests/Test-CredentialsCheck`.
 

@@ -2,7 +2,7 @@
 title: "Issue standards"
 type: Process
 status: Approved
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 <a id="issue-standards"></a>
@@ -154,7 +154,7 @@ New non-collection issues enter their team's Triage project. A finding logged du
 
 Each participating repository installs the account's Triage workflow. It runs on issue opening/transfer and uses `TRIAGE_PROJECT_URL` for normal intake. The account's .github repository owns the workflow template, issue forms and PR template. Do not depend on a user-account template picker to install the workflow. Project-row changes are not assumed to trigger repository Actions.
 
-The workflow copies the form's Area into the issue field/label and initializes Severity. The filing command independently checks required Area/body sections and establishes metadata. A form alone does not establish that every API or private-repository filing path was validated. [Storage and access](architecture/issue-data-model/4-storage-and-reach.md#triage) defines credentials and routing.
+The workflow copies the form's Area into the issue field/label and initializes Severity. The filing command independently checks required Area/body sections and establishes metadata. A form alone doesn't establish validation of every API or private-repository filing path. [Storage and access](architecture/issue-data-model/4-storage-and-reach.md#triage) defines credentials and routing, and [its section 3](architecture/issue-data-model/4-storage-and-reach.md#where-each-part-lives) says where an account that isn't Noble Factor's own keeps these.
 
 <a id="triage-classifies-and-adds-attributes"></a>
 
@@ -241,7 +241,7 @@ The sweep reads open work against the account's live model. It reports faults ra
 
 Triage exempts Type/parent validation while classification is pending. A Scenario finding receives only the two structural checks described above. A model type without a valid level/collection description is a model fault; model get stops on it, and diff/apply report the model difference.
 
-The sweep adds a Triage row beside the existing home and comments with the violated rule. It removes no row, blocks no filing and repairs no classification. Triage resolves the fault and removes its row. `.github/workflows/triage-sweep.yml` in noblefactor-engprod runs it every day for NobleFactor with the intake credentials, and another account's `.github` repository calls that workflow for its own account. A sweep that fails raises an alert, one issue assigned to the Owner, which closes when a sweep passes. Its dry run currently reads nothing and does not prove live behavior.
+The sweep adds a Triage row beside the existing home and comments with the violated rule. It removes no row, blocks no filing and repairs no classification. Triage resolves the fault and removes its row. `.github/workflows/triage-sweep.yml` in noblefactor-engprod runs it every day for NobleFactor with the intake credentials, and David-Noble-at-work's `.github` repository calls that workflow for its own account. An account that somebody sets up with `git install-issue-tracking` runs [its own copy](architecture/issue-data-model/11-setting-up-an-account.md#7-credentials-and-independence). A sweep that fails raises an alert, one issue assigned to whoever gets the account's alerts, who is the Owner in Noble Factor's own accounts. It closes when a sweep passes. Its dry run reads nothing and doesn't prove live behavior.
 
 ### 6.2. Supported operations
 
