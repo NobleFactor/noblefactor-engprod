@@ -1,144 +1,152 @@
 ---
-title: "Each issue form asks for the sections the issue standard gives its type"
+title: "Each issue form asks for what its own type delivers"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/572
-status: draft
+status: active
 created: 2026-11-15
-updated: 2026-11-15
+updated: 2026-12-23
 documents:
   - kind: "Design: issue standards"
     path: "docs/issue-standards.md"
+  - kind: "Design: the issue commands"
+    path: "docs/architecture/issue-data-model/10-the-issue-commands.md"
+    text: "section 10, § 3, open an issue"
   - kind: "Design: the schedule commands"
     path: "docs/architecture/issue-data-model/8-the-schedule-commands.md"
-    text: "section 8, § new"
+    text: "section 8, § 3, open a Schedule"
+  - kind: "Design: where the forms live"
+    path: "docs/architecture/issue-data-model/4-storage-and-reach.md"
+    text: "section 4, storage and access"
 ---
 
-# Plan: Each issue form asks for the sections the issue standard gives its type
+# Each issue form asks for what its own type delivers
 
-Step 47 of issue tracking, iteration 1 (#346). Each account's `.github` repository holds six issue forms. The Task and
-Bug forms ask for "What" and "What happens", where the shape ruled on 2026-11-06 asks for the problem, the solution if
-known, the outstanding questions and the evidence of completion. This brings the forms to the standard, and first puts
-in the standard what each type's issue says, which it does not say today. Step 48, #338, builds `star github issue
-file`, which checks a body against its type's form, and waits on this.
+Five of the six issue forms change, the same way in both accounts: Task, Bug, Feature, Epic and Schedule. A Task or a Bug asks for its problem, a Feature for what it delivers, and an Epic for what it owns. Three pull requests deliver this: one in each account's `.github` repository, then one here, which closes #572. No program, workflow or design changes.
 
-Three pull requests, one at a time: NobleFactor/.github's forms, then David-Noble-at-work/.github's, each from a branch
-named `feature/572-issue-forms`, and last this repository's, from the same branch, which carries this plan and the
-standard and closes #572. The issue was NobleFactor/.github#2 until 2026-11-15, when it moved here to be designed and
-planned beside the standard, as #431, #448 and #453 were.
+## Issue 572
 
-## Rulings
+[#572](https://github.com/NobleFactor/noblefactor-engprod/issues/572) says that the forms don't ask what each type delivers. The Owner ruled on 2026-11-06 that features deliver features, and that tasks and bugs don't. Yet the Task form asks for `The work, and the feature it delivers.` The Owner also ruled that a Task or a Bug requires three sections: Problem, Evidence of completion, and Plan and design documents. #572 records both rulings.
 
-- 2026-11-02: every issue states its evidence of completion; for a Schedule issue, that is its exit criteria.
-- 2026-11-04: every issue but a Scenario issue states it, in a section headed Evidence of completion.
-- 2026-11-06, on NobleFactor/devlore-cli#477: a task or a bug states its problem, the solution if known, its outstanding
-  questions and its evidence of completion. Tasks and bugs deliver no feature; features do.
-- 2026-11-14, #453: the Scenario form asks what the person wants to do, how to walk through it and the features it uses.
-- 2026-11-15: the forms are the one place that says what a type's body holds, and `star github issue file` (#338) reads
-  them when it runs. The standard states each type's sections, and the forms follow it.
-- 2026-11-15: NobleFactor/.github#2 moves to this repository, as #572, and goes on #346 as step 47, before #338.
+The Owner is David Noble. The Developer is Claude Code (claude-opus-5-6), on [Schedule: engineering handbook (#551)](https://github.com/NobleFactor/noblefactor-engprod/issues/551). That schedule's Technical Reviewer and Standards Auditor check the three pull requests together. This work meets the schedule's exit criterion for the issue forms: both accounts' forms with their required and optional fields, the handbook template and the filing tool's expectations reconciled with them, and a recorded readback of the live forms.
 
-## Why the forms and the standard came apart
+## 1. What each form asks
 
-The 2026-11-06 ruling went into an agent's memory and into an issue, NobleFactor/.github#2, but not into the standard.
-`docs/issue-standards.md` names no type's sections. On 2026-11-09 both accounts' forms were rewritten to add the
-documents table, by #431 and #441, and kept "What", since nothing they read said otherwise. With each type's sections in
-the standard, a change to a form has something to be checked against.
+This table gives every section of the five forms after the Area. Each prompt is the text that the form shows.
 
-## Current State
+| Form | Section | Required | Prompt |
+| --- | --- | --- | --- |
+| Task | Problem | Yes | `What is wrong or missing, said plainly.` |
+| Bug | Problem | Yes | `What goes wrong, how to make it happen, and what should happen instead.` |
+| Task, Bug | Solution, if known | No | `A summary. Say where it is unproven.` |
+| Task, Bug | Outstanding questions | No | `What still has to be answered.` |
+| Task, Bug | Evidence of completion | Yes | `What will be true when this is done, shown in a comment before it closes. For work that changes code, name the run that will show it working and the test that will fail if it breaks again.` |
+| Feature | What it delivers | Yes | `The capability, and the epic it belongs to.` |
+| Feature | Evidence of completion | Yes | `What a comment on this issue will show before it closes.` |
+| Epic | What it owns | Yes | `The body of work, who owns it, and the features it breaks into.` |
+| Epic | Evidence of completion | Yes | `An epic closes when its features do. Say what will show that they are done.` |
+| Schedule | Deliverable | Yes | `What the schedule delivers. Say what the Owner has today, and what they will have when the last step closes.` |
+| Schedule | Exit criteria | Yes | `How we'll know it's finished. Give each criterion a checkbox, since the schedule closes only when every box is ticked.` |
+| Schedule | Evidence of completion | Yes | `What a comment on this issue will show before it closes, as proof that each criterion is met.` |
+| Task, Bug, Feature, Epic, Schedule | Plan and design documents | Yes | `The plan, if one is opened, and the design documents this bears on.` |
 
-Read on 2026-11-15, from NobleFactor/.github and David-Noble-at-work/.github, whose forms match but for the type: the
-`type` key in NobleFactor, the type label in David-Noble-at-work. Each form starts with a required Area dropdown,
-Product or Engineering. A starred section is required.
+Four things complete the picture:
 
-| Form | Its sections after the Area |
+- **The Area.** Each form still starts with the required Area dropdown, Product or Engineering.
+- **The documents table.** In these five forms it starts `| Kind | Document |`, as [work assets](../../engineering/work-assets.md#document-formats-and-links) asks. It started `| Document | Link |`.
+- **The two accounts.** Their forms differ only in how they set the type: `type:` in NobleFactor, and `labels:` in David-Noble-at-work.
+- **The Scenario form.** It doesn't change.
+
+## 2. Requirements and their tests
+
+Each requirement has a test. Tests A to E ran on 2026-12-23 on the Owner's workstation, against the exact files that the first script commits. Tests F to H run in the second script, once both forms pull requests merge. The programs are in `~/Workspace/NobleFactor/scratch/2026-12-23-572-forms` on that workstation, and `checks/results.txt` there keeps what they printed.
+
+| Number | Requirement | Test | Result |
+| --- | --- | --- | --- |
+| 1 | Each form has the sections and prompts of section 1, and both accounts ask the same | A: a program compares the table in section 1 with the ten files | Passes |
+| 2 | GitHub accepts each form | B: a program applies GitHub's [written rules](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/common-validation-errors-when-creating-issue-forms), and PowerShell's `Test-Json` applies the [public schema](https://www.schemastore.org/github-issue-forms.json) | Passes, and the schema refuses a form with a stray key |
+| 3 | `star github issue open` opens an issue from each form's body, with the optional sections filled, empty or left out | C: 24 cases of star's own commands, against its tests' stand-in for GitHub holding these forms | Passes |
+| 4 | star refuses a body that lacks a required section, names the section, and writes nothing | D: 28 cases in the same run, 4 of them bodies written to the old forms | Passes |
+| 5 | `star github schedule open` and `star github scenario open` still file their issues from the forms | E: 6 cases in the same run | Passes |
+| 6 | GitHub serves the reviewed forms on `main`, and both Scenario forms are as they were | F: the second script compares all twelve files with the reviewed ones | Waits for the merges |
+| 7 | GitHub's own page finds nothing wrong with a live form | G: the second script reads that page for each form | Waits for the merges |
+| 8 | #572 shows each form's fields before it closes | H: the second script posts them, as GitHub reads them | Waits for the merges |
+| 9 | The [issue guide](../../templates/issue.md) describes what the forms and star do | C and D show the behavior that it describes. This repository's frontmatter and spelling checks, Vale and markdownlint check the file | C, D, Vale and markdownlint pass. The other two run on its commit |
+
+Two limits:
+
+- **Test G allows one message.** For any form that sets an issue type, another organization's included, GitHub's page says `type is not a permitted key`. GitHub's [documentation](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms#top-level-syntax) permits the key.
+- **No permanent test covers an optional section.** The stand-in forms in `tests/lib/StarGitHub.bash` require every section, so only tests C and D cover the optional ones.
+
+## 3. What star refuses after the merges
+
+`star github issue open` reads the form from the account's `.github` repository each time it runs. So the change takes effect in an account when that account's pull request merges, with nothing to deploy. From then on, star refuses a body that lacks one of these sections, or that leaves one without text, and files nothing. It finds a section by its heading, at level 2 or 3.
+
+| Type | Sections the body must have |
 | --- | --- |
-| Task | What\*: "The work, and the feature it delivers"; Evidence of completion\*; Plan and design documents\* |
-| Bug | What happens\*: "What goes wrong, how to make it happen, and what should happen instead"; Evidence of completion\*; Plan and design documents\* |
-| Feature | What\*: "The capability, and the epic it belongs to"; Evidence of completion\*; Plan and design documents\* |
-| Epic | What\*: "The body of work, and who owns it"; Evidence of completion\*; Plan and design documents\* |
-| Schedule | Deliverable\*; Exit criteria\*; Evidence of completion\*; Plan and design documents\* |
-| Scenario | What the person wants to do\*; How to walk through it\*; The features it uses\*; Plan and design documents\* |
+| Task or Bug | Problem; Evidence of completion; Plan and design documents, with its table |
+| Feature | What it delivers; Evidence of completion; Plan and design documents, with its table |
+| Epic | What it owns; Evidence of completion; Plan and design documents, with its table |
 
-Every form's documents table starts `| Document | Link |`, where development-process.md § Plans gives
-`| Kind | Document |`.
+For a Task written to the old form, with `### What`, star answers `the body lacks its section Problem, which the Task form asks for`. The same goes for a Bug with `### What happens`. A body can leave out Solution, if known, and Outstanding questions.
 
-## Requirements
+star refuses nothing else that it accepts today. `star github schedule open` takes the same flags, and `star github scenario open` reads a form that doesn't change. The commands that move, close and reopen issues read no form, so an issue that's already open keeps its body. `star github model apply` copies an account's forms when it sets up a new account, so a new account gets these.
 
-1. **The standard.** `docs/issue-standards.md` gets a section, § What an issue says, with a table of each type's
-   sections in order, which are required, and the ruling behind each. The forms follow it, and #338 reads the forms.
-2. **The Task and Bug forms,** both accounts: the Area, then
-   - *Problem*: for a task, "What is wrong or missing, said plainly"; for a bug, "What goes wrong, how to make it
-     happen, and what should happen instead";
-   - *Solution, if known*: "A summary. Say where it is unproven.";
-   - *Outstanding questions*: "What still has to be answered.";
-   - *Evidence of completion*: "What will be true when this is done, shown in a comment before it closes. For work
-     that changes code, a run that shows it working and a test that fails if it breaks again.";
-   - *Plan and design documents*, as now.
+This affects one piece of planned work. [NobleFactor/devlore-cli#1212](https://github.com/NobleFactor/devlore-cli/issues/1212) plans to file the monthly update tasks from templates, and those templates need the Task form's required sections.
 
-   GitHub writes each section as a `### ` heading with the field's label, so a body filed from the form has the
-   headings the ruled shape has, `### Problem` through `### Evidence of completion`, as #338's own body does.
-3. **The Feature, Epic and Schedule forms,** as ruled in review: see Open Questions 2 to 4.
-4. **The Scenario form** keeps its sections, ruled on #453.
-5. **Every form's documents table** starts `| Kind | Document |`, with its Plan row "Not yet opened", as
-   development-process.md § Plans requires.
-6. **The documents** that describe the forms say what they now ask: issue-standards.md's filing table and § Evidence of
-   completion, and section 8's Schedule issue body if the Schedule form changes.
+## 4. Choices and their reasons
 
-Nothing else changes. Issues already filed keep their bodies: a form governs filing, and the sweep checks only the
-Evidence of completion section, which every form but the Scenario form keeps.
+The Owner's rulings settle the Task and Bug sections. The Owner hasn't ruled on the other wording, so this plan proposes it, and merging the forms approves it.
 
-## Test Plan
+1. **The forms alone list each type's sections.** The standards and the issue guide link to them. A second list, which the 2026-11-15 draft proposed for the issue standards, could fall out of step.
+2. **Every label and ID that a program looks for by name stays.** The Triage workflow looks for Area, the daily sweep for Evidence of completion, `schedule close` for Exit criteria, and `plan link` for Plan and design documents. `schedule open` fills the Schedule form's `what`, `exit` and `evidence`.
+3. **The Area stays a dropdown.** GitHub's forms have no key that sets an issue field, and Triage copies the Area from the body to the field or the label.
+4. **A Feature's evidence prompt doesn't change.** It fits both a capability and an [enabler Feature](../../issue-standards.md#enabler-features).
+5. **An Epic's evidence prompt says when an Epic closes,** as the [issue standards](../../issue-standards.md#what-an-empty-level-means) do.
+6. **The Schedule form keeps three sections.** The draft merged Exit criteria with Evidence of completion. `schedule open` has a flag for each, and refuses a flag that fills no section. The prompt asks for checkboxes because `schedule close` checks nothing else.
+7. **The Scenario form isn't touched.** The Owner ruled its shape on #453. Its documents table still starts `| Document | Link |`, and `star github plan link` replaces it with `| Kind | Document |` when a plan serves the issue.
+8. **David-Noble-at-work gets no tracking issue.** Its pull request names #572, as its pull requests for #712 and #738 named those issues.
 
-| # | Case | Expect |
+## 5. Files
+
+The three pull requests change these 12 files and no other.
+
+| Repository | File | Change |
 | --- | --- | --- |
-| 1 | Each form, as YAML | Parses, by each `.github` repository's quality gate |
-| 2 | Each form read back from GitHub after its merge | Its sections, their descriptions and which are required, as Requirements 2 to 5 give them |
-| 3 | Each changed form's new-issue page, opened by the owner from the links in #572's evidence | The form, with no error from GitHub |
-| 4 | A test Task issue in each account, filed with the body its form gives | Its sections read back; then closed with Resolution Invalid, or `resolution:invalid` in David-Noble-at-work, as #453's were |
-| 5 | `make check` in this repository | Passes |
-
-## Implementation Phases
-
-### Phase 1: the plan
-
-- [ ] Committed on `feature/572-issue-forms` by the worktree's first script, with the template's first-script step;
-      reviewed with the owner, and Open Questions ruled
-
-### Phase 2: the standard
-
-- [ ] § What an issue says in `docs/issue-standards.md`, committed on this branch before either form changes, so the
-      ruling leads the forms
-
-### Phase 3: the forms
-
-- [ ] NobleFactor/.github's six forms, merged, and read back
-- [ ] David-Noble-at-work/.github's six forms, merged, and read back
-
-### Phase 4: the evidence, the documents and the merge
-
-- [ ] The two test issues; the evidence comment on #572 with each form's sections and its new-issue link; the
-      documents; this pull request merged, closing #572, by the template's schedule step; step 47 Closed
-
-## Files to Create/Modify
-
-| Repository | File | Action |
-| --- | --- | --- |
-| NobleFactor/.github | `.github/ISSUE_TEMPLATE/{task,bug,feature,epic,schedule,scenario}.yml` | Modify |
-| David-Noble-at-work/.github | `.github/ISSUE_TEMPLATE/{task,bug,feature,epic,schedule,scenario}.yml` | Modify |
-| noblefactor-engprod | `docs/issue-standards.md` | Modify |
-| noblefactor-engprod | `docs/architecture/issue-data-model/8-the-schedule-commands.md` | Modify, if the Schedule form changes |
+| NobleFactor/.github | `.github/ISSUE_TEMPLATE/task.yml` | Modify |
+| NobleFactor/.github | `.github/ISSUE_TEMPLATE/bug.yml` | Modify |
+| NobleFactor/.github | `.github/ISSUE_TEMPLATE/feature.yml` | Modify |
+| NobleFactor/.github | `.github/ISSUE_TEMPLATE/epic.yml` | Modify |
+| NobleFactor/.github | `.github/ISSUE_TEMPLATE/schedule.yml` | Modify |
+| David-Noble-at-work/.github | `.github/ISSUE_TEMPLATE/task.yml` | Modify |
+| David-Noble-at-work/.github | `.github/ISSUE_TEMPLATE/bug.yml` | Modify |
+| David-Noble-at-work/.github | `.github/ISSUE_TEMPLATE/feature.yml` | Modify |
+| David-Noble-at-work/.github | `.github/ISSUE_TEMPLATE/epic.yml` | Modify |
+| David-Noble-at-work/.github | `.github/ISSUE_TEMPLATE/schedule.yml` | Modify |
 | noblefactor-engprod | `docs/plans/feature/572-issue-forms.md` | Create |
+| noblefactor-engprod | `docs/templates/issue.md` | Modify: section 1's last paragraph, which calls #572 pending |
 
-## Open Questions
+**Design impact:** none. The [issue data model](../../architecture/issue-data-model/1-hierarchy.md) already says that each account's forms define the body for each type.
 
-1. **Which Task and Bug sections are required.** Proposed: Problem and Evidence of completion. Solution, if known, and
-   Outstanding questions are optional, since the first may not be known and the second may have nothing in it; GitHub
-   writes "_No response_" under a section left empty.
-2. **The Feature form.** Proposed: rename *What* to *What it delivers*, "The capability, and the epic it belongs to",
-   since a feature is what delivers; Evidence of completion and the documents as now.
-3. **The Epic form.** Proposed: rename *What* to *What it owns*, "The body of work, who owns it, and the features it
-   breaks into"; Evidence of completion, "It closes when its features do: what will show they have", and the documents.
-4. **The Schedule form.** It asks for Exit criteria and Evidence of completion, and the standard says they are the same
-   thing. Proposed: one section, *Evidence of completion*, described as "The exit criteria: how we'll know it's
-   finished", and *Deliverable* described as "What the owner has today, and what they'll have when the last step
-   closes", the standard's before and after. Section 8's `schedule new`, not yet built, then drops `--exit-criteria`,
-   and the Schedule issues already filed keep the bodies they have.
+## 6. Phases
+
+The worktree is `~/Workspace/NobleFactor/noblefactor-engprod.572-issue-forms`, and the script beside it, `noblefactor-engprod.572-issue-forms.bash`, runs twice, with different content each time. In all three repositories the branch is `feature/572-issue-forms`.
+
+### 6.1. Phase 1: write and test the forms
+
+- [x] Write the ten forms, and run tests A to E on them.
+
+### 6.2. Phase 2: the first script
+
+- [ ] Publish this plan on the branch, and write #572's documents table from it.
+- [ ] Open NobleFactor/.github's pull request with its five forms. The Owner merges it after the review and the audit.
+- [ ] Open David-Noble-at-work/.github's pull request with its five forms. The Owner merges it after the review and the audit.
+
+### 6.3. Phase 3: the second script, after both merge
+
+- [ ] Run tests F and G, and post each form's fields on #572, which is test H.
+- [ ] Commit the issue guide's paragraph and this plan, completed. The pull request that follows closes #572 when it merges.
+
+## 7. Order and recovery
+
+- **Order.** The two forms pull requests are open at the same time and can merge in either order, since neither depends on the other. This repository's merges last, because #572 needs its comment before it closes.
+- **A run that stops.** Each script skips what an earlier run finished, so running it again completes the rest.
+- **Going back.** Reverting an account's pull request restores its old forms, and with them star's old checks, at once.
