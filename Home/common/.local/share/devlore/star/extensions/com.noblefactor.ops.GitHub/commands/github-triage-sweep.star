@@ -283,7 +283,7 @@ def run(_command, ctx):
     """
     refuse_dry_run(ctx.dry_run)
     accounts = [a.strip() for a in (ctx.args.get("accounts") or []) if a.strip()] or default_accounts()
-    check_access("star github triage sweep", "write", accounts = accounts, dry_run = ctx.dry_run)
+    check_access("star github triage sweep", "sweep", accounts = accounts, dry_run = ctx.dry_run)
     models = models_for(accounts)
     records = []
     for account in accounts:

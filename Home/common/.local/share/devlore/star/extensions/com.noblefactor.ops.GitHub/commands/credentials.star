@@ -157,7 +157,8 @@ def read_token(account, kind, repositories):
 
     It names each secret the template signs in with that GitHub holds at every place a workflow reads it: as held, or by
     the source the account's current backup records for it, so that a backup keeps a recorded locator. A secret GitHub
-    doesn't hold everywhere is left out, since get can't say where its value comes from.
+    doesn't hold everywhere is left out, since get can't say where its value comes from. When GitHub refuses to list a
+    place, get stops: left out, the secret would look like one GitHub doesn't hold (#745).
     """
     template = read_file(account + "/.github", TEMPLATE)
     if template == None:
@@ -167,7 +168,12 @@ def read_token(account, kind, repositories):
     kept = _backup(account)
     secrets = {}
     for name in names:
-        if all([s == "held" for _, s in bindings(state, kind, account, name)]):
+        places = bindings(state, kind, account, name)
+        refused = [p for p, s in places if s == "unreadable"]
+        if refused:
+            fail("GitHub refused to list the secrets at " + ", ".join(refused) + ", so " + account + "'s model can't say whether " +
+                 name + " is held there.\nSign in to gh as an owner of " + account + ", and run it again.")
+        if all([s == "held" for _, s in places]):
             source = kept.get(name)
             secrets[name] = source if source and source != HELD else HELD
     return {"kind": KIND[kind], "secrets": secrets}
