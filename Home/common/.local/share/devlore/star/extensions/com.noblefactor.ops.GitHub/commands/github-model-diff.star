@@ -26,5 +26,5 @@ def run(_command, ctx):
     if model == "" or account == "":
         fail("name the model and the account: star github model diff <model> <account>")
     refuse_dry_run(ctx.dry_run)
-    check_access("star github model diff", "read", account = account, dry_run = ctx.dry_run)
+    check_access("star github model diff", "model", account = account, dry_run = ctx.dry_run)
     return differences(model, account, ctx.args.get("client-id"))

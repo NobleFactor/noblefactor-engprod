@@ -34,6 +34,7 @@ load(
     "read_scenario",
     "read_schedule",
     "reads_back",
+    "refuse_unwritable",
     "reopen_issue",
     "rows",
     "scenario",
@@ -179,8 +180,10 @@ def close_schedule(key):
     unticked = [c["text"] for c in criteria if not c["ticked"]]
     if unticked:
         refused.append("not every exit criterion is ticked: " + "; ".join(unticked))
+    why = " is not finished" if refused else " cannot be closed"
+    refuse_unwritable(refused, model, [own], [sched["project"]])
     if refused:
-        fail("nothing was written: " + own["key"] + " is not finished:\n  " + "\n  ".join(refused))
+        fail("nothing was written: " + own["key"] + why + ":\n  " + "\n  ".join(refused))
 
     # Each step under the merged pull request that closed it, or else with how it closed.
     pulls = {}
@@ -319,6 +322,7 @@ def close_scenario(key, reason):
     resolution = _resolution(model, {} if model["user"] else issue_fields(own), own["labels"])
     if resolution != None:
         refused.append("its issue has the Resolution " + resolution + ", and a closed scenario has none")
+    refuse_unwritable(refused, model, [own], [scen["project"]])
     if refused:
         fail("nothing was written: " + own["key"] + " cannot be closed:\n  " + "\n  ".join(refused))
 

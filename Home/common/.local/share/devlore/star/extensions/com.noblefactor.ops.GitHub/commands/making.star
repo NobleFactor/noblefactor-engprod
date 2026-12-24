@@ -36,6 +36,7 @@ load(
     "project_named",
     "project_rows",
     "reads_back",
+    "refuse_unwritable",
     "set_issue_field",
     "set_option",
     "viewer",
@@ -226,7 +227,7 @@ def make_collection(kind, repository, name, given):
 
     # What is there already: an earlier run's open issue, by its title; the option; and the issue's own row.
     issue_title = kind + ": " + name
-    number = open_titled(repo, issue_title)
+    number, permission = open_titled(repo, issue_title)
     own = issue(repo + "#" + str(number), model) if number != None else None
     options = [o for o in project["fields"][kind]["options"] if o["name"] == name]
     if own != None and own["type"] != kind:
@@ -239,6 +240,7 @@ def make_collection(kind, repository, name, given):
     row = [r for r in own["rows"] if r["project"]["id"] == project["id"]] if own != None else []
     if own != None and options and row and row[0][attr] == name:
         refused.append(own["key"] + " is already the " + attr + " " + name + ": its issue, its option and its row are all there")
+    refuse_unwritable(refused, model, [{"repo": repo, "permission": permission}], [project])
     if refused:
         fail("nothing was written:\n  " + "\n  ".join(refused))
 

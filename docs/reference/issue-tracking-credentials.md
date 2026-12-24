@@ -138,7 +138,7 @@ A token already in the vault under those names is adopted: checked, and its reco
    - **Where can this GitHub App be installed?** Only on this account.
 3. Select **Create GitHub App**, and copy the **App ID** and **Client ID** from the page that opens. Set the client ID as described in § 1.
 4. Under **Private keys**, select **Generate a private key**. A `.pem` file downloads.
-5. Select **Install App**, then **Install** beside the organization, with **All repositories**.
+5. Select **Install App**, then **Install** beside the organization, with **All repositories**. `star` refuses an app that has only some of them, since GitHub would leave out the rest without an error.
 6. Name both values to `apply`, the key by its file:
 
    ```bash
@@ -256,6 +256,6 @@ An alert closes only when the check proves its own condition gone: fixing one th
 - **A workflow's own token can't reach a project.** `GITHUB_TOKEN` reaches only the run's repository. A project belongs to the account, so adding an issue to the Triage project needs a credential of the account.
 - **An organization uses a GitHub App.** An app acts as itself, with exactly the permissions its installation grants. Triage mints a token from the App’s client ID and private key with `actions/create-github-app-token`. The token expires within an hour. The daily check uses the numeric App ID and private key to authenticate independently and verify the client ID Triage sees.
 - **A user account uses a classic token.** A GitHub App can't be granted a user account's projects, and a fine-grained token can't reach them either; only a classic token with the `project` scope can, with `repo` for a private repository. One token serves all the account's participating repositories.
-- **The `gh` logins** are what `star` runs as: `repo` for private repositories and their issues, `project` for projects, `admin:org` for an organization's secrets and variables, and `workflow` to land workflow files.
+- **The `gh` logins** are what `star` runs as: `repo` for private repositories and their issues, `project` for projects, `admin:org` for an organization's secrets and variables, and `workflow` to land workflow files. The `model` commands, `token make` for an organization, and a Triage sweep you run yourself also take the account's owner: GitHub shows anyone else only part of an account, without an error. To check a sign-in, run `star github access check <account> --for model`; [section 6 of the design, § 8](../architecture/issue-data-model/6-the-asset-and-its-sync.md#access) lists the kinds of work.
 
 Any NobleFactor workflow that must write beyond its own repository can mint a token the same way, from the same two organization secrets. It gets exactly the app's permissions. A new permission is added on the app's page and then accepted on each installation, production's and the sandbox's alike.

@@ -1,9 +1,9 @@
 ---
 title: "Run the tests, gates, builds and host runs in parallel"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/718
-status: active
+status: complete
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-23
 documents:
   - kind: PR delivery
     url: https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/procedures/pull-request.md
@@ -23,6 +23,7 @@ Two pull requests make everything in this repository's checks that can run at on
 
 ## 1. Where the work stands
 
+- **Done.** [#721](https://github.com/NobleFactor/noblefactor-engprod/pull/721) merged as `cf2e7f1` and [#735](https://github.com/NobleFactor/noblefactor-engprod/pull/735) as `d090d55`, both on 2026-12-22. #718 closed that day, with [its evidence](https://github.com/NobleFactor/noblefactor-engprod/issues/718) in a comment. The points below are as they stood during the work.
 - **Branch and worktree.** `feature/718-parallel-runs`, in `~/Workspace/NobleFactor/noblefactor-engprod.718-parallel-runs`, opened from `develop` at `e320c0b` on 2026-12-20. It carries this plan and becomes pull request 1. Pull request 2 gets its own branch, `feature/718-star-tests-in-parts`, opened from `develop` with `git open-branch 718 --name star-tests-in-parts` after pull request 1 merges.
 - **Progress.** The Owner reviewed this plan, committed as `094098e`, and directed the work on 2026-12-20: "The plan is well formed and at the right level of detail. let's continue." The boxes in sections 3 and 4 record what is done: a successor reads them, the branch's commits and #718, and continues with the first open box. Line numbers are those of `develop` at `e320c0b`.
 - **Roles.** Owner: David Noble. Developer: Claude Code (claude-opus-5-5). The Owner assigns the Technical Reviewer and the Standards Auditor.
@@ -86,14 +87,16 @@ Branch `feature/718-star-tests-in-parts`. Its description says `Closes #718`.
 - [x] **Test-StarGitHub runs as six scripts.** `tests/Test-StarGitHub-1` to `tests/Test-StarGitHub-6` replace it. Each sources the library, which gives it its own run directory, and holds a contiguous run of scenarios. The cuts fall by line, before the scenarios at lines 2560 (scenario 33), 3275 (71), 4103 (110), 4803 (149) and 5407 (195), so each part took roughly a sixth of the 706 s on the Mac on #717. A cut goes only where the scenario after it makes every file and variable it reads, apart from the library's. If one does not, move the cut or the definition, and record which here.
   - Verify: each part passes alone, and all six pass at once under `bin/Test-Here`. Their case counts add up to the single script's.
   - Built on 2026-12-22, cut before scenarios 33, 62, 107, 147 and 195. Scenarios 62 and 107 begin a group whose definitions then stay in one part, and 147 keeps the parts even: on #717 each part's scenarios took from 105 to 124 s. Scenarios 33, 39, 195 and 221 now make the repositories, secrets and key that earlier ones had left them.
-- [ ] **CI runs the macOS tests on two Macs.** In `.github/workflows/ci.yaml`:
+- [x] **CI runs the macOS tests on two Macs.** In `.github/workflows/ci.yaml`:
   - `test-macos-part`, a matrix of shares 1 and 2, runs the steps `test-macos` has, with `make test` replaced by `bin/Test-Here --jobs 6 --share <k>/2`. Share 2, the shorter, also runs `make go-test`.
   - `test-macos` runs on `ubuntu-26.04`, so it takes no Mac. It needs `test-macos-part`, runs with `if: always()`, and fails unless `needs.test-macos-part.result` is `success`. The ruleset on `develop` requires a check named `test-macos`, which this keeps, and a part that failed, was skipped or was canceled fails it.
   - Two Macs, not more: the Team plan runs 5 macOS jobs at a time for the whole organization ([Actions limits](https://docs.github.com/en/actions/reference/limits)), and two leave three for other runs. Each Mac runs its six scripts at once: at three, one for each processor, the last long one would run alone.
   - GitHub lists a job that needs others only once they end, so the pull request script template waits for `test-macos` after the parts.
   - The CI sentence in `README.md`, line 79, describes the two Macs.
   - Verify: both parts and `test-macos` pass. A temporary commit that makes one part fail makes `test-macos` fail, and the next commit removes it. A canceled run leaves `test-macos` failed, not skipped.
-- [ ] **Deliver.** All checks pass. A comment on #718 gives each check's time on the last run against section 2's baseline, and `bin/Test-Here`'s time on the Owner's workstation before and after, each run with nothing else running. The estimate: `test-macos` and `quality-gate` each under 5 minutes.
+  - Verified on 2026-12-22, on #735: `test-macos` failed [when a part failed](https://github.com/NobleFactor/noblefactor-engprod/actions/runs/51201834920/attempts/1) and [when the parts were canceled](https://github.com/NobleFactor/noblefactor-engprod/actions/runs/51201834920/attempts/2), and passed on the last commit.
+- [x] **Deliver.** All checks pass. A comment on #718 gives each check's time on the last run against section 2's baseline, and `bin/Test-Here`'s time on the Owner's workstation before and after, each run with nothing else running. The estimate: `test-macos` and `quality-gate` each under 5 minutes.
+  - Measured on #735: `quality-gate` took 4 min 52 s, down from 8 min 31 s. `test-macos` took 5 min 16 s, down from 15 min 8 s, 16 s over the estimate. On the Owner's workstation, `bin/Test-Here` took 2 min 26 s, down from 13 min 4 s.
 
 ## 5. What stays as it is
 

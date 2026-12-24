@@ -780,17 +780,20 @@ def values_of($p; $item):
         elif $f.dataType == "TEXT" then {text: $e.value, field: {name: $e.key}}
         elif $f.dataType == "ITERATION" then {title: $e.value, field: {name: $e.key}}
         else {number: $e.value, field: {name: $e.key}} end];
+# A repository or a project the world names in read_only, the sign-in can only read (#745).
+def may($w; $name): ($w.read_only // []) | index($name) == null;
+def role($w; $repo): if may($w; $repo) then "ADMIN" else "READ" end;
 def content($w; $id):
     $w.issues[$id] as $i |
     {id: $i.id, number: $i.number, title: $i.title, state: $i.state,
         issueType: (if $i.type then {name: $i.type} else null end),
-        labels: {nodes: [($i.labels // [])[] | {name: .}]}, repository: {nameWithOwner: $i.repo},
+        labels: {nodes: [($i.labels // [])[] | {name: .}]}, repository: {nameWithOwner: $i.repo, viewerPermission: role($w; $i.repo)},
         assignees: {nodes: [($i.assignees // [])[] | {login: .}]},
         blockedBy: {nodes: [($i.blockedBy // [])[] | $w.issues[.] | {id, number, state, repository: {nameWithOwner: .repo}}]}};
 def issue_node($w; $i):
     content($w; $i.id) + {body: $i.body, url: "https://github.com/\($i.repo)/issues/\($i.number)",
         projectItems: {nodes: [$w.projects[] as $p | $p.items[] | select(.content == $i.id) |
-            {id, project: {id: $p.id, title: $p.title, number: $p.number, closed: ($p.closed // false)},
+            {id, project: {id: $p.id, title: $p.title, number: $p.number, closed: ($p.closed // false), viewerCanUpdate: may($w; $p.title)},
                 fieldValues: {nodes: values_of($p; .)}}]}};
 def field($w; $p; $f): $w.projects[$p].fields[] | select(.id == $f);
 def set_value($w; $p; $i; $name; $value):
@@ -817,7 +820,7 @@ elif $op == "restFileIssue" then
             labels: ($in.labels // []), assignees: ($in.assignees // []), blockedBy: [], body: $in.body}),
         answer: {number: $n, node_id: $id, html_url: "https://github.com/\($repo)/issues/\($n)"}}
 elif $op == "starStepOpen" then
-    {answer: {data: {repository: {issues: {nodes: ([$w.issues[] | select(.repo == $repo and .state == "OPEN")] | sort_by(-.number)
+    {answer: {data: {repository: {viewerPermission: role($w; $repo), issues: {nodes: ([$w.issues[] | select(.repo == $repo and .state == "OPEN")] | sort_by(-.number)
         | map({number, title}))}}}}}
 elif $op == "starStepFields" then
     {answer: {data: {node: {issueFieldValues: {nodes: [($w.issues[$node].fields // {}) | to_entries[]
@@ -827,7 +830,7 @@ elif $op == "starStepClose" then
         answer: {data: {closeIssue: {issue: {id: $i}}}}}
 elif $op == "starStepRepository" then
     # A repository's node ID, its issue types, an organization's six, and its labels, the world's or the user account's.
-    {answer: {data: {repository: {id: ("R_" + $repo),
+    {answer: {data: {repository: {id: ("R_" + $repo), viewerPermission: role($w; $repo),
         issueTypes: {nodes: (if ($repo | startswith("test-user/")) then []
             else (["Epic", "Feature", "Task", "Bug", "Schedule", "Scenario"] | map({id: ("IT_" + .), name: .})) end)},
         labels: {nodes: (($w.labels[$repo] // ["epic", "feature", "task", "bug", "schedule", "scenario", "area:product",
@@ -879,7 +882,7 @@ elif $op == "starStepOptions" then
             | {id: (.id // ("O_" + (.name | gsub("[^A-Za-z0-9]"; "_")))), name, color, description}] else . end))),
         answer: {data: {r: {projectV2Field: {id: $m.f}}}}}
 elif $op == "starStepProject" then
-    {answer: {data: {node: ($w.projects[$node] | {id, title, number, fields: {nodes: .fields}})}}}
+    {answer: {data: {node: ($w.projects[$node] | {id, title, number, viewerCanUpdate: may($w; .title), fields: {nodes: .fields}})}}}
 elif $op == "starStepRows" then
     {answer: {data: {node: {items: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: [$w.projects[$node] as $p |
         $p.items[] | {id, content: content($w; .content), fieldValues: {nodes: values_of($p; .)}}]}}}}}
@@ -1232,8 +1235,9 @@ function respond {
 # the repository. A path none of these answers is left to the fixtures below.
 # star github token make's reads (#451): a manifest's code exchanged for its app, from ${GH_REMOTES}/manifest-codes as
 # `code <code> <id> <slug>`, each code good once; an organization's installations, from ${GH_REMOTES}/installations as
-# `installation <organization> <app id> <slug>`, each with the permissions of ${GH_REMOTES}/app-permissions.json, or refused
-# while ${GH_REMOTES}/installations-refused exists (#741); and the user a token belongs to, with its scopes and expiry, from
+# `installation <organization> <app id> <slug>`, each with the permissions of ${GH_REMOTES}/app-permissions.json, and all of
+# the organization's repositories, or only some while ${GH_REMOTES}/installations-selected exists (#745), or refused while
+# ${GH_REMOTES}/installations-refused exists (#741); and the user a token belongs to, with its scopes and expiry, from
 # ${GH_REMOTES}/tokens as `token <value> <login> <scopes,comma-separated> <expiry>`, when GH_TOKEN is one of them.
 if [[ "${method} ${rest_path}" =~ ^POST\ app-manifests/([^/]+)/conversions$ ]]; then
     code="${BASH_REMATCH[1]}"
@@ -1256,12 +1260,14 @@ if [[ "${method} ${rest_path}" =~ ^GET\ orgs/([^/]+)/installations ]]; then
         printf 'gh: Not Found (HTTP 404)\n' >&2
         respond "404 Not Found" '{"message": "Not Found"}'
     fi
-    granted='{}'
+    granted='{}' reached=all
     [[ ! -f "${GH_REMOTES}/app-permissions.json" ]] || granted="$(<"${GH_REMOTES}/app-permissions.json")"
+    [[ ! -e "${GH_REMOTES}/installations-selected" ]] || reached=selected
     respond "200 OK" "$(awk -v o="${account}" '$1 == "installation" && $2 == o { print $3, $4, ($5 ? $5 : o), ($6 ? $6 : "Organization"), $7 }' \
-        "${GH_REMOTES}/installations" 2>/dev/null | jq -R -s -c --argjson granted "${granted}" --arg o "${account}" '
+        "${GH_REMOTES}/installations" 2>/dev/null | jq -R -s -c --argjson granted "${granted}" --arg o "${account}" --arg reached "${reached}" '
         [split("\n")[] | select(. != "") | split(" ")
             | {app_id: (.[0] | tonumber), app_slug: .[1], account: {login: .[2]}, target_type: .[3], permissions: $granted,
+                repository_selection: $reached,
                 html_url: "https://github.com/organizations/\($o)/settings/installations/\(.[0])"}
                 + (if (.[4] // "") == "" then {} else {client_id: .[4]} end)] | {total_count: length, installations: .}')"
 fi
@@ -1606,6 +1612,14 @@ case ${operation} in
         ;;
     starOwner | starOrganizationModel | starUserModel | starProjects)
         answer "$(fixture "${operation}/${login}.json")"
+        ;;
+    starAccess)
+        # Whether the sign-in owns the account: it does, unless ${GH_REMOTES}/not-owner names the account (#745).
+        owns=true
+        ! grep -qxF -- "${login}" "${GH_REMOTES}/not-owner" 2>/dev/null || owns=false
+        answer "$(fixture "starOwner/${login}.json")" \
+            ".data.repositoryOwner |= if .__typename == \"Organization\" then {__typename, viewerCanAdminister: ${owns}}
+                elif . != null then {__typename, isViewer: ${owns}} else . end"
         ;;
     starTriage)
         [[ "${query}" =~ query:[[:space:]]*\"Triage:[[:space:]]*([^\"]+)\" ]] || { printf 'stand-in gh: no Triage title in %s\n' "${query}" >&2; exit 1; }

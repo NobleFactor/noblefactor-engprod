@@ -15,7 +15,7 @@ load("commands/ending.star", "reopen_schedule", "schedule_reopening")
 load("commands/issues.star", "render")
 load("commands/model.star", "refuse_dry_run")
 load("commands/scheme.star", "model_of", "models_for")
-load("commands/steps.star", "SCHEDULE_KIND", "parse_key", "today", "viewer")
+load("commands/steps.star", "SCHEDULE_KIND", "parse_key", "refuse_unwritable", "today", "viewer")
 
 _COMMAND = "star github schedule reopen"
 
@@ -43,5 +43,9 @@ def run(_command, ctx):
     own = plan["sched"]["issue"]
     if own["state"] != "closed":
         return [{"issue": own["key"], "kind": SCHEDULE_KIND, "action": "unchanged", "status": None, "criteria": []}]
+    refused = []
+    refuse_unwritable(refused, model, [own], [plan["sched"]["project"]])
+    if refused:
+        fail("nothing was written: " + own["key"] + " cannot be reopened:\n  " + "\n  ".join(refused))
     body = render("issue-reopen.md.template", {"command": _COMMAND, "date": today(), "login": viewer(), "reason": reason, "cause": ""})
     return [dict(reopen_schedule(plan, body), action = "reopened")]

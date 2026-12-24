@@ -23,7 +23,7 @@
 load("commands/markdown.star", "body_lines", "line_end", "numbered", "sections")
 load("commands/model.star", "extension_dir", "read_text", "rest", "write_options")
 load("commands/records.star", "json_lines", "kind_of_project", "quote", "sh")
-load("commands/scheme.star", "canonical_repo", "owners_of", "type_of")
+load("commands/scheme.star", "canonical_repo", "owners_of", "team_of", "type_of")
 
 SCHEDULE_KIND = "Schedule"
 SCENARIO_KIND = "Scenario"
@@ -102,14 +102,15 @@ def issue(key, model):
 
     Each row names its project, the project's kind for the account's owners (Triage, Backlog, Schedule, Scenario, or None
     for a project of no kind, such as a closed per-schedule project of 2026-11-01), its Schedule or Scenario option, its
-    Status, its step and its Beat.
+    Status, its step and its Beat. permission is the sign-in's role on the issue's repository, and each row's project
+    says whether the sign-in may change it (refuse_unwritable).
     """
     k = parse_key(key)
     query = ("query starStepIssue { repository(owner: \"" + k["owner"] + "\", name: \"" + k["name"] + "\") { " +
              "issue(number: " + str(k["number"]) + ") { id number title state body url issueType { name } " +
-             "labels(first: 50) { nodes { name } } assignees(first: 20) { nodes { login } } " +
+             "repository { viewerPermission } labels(first: 50) { nodes { name } } assignees(first: 20) { nodes { login } } " +
              "blockedBy(first: 50) { nodes { id number repository { nameWithOwner } } } " +
-             "projectItems(first: 20) { nodes { id project { id title number closed } " + _ROW_VALUES + " } } } } }")
+             "projectItems(first: 20) { nodes { id project { id title number closed viewerCanUpdate } " + _ROW_VALUES + " } } } } }")
     node = json.decode(data = _call(query, jq = ".data.repository.issue") or "null")
     if node == None:
         fail("no issue " + k["key"])
@@ -119,7 +120,12 @@ def issue(key, model):
         project = item.get("project") or {}
         rows.append({
             "item": item["id"],
-            "project": {"id": project.get("id"), "title": project.get("title"), "number": project.get("number")},
+            "project": {
+                "id": project.get("id"),
+                "title": project.get("title"),
+                "number": project.get("number"),
+                "writable": project.get("viewerCanUpdate"),
+            },
             "kind": None if project.get("closed") else kind_of_project(project.get("title"), owners),
             "schedule": _value(item, _SCHEDULE_FIELD, "name"),
             "scenario": _value(item, _SCENARIO_FIELD, "name"),
@@ -131,6 +137,7 @@ def issue(key, model):
     return {
         "key": k["key"],
         "repo": k["repo"],
+        "permission": (node.get("repository") or {}).get("viewerPermission"),
         "id": node["id"],
         "title": node["title"],
         "state": node["state"].lower(),
@@ -243,9 +250,10 @@ def project_named(model, title):
 def project_of(project_id):
     """A project's ID, title, and fields by name, a single-select field with its options, each with its color.
 
-    An option's color is read so that writing a field's options whole sends each one back as it is (add_option).
+    An option's color is read so that writing a field's options whole sends each one back as it is (add_option). writable
+    says whether the sign-in may change the project (refuse_unwritable).
     """
-    query = ("query starStepProject { node(id: \"" + project_id + "\") { ... on ProjectV2 { id title number " +
+    query = ("query starStepProject { node(id: \"" + project_id + "\") { ... on ProjectV2 { id title number viewerCanUpdate " +
              "fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } " +
              "... on ProjectV2SingleSelectField { options { id name color description } } } } } } }")
     node = json.decode(data = _call(query, jq = ".data.node"))
@@ -253,7 +261,55 @@ def project_of(project_id):
     for f in ((node.get("fields") or {}).get("nodes") or []):
         if f.get("name"):
             fields[f["name"]] = {"id": f["id"], "options": f.get("options") or []}
-    return {"id": node["id"], "title": node["title"], "number": int(node["number"]), "fields": fields}
+    return {
+        "id": node["id"],
+        "title": node["title"],
+        "number": int(node["number"]),
+        "fields": fields,
+        "writable": node.get("viewerCanUpdate"),
+    }
+
+# The roles on a repository that change its issues: their bodies, types, labels, fields and assignees.
+_WRITERS = ["WRITE", "MAINTAIN", "ADMIN"]
+
+def refuse_unwritable(refused, model, issues, projects):
+    """Add to refused each repository and project a command is about to change and its sign-in may not, once each (#745).
+
+    A command calls it with its other refusals, before its first write. It makes no request, since GitHub says what the
+    sign-in may change with every issue and project read. An issue takes Write on its repository and a row Write on its
+    project, and a member of the team that owns them has both (issue standards, section 7), so each names who gives it.
+    An app is passed: GitHub gives it no role, and its permissions were checked first (access.star).
+
+    Args:
+      refused: the command's refusals, a list this adds to.
+      model: the account's model.
+      issues: the issues it changes, as issue reads them; or, for one not filed yet, its {"repo", "permission"}.
+      projects: the projects it changes, as project_of or an issue's row reads them.
+    """
+    account = model["account"]
+    found = []
+
+    def join(team):
+        return "an owner of " + account + " gives it by adding you to the team" + (
+            " " + team + ": https://github.com/orgs/" + account + "/teams/" + team + "/members" if team else " that has it: https://github.com/orgs/" + account + "/teams"
+        )
+
+    for r in issues:
+        role = r.get("permission")
+        if role == None or role in _WRITERS:
+            continue
+        found.append(r["repo"] + "'s issues take Write on it to change, and you have " + role.title() + ": " + (
+            account + " gives it by adding you as a collaborator: https://github.com/" + r["repo"] + "/settings/access" if model["user"] else join(team_of(model, r["repo"]))
+        ))
+    for p in projects:
+        if p.get("writable") != False:
+            continue
+        found.append(p["title"] + " takes Write to change, and you don't have it: " + (
+            account + " gives it in the project's settings, under Manage access" if model["user"] else join(p["title"].split(": ")[-1])
+        ))
+    found = [f for i, f in enumerate(found) if f not in found[:i] and f not in refused]
+    if found and not viewer().endswith("[bot]"):
+        refused.extend(found)
 
 def option_of(project, field, name):
     """The ID of a single-select field's option by name; fails, naming the project, when there is none."""
@@ -671,18 +727,21 @@ def write_line(own, line):
 # ── an issue filed, its issue fields, and an option added ───────────────────
 
 def open_titled(repo, title):
-    """The number of an open issue of repo titled title exactly, among the 100 opened last; None when there is none.
+    """(number, permission): the open issue of repo titled title exactly, among the 100 opened last, or None; and a role.
 
     It is read from the repository's issues, newest first, not from GitHub's search, whose index trails a new issue: a
-    run of star github schedule open or scenario open that stopped partway filed its issue moments before.
+    run of star github schedule open or scenario open that stopped partway filed its issue moments before. permission is
+    the sign-in's role on the repository, where the command is about to file one (refuse_unwritable).
     """
     owner, name = repo.split("/")
-    query = ("query starStepOpen { repository(owner: \"" + owner + "\", name: \"" + name + "\") { issues(states: [OPEN], " +
+    query = ("query starStepOpen { repository(owner: \"" + owner + "\", name: \"" + name + "\") { viewerPermission issues(states: [OPEN], " +
              "first: 100, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { number title } } } }")
-    for node in json.decode(data = _call(query, jq = ".data.repository.issues.nodes") or "[]") or []:
+    answer = json.decode(data = _call(query, jq = ".data.repository") or "null") or {}
+    permission = answer.get("viewerPermission")
+    for node in (answer.get("issues") or {}).get("nodes") or []:
         if node.get("title") == title:
-            return int(node["number"])
-    return None
+            return int(node["number"]), permission
+    return None, permission
 
 def file_issue(repo, fields):
     """An issue filed in repo through GitHub's REST call, fields its title, body, assignees, and type or labels; its number."""
