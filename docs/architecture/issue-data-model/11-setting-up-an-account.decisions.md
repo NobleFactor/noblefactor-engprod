@@ -133,6 +133,7 @@ The script keeps the app's ID and key, or the token, in a folder that only the p
 1. A project's title ends in `(being set up)` in the call that creates or copies it, until the project is finished and has its team. The preview names any project it finds with such a title, so the person sees which one the build will finish.
 2. A branch's name comes from the content of its change, so the same change finds the same branch. The build takes over a pull request only when it comes from that branch of that repository, holds exactly those changes, and goes into the branch in the preview.
 3. Without its own copy of the credential, the script can't tell which one a repository holds. So a new one goes everywhere, to the repositories already done as well. The old one is retired once every repository's check has passed with the new one.
+4. What the person agreed to for each repository is stored on GitHub in one write, in the variable `ISSUE_TRACKING_ANSWERS` of `.github`. Only a missing `.github` repository is made before that. So a run that goes on has all of it, on any machine, and one that stopped earlier had built nothing, so the next one asks again. The last step deletes the variable. It has room for about 2,000 repositories, and the script leaves any beyond that for a second run.
 
 **Evidence:** `apply` marks a project as a template only after filling it in, and `templates_of` recognizes only marked ones, so a run stopped between the two makes a second. It moves the branches `doc/issue-model-files` and `feature/triage-workflow` by force, whoever made them, and takes the first open pull request from one, whatever branch that goes into. GitHub's calls that create and copy a project take a title, and no short description. `token make` already keeps a new key in a folder of this kind ([MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009)).
 
@@ -144,7 +145,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:54:53Z'
 ```
 
 <a id="setup-005"></a>
@@ -285,6 +286,7 @@ An account receives six issue forms, the Triage workflow, the daily check and th
 8. The `star` commands that open issues read the form in the repository where the issue opens. For `.github`, which has none, they use the extension's copy.
 9. Each repository holds a list of the files that the setup added there, copied forms among them, with the SHA-256 of each. So an update or a removal knows which ones are ours, and which somebody has changed.
 10. The build never replaces a file that isn't on that list. The preview names one that's in the place of ours, and the person moves it.
+11. The Triage workflow, the daily check and the sweep look for the topic of their own repository first, and write nothing there without it ([SETUP-015](#setup-015)).
 
 **Evidence:** On 2026-12-23, comparing the organization reference with NobleFactor-sandbox listed `LICENSE`, `NOTICE`, `README.md` and `docs/plans/feature/27-workflow-deprecations.md` among the files to add or replace. `credentials-check.yml` and `triage-sweep.yml` take `organization` as the kind unless a caller says otherwise. GitHub's rule for default forms is in [Creating a default community health file](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file), and the one for a form's name in [Syntax for issue forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms#top-level-syntax). `issue open`, `schedule open` and `scenario open` read the forms from the account's `.github` repository. The Linux archive of the `star` release that our own sweep installs is 110,098,152 bytes.
 
@@ -296,7 +298,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T18:36:10Z'
+recorded_at: '2026-12-24T18:54:53Z'
 ```
 
 <a id="setup-010"></a>
@@ -443,9 +445,9 @@ A repository takes part when it has the topic `issue-model`, in a target organiz
 **Consequences:**
 
 1. The person's answer, the preview, the build, the daily sweep and the commands that a person runs all go by the topic, which everybody who can see a repository can read. Somebody can leave out a repository that a team maintains.
-2. The topic goes on when the team, the projects, the credential and the files are there and the daily check has passed. No sweep looks at the repository before that.
-3. A repository can have the topic already, for a purpose of its own, which shows because it has no number ([SETUP-017](#setup-017)). If it's chosen, the build takes the topic off before it does anything else there. If it isn't, it would count as taking part, so the build doesn't start until the person has taken the topic off.
-4. Where a run stopped, a repository has its number and no topic. The next run finishes it.
+2. The topic goes on when the team, the projects, the credential and the files are there and the daily check has passed. Before that, neither the sweep nor the repository's own workflows write there. An issue opened in the meantime is found by the sweep afterward.
+3. A repository can have the topic already, for a purpose of its own. So the script counts one as taking part only when the setup's list of files and its number are there too, and asks about any other. If that one is chosen, the build takes the topic off before it does anything else there. If it isn't, the commands and the sweep would count it in, so the build doesn't start until the person has taken the topic off.
+4. Where a run stopped, a repository that was begun has no topic. The next run finishes it.
 5. A repository stays in until the person takes it out by the guide's steps. Before the topic comes off, they turn off the jobs that could still write there, and wait until none is running or in the queue.
 6. Nothing in an archived repository can change, so the build and the sweep pass over it. Once it's unarchived, it takes part as before, and running the script brings it up to date.
 7. The script stops at a repository that more than one team maintains, until one is left or the repository is.
@@ -461,7 +463,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T18:45:42Z'
+recorded_at: '2026-12-24T18:54:53Z'
 ```
 
 <a id="setup-016"></a>
@@ -501,8 +503,8 @@ For each repository that joins, the script offers to leave alone every issue up 
 
 **Consequences:**
 
-1. The number is in the repository's variable `ISSUE_TRACKING_AFTER`. The build stores it before anything else, and nothing reads it until the repository has the topic. Later runs keep it.
-2. Where a run stopped, or an earlier setup left a number, the script shows it and offers to keep it. So an issue that was opened in between still counts as new.
+1. The number is in the repository's variable `ISSUE_TRACKING_AFTER`. The build stores it just before the topic, over any number that's there already. Later runs keep it.
+2. Until then, the numbers that the person agreed to are together in `.github` ([SETUP-004](#setup-004)). A run that goes on offers them again, so an issue that was opened in between still counts as new.
 3. The preview shows the number, and how many issues will get a Triage row and a comment. An issue opened after the preview has a higher number, so it's new. So is one that's moved in from another repository, because it gets a new number there.
 4. The sweep asks GitHub for the number of each repository that has the topic. It leaves alone one without a number, and stops when GitHub gives no clear answer.
 5. The person can change their mind later by changing the number.
@@ -517,7 +519,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T18:45:42Z'
+recorded_at: '2026-12-24T18:54:53Z'
 ```
 
 <a id="setup-018"></a>
