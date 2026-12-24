@@ -9,6 +9,8 @@ updated: 2026-12-23
 
 Every account that issue tracking runs in has one token, which its Triage workflow signs in with: a GitHub App for an organization, a classic personal access token for a user account. `star github model apply` and `restore` refuse an account whose model doesn't identify that token, or whose token isn't where the model says, and write nothing. This guide says what each account needs, how to make it, how to name it to `star`, and how to check and renew it.
 
+It's for the accounts that Noble Factor runs. For an account that somebody sets up with `git install-issue-tracking`, the script makes the token, stores it under names of its own, and renews it ([Setting up an account](../architecture/issue-data-model/11-setting-up-an-account.md)).
+
 The design is [section 4, § 4.1 Credentials](../architecture/issue-data-model/4-storage-and-reach.md#triage), and the work that made the rule is [#451](https://github.com/NobleFactor/noblefactor-engprod/issues/451).
 
 <a id="what-each-account-needs"></a>

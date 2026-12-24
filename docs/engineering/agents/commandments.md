@@ -2,7 +2,7 @@
 title: "Common commandments"
 status: draft
 created: 2026-11-18
-updated: 2026-12-20
+updated: 2026-12-24
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -22,7 +22,7 @@ Use the [organization workspace](../work-assets.md#workspace-locations) to place
 5. Use [Git](../agent-operation.md#owner-supervised-agents-authority-and-progression) only under an applicable explicit grant. Work in your own worktree, never rebase, and hand the pull request script to the Owner to run rather than running it yourself unless specifically authorized.
 6. Keep the Owner informed. Obtain required [coordination approval](../agent-operation.md#owner-supervised-agents-conversations) before contacting another worker or changing its work. Preserve context to resume.
 7. [Verify claims](../process.md#verify-and-review-results) against the actual revision and environment. Report failures and uncertainty. Never skip hooks or edit generated files.
-8. Write plainly using [Google's guidance](https://developers.google.com/style) and [arc42](https://arc42.org/overview/) for architecture. Follow the [documentation standard](../../standards/documentation.md), including one physical source line per prose paragraph.
+8. Write plainly using [Google's guidance](https://developers.google.com/style) and [arc42](https://arc42.org/overview/) for architecture. Follow the [documentation standard](../../standards/documentation.md), including one physical source line per prose paragraph. State what the Owner means, and [never quote what they write in chat](../agent-operation.md#all-agents-writing-for-publication).
 9. Follow the style guide for every language you write, strictly: Go, Bash, PowerShell, Starlark, Markdown, JSON, YAML and any other. The [coding standards](../../standards/coding/index.md#style-guides) name each guide, and the Standards Auditor's first job is to hold any file that breaks one.
 10. Keep [audit and review](../agent-operation.md#compliance-auditing) independent. Support findings with requirements and evidence. Don't estimate breach costs.
 11. Close work only against [agreed evidence and Owner approval](../process.md#completion-and-progression). Distinguish implementation, merge, deployment and verification. Preserve work before cleanup.
