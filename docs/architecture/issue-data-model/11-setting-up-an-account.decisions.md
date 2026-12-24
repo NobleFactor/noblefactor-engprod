@@ -30,7 +30,7 @@ These architecture decision records (ADRs) explain the choices behind [setting u
 | 12 | [SETUP-012](#setup-012) | Name everything the setup adds for issue tracking, not for us | Proposed |
 | 13 | [SETUP-013](#setup-013) | Empty the test accounts with a tool that refuses any other | Proposed |
 | 14 | [SETUP-014](#setup-014) | Take a target account, and follow its kind's process | Accepted |
-| 15 | [SETUP-015](#setup-015) | Mark the repositories that take part with a topic | Proposed |
+| 15 | [SETUP-015](#setup-015) | Mark the repositories that take part with a topic and a number | Proposed |
 | 16 | [SETUP-016](#setup-016) | Rely on GitHub's own pins, and ask for one only where it's gone | Proposed |
 | 17 | [SETUP-017](#setup-017) | Leave existing issues alone unless the person brings them in | Proposed |
 | 18 | [SETUP-018](#setup-018) | Put no private name in a public log | Proposed |
@@ -103,7 +103,7 @@ The preview lists every change, the manual ones included, before anything on Git
 3. Ask at each change. That interrupts the build, against [SETUP-001](#setup-001).
 4. Refuse an account that is in use. That shuts out most people.
 
-**Consequences:** `model diff` takes the repositories that will take part and their teams, and lists projects, secrets, variables and settings with the rest. It also lists what a repository that's leaving loses, and counts an organization's fields and pins against GitHub's limits. `model apply` takes that list and checks each item before it writes. An organization's client ID is on the list as pending, because it isn't known until the app exists.
+**Consequences:** `model diff` takes the repositories that will take part and their teams, and lists projects, secrets, variables and settings with the rest. It also counts an organization's fields and pins against GitHub's limits, and names what would stop the build, such as a daily job that somebody turned off. `model apply` takes that list and checks each item before it writes. An organization's client ID is on the list as pending, because it isn't known until the app exists.
 
 **Evidence:** `apply_model` compares again before its first write, and `token_records` adds a change for each secret that the account already has. On NobleFactor-sandbox, on 2026-12-23, a comparison said that a build would replace the README of its `.github` repository.
 
@@ -115,7 +115,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:26:54Z'
 ```
 
 <a id="setup-004"></a>
@@ -182,7 +182,7 @@ Once the build ends, the app's private key or the user account's token is a GitH
 
 **Alternatives:** Requiring a vault shuts most people out. Sharing the key with every repository is what `star` does for our own accounts, and gives it to workflows that never need it. Offering a vault as an option in the script isn't needed, because `star github token make --vault` still makes that copy.
 
-**Consequences:** This changes [MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009) in part: `--vault` becomes optional. When a repository is added later, the build shares the organization's secrets and variables with it too. When one leaves, the build takes them away, and in a user account deletes the token there. A repository's own secret of the same name would win over the organization's, so the preview names one.
+**Consequences:** This changes [MODEL-009](6-the-asset-and-its-sync.decisions.md#model-009) in part: `--vault` becomes optional. When a repository is added later, the build shares the organization's secrets and variables with it too. A renewal starts only when every daily check and the sweep are on, because nothing else proves the new credential. A repository's own secret of the same name would win over the organization's, so the preview names one.
 
 **Evidence:** `github-token-make.star` stops when `--vault` is missing or `az` isn't signed in. `set_secret` in `tokens.star` shares an organization's secret with all repositories, and GitHub also takes a list of chosen ones ([Using secrets in GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)).
 
@@ -194,7 +194,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:26:54Z'
 ```
 
 <a id="setup-007"></a>
@@ -207,7 +207,7 @@ A target organization's app may write issues and projects. It may read metadata,
 
 **Alternatives:** One list for every app is simpler, but lets the key that tracks issues change other people's code for no use.
 
-**Consequences:** The app's template loses the two permissions, and so does the list that a target account's daily check holds. The template and that list gain the reading of variables, because the sweep looks up each repository's time ([SETUP-017](#setup-017)). NobleFactor's own app and daily check keep the two permissions, for its release workflows, in the profile that the extension has for our accounts.
+**Consequences:** The app's template loses the two permissions, and so does the list that a target account's daily check holds. The template and that list gain the reading of variables, because the sweep looks up each repository's number ([SETUP-017](#setup-017)). NobleFactor's own app and daily check keep the two permissions, for its release workflows, in the profile that the extension has for our accounts.
 
 **Evidence:** `access.star` lists what the commands and workflows need. `automation-app.json` and `credentials-check.json` each list two permissions more: `contents: write` and `pull_requests: write`. An app reads a repository's variables with the permission Variables ([Permissions required for GitHub Apps](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps)).
 
@@ -219,7 +219,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:26:54Z'
 ```
 
 <a id="setup-008"></a>
@@ -273,11 +273,12 @@ An account receives six issue forms, the Triage workflow, the daily check and th
 4. The scripts keep their license notices, and the license comes with them, in the same folder. The account's own license isn't touched.
 5. NobleFactor and David-Noble-at-work keep their files. The extension has a profile for them, and a test fills it in and compares it with the files our accounts run, so that the two can't drift apart.
 6. The short descriptions of a user account's four project copies call them copies of NobleFactor's templates, and stop saying so.
-7. A repository that shows the account's default forms gets copies of them and of their configuration, in the same pull request as ours, because forms of its own hide them. The copies don't follow later changes to the defaults.
+7. A repository that shows the account's default forms gets copies of them and of their configuration, in the same pull request as ours, because forms of its own hide them. The copies don't follow later changes to the defaults. GitHub wants every form in a repository to have a name of its own, so where one has the name of ours, ours gets `(issue tracking)` after it.
 8. The `star` commands that open issues read the form in the repository where the issue opens. For `.github`, which has none, they use the extension's copy.
-9. The folder in `.github` holds a list of its own files, so an update or a removal knows which ones are ours.
+9. Each repository holds a list of the files that the setup added there, copied forms among them, with the SHA-256 of each. So an update or a removal knows which ones are ours, and which somebody has changed.
+10. The build never replaces a file that isn't on that list. The preview names one that's in the place of ours, and the person moves it.
 
-**Evidence:** On 2026-12-23, comparing the organization reference with NobleFactor-sandbox listed `LICENSE`, `NOTICE`, `README.md` and `docs/plans/feature/27-workflow-deprecations.md` among the files to add or replace. `credentials-check.yml` and `triage-sweep.yml` take `organization` as the kind unless a caller says otherwise. GitHub's rule for default forms is in [Creating a default community health file](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file). `issue open`, `schedule open` and `scenario open` read the forms from the account's `.github` repository. The Linux archive of the `star` release that our own sweep installs is 110,098,152 bytes.
+**Evidence:** On 2026-12-23, comparing the organization reference with NobleFactor-sandbox listed `LICENSE`, `NOTICE`, `README.md` and `docs/plans/feature/27-workflow-deprecations.md` among the files to add or replace. `credentials-check.yml` and `triage-sweep.yml` take `organization` as the kind unless a caller says otherwise. GitHub's rule for default forms is in [Creating a default community health file](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file), and the one for a form's name in [Syntax for issue forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms#top-level-syntax). `issue open`, `schedule open` and `scenario open` read the forms from the account's `.github` repository. The Linux archive of the `star` release that our own sweep installs is 110,098,152 bytes.
 
 ```yaml
 id: SETUP-009
@@ -287,7 +288,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:26:54Z'
 ```
 
 <a id="setup-010"></a>
@@ -350,7 +351,7 @@ Every file of ours that the setup adds has a name that begins with `issue-tracki
 
 **Alternatives:** Using our own names costs nothing, and risks what the account already has. Letting each account choose its names means passing them through every workflow.
 
-**Consequences:** Almost nothing that the setup adds can collide with what's there, and what it added is easy to find. Taking it out still goes by exact names, because an account can have something of its own whose name begins the same way. Labels, issue types, fields and projects can't have such names, so the preview shows where one of those is replaced. NobleFactor and David-Noble-at-work keep their names, in their own profile. `star` and the daily check take every name from the profile.
+**Consequences:** Almost nothing that the setup adds can collide with what's there, and what it added is easy to find. Taking it out still goes by each repository's list of files and by exact names, because an account can have something of its own whose name begins the same way. Labels, issue types, fields and projects can't have such names, so the preview shows where one of those is replaced. NobleFactor and David-Noble-at-work keep their names, in their own profile. `star` and the daily check take every name from the profile.
 
 **Evidence:** `star` takes the names of the secrets from the Triage workflow's template, except in `client_id.star`, which names the app ID's secret itself. `credentials-check.sh` names both in two of its messages.
 
@@ -362,7 +363,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:26:54Z'
 ```
 
 <a id="setup-013"></a>
@@ -423,15 +424,22 @@ recorded_at: '2026-12-24T05:31:00Z'
 
 <a id="setup-015"></a>
 
-### 2.15. SETUP-015: Mark the repositories that take part with a topic
+### 2.15. SETUP-015: Mark the repositories that take part with a topic and a number
 
-A repository takes part when it carries the topic `issue-model`, in a target organization as in a user account. An organization's repository also needs exactly one team with the Maintain role, whose projects its issues go to. An archived repository takes no part, whatever its topic, because nothing in it can change.
+A repository takes part when it has the topic `issue-model` and a number in its variable `ISSUE_TRACKING_AFTER` ([SETUP-017](#setup-017)), in a target organization as in a user account. An organization's repository also needs exactly one team with the Maintain role, whose projects its issues go to. The script adds repositories, and never takes one out.
 
 **Context and reasons:** In our organization, every repository that a team maintains takes part. Somebody else's teams were there first. On GitHub Free, that rule would take in private repositories whose workflows can't sign in, and on any plan it would take in ones that the person didn't choose. Where two teams maintain a repository, `star` sends its issues to whichever comes first.
 
-**Alternatives:** Keeping the rule and refusing such an account shuts out many organizations for a reason that they can't see. A list of repositories in a file is one more thing to keep in step with the account.
+**Alternatives:** Keeping the rule and refusing such an account shuts out many organizations for a reason that they can't see. A list of repositories in a file is one more thing to keep in step with the account. The topic alone would take in a repository that has it for another purpose, and the number alone would have the sweep ask about every repository of the account, every day. Having the script take out a repository that isn't chosen again would remove things because of an answer, and can't work on an archived one.
 
-**Consequences:** The person's answer, the preview, the build and the daily sweep all use the same list. Somebody can leave out a repository that a team maintains. One that has the topic and isn't chosen leaves the system: the preview lists what it loses, and the build takes that away. A repository can't keep the topic and stay out, so somebody who uses the topic for something else sees that before they agree. The script stops at a repository that more than one team maintains, until one is left or the repository is. NobleFactor keeps its own rule, in the profile that the extension has for our accounts.
+**Consequences:**
+
+1. The person's answer, the preview, the build and the daily sweep all go by the same rule. Somebody can leave out a repository that a team maintains.
+2. The number is stored before the topic. A run that stops between the two leaves a repository that doesn't take part yet, and the next run asks about it again.
+3. A repository that takes part stays in until the person takes it out by the guide's steps. The first step deletes its number, and the sweep passes over it from then on, whatever is left to do.
+4. Nothing in an archived repository can change, so the build, the sweep and a renewal pass over it. Once it's unarchived, it takes part as before, and running the script brings it up to date.
+5. The script stops at a repository that more than one team maintains, until one is left or the repository is.
+6. NobleFactor keeps its own rule, in the profile that the extension has for our accounts.
 
 **Evidence:** `read_organization` in `model.star` takes every repository that a team maintains, `read_user` every one with the topic, and `_owner_of` in `participation.star` the first team it finds. None of them looks at whether a repository is archived. GitHub makes an archived one's issues and topics read-only ([Archiving repositories](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories)).
 
@@ -443,7 +451,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:26:54Z'
 ```
 
 <a id="setup-016"></a>
@@ -475,15 +483,20 @@ recorded_at: '2026-12-24T17:59:58Z'
 
 ### 2.17. SETUP-017: Leave existing issues alone unless the person brings them in
 
-The script says how many open issues the chosen repositories have, and asks whether to bring them in. If the person leaves them alone, the sweep passes over every issue opened before they agreed. Each repository has a time of its own, to the second.
+For each repository that joins, the script says how many open issues it has, and asks whether to bring them in. If the person leaves them alone, the sweep passes over every issue up to the last one that was there when the preview was made. It goes by the issue's number, and each repository has its own.
 
-**Context and reasons:** The daily sweep adds every open issue that breaks a rule to Triage, and comments on it. In an account in use that is nearly all of them, because none has our types and fields yet. Hundreds of comments on the first day is nothing that anybody would agree to unseen. One date for the whole account wouldn't prevent it: that would take in an issue opened earlier the same day, and every older issue of a repository added a month later.
+**Context and reasons:** The daily sweep adds every open issue that breaks a rule to Triage, and comments on it. In an account in use that is nearly all of them, because none has our types and fields yet. Hundreds of comments on the first day is nothing that anybody would agree to unseen. One date for the whole account wouldn't prevent it: that would take in an issue opened earlier the same day, and every older issue of a repository added a month later. A time for each repository would still be unclear about an issue opened in the same second. GitHub numbers a repository's issues in the order they're opened, so a number is never unclear.
 
 **Alternatives:** Always bringing them in surprises people. Never bringing them in leaves somebody who wants it with work to do by hand. A trial run of the sweep that writes nothing would prove less, and `star` can't make one until [devlore-cli#1170](https://github.com/NobleFactor/devlore-cli/issues/1170).
 
-**Consequences:** The time is in the repository's variable `ISSUE_TRACKING_SINCE`. The build stores it before it marks the repository, so no repository takes part without it. Once a repository is marked, later runs keep its time. The sweep asks GitHub for each repository's variable. Where there is none, it looks at every issue, so the person can change their mind by deleting the variable. The preview gives the number of issues that will get a Triage row and a comment.
+**Consequences:**
 
-**Evidence:** `github-triage-sweep.star` adds a project row and a comment for each issue with a fault. GitHub gives the time an issue was opened to the second.
+1. The number is in the repository's variable `ISSUE_TRACKING_AFTER`. It's 0 where the person brought the issues in, so the answer is always there to read, and later runs keep it.
+2. The preview shows the number, and how many issues will get a Triage row and a comment. An issue opened after the preview has a higher number, so it's new. So is one that's moved in from another repository, because it gets a new number there.
+3. The sweep asks GitHub for the number of each repository that has the topic. It passes over one without a number, and stops when GitHub gives no clear answer.
+4. The person can change their mind by setting the number to 0.
+
+**Evidence:** `github-triage-sweep.star` adds a project row and a comment for each issue with a fault. GitHub gives the time an issue was opened to the second. On 2026-12-24, the newest 100 issues and pull requests of `NobleFactor/noblefactor-engprod`, and of `cli/cli`, had their numbers in the order they were opened.
 
 ```yaml
 id: SETUP-017
@@ -493,7 +506,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:26:54Z'
 ```
 
 <a id="setup-018"></a>
@@ -525,15 +538,15 @@ recorded_at: '2026-12-24T17:59:58Z'
 
 ### 2.19. SETUP-019: Let the next activity report a daily job that stopped
 
-Every Triage run looks at when the sweep and its own repository's daily check last passed on schedule, and every daily check looks at the sweep. When that's more than two days ago, it raises an alert in its own repository. A job that somebody turned off by hand raises none, and the build turns it on again only when the person agrees to that in the preview.
+Every Triage run looks at when the sweep and its own repository's daily check last passed on schedule, and every daily check looks at the sweep. When that's more than two days ago, it raises an alert in its own repository. A job that somebody turned off by hand raises none, but the script stops until it's on again, before it changes anything.
 
 **Context and reasons:** GitHub turns off a public repository's scheduled workflows after 60 days without activity there. An account's `.github` repository can easily be quiet for that long, and nothing says that anybody is told. A sweep that stopped would then look like a sweep with nothing to do. And a repository whose own check stopped would get no more warnings about its credential, while the sweep went on elsewhere.
 
 **Alternatives:** A timer outside GitHub, on the person's machine, would notice sooner, and is one more thing to install and keep. A daily change to the repository, only to keep it active, fills its history with nothing.
 
-**Consequences:** While any repository that takes part is active, or private, its daily check reports a stopped sweep within days. A repository's own stopped check is reported by the next new issue there. Until then there was no issue for the sweep to miss, or for the credential to serve. Until a new job has run once, the two days count from when it was added. Running the setup script again turns on a job that GitHub turned off. Both looks take only the run's own token, because anybody who can read a repository can read its runs.
+**Consequences:** While any repository that takes part is active, or private, its daily check reports a stopped sweep within days. A repository's own stopped check is reported by the next new issue there. Until then there was no issue for the sweep to miss, or for the credential to serve. Until a new job has run once, the two days count from when it was added. Running the setup script again turns on a job that GitHub turned off. One that a person turned off is theirs to turn on, because the setup and a renewal are proved by running it. Both looks take only the run's own token. The Triage workflow gives that token `actions: read`, without which it can't see the runs of a private repository. When it can't read them, the alert says that, and not that the job stopped.
 
-**Evidence:** [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) gives the 60 days. `check_watched` in `credentials-check.sh` already looks at the age of another repository's last run. GitHub's API gives a workflow's state, with `disabled_inactivity` for one that GitHub turned off and `disabled_manually` for one that a person did.
+**Evidence:** [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) gives the 60 days. `check_watched` in `credentials-check.sh` already looks at the age of another repository's last run. GitHub's API gives a workflow's state, with `disabled_inactivity` for one that GitHub turned off and `disabled_manually` for one that a person did. A workflow that's off can't be started ([Disabling and enabling a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)). `triage.organization.yml` and `triage.user.yml` give their run's token `contents: read` and `issues: write` alone, and GitHub withholds what a workflow doesn't list ([Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions)).
 
 ```yaml
 id: SETUP-019
@@ -543,5 +556,5 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T17:59:58Z'
+recorded_at: '2026-12-24T18:26:54Z'
 ```
