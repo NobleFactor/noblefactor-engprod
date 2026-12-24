@@ -289,7 +289,7 @@ An account receives six issue forms, the Triage workflow, the daily check and th
 9. Each repository holds a list of the files that the setup added there, copied forms among them, with the SHA-256 of each. So an update or a removal knows which ones are ours, and which somebody has changed.
 10. The build never replaces a file that isn't on that list. The preview names one that's in the place of ours, and the person moves it.
 11. A repository's own workflows are turned on by its variable `ISSUE_TRACKING_TRIAGE_PROJECT`. The build sets it to `off` before it adds the files, over any value that's there, and to the Triage project's link when everything is ready. While it's `off`, the Triage workflow does nothing, and the daily check and the sweep raise no alert. A workflow reads its own repository's variables without any permission, and they win over the organization's.
-12. The Triage workflow can also be run by hand for one issue. The build does that for each issue after the last one that was there at the preview, so its scenario, Area and Severity are handled as for any other. Adding an issue to a project that has it already changes nothing, so a run that goes on can do it again.
+12. The Triage workflow can also be run by hand for one issue. The build does that for each issue after the last one that was there at the preview, so its scenario, Area and Severity are handled as for any other. It leaves out an issue that's on one of the projects already, because the workflow has placed it, and somebody may have moved it since. So a run that goes on does only what's left.
 
 **Evidence:** On 2026-12-23, comparing the organization reference with NobleFactor-sandbox listed `LICENSE`, `NOTICE`, `README.md` and `docs/plans/feature/27-workflow-deprecations.md` among the files to add or replace. `credentials-check.yml` and `triage-sweep.yml` take `organization` as the kind unless a caller says otherwise. GitHub's rule for default forms is in [Creating a default community health file](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file), and the one for a form's name in [Syntax for issue forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms#top-level-syntax). `issue open`, `schedule open` and `scenario open` read the forms from the account's `.github` repository. The Linux archive of the `star` release that our own sweep installs is 110,098,152 bytes.
 
@@ -301,7 +301,7 @@ proposed_by: Claude Code
 approved_by: null
 recorded_by: Claude Code
 decided_at: null
-recorded_at: '2026-12-24T19:16:20Z'
+recorded_at: '2026-12-24T19:22:25Z'
 ```
 
 <a id="setup-010"></a>
