@@ -2,7 +2,7 @@
 title: "Work assets"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Work assets
@@ -91,7 +91,7 @@ Designs belong under `docs/architecture/` in their owning repository. Leave othe
 
 ### 3.2. Plans
 
-A plan starts with what exists and explains how to reach the design. Record changes, approach, phases, transition decisions, migration steps, completion checks and results. Link the design rather than repeat its system description.
+A plan covers one or more pull requests that close one or more issues of a schedule. It starts with what exists and explains how to reach the design. Record changes, approach, phases, transition decisions, migration steps, completion checks and results. Link the design rather than repeat its system description.
 
 The Owner approves every pull request, and that approval is the record: a plan records no approvals and keeps no log of reviews or audits. Approval applies only to the named scope.
 
@@ -103,7 +103,7 @@ The Owner approves every pull request, and that approval is the record: a plan r
 
 Plans use `docs/plans/<type>/<issue>-<name>.md`, matching the branch that began the work. Additional issue plans name those issues. A shared plan has stable `## Issue NNN` headings: number only, without a title or `#` prefix. Preserve incoming links and completed historical plans unless an explicit migration authorizes changes.
 
-Every issue ends with `## Plan and design documents` and a two-column Kind and Document table. For work requiring an implementation plan, include a plan row, using “Not yet opened” until that plan exists. For a Task on a design schedule, the plan row states “Not required: design deliverables” and the table links the design, architecture decisions, and roadmap. Include all required plans and applicable designs. State design impact in the issue and any applicable implementation plan, including when the work needs no separate design. Under the designer hat, a Developer records the design scope in the design issue without creating a plan for it.
+Every issue ends with `## Plan and design documents` and a two-column Kind and Document table. A Schedule issue links its roadmap there, and has no plan row. For work requiring an implementation plan, include a plan row, using “Not yet opened” until that plan exists. For a Task on a design schedule, the plan row states “Not required: design deliverables” and the table links the design, architecture decisions, and roadmap. Include all required plans and applicable designs. State design impact in the issue and any applicable implementation plan, including when the work needs no separate design. Under the designer hat, a Developer records the design scope in the design issue without creating a plan for it.
 
 Open issues link committed files on the default branch and stable issue anchors. Issues closed by a merged PR link documents at its merge commit. If the file is absent there, is in another repository, or closure had no such PR, retain a default-branch link and the linking command's explanation. Before merge, provide the committed review revision too.
 

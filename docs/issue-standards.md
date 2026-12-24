@@ -2,7 +2,7 @@
 title: "Issue standards"
 type: Process
 status: Approved
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 <a id="issue-standards"></a>
@@ -194,7 +194,7 @@ Only two sweep checks apply while findings remain in a Scenario: prohibited Epic
 
 ## 5. Schedules
 
-A Schedule states a deliverable as before → after and its exit criteria. The issue describes what the Owner will have after the work; ordered Steps describe how it is delivered. Use [Schedule commitment](engineering/work-organization.md#schedule-commitment) and [Changing scheduled work](engineering/work-organization.md#changing-scheduled-work) for execution, dependencies, discoveries and approved amendments.
+A Schedule links its roadmap, and states its deliverables as before → after and its exit criteria. The issue describes what the Owner has after the work, and the ordered Steps describe how to deliver it. Use [Schedule commitment](engineering/work-organization.md#schedule-commitment) and [Changing scheduled work](engineering/work-organization.md#changing-scheduled-work) for execution, dependencies, discoveries and approved amendments.
 
 The Schedule issue has Schedule Type (schedule label in the user account), no parent, Area matching its deliverables, an accountable owner and its matching Schedule option. Its own row has no Step. Its body links the filtered project view; project rows are the authoritative Step list.
 
@@ -211,6 +211,8 @@ Read a Schedule with `schedule get` in Step order and a Scenario with `scenario 
 ## 6. Completion evidence and validation
 
 Every issue except a Scenario states observable evidence in an Evidence of completion section. A Schedule's exit criteria are that evidence. Link applicable plans/designs through the required documents table; forms and the [work-asset standard](engineering/work-assets.md#plans-and-designs) define the body/document relationship. A Scenario supplies its reusable walk instead.
+
+**Tick every box, and only for a result that you've verified.** A tick says that the work matches what the criterion promises, and that somebody checked the result. The evidence comment on the issue shows how. Tick each box before the issue closes. When a merge closes the issue, tick the boxes that the merge itself completes right after it, and reopen the issue when one doesn't hold. While a box is empty, the issue stays open, unless the Owner changes what it promises.
 
 A well-classified issue has one Type, a valid parent when required and the attributes/placement appropriate to that Type. Triage and Scenario discovery admit incomplete classification so a person can decide what the issue represents; those exceptions do not make a missing field valid for scheduled execution.
 

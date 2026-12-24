@@ -2,7 +2,7 @@
 title: "Engineering process"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Engineering process
@@ -54,6 +54,8 @@ Before implementation, the Owner must understand the design and implementation t
 A plan covers one or more issues in a schedule and targets one or more pull requests. Before proposing a worktree or revising a plan, use `get-schedule-status` to examine the whole schedule. Identify which issues each pull request will deliver, which agents can work in parallel, and which work must happen in sequence.
 
 For implementation, follow this order: issue → issue-bound branch and worktree → committed plan → Owner review → explicit direction to implement.
+
+No work may depart from this process until the Owner has granted an exception and the agent has recorded it on the issue, with its reason and its date.
 
 Under the designer hat, a Developer begins from an Owner-approved problem and scope on a [design schedule](work-organization.md#design-schedules), then produces the [design, architecture decisions, and roadmap](work-assets.md#role-deliverables) for review. Don't require an implementation plan for writing those assets. Owner review of the design and roadmap precedes planning their implementation. Git, publication, and acceptance still require their applicable authority.
 

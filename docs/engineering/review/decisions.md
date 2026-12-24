@@ -1294,3 +1294,66 @@ recorded_by: Claude Code
 decided_at: '2026-12-23'
 recorded_at: '2026-12-23T23:42:51Z'
 ```
+
+<a id="decision-73"></a>
+
+## 73. Grant an exception to the process before the work it covers
+
+No work may depart from the engineering process until the Owner has granted an exception and the agent has recorded it on the issue, with its reason and its date. [Prepare and review](../process.md#prepare-and-review) holds the rule.
+
+The Owner had been granting exceptions, to the order that puts a plan first and to the rule that work is on a schedule. No page said so, and a later reader saw broken rules. The Owner ruled that an exception always comes before the action it covers. Four issues from before this decision, #712, #718, #741 and #742, had theirs afterward, on 2026-12-23. The Owner named no alternative.
+
+Evidence: the Owner ruled on 2026-12-24, on row 10 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-10).
+
+```yaml
+id: '73'
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T23:17:27Z'
+```
+
+<a id="decision-74"></a>
+
+## 74. Give a schedule a roadmap, deliverables, and exit criteria, and no plan of its own
+
+A schedule needs a roadmap, deliverables, and exit criteria. A plan covers one or more pull requests that close one or more of the schedule's issues, so a schedule has no plan of its own. All of these change while the schedule is under way, and they agree when it ends. [Schedule commitment](../work-organization.md#schedule-commitment) holds the rule, and the [Schedule template](../../templates/schedule.md) follows it.
+
+Before this decision, the template had a row for a schedule's plan, and no page said whether a schedule needs one. Nothing asked for a roadmap. That day, 7 of the 17 open schedules had a roadmap, 10 stated a deliverable, and 9 had exit criteria. The proposal was only to drop the plan's row. The Owner ruled on what a schedule does need instead.
+
+Evidence: the Owner ruled on 2026-12-24, on row 11 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-11).
+
+```yaml
+id: '74'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T23:26:20Z'
+```
+
+<a id="decision-75"></a>
+
+## 75. Tick every box of an issue, each for a verified result
+
+Whoever closes an issue ticks every box under its evidence of completion. A tick says that the work matches what the criterion promises, and that somebody checked the result. While a box is empty, the issue stays open, unless the Owner changes what it promises. [Completion evidence and validation](../../issue-standards.md#evidence-of-completion) holds the rule. The [closure procedure](../procedures/pull-request.md#issue-closure) and the skill that confirms closure follow it.
+
+Before this decision, no page said whether to tick the boxes, so an empty one meant nothing. That day, 143 completed issues in three repositories had at least one. The proposal was only to tick a box along with posting its evidence. The Owner ruled that every box counts, because a tick shows that somebody did what the issue promises, and verified it.
+
+Evidence: the Owner ruled on 2026-12-24, on row 12 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-12).
+
+```yaml
+id: '75'
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T23:34:34Z'
+```

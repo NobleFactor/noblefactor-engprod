@@ -2,7 +2,7 @@
 title: "Schedule template"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Schedule template
@@ -31,7 +31,9 @@ After: [what the Owner will have when the committed work is complete].
 
 ### 2.1 Exit criteria
 
-[Observable criteria and required milestones, expressed as checkboxes in the form's Exit criteria section.]
+[Observable criteria and required milestones, expressed as checkboxes in the form's Exit criteria section. Every schedule has this one as well:]
+
+- [ ] The roadmap, the deliverables, the exit criteria, the plans, and what the schedule delivered agree.
 
 <a id="evidence-of-completion"></a>
 
@@ -77,9 +79,9 @@ The project owns ordered Tasks/Bugs, contiguous Step numbers, Status, Worktree a
 
 ## 7. Plan and design documents
 
-[Under the issue's literal `## Plan and design documents` heading, include the required Kind and Document table. For implementation work, add its plan row with “Not yet opened” until available. A design schedule records “Not required: design deliverables” and links its design, architecture decisions, and roadmap.]
+[Under the issue's literal `## Plan and design documents` heading, include the required Kind and Document table. Link the roadmap and each design that applies. Add no plan row, because a plan belongs to the issues that it covers. A design schedule links its design, architecture decisions, and roadmap as it delivers them.]
 
 | Kind | Document |
 | --- | --- |
-| Schedule plan | Not yet opened for implementation work; not required for design deliverables |
+| Roadmap | [The roadmap on its committed default branch, and the part that this schedule carries out] |
 | Design | [Each applicable design on its committed default branch] |
