@@ -233,19 +233,19 @@ recorded_at: '2026-12-24T00:05:47Z'
 
 ## 10. Check commands in the real accounts, and a build on an empty account in two test accounts
 
-Once the automated tests pass, a `star github` command is checked on the real GitHub in the accounts that use it: NobleFactor for an organization, and David-Noble-at-work for a user account. A check that writes makes issues of its own, and closes them. `apply --prune` is never run there as a test, because a restore can't bring back the values it deletes.
+Once the automated tests pass, a `star github` command gets its check on the real GitHub, in the accounts that use it: NobleFactor for an organization, and David-Noble-at-work for a user account. A check that writes makes issues of its own, and closes them. `apply --prune` is never run there as a test, because a restore can't bring back the values it deletes.
 
-Two GitHub test accounts, the organization NobleFactor-sandbox and the user account David-Noble-at-work-sandbox, prove one thing: that the system can be built on an empty account of each kind. They hold no other work. Our documents call them GitHub test accounts, so that nobody takes them for the agentic workstation's sandboxes.
+Two GitHub test accounts, the organization NobleFactor-sandbox and the user account David-Noble-at-work-sandbox, prove one thing: that the system builds on an empty account of each kind. They hold no other work. The documents call them GitHub test accounts, so that nobody takes them for the agentic workstation's sandboxes.
 
 Scope: every `star github` command, and the setup of an account.
 
-**Reason:** The two accounts were made to prove every command, and setting up their credentials took the same work by hand each time. On 2026-11-21 the Owner stopped using them ([#613's plan, § 12](../../plans/feature/613-token-alerts.md#approval-and-departures)), and commands have been checked in the real accounts since. One proof takes an empty account, which neither real account is: that other people can set the system up on accounts of their own ([#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748)).
+**Reason:** The two accounts existed to prove every command, and setting up their credentials took the same work by hand each time. On 2026-11-21 the Owner stopped using them ([#613's plan, § 12](../../plans/feature/613-token-alerts.md#approval-and-departures)), and commands have had their checks in the real accounts since. One proof takes an empty account, which neither real account is: that other people can set the system up on accounts of their own ([#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748)).
 
 **Alternatives:** Deleting both accounts, as the ruling of 2026-11-21 had it, would leave that proof nowhere to run. Checking every command in them was the decision this one replaces.
 
 **Consequence:** A check that writes leaves closed issues in a real account. The test accounts' credentials are still made by hand, as anyone setting up an account has to make them.
 
-Evidence: row 8 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-8). The Owner ruled on 2026-12-23 that the setup is tested with them, on the two GitHub test accounts that already exist.
+Evidence: row 8 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-8). The Owner ruled on 2026-12-23 that the setup gets its test with them present, on the two GitHub test accounts that already exist.
 
 ```yaml
 id: MODEL-010

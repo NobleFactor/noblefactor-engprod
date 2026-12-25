@@ -53,7 +53,7 @@ _RESOLUTION = "Resolution"
 _RESOLUTION_FAMILY = "resolution"
 
 # The sections a schedule's exit criteria are the boxes of, at level 2 or 3: Exit criteria, or, when the Schedule issue
-# has none, Evidence of completion, since a schedule's exit criteria are its evidence of completion (section 3).
+# has none, Evidence of completion (section 8, § 5).
 _CRITERIA = ["Exit criteria", "Evidence of completion"]
 _LEVELS = [2, 3]
 

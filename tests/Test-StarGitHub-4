@@ -4,9 +4,9 @@
 # Copyright (c) 2026 Noble Factor. All rights reserved.
 
 # Test-StarGitHub-4 - Tests the com.noblefactor.ops.GitHub star extension against a stand-in gh, part 4 of 6, cases 107
-# to 146: open and close of star github schedule and star github scenario (#509, #512), as
+# to 146 and 290: open and close of star github schedule and star github scenario (#509, #512), as
 # docs/plans/doc/507-scenario-commands.md's test plan lists them; star github issue close, reopen and open (#590, #587,
-# #338), and create and reopen of schedule and scenario (#595); and issue move into Triage or the Backlog (#597)
+# #338, #572), and create and reopen of schedule and scenario (#595); and issue move into Triage or the Backlog (#597)
 
 [[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
     printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
@@ -25,7 +25,7 @@ form_accounts
 schedule_flags=(--area Engineering --deliverable "The schedule commands, built." --exit-criteria "Each command proved."
     --evidence "A comment with each proof.")
 scenario_flags=(--wants "To start." --walk $'1. Install it.\n2. Run it.' --features "Task #509")
-declare -r documents='"| Document | Link |\n| --- | --- |\n| Plan | Not yet opened |\n"'
+declare -r documents='"| Kind | Document |\n| --- | --- |\n| Plan | Not yet opened |\n"'
 declare -r schedule_body='def schedule_body($project; $link; $name): "## Deliverable\n\nThe schedule commands, built.\n\n## Exit criteria\n\n" +
     "Each command proved.\n- [ ] It all agrees.\n\n## Evidence of completion\n\nA comment with each proof.\n\n" +
     "## Plan and design documents\n\n" + '"${documents}"' +
@@ -576,9 +576,12 @@ for clone in personal:test-user/personal nowhere:NobleFactor/nowhere; do
     git -C "${run_directory}/clone-${clone%%:*}" remote add origin "https://github.com/${clone#*:}.git"
 done
 mkdir -p -- "${run_directory}/no-clone"
-printf '### What happens\n\nIt breaks.\n\n### Evidence of completion\n\nA case.\n\n%s' "${documents_table}" >"${run_directory}/bug.md"
-printf '### Deliverable\n\nA feature.\n\n### Evidence of completion\n\nA demo.\n\n%s' "${documents_table}" >"${run_directory}/feature.md"
-printf '### Goal\n\nAn epic.\n\n### Evidence of completion\n\nA demo.\n\n%s' "${documents_table}" >"${run_directory}/epic.md"
+printf '### Problem\n\nIt breaks.\n\n### Evidence of completion\n\nA case.\n\n%s' "${documents_table}" \
+    >"${run_directory}/bug.md"
+printf '### What it delivers\n\nA feature.\n\n### Evidence of completion\n\nA demo.\n\n%s' "${documents_table}" \
+    >"${run_directory}/feature.md"
+printf '### What it owns\n\nAn epic.\n\n### Evidence of completion\n\nA demo.\n\n%s' "${documents_table}" \
+    >"${run_directory}/epic.md"
 printf '### Problem\n\nIt is missing.\n\n%s' "${documents_table}" >"${run_directory}/no-evidence.md"
 printf '### Problem\n\nIt is missing.\n\n### Evidence of completion\n\nA case.\n\n### Plan and design documents\n\nNone yet.\n' \
     >"${run_directory}/no-table.md"
@@ -722,6 +725,25 @@ run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent Nobl
     --body-file "${run_directory}/task.md" --dry-run
 expect "140 (#338): and star's --dry-run, until devlore-cli#1170" error "${no_writes}" "1170" text
 check "140 (#315): --set's split carries the #315 TODO" todo_beside github-issue-open.star --set '(value or "").split(",")'
+
+# 290 (#572). The Task form leaves two of its sections optional, Solution, if known, and Outstanding questions. A task
+# opens with both answered, with both empty, as GitHub writes an unanswered one, and with neither.
+for how in answered empty absent; do
+    case "${how}" in
+        answered) optional=$'### Solution, if known\n\nAdd it.\n\n### Outstanding questions\n\nWhere does it go?\n\n' ;;
+        empty) optional=$'### Solution, if known\n\n_No response_\n\n### Outstanding questions\n\n_No response_\n\n' ;;
+        *) optional="" ;;
+    esac
+    printf '### Problem\n\nIt is missing.\n\n%s### Evidence of completion\n\nA case.\n\n%s' \
+        "${optional}" "${documents_table}" >"${run_directory}/optional.md"
+    world "${open_world}"
+    run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent NobleFactor/alpha#60 --area Product \
+        --title "T" --body-file "${run_directory}/optional.md"
+    expect "290 (#572): a task opens with its form's optional sections ${how}" ok \
+        'map([.action, .type]) == [["opened", "Task"]]'
+    check "290 (#572): and its body is the one given, every byte" same_text "$(<"${run_directory}/optional.md")" \
+        "$(jq --raw-output .issues.I_alpha_62.body "${run_directory}/remotes/world.json")"
+done
 
 # 141 (#595). schedule create is schedule open by another name: the same issue, option and row.
 world

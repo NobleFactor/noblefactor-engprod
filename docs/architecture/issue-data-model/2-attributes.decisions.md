@@ -175,7 +175,7 @@ recorded_at: "2026-12-25T01:06:23Z"
 
 ## 8. Make a Priority and an evidence section optional on epics and features
 
-An epic or a feature on a Backlog needs no Priority, and its body needs no Evidence of completion section. A task or a bug still needs both. This narrows [ATTRIBUTE-006](#attribute-006), which asked for a Priority on everything on a Backlog.
+An epic or a feature on a Backlog needs no Priority, and its body needs no Evidence of completion section. A task or a bug still needs both. This narrows [ATTRIBUTE-006](#attribute-006), which asked for a Priority on everything on a Backlog. It also narrows the ruling of 2026-11-04 that every issue except a Scenario states its evidence, which [COLLECTION-006](3-collections.decisions.md#collection-006) repeats.
 
 **Reason:** An epic or a feature groups work, and nobody works on it directly. The Backlog's priority view shows tasks and bugs alone, so a Priority on the others orders nothing. An epic or a feature is ready to close once all its children have closed ([ISSUE-004](10-the-issue-commands.decisions.md#issue-004)), and the same [completion gates](1-hierarchy.md#4-completion) apply to each. So a section that says when this one is complete adds little.
 
