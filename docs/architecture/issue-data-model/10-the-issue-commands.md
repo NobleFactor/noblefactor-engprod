@@ -108,7 +108,7 @@ Joining a Schedule appends or inserts steps and adds specified same-account bloc
 
 Give exactly one of an evidence file or a Resolution. Resolution requires a reason; evidence mode forbids a separate reason and requires a nonblank file. Refuse collection issues and an invalid Scenario identity before writing.
 
-Refuse a Feature or an Epic that has an open issue under it, and name each one. An issue that the same run closes before it counts as closed ([ISSUE-016](10-the-issue-commands.decisions.md#issue-016)).
+Refuse a Feature or an Epic that has an open issue directly under it, and name each one. An issue that the same run closes before it counts as closed ([ISSUE-016](10-the-issue-commands.decisions.md#issue-016)).
 
 Read the issue and relevant histories before writing, then preserve this order:
 

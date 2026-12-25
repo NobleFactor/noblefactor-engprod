@@ -541,7 +541,7 @@ recorded_at: "2026-12-25T00:27:29Z"
 
 **Context and criteria:** `close` closed a feature or an epic whatever was open under it, and said nothing. The open issues then had a closed parent, and no place in the plan.
 
-**Decision:** `close` refuses a feature or an epic that has an open issue under it, and names each one, before it writes anything. An issue that the same run closes first doesn't count.
+**Decision:** `close` refuses a feature or an epic that has an open issue directly under it, and names each one, before it writes anything. An issue that the same run closes first doesn't count.
 
 **Reasons:** A feature isn't done before the work under it. Naming the open issues says what's left to do.
 

@@ -238,8 +238,7 @@ def _record(account, project, issue, action, status, found, home):
     }
 
 def _sweep(account, models, dry_run):
-    """One account's sweep: its open issues read and checked, each with a fault added to its team's Triage project, and
-    each closed issue there taken off.
+    """One account's sweep: each open issue with a fault goes on its team's Triage project, and closed ones come off it.
 
     The records, by project and then by repository and number: each issue added, or under --dry-run to be added; each
     closed one taken off, or to be; each already in Triage with a fault; and each other row of the Triage project, with
