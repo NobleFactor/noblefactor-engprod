@@ -3,7 +3,7 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Agentic developer workstation
@@ -287,7 +287,7 @@ The handbook supplies approved common/role reading sets, and the [shared agent a
 The [shared layout](agentic-developer-workstation.decisions.md#workstation-006) gives Antigravity (`agy`), Claude Code, Codex, and OpenCode one source for rules and skills. The source is noblefactor-engprod's `Home/common/.config/agents` in the base layer. Each host reads the paths below. The folder holds two things:
 
 - `AGENTS.md`, the shared rules. It names the engineering handbook's common commandments and role pages, so the rules lead every host to the handbook.
-- `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `confirm-issue-closure`, `get-schedule-assignment`, `get-schedule-status`, `open-design-schedule`, `open-implementation-schedule`, `request-review`, `show-review-findings`, `submit-owner-script`, and `write-engineering-document`. The assignment and status skills moved here from Claude Code's folder unchanged, so when `NFEP_AGENT_SCHEDULE` is unset, `get-schedule-assignment` still looks for the schedule in Claude Code's session record, and on another host it answers `none`. Reshaping both for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560).
+- `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `confirm-issue-closure`, `get-schedule-status`, `open-design-schedule`, `open-implementation-schedule`, `request-review`, `show-review-findings`, `submit-owner-script`, and `write-engineering-document`. The status skill moved here from Claude Code's folder unchanged, and reshaping it for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560). `get-schedule-assignment` retired on 2026-12-24, and [a rule in the common commandments](../engineering/agents/commandments.md#2-assignment-and-reading) took its place ([HANDBOOK-077](../engineering/review/decisions.md#handbook-077)).
 
 The hosts discover the following paths on the workstation.
 

@@ -1549,3 +1549,26 @@ recorded_by: Claude Code
 decided_at: '2026-12-24'
 recorded_at: '2026-12-25T00:14:01Z'
 ```
+
+<a id="handbook-077"></a>
+
+## 77. Take a session's schedule from its name, and link the schedule's own view
+
+A session's schedule is the issue key that starts the session's name, such as NobleFactor/noblefactor-engprod#752. It never comes from a branch, a folder or the conversation. A schedule's link opens the By schedule view of its project, filtered to that schedule. `star github schedule get` and `star github schedule list` give it. [Assignment and reading](../agents/commandments.md#2-assignment-and-reading) holds the rule.
+
+The rule takes the place of the `get-schedule-assignment` skill. That skill read an environment variable first and Claude Code's own record of the session second, so on another host it could answer that there was no schedule. Its link was the Schedule issue's, which describes the schedule and doesn't show its steps.
+
+The alternative was to reshape the skill for all four hosts. A rule that every session reads at its start does the same with less.
+
+Evidence: the Owner ruled on 2026-12-24 that a schedule's link is its filtered view, and directed that this rule replace the skill. [#746](https://github.com/NobleFactor/noblefactor-engprod/issues/746) records the exception that lets the change go out in its branch.
+
+```yaml
+id: 'HANDBOOK-077'
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-24'
+recorded_at: '2026-12-25T01:11:54Z'
+```

@@ -26,7 +26,7 @@ The certificate says that every rule was compared and nothing is known to disagr
 
 ## Issue 746
 
-An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 78, which came up on the way.
+An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 79, which came up on the way.
 
 ## 2. How the work goes
 
@@ -177,7 +177,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Evidence:** `STD:149`; `model diff` on 2026-12-23, and again that day against the model that NobleFactor/.github#32 saved: the filter, `schedule:"engineering handbook"`, is the one difference.
 - **Ruling:** The Owner ruled on 2026-12-24 that the filter goes. A link to a schedule opens its filtered view, and nothing needs saving for that.
 - **Done:** The view has no filter, and `model diff` finds no difference from the saved model. The rule, the design and the code stay as they are.
-- **Left:** [#434](https://github.com/NobleFactor/noblefactor-engprod/issues/434), on the handbook's schedule. A session asked for its schedule's link still answers with the issue's.
+- **Then:** A session asked for its schedule's link still answered with the issue's. The Owner directed on 2026-12-24 that this branch fix it, as an exception that #746 records. `get-schedule-assignment` retired. A rule in the common commandments took its place, and `star github schedule get` and `list` give the link ([HANDBOOK-077](../../engineering/review/decisions.md#handbook-077)). [#434](https://github.com/NobleFactor/noblefactor-engprod/issues/434) asked the same of Start-Claude. The Owner declined it, because Start-Claude retires ([row 79](#6-corrections-to-the-records)).
 
 <a id="row-18"></a>
 
@@ -187,8 +187,9 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **What it causes:** Triage: engprod still holds 94 closed issues, so nobody can see what waits for a decision.
 - **Recommended:** Both: the daily sweep removes those rows.
 - **Evidence:** `STD:147,244`; `C/github-triage-sweep.star:266-270`; live count.
-- **Ruling:** Not yet given.
-- **Done:** Nothing yet.
+- **Ruling:** The Owner ruled on 2026-12-24 that the daily sweep takes closed issues off Triage. An open issue stays there until somebody moves it, even after somebody fixes its fault.
+- **Done:** `triage sweep` takes each closed issue off its Triage project and reports it, and the daily workflow shows how many. The standard and the design say so ([ATTRIBUTE-007](../../architecture/issue-data-model/2-attributes.decisions.md#attribute-007)). This settles row 42 too.
+- **Left:** The first daily sweep after the merge clears the closed issues that are there. On 2026-12-24 there were 97 in `Triage: engprod` and 5 in `Triage: devlore`.
 
 <a id="row-19"></a>
 
@@ -250,7 +251,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 39 | The sweep skips two rules on its own list: a parent one level up, and links that stay in their account. | Seven links cross accounts, and nothing reports them †. | `STD:229-230`, against `C/github-triage-sweep.star:68-135`. |
 | 40 | Nothing stops product work under an engineering parent. | Three open issues are like that: devlore-cli#674 and #1225, and devlore-registry#93. | `STD:84`; live Areas. |
 | 41 | The sweep says that an untyped issue should have Severity N/A, before anyone knows its type. | Triage gives a bug the wrong Severity. | `STD:113`, against `C/github-triage-sweep.star:99-104`. |
-| 42 | The sweep adds its own failure alert to Triage, then closes the alert and leaves the row. | Every recovery leaves a closed issue in Triage. | `.github/workflows/triage-sweep.yml:96-100`: the alert has no type, Area or evidence. |
+| 42 | **Settled by [row 18](#row-18).** The sweep adds its own failure alert to Triage, then closes the alert and leaves the row. | Every recovery leaves a closed issue in Triage. | `.github/workflows/triage-sweep.yml:96-100`: the alert has no type, Area or evidence. |
 | 43 | A schedule's amendment leaves out a new step's dependencies. | The record doesn't show why a step waits. | `M/3-collections.md:116`, against `X/templates/amendment.md.template`. |
 | 44 | Every project should open on a view named Default. The Triage and Backlog projects open on others. | People miss the rows those views hide. | `M/10-the-issue-commands.decisions.md:388`; live views of the templates and all six team projects. |
 | 45 | `blocked_by` means the open blockers in `schedule get`, and all of them in `schedule report`. | A finished dependency looks as if it still blocks. | `M/8-the-schedule-commands.md:38`; `C/steps.star:293-297`, against `C/records.star:243`. |
@@ -296,3 +297,4 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 72 | Eight open findings lack the line that says which walk found them, and five have no beat. | They have no place in the walk. | devlore-cli#468, #469, #471, #473, #758, #802, #844 and #1033. † for the beats. |
 | 73 | David-Noble-at-work's saved model dates from 19 November, and a restore would refuse it. | That account has no backup it can be restored from. | Its `model.yaml` has no token record. NobleFactor's is fixed by [its backup pull request](https://github.com/NobleFactor/.github/pull/32). |
 | 75 | Thirteen closed issue-tracking issues have empty boxes. | Nobody can tell whether anybody checked what they promise. | #338, #360, #361, #362, #376, #377, #378, #379, #408, #425, #427, #436 and #441: verify each criterion and tick it, or reopen the issue. |
+| 79 | The Owner is retiring Start-Claude, and no issue removes it. | Its programs, their tests and its design outlive the decision. | The Owner's decision of 2026-12-24. The programs for macOS and Linux and for Windows, with their manual page, completions, helpers and tests; parts of `docs/architecture/agent-schedule/`; and `M/8-the-schedule-commands.md` § 7. |

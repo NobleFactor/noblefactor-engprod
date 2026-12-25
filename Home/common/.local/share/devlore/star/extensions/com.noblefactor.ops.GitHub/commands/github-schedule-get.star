@@ -9,7 +9,7 @@
 # model, § Reading: list, get and report. collections.star reads a schedule as it reads a scenario; each record is a
 # row's step, its issue's key, type, title and state, its Status, Worktree and Iteration, and the keys of the issues
 # that block it: its open blockers alone, since a closed issue blocks nothing, as GitHub's is:blocked counts only open
-# ones.
+# ones. The Schedule issue's own row has the schedule's link too: its project's By schedule view, filtered to it.
 
 load("commands/access.star", "check_access")
 load("commands/collections.star", "get_collection")

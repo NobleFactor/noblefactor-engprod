@@ -809,35 +809,43 @@ declare -r unordered='
 
 # 101 (plan 9). schedule get returns s1's Schedule issue's own row first, with no step, then its steps in step order
 # whatever the project's order, then #44, which has no step; each record its step, the issue's key, type, title and
-# state, and the row's Status, Worktree, Iteration and open blockers, null or [] where the row has none. A closed issue
-# blocks nothing: #22's link to #21, closed, is left out, and its link to #24, open, is kept.
+# state, the row's Status, Worktree, Iteration and open blockers, null or [] where the row has none, and the schedule's
+# link, on its own row alone. A closed issue blocks nothing: #22's link to #21, closed, is left out, and its link to
+# #24, open, is kept.
 world "${unordered}"
 run_star "${data}" github schedule get NobleFactor/alpha#20
 expect "101 (plan 9): #22's closed blocker, #21, is left out, and its open one, #24, is kept" ok \
     '[.[] | select(.issue == "NobleFactor/alpha#22") | .blocked_by] == [["NobleFactor/alpha#24"]]'
 expect "101 (plan 9): schedule get returns #20's own row, then steps 1 to 4, then the row with no step" ok "${no_writes}"' and . == [
     {step: null, issue: "NobleFactor/alpha#20", type: "Schedule", title: "Schedule: s1", state: "open", status: "Open",
-        worktree: null, iteration: null, blocked_by: []},
+        worktree: null, iteration: null, blocked_by: [],
+        link: "https://github.com/orgs/NobleFactor/projects/26/views/2?filterQuery=schedule%3A%22s1%22"},
     {step: 1, issue: "NobleFactor/alpha#21", type: "Task", title: "the first step", state: "closed", status: "Closed",
-        worktree: null, iteration: null, blocked_by: []},
+        worktree: null, iteration: null, blocked_by: [], link: null},
     {step: 2, issue: "NobleFactor/alpha#22", type: "Task", title: "the second step", state: "open", status: "Open",
-        worktree: "https://github.com/NobleFactor/alpha/tree/task/22-second", iteration: "Iteration 3", blocked_by: ["NobleFactor/alpha#24"]},
+        worktree: "https://github.com/NobleFactor/alpha/tree/task/22-second", iteration: "Iteration 3",
+        blocked_by: ["NobleFactor/alpha#24"], link: null},
     {step: 3, issue: "NobleFactor/alpha#23", type: "Bug", title: "the third step", state: "closed", status: "Closed",
-        worktree: null, iteration: null, blocked_by: []},
+        worktree: null, iteration: null, blocked_by: [], link: null},
     {step: 4, issue: "NobleFactor/alpha#24", type: "Task", title: "the fourth step", state: "open", status: "Open",
-        worktree: null, iteration: null, blocked_by: []},
+        worktree: null, iteration: null, blocked_by: [], link: null},
     {step: null, issue: "NobleFactor/alpha#44", type: "Task", title: "a row with no step", state: "open", status: "Open",
-        worktree: null, iteration: null, blocked_by: []}]'
+        worktree: null, iteration: null, blocked_by: [], link: null}]'
 
 # 102 (plan 9). scenario get returns walk's Scenario issue's own row first, with no Beat, then its rows in Beat order
 # whatever the project's order, then #46, which has no Beat; each record its Beat, the issue's key, type, title and
-# state, and the row's Status.
+# state, the row's Status, and the scenario's link, on its own row alone.
 run_star "${data}" github scenario get NobleFactor/alpha#40
 expect "102 (plan 9): scenario get returns #40's own row, then beats 1 and 3, then the row with no Beat" ok "${no_writes}"' and . == [
-    {beat: null, issue: "NobleFactor/alpha#40", type: "Scenario", title: "Scenario: walk", state: "open", status: "Open"},
-    {beat: 1, issue: "NobleFactor/alpha#27", type: "Task", title: "a task found walking", state: "open", status: "Open"},
-    {beat: 3, issue: "NobleFactor/alpha#45", type: "Task", title: "found at beat 3", state: "open", status: "In progress"},
-    {beat: null, issue: "NobleFactor/alpha#46", type: "Task", title: "found at no beat", state: "open", status: "Open"}]'
+    {beat: null, issue: "NobleFactor/alpha#40", type: "Scenario", title: "Scenario: walk", state: "open",
+        status: "Open",
+        link: "https://github.com/orgs/NobleFactor/projects/27/views/2?filterQuery=scenario%3A%22walk%22"},
+    {beat: 1, issue: "NobleFactor/alpha#27", type: "Task", title: "a task found walking", state: "open", status: "Open",
+        link: null},
+    {beat: 3, issue: "NobleFactor/alpha#45", type: "Task", title: "found at beat 3", state: "open",
+        status: "In progress", link: null},
+    {beat: null, issue: "NobleFactor/alpha#46", type: "Task", title: "found at no beat", state: "open", status: "Open",
+        link: null}]'
 
 # 103 (plan 9). In a user account, whose types are labels: get of u1 and of the user walk, which holds
 # test-user/personal#12 at beat 2.
@@ -846,17 +854,21 @@ world '.projects.PVT_c_user.items += [{id: "IT_personal_12", content: "I_persona
 run_star "${data}" github schedule get test-user/personal#10
 expect "103 (plan 9): schedule get of a user account's schedule" ok "${no_writes}"' and . == [
     {step: null, issue: "test-user/personal#10", type: "Schedule", title: "Schedule: u1", state: "open", status: "Open",
-        worktree: null, iteration: null, blocked_by: []},
+        worktree: null, iteration: null, blocked_by: [],
+        link: "https://github.com/users/test-user/projects/7/views/2?filterQuery=schedule%3A%22u1%22"},
     {step: 1, issue: "test-user/personal#11", type: "Task", title: "u1 first", state: "open", status: "Open",
-        worktree: null, iteration: null, blocked_by: []}]'
+        worktree: null, iteration: null, blocked_by: [], link: null}]'
 run_star "${data}" github scenario get test-user/personal#20
 expect "103 (plan 9): scenario get of a user account's scenario" ok "${no_writes}"' and . == [
-    {beat: null, issue: "test-user/personal#20", type: "Scenario", title: "Scenario: user walk", state: "open", status: "Open"},
-    {beat: 2, issue: "test-user/personal#12", type: "Task", title: "a personal task", state: "open", status: "Open"}]'
+    {beat: null, issue: "test-user/personal#20", type: "Scenario", title: "Scenario: user walk", state: "open",
+        status: "Open",
+        link: "https://github.com/users/test-user/projects/8/views/2?filterQuery=scenario%3A%22user+walk%22"},
+    {beat: 2, issue: "test-user/personal#12", type: "Task", title: "a personal task", state: "open", status: "Open",
+        link: null}]'
 
-# 104 (plan 9). list returns one record for each option of each team's Schedule or Scenario project, in the model's
-# team order, by slug, devlore's then engprod's, the owners team having none: the option, its issue's key, title,
-# state and assignees, the project, and the counts of its open and closed rows, its own row not counted. A closed
+# 104 (plan 9). list returns one record for each option of each team's Schedule or Scenario project, in the model's team
+# order, by slug, devlore's then engprod's, the owners team having none: the option, its issue's key, title, state and
+# assignees, the project, its link, and the counts of its open and closed rows, its own row not counted. A closed
 # schedule is listed; a template titled Schedule, and a closed project with a team's title, found before the open one,
 # are not read. Here #20 has two assignees, s2's Schedule issue, #30, is closed, and #43, other's only item, is closed.
 world '.issues.I_alpha_20.assignees = ["stand-in", "member"] | .issues.I_alpha_30.state = "CLOSED" | .issues.I_alpha_43.state = "CLOSED"
@@ -867,17 +879,22 @@ world '.issues.I_alpha_20.assignees = ["stand-in", "member"] | .issues.I_alpha_3
 run_star "${data}" github schedule list NobleFactor
 expect "104 (plan 9): schedule list returns NobleFactor's schedules, team by team" ok "${no_writes}"' and . == [
     {schedule: "d1", issue: "NobleFactor/beta#50", title: "Schedule: d1", state: "open", assignee: null,
-        project: "Schedule: devlore", open_steps: 2, closed_steps: 0},
+        project: "Schedule: devlore", open_steps: 2, closed_steps: 0,
+        link: "https://github.com/orgs/NobleFactor/projects/29/views/2?filterQuery=schedule%3A%22d1%22"},
     {schedule: "s1", issue: "NobleFactor/alpha#20", title: "Schedule: s1", state: "open", assignee: "stand-in, member",
-        project: "Schedule: engprod", open_steps: 2, closed_steps: 2},
+        project: "Schedule: engprod", open_steps: 2, closed_steps: 2,
+        link: "https://github.com/orgs/NobleFactor/projects/26/views/2?filterQuery=schedule%3A%22s1%22"},
     {schedule: "s2", issue: "NobleFactor/alpha#30", title: "Schedule: s2", state: "closed", assignee: null,
-        project: "Schedule: engprod", open_steps: 3, closed_steps: 0}]'
+        project: "Schedule: engprod", open_steps: 3, closed_steps: 0,
+        link: "https://github.com/orgs/NobleFactor/projects/26/views/2?filterQuery=schedule%3A%22s2%22"}]'
 run_star "${data}" github scenario list NobleFactor
 expect "104 (plan 9): scenario list returns NobleFactor's scenarios, team by team" ok "${no_writes}"' and . == [
     {scenario: "other", issue: "NobleFactor/beta#54", title: "Scenario: other", state: "open", assignee: null,
-        project: "Scenario: devlore", open_rows: 0, closed_rows: 1},
+        project: "Scenario: devlore", open_rows: 0, closed_rows: 1,
+        link: "https://github.com/orgs/NobleFactor/projects/30/views/2?filterQuery=scenario%3A%22other%22"},
     {scenario: "walk", issue: "NobleFactor/alpha#40", title: "Scenario: walk", state: "open", assignee: null,
-        project: "Scenario: engprod", open_rows: 1, closed_rows: 0}]'
+        project: "Scenario: engprod", open_rows: 1, closed_rows: 0,
+        link: "https://github.com/orgs/NobleFactor/projects/27/views/2?filterQuery=scenario%3A%22walk%22"}]'
 
 # 105 (plan 9). --team narrows an organization's list to one team's project; a team the account doesn't have, and a
 # team with no such project, are refused. A user account lists its one project of each kind, and refuses --team.
@@ -893,11 +910,13 @@ expect "105 (plan 9): and a team with no such project" error "${no_writes}" "Nob
 run_star "${data}" github schedule list test-user
 expect "105 (plan 9): schedule list of a user account reads Schedule: test-user" ok "${no_writes}"' and . == [
     {schedule: "u1", issue: "test-user/personal#10", title: "Schedule: u1", state: "open", assignee: null,
-        project: "Schedule: test-user", open_steps: 1, closed_steps: 0}]'
+        project: "Schedule: test-user", open_steps: 1, closed_steps: 0,
+        link: "https://github.com/users/test-user/projects/7/views/2?filterQuery=schedule%3A%22u1%22"}]'
 run_star "${data}" github scenario list test-user
 expect "105 (plan 9): scenario list of a user account reads Scenario: test-user" ok "${no_writes}"' and . == [
     {scenario: "user walk", issue: "test-user/personal#20", title: "Scenario: user walk", state: "open", assignee: null,
-        project: "Scenario: test-user", open_rows: 0, closed_rows: 0}]'
+        project: "Scenario: test-user", open_rows: 0, closed_rows: 0,
+        link: "https://github.com/users/test-user/projects/8/views/2?filterQuery=scenario%3A%22user+walk%22"}]'
 run_star "${data}" github schedule list test-user --team test-user
 expect "105 (plan 9): --team in a user account is refused" error "${no_writes}" "test-user is a user account, which has no teams" text
 

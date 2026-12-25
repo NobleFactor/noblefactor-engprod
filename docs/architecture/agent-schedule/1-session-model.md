@@ -1,7 +1,7 @@
 ---
 title: "Claude session lifecycle"
 status: draft
-updated: 2026-11-20
+updated: 2026-12-24
 ---
 
 <a id="1-session-model--every-conversation-in-claudes-background-a-tmux-session-of-its-own-for-each-start"></a>
@@ -71,7 +71,7 @@ Claude owns trust validation. The launcher does not read Claude's private trust 
 
 A stopped-session wake receives no launch flags, including `--name`: those flags can create a copy. Restore its name through `/rename` as the wake's first prompt. New conversations receive launch arguments and Remote Control unless `--no-remote-control` is selected. A successful detached launch exits with 0; native start failures exit with 69 and open no view.
 
-Pass `NFEP_AGENT_SCHEDULE` and `NFEP_AGENT_SCHEDULE_URL` through the native launch settings' `env` block, and also to the companion shell. Do not depend on the background service inheriting the launcher's process environment. The assignment skill reads the key from `NFEP_AGENT_SCHEDULE`, using the native session name only when it is unset. It uses `NFEP_AGENT_SCHEDULE_URL` when present and otherwise derives the URL from the key.
+Pass `NFEP_AGENT_SCHEDULE` and `NFEP_AGENT_SCHEDULE_URL` through the native launch settings' `env` block, and also to the companion shell. Don't depend on the background service inheriting the launcher's process environment. A session doesn't need them to say which schedule it's on, because [its name starts with the key](../../engineering/agents/commandments.md#2-assignment-and-reading).
 
 ## 4. Names and viewer input
 

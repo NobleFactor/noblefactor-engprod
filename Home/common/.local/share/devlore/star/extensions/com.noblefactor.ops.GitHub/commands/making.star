@@ -18,8 +18,8 @@
 # The Triage workflow leaves a Schedule or Scenario issue out of Triage (#573), so new makes the issue's only row.
 
 load("commands/markdown.star", "body_lines", "numbered")
-load("commands/model.star", "escape", "extension_dir", "read_text")
-load("commands/participation.star", "project_url", "read_file")
+load("commands/model.star", "extension_dir", "read_text")
+load("commands/participation.star", "read_file")
 load("commands/scheme.star", "USER_ATTRIBUTES", "canonical_repo", "model_of", "models_for", "team_of", "type_named")
 load(
     "commands/steps.star",
@@ -39,6 +39,7 @@ load(
     "refuse_unwritable",
     "set_issue_field",
     "set_option",
+    "view_link",
     "viewer",
 )
 
@@ -163,14 +164,6 @@ def _attributes(model, kind, area, priority, refused):
         fields.extend([{"name": field, "field": f[0]["id"], "option": o["id"], "value": o["name"]} for o in options if o["name"] == name])
     return {"type": kind, "labels": [], "fields": fields}
 
-def _link(model, project, kind, name):
-    """The project's view 2, filtered to the option, as each Schedule and Scenario issue links it.
-
-    The query's spaces are written +, and the rest percent-encoded, as #346's is: schedule%3A%22issue+tracking%2C+...
-    """
-    base = project_url("user" if model["user"] else "organization", model["account"], project["number"])
-    return base + "/views/2?filterQuery=" + kind.lower() + "%3A%22" + "+".join([escape(w) for w in name.split(" ")]) + "%22"
-
 def _body(kind, sections, project, link, name):
     """The issue's body, rendered from the kind's template with the form's sections and the line linking view 2."""
     content = read_text(extension_dir() + "/templates/" + _KINDS[kind]["template"])
@@ -253,7 +246,7 @@ def make_collection(kind, repository, name, given):
 
     login = viewer()
     assignee = (given.get("assignee") or "").strip() or login
-    link = _link(model, project, kind, name)
+    link = view_link(model, project, kind, name)
     actions = {"issue": "found", "option": "found", "row": "found"}
 
     # The issue, read back: its title, type, assignee, labels and body.

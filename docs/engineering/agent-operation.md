@@ -148,14 +148,14 @@ Read the repository's contribution terms and follow [PR disclosure](procedures/p
 
 | Question or operation                                             | Supported entry point                                                                                      |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Schedule status and next work                                     | `star github schedule get`                                                                                 |
+| Schedule status, next work, and the schedule's link               | `star github schedule get`                                                                                 |
 | Scenario findings                                                 | `star github scenario get`                                                                                 |
 | Collection discovery                                              | The relevant `list` command                                                                                |
 | Epics, Features, Bugs, and searches across issues or repositories | `star github schedule report`                                                                              |
 | Classification faults                                             | `star github triage sweep` (can add Triage rows and post comments, so requires GitHub write authorization) |
 | One issue's full body                                             | Read it after the appropriate collection or report command identifies it                                   |
 
-Resolve your assigned Schedule from approved assignment metadata, not branch names or remembered chat.
+Your assigned Schedule is the key that starts your session's name, as [assignment and reading](agents/commandments.md#2-assignment-and-reading) says.
 
 Before recommending a locally built tool, identify the installed build, compare it with the fetched target (under required permission), confirm it works, and state what is actually installed. Never overwrite another session's dirty or unmerged build. If approved syntax is ahead of the installed release, state the gap and interim behavior clearly. A dry run does not prove a live write works.
 

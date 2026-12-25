@@ -31,6 +31,10 @@ Use the [organization workspace](../work-assets.md#workspace-locations) to place
 
 Establish your assignment and record what you read, as the [context contract](context.md) sets out. Use the [assignment template](../../templates/agent-context.md) to record scope, identity, resources and grants. Report missing information before starting work that depends on it.
 
+Your schedule is the key that starts your session's name, such as `NobleFactor/noblefactor-engprod#752`. Never take it from a branch, a folder or the conversation. A name with no key means that you're on no schedule. If you don't know your session's name, ask the Owner.
+
+When the Owner asks for your schedule's link, give the one that `star github schedule get` shows for the schedule itself. It opens the project's By schedule view, filtered to your schedule.
+
 Read linked handbook details and applicable skills as needed, alongside mandatory repository and host instructions. Restore assignment and reread these entry points after compaction. [Live-entrypoint overrides](../index.md#temporary-live-entrypoint-overrides) remain applicable.
 
 End each review comment you post with the [review-comment origin block](../agent-operation.md#review-comments).

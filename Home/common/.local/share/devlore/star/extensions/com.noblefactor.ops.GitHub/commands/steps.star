@@ -21,7 +21,8 @@
 # (ending.star, #512).
 
 load("commands/markdown.star", "body_lines", "line_end", "numbered", "sections")
-load("commands/model.star", "extension_dir", "read_text", "rest", "write_options")
+load("commands/model.star", "escape", "extension_dir", "read_text", "rest", "write_options")
+load("commands/participation.star", "project_url")
 load("commands/records.star", "json_lines", "kind_of_project", "quote", "sh")
 load("commands/scheme.star", "canonical_repo", "owners_of", "team_of", "type_of")
 
@@ -246,6 +247,15 @@ def project_named(model, title):
         if p.get("title") == title and not p.get("closed"):
             return project_of(p["id"])
     return None
+
+def view_link(model, project, kind, name):
+    """A schedule's or a scenario's link: its project's view 2, By schedule or By scenario, filtered to its option.
+
+    The query's spaces are written +, and the rest percent-encoded, as #346's is: schedule%3A%22issue+tracking%2C+...
+    """
+    base = project_url("user" if model["user"] else "organization", model["account"], project["number"])
+    words = "+".join([escape(w) for w in name.split(" ")])
+    return base + "/views/2?filterQuery=" + kind.lower() + "%3A%22" + words + "%22"
 
 def project_of(project_id):
     """A project's ID, title, and fields by name, a single-select field with its options, each with its color.

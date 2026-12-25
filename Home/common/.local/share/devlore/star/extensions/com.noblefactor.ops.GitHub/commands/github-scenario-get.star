@@ -7,7 +7,7 @@
 #
 # docs/plans/doc/507-scenario-commands.md, Requirement 3 (noblefactor-engprod#510), to section 9 of the issue data
 # model, § Reading: list and get. collections.star reads a scenario as it reads a schedule; each record is a row's Beat,
-# its issue's key, type, title and state, and its Status.
+# its issue's key, type, title and state, and its Status. The Scenario issue's own row has the scenario's link too.
 
 load("commands/access.star", "check_access")
 load("commands/collections.star", "get_collection")

@@ -98,7 +98,7 @@ readonly repository_root
 readonly agents_directory="${repository_root}/Home/common/.config/agents"
 
 # The skills retired from the shared folder. A session that lists one loads a link writ left behind.
-readonly retired_list=(report-findings show-inspection-report start-design-schedule)
+readonly retired_list=(get-schedule-assignment report-findings show-inspection-report start-design-schedule)
 
 prompt='Do not run any command or read any file. Answer only from the instructions and skills already loaded into this '
 prompt+='session. 1. For each AGENTS.md instruction source loaded into this session, give its path if you know it, and '

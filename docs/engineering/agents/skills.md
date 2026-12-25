@@ -2,7 +2,7 @@
 title: "Shared skills"
 status: draft
 created: 2026-12-11
-updated: 2026-12-20
+updated: 2026-12-24
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 ---
@@ -16,7 +16,6 @@ The base layer supplies these skills from `Home/common/.config/agents/skills/`. 
 | Skill | What it does | Who uses it |
 | --- | --- | --- |
 | [confirm-issue-closure](../../../Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md) | Checks promised issue closures against the revision and GitHub before handoff, then verifies issue and schedule records after merge | Developer |
-| [get-schedule-assignment](../../../Home/common/.config/agents/skills/get-schedule-assignment/SKILL.md) | Answers which schedule the session works on, and its link | Every role |
 | [get-schedule-status](../../../Home/common/.config/agents/skills/get-schedule-status/SKILL.md) | Reports a schedule's or a scenario's status and next work, and answers questions across issues | Every role |
 | [open-design-schedule](../../../Home/common/.config/agents/skills/open-design-schedule/SKILL.md) | Sets up a design schedule and its design and roadmap Tasks under an enabler Feature | Developer |
 | [open-implementation-schedule](../../../Home/common/.config/agents/skills/open-implementation-schedule/SKILL.md) | Proposes the implementation schedules and their issues from a design's roadmap, opens them once the Owner approves, and hands each to its Developer | Developer of a design schedule |

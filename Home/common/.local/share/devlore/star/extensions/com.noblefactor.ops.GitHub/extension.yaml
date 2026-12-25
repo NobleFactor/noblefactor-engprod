@@ -35,7 +35,7 @@ commands:
         help: "Only the issues GitHub's issue search finds, in its syntax, run once per repository; an error past 1,000 in one"
 
   - name: github.schedule.list
-    help: "List an account's schedules, or one team's, each with its Schedule issue and its open and closed steps"
+    help: "List an account's schedules, or one team's, each with its link, its Schedule issue and its open and closed steps"
     implementation: commands/github-schedule-list.star
     args:
       - name: account
@@ -47,7 +47,7 @@ commands:
         help: "The team whose Schedule project alone is read, by its slug; refused in a user account, which has no teams"
 
   - name: github.schedule.get
-    help: "List a schedule's rows, its Schedule issue first, then its steps in order, with each one's state and blockers"
+    help: "List a schedule's rows, its Schedule issue first, with the schedule's link, then its steps in order, with each one's state and blockers"
     implementation: commands/github-schedule-get.star
     args:
       - name: schedule
@@ -141,7 +141,7 @@ commands:
         help: "Why the schedule is reopened, written in the comment on its Schedule issue; required"
 
   - name: github.scenario.list
-    help: "List an account's scenarios, or one team's, each with its Scenario issue and its open and closed items"
+    help: "List an account's scenarios, or one team's, each with its link, its Scenario issue and its open and closed items"
     implementation: commands/github-scenario-list.star
     args:
       - name: account
@@ -153,7 +153,7 @@ commands:
         help: "The team whose Scenario project alone is read, by its slug; refused in a user account, which has no teams"
 
   - name: github.scenario.get
-    help: "List a scenario's rows, its Scenario issue first, then its items in Beat order, with each one's state"
+    help: "List a scenario's rows, its Scenario issue first, with the scenario's link, then its items in Beat order, with each one's state"
     implementation: commands/github-scenario-get.star
     args:
       - name: scenario
@@ -442,7 +442,7 @@ commands:
         help: "Write nothing: return the records the command would, so that every issue's section can be checked against its plans"
 
   - name: github.triage.sweep
-    help: "Add each open issue that breaks a classification rule to its team's Triage project, commenting which rules"
+    help: "Add each open issue that breaks a classification rule to its team's Triage project, commenting which rules, and take closed issues off it"
     implementation: commands/github-triage-sweep.star
     args:
       - name: accounts

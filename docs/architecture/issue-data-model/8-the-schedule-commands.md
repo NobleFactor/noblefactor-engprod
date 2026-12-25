@@ -19,7 +19,7 @@ updated: 2026-12-24
 | Command | Result or effect |
 | --- | --- |
 | `report [<repository>...] [--search <query>]` | Flat issue records for broader hierarchy or repository questions |
-| `list <account> [--team <team>]` | One record per Schedule option, with identity, project, owner and open/closed step counts |
+| `list <account> [--team <team>]` | One record per Schedule option, with identity, project, owner, open/closed step counts and link |
 | `get <schedule>` | Its own row first, then work in Step order |
 | `open <repository> <name> ...`, also `create` | Schedule issue, option and own row |
 | `close <schedule>` | Close a completed Schedule and post its evidence |
@@ -35,7 +35,9 @@ Validate prerequisites before writes and read writes back. Remote failures can s
 
 List reads an account's Schedule projects, optionally restricted to one team. A user account has no team selector, so `--team` is refused there.
 
-Get returns Step, issue key, Type, title, issue state, row Status, Worktree, Iteration and blocked-by keys. Its own row has no Step. Work rows without a Step come last and constitute a classification fault.
+Get returns Step, issue key, Type, title, issue state, row Status, Worktree, Iteration and blocked-by keys. Its own row has no Step, and it alone has the Schedule's link. Work rows without a Step come last and constitute a classification fault.
+
+A Schedule's link opens the By schedule view of its project, filtered to that Schedule, as the Steps line of its issue does ([HANDBOOK-077](../../engineering/review/decisions.md#handbook-077)).
 
 Report includes each issue's project membership, Schedule and Step. Use it for questions spanning Features, Epics or repositories; use get for one Schedule.
 
