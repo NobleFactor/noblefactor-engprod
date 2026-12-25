@@ -2,7 +2,7 @@
 title: "Work assets"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 # Work assets
@@ -22,7 +22,7 @@ Each asset answers a distinct engineering question.
 | Architecture decisions | Significant architectural choices documented as architecture decision records (ADRs), with context, alternatives, reasons, status, and consequences |
 | Decision record | A significant policy or process choice, its reasons, alternatives, consequences, and attribution |
 | Roadmap | Useful delivery increments, dependencies, and outcomes that the implementation schedules carry out |
-| Plan | How to reach that system from what exists: approach, changes, phases, transitions and verification |
+| Plan | How to reach that system from what exists: approach, changes, commits, transitions and verification |
 | Schedule | The committed before → after outcome, ordered issues, dependencies, work locations, progress and approved amendments |
 | Issue | A defined problem, scope and intended result, with parent, applicable schedule and document links |
 | Approval | Who approved which proposal/revision, when, and within what limits |
@@ -91,7 +91,9 @@ Designs belong under `docs/architecture/` in their owning repository. Leave othe
 
 ### 3.2. Plans
 
-A plan starts with what exists and explains how to reach the design. Record changes, approach, phases, transition decisions, migration steps, completion checks and results. Link the design rather than repeat its system description.
+A plan starts with what exists and explains how to reach the design. Record changes, approach, commits, transition decisions, migration steps, completion checks and results. Link the design rather than repeat its system description.
+
+A plan can divide a pull request's work into commits, in the order they're made. They're the commits on that pull request's branch, and a squash merge turns them into one. Records stay in step by pull request, not by commit, as [section 4](#lifecycle-and-freshness) says.
 
 The Owner approves every pull request, and that approval is the record: a plan records no approvals and keeps no log of reviews or audits. Approval applies only to the named scope.
 
@@ -117,7 +119,7 @@ After pushing the first plan, run `star github plan link`. Inspect action, reaso
 
 The [documentation standard](../standards/documentation.md#document-families-and-metadata) defines statuses. [Completion and progression](process.md#completion-and-progression) defines plan completion, issue closure and post-merge records.
 
-Update affected documents with the commit that changes their facts, including phase boxes, design/status records, removed APIs/paths and user documentation. Mark historical records clearly. Templates show required structure; boxes alone do not establish completion.
+A change and its records move together, and the pull request is the boundary. Before a pull request merges, its issues, schedule, plan, designs, decision and status records, and user documentation agree with the implementation and with one another, with no gaps between them. That includes the plan's boxes and every mention of an API or a path that the change removes. Mark historical records clearly. Templates show required structure; boxes alone don't establish completion.
 
 <a id="clone-retirement"></a>
 

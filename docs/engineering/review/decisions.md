@@ -2,7 +2,7 @@
 title: "Decisions established in review"
 status: draft
 created: 2026-10-28
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Decisions established in review
@@ -1358,4 +1358,31 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-24'
 recorded_at: '2026-12-25T05:40:54Z'
+```
+
+<a id="decision-78"></a>
+
+## 78. Divide a plan into commits, and keep records in step by pull request
+
+A plan that divides a pull request's work divides it into commits. The word "phase" no longer names a part of a plan. The pull request is the boundary for keeping records in step: before it merges, its issues, schedule, plan, designs, decision and status records, and user documentation agree with the implementation and with one another.
+
+Work assets holds both rules, under [plans](../work-assets.md#plans) and under [lifecycle and freshness](../work-assets.md#lifecycle-and-freshness). The [plan template](../../templates/plan.md#commits), the [process](../process.md#implement-the-approved-work), the [worktree procedure](../procedures/worktrees.md), the [documentation standard](../../standards/documentation.md#links-changes-and-history), the [coding standards](../../standards/coding/index.md#shared-expectations) and two skills follow them.
+
+**Reasons:** The word "phase" had no definition on any page. An agent used it as a boundary of its own, beside the issues, schedules, steps, plans, designs and pull requests that the process already has. A commit exists or it doesn't, so the word needs no explanation. The handbook also told agents to update documents in the commit that changes their facts, which set a narrower boundary than the pull request.
+
+**Alternatives:** Defining "phase" in the handbook would keep a second word for a commit. DevLore already uses the word for the state of a run, in its [design of a run](https://github.com/NobleFactor/devlore-cli/blob/develop/docs/architecture/2.2-phase-execution.md).
+
+**Consequences:** A squash merge turns a plan's commits into one, so the target branch doesn't show them. Documents can disagree with a branch's commits until the pull request is ready to merge. Completed plans keep their wording.
+
+Evidence: on 2026-12-25 the Owner ruled that the pull request is the boundary, and directed the change from phases to commits in the handbook and its templates. A search that day found the word on four handbook pages, in the plan template and in two skills. It found the narrower boundary on four pages, in the plan template and in one skill. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change.
+
+```yaml
+id: '78'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-25T22:24:00Z'
+recorded_at: '2026-12-25T22:25:14Z'
 ```
