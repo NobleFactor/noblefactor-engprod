@@ -170,3 +170,28 @@ recorded_by: Claude Code
 decided_at: "2026-12-24"
 recorded_at: "2026-12-25T01:06:23Z"
 ```
+
+<a id="attribute-008"></a>
+
+## 8. Make a Priority and an evidence section optional on epics and features
+
+An epic or a feature on a Backlog needs no Priority, and its body needs no Evidence of completion section. A task or a bug still needs both. This narrows [ATTRIBUTE-006](#attribute-006), which asked for a Priority on everything on a Backlog.
+
+**Reason:** An epic or a feature groups work, and nobody works on it directly. The Backlog's priority view shows tasks and bugs alone, so a Priority on the others orders nothing. An epic or a feature is ready to close once all its children have closed ([ISSUE-004](10-the-issue-commands.decisions.md#issue-004)), and the same [completion gates](1-hierarchy.md#4-completion) apply to each. So a section that says when this one is complete adds little.
+
+**Alternatives:** Writing both for every epic and feature takes 186 Priorities and 139 sections that nothing uses. Taking them off every project, as [#591](https://github.com/NobleFactor/noblefactor-engprod/issues/591) asked, hides what the team plans, and the daily sweep would bring them back.
+
+**Consequence:** Once triage has classified an epic or a feature, it goes to the Backlog. It still closes with evidence of its own ([ISSUE-010](10-the-issue-commands.decisions.md#issue-010)). When one has a section with boxes, somebody ticks each box before it closes.
+
+**Evidence:** The Owner ruled on 2026-12-24, on row 19 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-19). That day, 192 of NobleFactor's 199 open epics and features were only in Triage. Of the 192, 186 had no Priority and 139 had no such section.
+
+```yaml
+id: "ATTRIBUTE-008"
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-24"
+recorded_at: "2026-12-25T01:34:32Z"
+```

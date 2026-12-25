@@ -26,7 +26,7 @@ The certificate says that every rule was compared and nothing is known to disagr
 
 ## Issue 746
 
-An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 79, which came up on the way.
+An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 80, which came up on the way.
 
 ## 2. How the work goes
 
@@ -199,8 +199,9 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **What it causes:** The Backlog doesn't show what is planned, and following #591 would bring the same rows back a day later.
 - **Recommended:** Records: move the 46 that have nothing left to fix to the Backlog, the others as triage classifies them, and correct #591.
 - **Evidence:** `STD:145,163`; `C/github-triage-sweep.star:81-82`; live count. † for the 46.
-- **Ruling:** Not yet given.
-- **Done:** Nothing yet.
+- **Ruling:** The Owner ruled on 2026-12-24 that a Priority and an Evidence of completion section are optional on epics and features, and that each goes to the Backlog. Of the 192 in NobleFactor, 186 had no Priority and 139 had no such section.
+- **Done:** The sweep no longer asks an epic or a feature for the section, and the standard and the design say so ([ATTRIBUTE-008](../../architecture/issue-data-model/2-attributes.decisions.md#attribute-008)). The four blank Areas and eleven blank Severities have values. The 55 with a section are on their Backlogs, two of them in David-Noble-at-work's account. [#591](https://github.com/NobleFactor/noblefactor-engprod/issues/591) says what the design says.
+- **Left:** The other 143 move after the merge, because until then the daily sweep runs the old rule and would send each back. Then the Triage rows of seven Schedule issues go, which completes #591. The Epic and Feature forms still require the section (row 80).
 
 <a id="row-20"></a>
 
@@ -256,7 +257,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 44 | Every project should open on a view named Default. The Triage and Backlog projects open on others. | People miss the rows those views hide. | `M/10-the-issue-commands.decisions.md:388`; live views of the templates and all six team projects. |
 | 45 | `blocked_by` means the open blockers in `schedule get`, and all of them in `schedule report`. | A finished dependency looks as if it still blocks. | `M/8-the-schedule-commands.md:38`; `C/steps.star:293-297`, against `C/records.star:243`. |
 | 74 | Nothing checks that every box of an issue is ticked when it closes, or that a feature which a merge closes has no open issue under it. `issue close` closes it anyway, and `git deliver-pr finish` says nothing of an issue that a merge closed with an empty one. | A promise that nobody checked looks kept. | `STD` § 6, against `C/github-issue-close.star` and `cmd/git-deliver-pr`. `schedule close` refuses already. |
-| 76 | Nothing checks that an issue on a Backlog has a Priority. `issue move --backlog` takes one without it, and the daily sweep doesn't report it. | The Backlog holds work that nobody has put in order. | `M/2-attributes.md` § 1.2, against `C/github-issue-move.star` and `C/github-triage-sweep.star`. |
+| 76 | Nothing checks that a task or a bug on a Backlog has a Priority. `issue move --backlog` takes one without it, and the daily sweep doesn't report it. | The Backlog holds work that nobody has put in order. | `M/2-attributes.md` § 1.2, against `C/github-issue-move.star` and `C/github-triage-sweep.star`. |
 | 78 | Nothing checks a decision record's ID: its form, whether another record has it, its anchor, or its line in the index. | The next page can bring a scheme of its own. | `docs/standards/documentation.md` § 4.1, against `.github/scripts/Test-Frontmatter.sh`. |
 
 ## 5. The code is right: the documents and forms change
@@ -278,6 +279,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 58 | Both `.github` READMEs name a command that doesn't exist, `model pull`, and say that `star` reads the saved model. | Someone edits the file and expects something to change. | `README.md:9` in NobleFactor/.github, and line 13 in David-Noble-at-work's. |
 | 59 | Old names remain: an error message says `schedule new`, and comments, a skill, the extension's description and the models that new accounts start from have others. | You look for a command that isn't there. | `C/making.star:90`; `X/extension.yaml:5`; `X/reference/organization.yaml:111-112,241-243`; `X/reference/user.yaml:64-67,86-90`. |
 | 60 | The standard says that the sweep's dry run reads nothing. The command refuses one. | The reader tries a preview that doesn't exist. | `STD:244`; `C/github-triage-sweep.star:284`; devlore-cli#1170. |
+| 80 | The Epic and Feature forms require an Evidence of completion section, which is optional on both. | Someone who files one must write a section that the standard doesn't ask for. | `epic.yml` and `feature.yml` in each `.github` repository, against ATTRIBUTE-008. |
 
 ## 6. Corrections to the records
 

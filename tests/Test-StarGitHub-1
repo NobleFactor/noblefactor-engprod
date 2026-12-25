@@ -143,6 +143,11 @@ expect "4: each rule catches its fault" ok "${entry} ${faulted}"'
     and faulted("test-user/personal#2"; "two-labels")'
 expect "4: a clean issue passes every rule" ok "${entry}"'
     absent("NobleFactor/alpha#4") and absent("NobleFactor/alpha#11")'
+expect "4 (#746): an epic or a feature needs no Evidence of completion section, in either kind of account" ok \
+    "${entry} ${faulted}"'
+    . as $all | faulted("NobleFactor/alpha#7"; "two-homes") and (faulted("NobleFactor/alpha#7"; "no-evidence") | not)
+    and all("NobleFactor/alpha#1", "test-user/personal#1"; . as $k | $all
+        | faulted($k; "no-home") and (faulted($k; "no-evidence") | not))'
 expect "4: an issue on no project and not in Triage breaks no-home, whatever its type, and goes to its team's Triage (#738)" ok \
     "${entry}"'
     . as $all | all("NobleFactor/alpha#1", "NobleFactor/beta#1", "test-user/personal#1", "test-user/personal#3";

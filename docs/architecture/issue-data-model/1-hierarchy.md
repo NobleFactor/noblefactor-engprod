@@ -33,7 +33,7 @@ A Feature can be an [enabler feature](../../issue-standards.md#enabler-features)
 
 A Task describes planned work; a Bug describes a discovered defect. Scheduling a Bug does not turn it into a Task. Area classifies product and engineering work independently of Type; see [Issue attributes](2-attributes.md).
 
-Each account's shared issue forms define the body for each type. A Scenario states the goal, how to walk through it and the Features it exercises. Other issue types state their evidence of completion. [Issue commands](10-the-issue-commands.md) define filing and metadata validation.
+Each account's shared issue forms define the body for each type. A Scenario states the goal, how to walk through it and the Features it exercises. Tasks, Bugs and Schedules state their evidence of completion, and Epics and Features can. [Issue commands](10-the-issue-commands.md) define filing and metadata validation.
 
 <a id="parents"></a>
 
@@ -61,7 +61,7 @@ The repository's Triage workflow routes opened or transferred issues. In Noble F
 
 ### 3.1 Triage decisions
 
-Triage establishes Type, the required parent, Area and the appropriate Severity, and sets a Priority on what goes to a Backlog. A missing Area is an error. An issue leaves Triage classified, or closes with a recorded reason.
+Triage establishes Type, the required parent, Area and the appropriate Severity, and sets a Priority on a Task or Bug that goes to a Backlog. A missing Area is an error. An issue leaves Triage classified, or closes with a recorded reason.
 
 | Decision | Result |
 | --- | --- |

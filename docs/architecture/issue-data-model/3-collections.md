@@ -19,7 +19,7 @@ Each team has four managed projects: Triage, Backlog, Schedule and Scenario. A u
 | Kind | Holds | Order | Collection fields |
 | --- | --- | --- | --- |
 | Triage | Issues awaiting a triage decision, of any type or none | No execution commitment | Status |
-| Backlog | Accepted, unscheduled Tasks and Bugs; classified Epics and Features until closure | Priority | Status; issue Priority remains authoritative |
+| Backlog | Accepted, unscheduled Tasks and Bugs; classified Epics and Features until closure | Priority, for Tasks and Bugs | Status; issue Priority remains authoritative |
 | Schedule | Schedule issues and their committed Tasks and Bugs | Step within each Schedule | Schedule, Step, Iteration, Status, Worktree |
 | Scenario | Scenario issues and findings recorded while walking them | Beat within each Scenario | Scenario, Beat, Status |
 

@@ -42,7 +42,8 @@ _RESOLUTION = "resolution"
 _NOT_APPLICABLE = "N/A"
 _GOOD_FIRST_ISSUE = "good first issue"
 
-# A task's or a bug's body ends with its Evidence of completion; a Scenario issue summarizes an end-user goal instead.
+# A task's, a bug's or a Schedule issue's body has its Evidence of completion. A Scenario issue summarizes an end-user
+# goal instead, and an epic or a feature is ready to close once all its children have closed (ATTRIBUTE-008).
 _EVIDENCE = "(?mi)^#{1,6}[ \\t]*Evidence of completion\\b"
 _EVIDENCE_EXEMPT = ["Scenario"]
 
@@ -117,7 +118,9 @@ def faults(r, node, model, by_key):
             out.append(_fault("two-types", "two type labels: " + ", ".join(types)))
     if _GOOD_FIRST_ISSUE in r["labels"] and level != leaf:
         out.append(_fault("good-first-issue", _GOOD_FIRST_ISSUE + " on " + named + "; it goes on tasks and bugs only"))
-    if r["type"] not in _EVIDENCE_EXEMPT and not regex.match(pattern = _EVIDENCE, text = node.get("body") or ""):
+    grouping = level != None and level != leaf
+    asked = not grouping and r["type"] not in _EVIDENCE_EXEMPT
+    if asked and not regex.match(pattern = _EVIDENCE, text = node.get("body") or ""):
         out.append(_fault("no-evidence", "no Evidence of completion section"))
 
     blockers = [b for b in ((node.get("blockedBy") or {}).get("nodes") or []) if b.get("state") == "OPEN"]

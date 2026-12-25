@@ -1752,14 +1752,15 @@ GH
 #
 # The issues, by what each case reads of them:
 #
-#   NobleFactor/alpha, engprod's: #1 an epic; #2 a feature under it, labeled good first issue; #3 a task under #2 at
-#   step 2 of schedule s1, blocked by #4 at step 3; #4 a task at step 3, blocked by #6, closed; #5 a bug with no
-#   Area, no evidence and Severity N/A, on no project; #6 a closed task; #7 a feature on Backlog: engprod and on
-#   Schedule: engprod, already a row of Triage: engprod; #8 an open task with a Resolution; #9 a task on Scenario:
-#   engprod with no Area and no evidence; #10 a task with Severity High; #11 a task at step 5 of s1, blocked by
-#   NobleFactor/beta#1, on no schedule.
+#   NobleFactor/alpha, engprod's: #1 an epic, with no evidence; #2 a feature under it, labeled good first issue; #3 a
+#   task under #2 at step 2 of schedule s1, blocked by #4 at step 3; #4 a task at step 3, blocked by #6, closed; #5 a
+#   bug with no Area, no evidence and Severity N/A, on no project; #6 a closed task; #7 a feature with no evidence, on
+#   Backlog: engprod and on Schedule: engprod, already a row of Triage: engprod; #8 an open task with a Resolution; #9 a
+#   task on Scenario: engprod with no Area and no evidence; #10 a task with Severity High; #11 a task at step 5 of s1,
+#   blocked by NobleFactor/beta#1, on no schedule.
 #   NobleFactor/beta, devlore's: #1 a task under NobleFactor/alpha#2.
-#   test-user/personal: #1 an epic; #2 a task under it with two area: labels; #3 a bug with area:product.
+#   test-user/personal: #1 an epic, with no evidence; #2 a task under it with two area: labels; #3 a bug with
+#   area:product.
 #   NobleFactor/many: 250 issues over three pages, every fifth closed.
 #
 # Returns:
@@ -1807,7 +1808,8 @@ function write_fixtures {
         def epic: parent("NobleFactor/alpha"; 1; "Epic"; null);
         def feature: parent("NobleFactor/alpha"; 2; "Feature"; epic);
         [page([
-            node("NobleFactor/alpha"; 1; {type: "Epic", fields: {Area: "Engineering", Severity: "N/A"}}),
+            node("NobleFactor/alpha"; 1; {type: "Epic", fields: {Area: "Engineering", Severity: "N/A"},
+                body: "What it owns."}),
             node("NobleFactor/alpha"; 2; {type: "Feature", parent: epic, labels: ["good first issue"], fields: {Area: "Engineering", Severity: "N/A"}}),
             node("NobleFactor/alpha"; 3; {type: "Task", parent: feature, fields: {Area: "Product", Severity: "N/A"},
                 rows: [schedule(3; 2)], blocked: [["NobleFactor/alpha", 4, "OPEN"]]}),
@@ -1817,6 +1819,7 @@ function write_fixtures {
             node("NobleFactor/alpha"; 6; {type: "Task", parent: feature, state: "CLOSED", fields: {Area: "Product", Severity: "N/A"},
                 rows: [schedule(6; 1)]}),
             node("NobleFactor/alpha"; 7; {type: "Feature", parent: epic, fields: {Area: "Product", Severity: "N/A"},
+                body: "What it delivers.",
                 rows: [["PVT_backlog", 24, "Backlog: engprod", {Status: "Open"}], schedule(7; 4),
                     ["PVT_triage_engprod", 5, "Triage: engprod", {Status: "Open"}]]}),
             node("NobleFactor/alpha"; 8; {type: "Task", parent: feature, fields: {Area: "Product", Severity: "N/A", Resolution: "Declined"}}),
@@ -1838,7 +1841,8 @@ function write_fixtures {
 
     jq -n "${library}"'
         [page([
-            node("test-user/personal"; 1; {labels: ["epic", "area:engineering", "severity:n/a"]}),
+            node("test-user/personal"; 1; {labels: ["epic", "area:engineering", "severity:n/a"],
+                body: "What it owns."}),
             node("test-user/personal"; 2; {labels: ["task", "area:product", "area:engineering", "severity:n/a"],
                 parent: uparent("test-user/personal"; 1; "epic"; null)}),
             node("test-user/personal"; 3; {labels: ["bug", "area:product", "severity:high"]}),

@@ -160,7 +160,7 @@ The workflow copies the form's Area into the issue field/label and initializes S
 
 ### 3.2. Triage decisions
 
-Triage determines Type, parent, Area and Severity, and a Priority for what goes to a Backlog. Every issue on a Backlog has one, because the Backlog sorts by it. On a Schedule the step order decides, and a Priority is optional. An accepted issue leaves with valid classification; classify a Scenario finding before it enters a Schedule. Decline work with Resolution Declined, or move accepted work to Backlog or an approved Schedule. Accepted Epics/Features go to Backlog.
+Triage determines Type, parent, Area and Severity, and a Priority for a Task or Bug that goes to a Backlog. Every Task and Bug there has one, because the Backlog sorts them by it. On a Schedule the step order decides, and an Epic or Feature is no work of its own, so a Priority is optional on both. An accepted issue leaves with valid classification; classify a Scenario finding before it enters a Schedule. Decline work with Resolution Declined, or move accepted work to Backlog or an approved Schedule. Accepted Epics/Features go to Backlog.
 
 Remove the Triage row as part of its disposition. `star github issue close` removes Triage and Backlog rows. Closure through GitHub's UI or a PR closing reference can leave a Triage row, and the next daily sweep takes it off ([ATTRIBUTE-007](architecture/issue-data-model/2-attributes.decisions.md#attribute-007)).
 
@@ -210,7 +210,7 @@ Read a Schedule with `schedule get` in Step order and a Scenario with `scenario 
 
 ## 6. Completion evidence and validation
 
-Every issue except a Scenario states observable evidence in an Evidence of completion section. A Schedule's exit criteria are that evidence. Link applicable plans/designs through the required documents table; forms and the [work-asset standard](engineering/work-assets.md#plans-and-designs) define the body/document relationship. A Scenario supplies its reusable walk instead.
+Every Task, Bug and Schedule states observable evidence in an Evidence of completion section. A Schedule's exit criteria are that evidence. An Epic or Feature needs no such section ([ATTRIBUTE-008](architecture/issue-data-model/2-attributes.decisions.md#attribute-008)). It's ready to close once all its children have closed and it has passed the [completion gates](architecture/issue-data-model/1-hierarchy.md#4-completion), and it closes with evidence of its own. Link applicable plans/designs through the required documents table; forms and the [work-asset standard](engineering/work-assets.md#plans-and-designs) define the body/document relationship. A Scenario supplies its reusable walk instead.
 
 **Tick every box, and only for a result that you've verified.** A tick says that the work matches what the criterion promises, and that somebody checked the result. The evidence comment on the issue shows how. Tick each box before the issue closes. When a merge closes the issue, tick the boxes that the merge itself completes right after it, and reopen the issue when one doesn't hold. While a box is empty, the issue stays open, unless the Owner changes what it promises.
 
@@ -234,7 +234,7 @@ The sweep reads open work against the account's live model. It reports faults ra
 | Severity | Bug has a harm value; other typed issues have N/A |
 | Resolution | Absent on open work |
 | User labels | No competing Type labels or values in one attribute family |
-| Evidence | Evidence of completion section except on Scenario |
+| Evidence | Evidence of completion section on Task, Bug and Schedule |
 | Collection rows | No Epic/Feature rows in Schedule/Scenario; Steps present on scheduled Task/Bug rows |
 | Dependency order | An open prerequisite on the same Schedule precedes the blocked Step |
 | First-issue label | Good first issue only on Task/Bug |
