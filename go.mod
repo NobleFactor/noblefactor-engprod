@@ -3,7 +3,7 @@
 
 module github.com/NobleFactor/noblefactor-engprod
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/NobleFactor/devlore-cli v0.1.0-dev.20261124202203

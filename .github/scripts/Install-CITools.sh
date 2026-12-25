@@ -13,8 +13,8 @@
 # someone else's commit, so each tool is pinned:
 #
 # - shfmt, shellcheck and buildifier to a release asset and its SHA-256, checked before the binary is installed. Each
-#   digest is the one GitHub records for its asset, read with gh release view on 2026-12-19. For shfmt and buildifier
-#   these match the digests computed from the assets on 2026-12-06.
+#   digest is the one GitHub records for its asset, read with gh release view on 2026-12-19, and on 2026-12-25 for
+#   buildifier. For shfmt and buildifier these match the digests computed from the assets.
 # - codespell to a version, installed through pipx.
 # - PSScriptAnalyzer to a version. The PowerShell Gallery publishes no digest, so the pin is the version alone.
 # - star to a devlore-cli release, installed by that release's install.sh, which checks the archive against the
@@ -31,11 +31,11 @@ readonly SHFMT_VERSION=v3.15.0
 readonly SHFMT_SHA256=f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
 readonly SHELLCHECK_VERSION=v0.12.0
 readonly SHELLCHECK_SHA256=11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e
-readonly BUILDIFIER_VERSION=v8.5.1
-readonly BUILDIFIER_SHA256=887377fc64d23a850f4d18a077b5db05b19913f4b99b270d193f3c7334b5a9a7
+readonly BUILDIFIER_VERSION=v10.3.0
+readonly BUILDIFIER_SHA256=5593d3228f4b1d81a43d6f9672dccd9c09bb760352e5c990250475f03f541e0a
 readonly CODESPELL_VERSION=2.4.3
 readonly PSSCRIPTANALYZER_VERSION=1.25.0
-readonly DEVLORE_VERSION=v0.1.0-dev.20261109005023
+readonly DEVLORE_VERSION=v0.1.0-dev.20261225024913
 
 readonly bin="${HOME}/.local/bin"
 
@@ -72,7 +72,7 @@ install_tool() {
     case "$1" in
         buildifier)
             linux_x86_64 buildifier
-            fetch "https://github.com/bazelbuild/buildtools/releases/download/${BUILDIFIER_VERSION}/buildifier-linux-amd64" \
+            fetch "https://github.com/bazel-contrib/buildtools/releases/download/${BUILDIFIER_VERSION}/buildifier-linux-amd64" \
                 "${work}/buildifier" "${BUILDIFIER_SHA256}"
             install -m 0755 "${work}/buildifier" "${bin}/buildifier"
             buildifier --version

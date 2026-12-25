@@ -98,7 +98,7 @@ jobs:
                 "so it goes to no Triage project."
               ;;
           esac
-      - uses: actions/add-to-project@v2.0.0
+      - uses: actions/add-to-project@v2.0.1
         id: triage
         if: steps.scenario.outputs.placed != 'true' && steps.collection.outputs.collection != 'true'
         with:
@@ -143,7 +143,7 @@ jobs:
       # before it having failed. An issue that reached Triage closes that alert, whatever later steps did, and a
       # failure closing it fails the run (noblefactor-engprod#613). The check comes from noblefactor-engprod, checked
       # out at develop into a folder of its own, so the repository keeps no copy of it (#712).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: always() && steps.scenario.outputs.placed != 'true' && steps.collection.outputs.collection != 'true'
         with:
           repository: NobleFactor/noblefactor-engprod
