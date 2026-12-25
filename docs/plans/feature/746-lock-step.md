@@ -60,7 +60,8 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Recommended:** Mark them approved as the last act on this list.
 - **Evidence:** Frontmatter of `M/index.md` and `M/1` to `M/10`.
 - **Ruling:** The Owner ruled on 2026-12-23 that marking them approved is the last step, after row 20.
-- **Done:** Waits for row 20.
+- **Done:** The index and pages 1 to 4 and 6 to 10 have the status `approved`. Page 5 is long superseded.
+- **Left:** Whether their decision pages, and the setup design in section 11 with its roadmap, become approved with them. The Owner decides.
 
 <a id="row-8"></a>
 

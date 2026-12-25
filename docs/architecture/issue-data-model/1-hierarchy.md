@@ -1,6 +1,6 @@
 ---
 title: "Issue hierarchy"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 

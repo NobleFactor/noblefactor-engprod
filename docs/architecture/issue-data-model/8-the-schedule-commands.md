@@ -1,6 +1,6 @@
 ---
 title: "Schedule commands"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 

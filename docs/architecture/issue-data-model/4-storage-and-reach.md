@@ -1,6 +1,6 @@
 ---
 title: "Issue model storage and access"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 

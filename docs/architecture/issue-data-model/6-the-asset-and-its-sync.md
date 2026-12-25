@@ -1,6 +1,6 @@
 ---
 title: "Issue model commands and recovery"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 

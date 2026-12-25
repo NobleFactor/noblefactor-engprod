@@ -1,6 +1,6 @@
 ---
 title: "Issue data model"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
