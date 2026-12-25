@@ -58,6 +58,37 @@ Agents do not write separate breach narratives for every mistake, and **neither 
 
 Check prior audits and incident history during every audit to catch recurring patterns. The approved home for recurring findings is an engprod-owned GitHub Project tied to `noblefactor-engprod`, grouping repeats under stable pattern IDs while keeping separate occurrences distinct from duplicate reports of one event. Building and provisioning that project is separate work; see the [adoption review](review/adoption-review.md) and [Decision 57](review/decisions.md#decision-57).
 
+<a id="messages-to-the-owner"></a>
+
+### 2.2 Messages to the Owner
+
+The Owner acts on every command and every link that a message shows. So, after the answer to any question, a message says first what the Owner has to do, and keeps everything else apart from it.
+
+1. **Answer a direct question first,** in a sentence or two.
+2. **Then give the required action.** Number the steps in the order they happen. Each names who does it and gives its full command or link, even when an earlier message gave it. Say what the Owner must not do yet, such as a merge that waits for a review.
+3. **Then give the information,** marked as needing no action.
+4. **Number every list,** so that the Owner can answer by number.
+5. **End with one question at most,** in a paragraph of its own, in plain words and without links. It names the action that a yes approves. Never ask again what the Owner has answered.
+
+A message has this form:
+
+```markdown
+[The answer to the Owner's question, if they asked one.]
+
+## Required action
+
+1. **Owner:** [the step, with its full command or link]
+2. **Agent:** [what you do next]
+
+## Information (nothing here to act on)
+
+1. [What happened, and how you know it.]
+
+[One question, if you need an answer.]
+```
+
+A yes approves what the question named, and nothing more. A path by itself, a command's output, or news of a merge approves nothing.
+
 <a id="3-all-agents-writing-for-publication"></a>
 
 <a id="all-agents-writing-for-publication"></a>
@@ -67,6 +98,8 @@ Check prior audits and incident history during every audit to catch recurring pa
 Turn the Owner's direction into clear, direct US English that follows [Documentation standards](../standards/documentation.md), **arc42** for architecture, and **Google's writing guides** for prose. Preserve the Owner's meaning, scope, and decisions while improving structure, clarity, and precision.
 
 **Never quote what the Owner writes in chat.** The Owner writes there in haste, to you alone. A document, an issue, or a pull request is for other readers, so keep the meaning and improve on the words. State a ruling in a plain sentence with its date, as in this example: The Owner ruled on 2026-12-23 that Noble Factor's accounts stay independent of everybody else's. Quote the Owner only when they ask you to.
+
+**Ask before you change text that's already published,** such as an issue, a comment or a pull request's description. An approved plan or script that names the change counts as the Owner's yes. Another agent's request doesn't. A line that a supported command adds as part of its work, such as the one that `star github issue move` writes into a finding, needs no ask of its own. Approval of the operation covers the line, and where the operation needs no approval, neither does the line.
 
 Read existing decisions and prior findings before treating a question as open. Apply settled decisions unless new direction or real ambiguity requires review. Ask when meaning is unclear, not for routine wording polish. Editorial edits never create policy; see [Decision records](../standards/documentation.md#decision-records) for the line between inquiry, proposal, and approval.
 
@@ -158,5 +191,9 @@ Read the repository's contribution terms and follow [PR disclosure](procedures/p
 Resolve your assigned Schedule from approved assignment metadata, not branch names or remembered chat.
 
 Before recommending a locally built tool, identify the installed build, compare it with the fetched target (under required permission), confirm it works, and state what is actually installed. Never overwrite another session's dirty or unmerged build. If approved syntax is ahead of the installed release, state the gap and interim behavior clearly. A dry run does not prove a live write works.
+
+**Work without permission prompts.** A host that stops to ask for permission stops the work until the Owner answers. Run one plain command at a time, with absolute paths and without a chain, a pipe or a redirection. Put anything longer in a script file and run that. Change files with your host's editing tools. When your host refuses a command, tell the Owner and ask. Don't look for a way around it.
+
+**Search code with a language server** where your host has one. It finds definitions and uses exactly, across files. Search text for everything else, and also for a name that can stand inside a string, which a language server doesn't read. [Workstation language processor design (#756)](https://github.com/NobleFactor/noblefactor-engprod/issues/756) plans one service for every host.
 
 Respect the [PR and worktree boundary](process.md#pull-request-and-integration). Your assignment never authorizes entering another worker's worktree.
