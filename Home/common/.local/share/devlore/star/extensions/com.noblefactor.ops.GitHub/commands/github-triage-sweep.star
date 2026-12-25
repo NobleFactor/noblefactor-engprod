@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Noble Factor. All rights reserved.
 
-"""star github triage sweep: every open issue that breaks a classification rule, added to its team's Triage project."""
+"""star github triage sweep: open issues that break a classification rule go to Triage, and closed ones come off it."""
 
 # github-triage-sweep.star
 #
 # docs/plans/feature/436-triage-sweep.md, Requirement 3 (noblefactor-engprod#436). The sweep reads every open issue of
 # each account's participating repositories, checks each against the rules below, and adds each with a fault, not
 # already there, to its team's Triage project with Status Open, reading the row back, and comments on it naming each
-# rule it broke (ruled 2026-11-04), so that triage knows why it came. It never removes a row from any
-# project: a Triage row sits beside an issue's home and never takes it off a schedule or a scenario (ruled 2026-11-08).
-# Its result is its output: one flat record for each issue it added, found in Triage with a fault, or found a Triage
-# row, so that star's --filter and --jq narrow it and CSV renders it as they do the report's (ruled 2026-11-08); a
-# non-zero exit is an error and nothing else (ruled 2026-11-08).
+# rule it broke (ruled 2026-11-04), so that triage knows why it came. It takes each closed issue off the Triage project,
+# and removes no other row (ATTRIBUTE-007): a Triage row sits beside an open issue's home and never takes it off a
+# schedule or a scenario (ruled 2026-11-08). Its result is its output: one flat record for each issue it added, took
+# off, found in Triage with a fault, or found a Triage row, so that star's --filter and --jq narrow it and CSV renders
+# it as they do the report's (ruled 2026-11-08); a non-zero exit is an error and nothing else (ruled 2026-11-08).
 
 load("commands/access.star", "check_access")
 load("commands/accounts.star", "default_accounts")
@@ -168,6 +168,7 @@ def _triage_rows(project, model):
             continue
         labels = [label["name"] for label in ((content.get("labels") or {}).get("nodes") or [])]
         rows.append({
+            "item": item["id"],
             "issue": content["repository"]["nameWithOwner"] + "#" + str(int(content["number"])),
             "type": type_of(model, content.get("issueType"), labels),
             "state": (content.get("state") or "").lower(),
@@ -190,6 +191,14 @@ def _add(project, issue, node_id):
               " --jq " + quote("\"\\(.data.node.project.id) \\(.data.node.status.name)\"")).strip()
     if back != project["id"] + " " + _OPEN:
         fail(issue + "'s row on " + project["title"] + " reads back as " + back + ", not " + project["id"] + " " + _OPEN)
+
+def _take_off(project, row):
+    """Take a closed issue's row off a Triage project; fails when GitHub doesn't answer that it did."""
+    mutation = ("mutation starTakeOffTriage { deleteProjectV2Item(input: {projectId: \"" + project["id"] +
+                "\", itemId: \"" + row["item"] + "\"}) { deletedItemId } }")
+    gone = sh("gh api graphql -f query=" + quote(mutation) + " --jq .data.deleteProjectV2Item.deletedItemId").strip()
+    if gone != row["item"]:
+        fail(row["issue"] + "'s row was not taken off " + project["title"])
 
 def _comment(project, issue, node_id, found):
     """Comment on an issue the sweep added, naming each rule it broke, so that triage knows why it came (ruled 2026-11-04)."""
@@ -226,10 +235,12 @@ def _record(account, project, issue, action, status, found, home):
     }
 
 def _sweep(account, models, dry_run):
-    """One account's sweep: its open issues read and checked, each with a fault added to its team's Triage project.
+    """One account's sweep: its open issues read and checked, each with a fault added to its team's Triage project, and
+    each closed issue there taken off.
 
     The records, by project and then by repository and number: each issue added, or under --dry-run to be added; each
-    already in Triage with a fault; and each other row of the Triage project, with no fault.
+    closed one taken off, or to be; each already in Triage with a fault; and each other row of the Triage project, with
+    no fault.
     """
     model = model_of(models, account)
     checked = pairs(fetch(model["repositories"], models, open_only = True, with_body = True), models)
@@ -265,6 +276,12 @@ def _sweep(account, models, dry_run):
             records.append(_record(account, project, r, "would-add" if dry_run else "added", _OPEN, found[k]["faults"], r["home"]))
         for row in rows:
             if row["issue"] in found:
+                continue
+            if row["state"] == "closed":
+                if not dry_run:
+                    _take_off(project, row)
+                action = "would-take-off" if dry_run else "taken-off"
+                records.append(_record(account, project, row, action, row["status"], [], []))
                 continue
             home = by_key[row["issue"]]["home"] if row["issue"] in by_key else []
             records.append(_record(account, project, row, "row", row["status"], [], home))

@@ -149,10 +149,14 @@ expect "4: an issue on no project and not in Triage breaks no-home, whatever its
         . as $k | $all | entry($k) | .rules == "no-home" and .action == "added" and .home == [])
     and entry("NobleFactor/beta#1").project == "Triage: devlore" and entry("test-user/personal#1").project == "Triage: test-user"
     and any($calls[]; index("s=I_NobleFactor_beta_1") != null and any(.[]; startswith("b=") and test("Triage: devlore") and test("`no-home`")))'
-expect "5: an issue on a schedule with a fault gets a Triage row, and no row is removed" ok '
+expect "5: an issue on a schedule with a fault gets a Triage row, and keeps its own" ok '
     ([$calls[] | select(any(.[]; type == "string" and test("addProjectV2ItemById")))] | length) > 0
     and any($calls[]; any(.[]; type == "string" and test("projectId: \"PVT_triage_engprod\", contentId: \"I_NobleFactor_alpha_3\"")))
-    and (any($calls[]; any(.[]; type == "string" and test("delete|archive|clear"; "i"))) | not)'
+    and ([$calls[] | .[] | select(type == "string" and startswith("query=") and test("delete|archive|clear"; "i"))]
+        | all(startswith("query=mutation starTakeOffTriage ")))'
+expect "5 (#746): a closed issue comes off Triage, by its own row, and no open one does" ok '
+    [$calls[] | .[] | select(type == "string" and startswith("query=mutation starTakeOffTriage"))] as $off
+    | ($off | length) == 1 and ($off[0] | test("projectId: \"PVT_triage_engprod\", itemId: \"PVTI_closed\""))'
 expect "5: an issue the sweep adds gets a comment naming the rule it broke" ok '
     any($calls[]; index("s=I_NobleFactor_alpha_3") != null and any(.[]; startswith("query=mutation starComment"))
         and any(.[]; startswith("b=") and test("Triage: engprod") and test("`step-order`")))'
@@ -171,7 +175,7 @@ expect "4: one flat record per issue, each with every key, a Triage row with no 
     and all(.[]; keys == ["account", "action", "faults", "home", "issue", "project", "rules", "state", "status", "title", "type", "url"])
     and (map(select(.project == "Triage: engprod") | .issue) | index("NobleFactor/alpha#6") != null)
     and (first(.[] | select(.issue == "NobleFactor/alpha#6")) as $closed
-        | $closed.action == "row" and $closed.state == "closed" and $closed.faults == [] and $closed.rules == "")
+        | $closed.action == "taken-off" and $closed.state == "closed" and $closed.faults == [] and $closed.rules == "")
     and first(.[] | select(.issue == "NobleFactor/alpha#5")).rules == "no-home,no-area,severity,no-evidence"
     and first(.[] | select(.issue == "test-user/personal#2")).project == "Triage: test-user"'
 

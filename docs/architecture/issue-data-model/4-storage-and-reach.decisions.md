@@ -285,7 +285,7 @@ recorded_at: "2026-12-23T23:42:51Z"
 
 ## 12. Name no issue, repository or project where anyone can read the daily sweep's run
 
-The daily sweep's log and summary say how many issues it added to Triage, and nothing else about them. When its token lacks a permission, the log and the alert say which, and how to add it. When anything else stops it, they say that it stopped, and which command shows an owner of the account why.
+The daily sweep's log and summary say how many issues it added to Triage and how many closed ones it took off ([ATTRIBUTE-007](2-attributes.decisions.md#attribute-007)), and nothing else about them. When its token lacks a permission, the log and the alert say which, and how to add it. When anything else stops it, they say that it stopped, and which command shows an owner of the account why.
 
 Scope: `.github/workflows/triage-sweep.yml`, for each account that calls it. The comment that the sweep leaves on each issue it adds still says why it added that one.
 

@@ -4,10 +4,11 @@
 # Copyright (c) 2026 Noble Factor. All rights reserved.
 
 # Test-TriageSweep - Tests what .github/workflows/triage-sweep.yml, the daily Triage sweep, shows to anyone who can read
-# its run (#754): its log, its summary and its alert say how many issues it added, what its token lacks, or that it
-# stopped on an error, and never name an issue, a repository or a project. Each step's script is taken from the workflow
-# and run as GitHub runs it, bash -e. The first two run star itself against the stand-in for GitHub that the star tests
-# share, so that what they could show is what star says; the alert's runs with a stand-in gh that logs its calls.
+# its run (#754): its log, its summary and its alert say how many issues it added and took off, what its token lacks, or
+# that it stopped on an error, and never name an issue, a repository or a project. Each step's script is taken from the
+# workflow and run as GitHub runs it, bash -e. The first two run star itself against the stand-in for GitHub that the
+# star tests share, so that what they could show is what star says; the alert's runs with a stand-in gh that logs its
+# calls.
 
 [[ -r "$(dirname "$0")/lib/StarGitHub.bash" ]] || {
     printf '%s: cannot find StarGitHub.bash in %s\n' "${0##*/}" "$(dirname "$0")/lib" >&2
@@ -113,15 +114,16 @@ printf 'installation NobleFactor 2791147 noblefactor-automation\n' >"${run_direc
 signs_in 'noblefactor-automation[bot]' GH_TOKEN
 grants
 
-# A sweep that passes says how many issues it added, and nothing else.
+# A sweep that passes says how many issues it added and took off, and nothing else.
 new_run
 run_step "Check the token's permissions"
 expect "a token with every permission passes the check, and nothing is shown" ok "${nothing}" "" text
 run_step "Sweep the account's open issues"
-expect "a sweep shows how many issues it added, and nothing else" ok \
-    '([$calls[] | select(any(.[]; test("addProjectV2ItemById")))] | length) as $added
-        | $added > 1 and . == "Added to Triage: \($added)\n"' "" text
-check "its summary is the same line" test "$(<"${run_directory}/summary")" == "${output}"
+expect "a sweep shows how many issues it added and took off, and nothing else" ok \
+    'def count($p): [$calls[] | select(any(.[]; test($p)))] | length;
+        count("addProjectV2ItemById") as $added | count("deleteProjectV2Item\\(") as $off | $added > 1 and $off == 1
+        and . == "Added to Triage: \($added)\nClosed, and taken off Triage: \($off)\n"' "" text
+check "its summary is the same two lines" test "$(<"${run_directory}/summary")" == "${output}"
 check "its errors are empty" test -z "${errors}"
 raise_alert success
 check "with no alert open, it touches none" alert_called

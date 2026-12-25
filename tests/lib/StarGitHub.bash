@@ -1653,6 +1653,11 @@ case ${operation} in
         jq -cn --arg id "PVTI_new_${BASH_REMATCH[2]}" '{data: {addProjectV2ItemById: {item: {id: $id}}}}' |
             if [[ -n "${jq_program}" ]]; then jq -r -c "${jq_program}"; else cat; fi
         ;;
+    starTakeOffTriage)
+        [[ "${query}" =~ itemId:[[:space:]]*\"([^\"]+)\" ]] || exit 1
+        jq -cn --arg id "${BASH_REMATCH[1]}" '{data: {deleteProjectV2Item: {deletedItemId: $id}}}' |
+            if [[ -n "${jq_program}" ]]; then jq -r -c "${jq_program}"; else cat; fi
+        ;;
     starSetStatus)
         jq -cn '{data: {updateProjectV2ItemFieldValue: {projectV2Item: {id: "set"}}}}'
         ;;

@@ -1,10 +1,11 @@
 # The daily Triage sweep (#738). Triage's own workflow places an issue when it opens; this run catches every issue that
 # missed it. star github triage sweep reads the open issues of the account's repositories, adds each one that breaks a
-# classification rule to its team's Triage project, an issue on no project among them, and comments on it to say why.
+# classification rule to its team's Triage project, an issue on no project among them, and comments on it to say why. It
+# takes closed issues off Triage.
 #
 # Anyone signed in to GitHub can read this run's log and its alert, and the sweep reads private repositories too. So they
-# say how many issues it added, what its token lacks, or that it stopped, and never name an issue, a repository or a
-# project (#754).
+# say how many issues it added and took off, what its token lacks, or that it stopped, and never name an issue, a
+# repository or a project (#754).
 #
 # It runs here for NobleFactor. Another account's repository calls it from a workflow of its own, on a schedule of its
 # own, with its kind and its token.
@@ -89,7 +90,9 @@ jobs:
           EOF
             exit "${status}"
           }
-          jq -r '"Added to Triage: \([.[] | select(.action == "added")] | length)"' "${RUNNER_TEMP}/sweep.json" |
+          jq -r 'def count($action): [.[] | select(.action == $action)] | length;
+            "Added to Triage: \(count("added"))", "Closed, and taken off Triage: \(count("taken-off"))"' \
+            "${RUNNER_TEMP}/sweep.json" |
             tee -a "${GITHUB_STEP_SUMMARY}"
 
       # The run's own token raises the alert, so that it doesn't depend on the token that may have failed. There is one

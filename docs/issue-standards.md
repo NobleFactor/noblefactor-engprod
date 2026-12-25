@@ -162,7 +162,7 @@ The workflow copies the form's Area into the issue field/label and initializes S
 
 Triage determines Type, parent, Area and Severity, and a Priority for what goes to a Backlog. Every issue on a Backlog has one, because the Backlog sorts by it. On a Schedule the step order decides, and a Priority is optional. An accepted issue leaves with valid classification; classify a Scenario finding before it enters a Schedule. Decline work with Resolution Declined, or move accepted work to Backlog or an approved Schedule. Accepted Epics/Features go to Backlog.
 
-Remove the Triage row as part of its disposition. `star github issue close` removes Triage and Backlog rows. Closure through GitHub's UI or a PR closing reference can leave a Triage row for triage or the command's documented recovery to resolve. The sweep never removes one.
+Remove the Triage row as part of its disposition. `star github issue close` removes Triage and Backlog rows. Closure through GitHub's UI or a PR closing reference can leave a Triage row, and the next daily sweep takes it off ([ATTRIBUTE-007](architecture/issue-data-model/2-attributes.decisions.md#attribute-007)).
 
 ### 3.3. Movement and team ownership
 
@@ -243,7 +243,7 @@ The sweep reads open work against the account's live model. It reports faults ra
 
 Triage exempts Type/parent validation while classification is pending. A Scenario finding receives only the two structural checks described above. A model type without a valid level/collection description is a model fault; model get stops on it, and diff/apply report the model difference.
 
-The sweep adds a Triage row beside the existing home and comments with the violated rule. It removes no row, blocks no filing and repairs no classification. Triage resolves the fault and removes its row. `.github/workflows/triage-sweep.yml` in noblefactor-engprod runs it every day for NobleFactor with the intake credentials, and David-Noble-at-work's `.github` repository calls that workflow for its own account. An account that somebody sets up with `git install-issue-tracking` runs [its own copy](architecture/issue-data-model/11-setting-up-an-account.md#7-credentials-and-independence). A sweep that fails raises an alert, one issue assigned to whoever gets the account's alerts, who is the Owner in Noble Factor's own accounts. It closes when a sweep passes. Its dry run reads nothing and doesn't prove live behavior.
+The sweep adds a Triage row beside the existing home and comments with the violated rule. It takes closed issues off Triage, and removes no other row. It blocks no filing and repairs no classification. Triage resolves the fault and removes its row. `.github/workflows/triage-sweep.yml` in noblefactor-engprod runs it every day for NobleFactor with the intake credentials, and David-Noble-at-work's `.github` repository calls that workflow for its own account. An account that somebody sets up with `git install-issue-tracking` runs [its own copy](architecture/issue-data-model/11-setting-up-an-account.md#7-credentials-and-independence). A sweep that fails raises an alert, one issue assigned to whoever gets the account's alerts, who is the Owner in Noble Factor's own accounts. It closes when a sweep passes. Its dry run reads nothing and doesn't prove live behavior.
 
 ### 6.2. Supported operations
 

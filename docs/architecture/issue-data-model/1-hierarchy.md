@@ -93,7 +93,7 @@ A finding may await classification in the Scenario. Before it moves into a Sched
 
 ### 3.4 Validation and sweep
 
-The validation sweep identifies rule violations, comments with the violated rule and adds the affected issue to the appropriate Triage project while preserving its home. It blocks no filing, silently repairs no issue and removes no row. Triage decides the correction.
+The validation sweep identifies rule violations, comments with the violated rule and adds the affected issue to the appropriate Triage project while preserving its home. It takes closed issues off Triage. It blocks no filing, silently repairs no issue and removes no other row. Triage decides the correction.
 
 For Scenario findings, only two structural checks apply while they remain in the Scenario: prohibited Epic/Feature rows and membership in multiple Backlog/Schedule/Scenario homes or collections. A temporary Triage fault row is allowed. The remaining classification checks apply when findings leave. Handling conflicting Scenario and Schedule rows without silently discarding a commitment remains an explicit sweep design question.
 

@@ -145,3 +145,28 @@ recorded_by: Claude Code
 decided_at: "2026-12-24"
 recorded_at: "2026-12-24T23:51:20Z"
 ```
+
+<a id="attribute-007"></a>
+
+## 7. Let the daily sweep take closed issues off Triage
+
+The daily sweep takes each closed issue off its team's Triage project. It leaves every open issue there, even one whose fault somebody has fixed.
+
+**Reason:** Triage holds what waits for a decision, and a closed issue waits for none. `star github issue close` takes it off, but GitHub's own page and a merged pull request close an issue and leave its row.
+
+**Alternatives:** Leaving it to people, as before, had left 97 closed issues among the 198 in `Triage: engprod`. A project's built-in workflow could do it, but these projects have none, so that only `star` changes them.
+
+**Consequence:** An issue that somebody reopens on GitHub's page has no row until the next sweep, which adds it to Triage again. The public log also says how many the sweep took off ([ACCESS-012](4-storage-and-reach.decisions.md#access-012)).
+
+**Evidence:** The Owner ruled on 2026-12-24, on row 18 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-18). `tests/Test-StarGitHub-1` and `tests/Test-TriageSweep` check it.
+
+```yaml
+id: "ATTRIBUTE-007"
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-24"
+recorded_at: "2026-12-25T01:06:23Z"
+```
