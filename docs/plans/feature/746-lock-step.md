@@ -105,7 +105,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Evidence:** `docs/templates/schedule.md:80,84`; #588's documents table.
 - **Ruling:** The Owner ruled on 2026-12-24 that a schedule needs a roadmap, deliverables, and exit criteria. A plan is for one or more pull requests that close one or more of a schedule's issues. All of these change while the schedule is under way, and agree when it ends.
 - **Done:** `docs/engineering/work-organization.md` § 2 has the rule. The work assets page, the issue standard, the schedule template and the skill that opens schedules follow it, and HANDBOOK-074 records it. Schedule #761 follows it.
-- **The form:** in both `.github` repositories, the Schedule form starts its documents with a roadmap's row, and its exit criteria with the agreement. `schedule open` keeps that criterion. Two pull requests deliver it, with row 14's change.
+- **The form:** in both `.github` repositories, the Schedule form starts its documents with a roadmap's row, and its exit criteria with the agreement (NobleFactor/.github#34 and David-Noble-at-work/.github#29). `schedule open` keeps that criterion.
 - **Left:** The nine open schedules without a roadmap get one with [row 20](#row-20). Design schedule #756 isn't one of them, because it writes its own.
 
 <a id="row-12"></a>
@@ -142,7 +142,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Evidence:** `STD:86`, against `.github/ISSUE_TEMPLATE/scenario.yml` and `scenario open --area`. devlore-cli#1239 is Product.
 - **Ruling:** The Owner ruled on 2026-12-24 that the form and the command stop asking and always set Engineering. A scenario is engineering work by definition, because somebody steps through it to confirm that the product under test supports it.
 - **Done:** `scenario open` and `create` have no `--area`, with a check for it in `tests/Test-StarGitHub-4`. Section 9, its decisions and `docs/issue-standards.md` say so. devlore-cli#1239 is Engineering.
-- **The form:** in both `.github` repositories, the Scenario form shows the Area with its one value filled in, because each repository's Triage workflow reads it there. Two pull requests deliver it, with row 11's change.
+- **The form:** in both `.github` repositories, the Scenario form shows the Area with its one value filled in, because each repository's Triage workflow reads it there (NobleFactor/.github#34 and David-Noble-at-work/.github#29).
 
 <a id="row-15"></a>
 
@@ -174,9 +174,10 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **What disagrees:** The Owner's saved filter on Schedule: engprod breaks the rule that projects of one kind share their configuration, and `model apply` would clear it.
 - **What it causes:** `model diff` always reports a difference, and applying a model removes the Owner's filter.
 - **Recommended:** Design and code: a saved filter belongs to its project, and `diff` and `apply` leave it alone.
-- **Evidence:** `STD:149`; `model diff` on 2026-12-23, and again that day against the model that NobleFactor/.github#32 saved: the filter, `schedule:"engineering handbook"`, is the one difference. The model records the templates' views (`M/6-the-asset-and-its-sync.md` § 1.1), so a backup leaves the filter out and doesn't say so, though the Owner ruled that the model saves whatever GitHub holds.
-- **Ruling:** Not yet given.
-- **Done:** Nothing yet.
+- **Evidence:** `STD:149`; `model diff` on 2026-12-23, and again that day against the model that NobleFactor/.github#32 saved: the filter, `schedule:"engineering handbook"`, is the one difference.
+- **Ruling:** The Owner ruled on 2026-12-24 that the filter goes. A link to a schedule opens its filtered view, and nothing needs saving for that.
+- **Done:** The view has no filter, and `model diff` finds no difference from the saved model. The rule, the design and the code stay as they are.
+- **Left:** [#434](https://github.com/NobleFactor/noblefactor-engprod/issues/434), on the handbook's schedule. A session asked for its schedule's link still answers with the issue's.
 
 <a id="row-18"></a>
 
