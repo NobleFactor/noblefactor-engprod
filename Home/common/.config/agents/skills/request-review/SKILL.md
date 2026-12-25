@@ -10,12 +10,13 @@ Read the live PR head and the deployed handbook entry point for the requested ro
 
 ## Before you ask
 
-Run the prose and format checks on every document you changed. Fix what they find, in old lines too, or name the exception that the Owner granted for it. Name the checks and their results in the request.
+Run these checks on every document you changed, and fix what they find on your lines. Style alerts in lines that you left alone fall under a [standing exception](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/agents/auditor.md) that the Owner granted. Count them, and give the checks and their results in the request.
 
 1. **Prose:** `vale <files>`. The base layer deploys its settings as `~/.config/vale/.vale.ini`, where Vale finds them. Each machine needs `vale sync` once, which fetches the Google style.
-2. **Format:** `markdownlint-cli2 <files>`. Three of its rules contradict the documentation standard, so disregard them: MD013 on line length, MD025 on a second title, and MD033 on the anchors that keep links working.
+2. **Spelling:** `codespell --builtin clear,rare,en-GB_to_en-US <files>`, for American English.
+3. **Format:** `markdownlint-cli2 <files>`. Three of its rules contradict the documentation standard, so disregard them: MD013 on line length, MD025 on a second title, and MD033 on the anchors that keep links working.
 
-[Issue #710](https://github.com/NobleFactor/noblefactor-engprod/issues/710) brings both into one command.
+[Issue #710](https://github.com/NobleFactor/noblefactor-engprod/issues/710) brings the checks into one command, and ends the exception.
 
 ## Choose the handoff
 

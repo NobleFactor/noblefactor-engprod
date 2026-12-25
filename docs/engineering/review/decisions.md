@@ -1337,7 +1337,7 @@ Three apply to the Developer:
 2. Every issue that the Developer works on is on its schedule.
 3. After a deploy that changes what agent hosts load, a fresh session of each host shows what it loaded.
 
-One applies to two roles: the Standards Auditor grades every language that a change touches and names every exception, and the Developer passes both on to the Owner.
+One applies to two roles: the Standards Auditor grades every language that a change touches and names every exception, and the Developer passes both on to the Owner. One exception stands for every change, until [issue #710](https://github.com/NobleFactor/noblefactor-engprod/issues/710) turns the checks on: style alerts in lines that the change leaves alone.
 
 [Messages to the Owner](../agent-operation.md#messages-to-the-owner), [writing for publication](../agent-operation.md#all-agents-writing-for-publication), [tools and status](../agent-operation.md#all-agents-tools-and-status), the [Developer page](../agents/developer.md) and the [Standards Auditor page](../agents/auditor.md) hold the rules. The rules file that every host loads names the six for every role.
 
@@ -1347,7 +1347,7 @@ One applies to two roles: the Standards Auditor grades every language that a cha
 
 **Consequences:** Every session loads four more rules. The rules are text, so nothing but a reviewer enforces them. A test with a fresh session of each host shows whether agents follow the form of a message.
 
-Evidence: on 2026-12-24 the Owner adopted the ten habits, and asked which roles each one applies to. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change. As adopted, the first habit had every message start with the required action. A fresh session of each of the four hosts then wrote one message to the Owner by that wording, and all four put the action before the answer to a direct question. With the order that this record gives, all four answered first. They then gave numbered steps with their full commands and who does each, said which pull request not to merge yet, and marked the information as needing no action. None asked more than one question. On the same day, asked about the order alone, the Owner ruled that the answer to a question comes first.
+Evidence: on 2026-12-24 the Owner adopted the ten habits, and asked which roles each one applies to. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change. As adopted, the first habit had every message start with the required action. A fresh session of each of the four hosts then wrote one message to the Owner by that wording, and all four put the action before the answer to a direct question. With the order that this record gives, all four answered first. They then gave numbered steps with their full commands and who does each, said which pull request not to merge yet, and marked the information as needing no action. None asked more than one question. On the same day, asked about the order alone, the Owner ruled that the answer to a question comes first. In answer to another question that day, the Owner granted the exception for older style alerts.
 
 ```yaml
 id: '73'
@@ -1357,5 +1357,5 @@ proposed_by: Claude Code
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-24'
-recorded_at: '2026-12-25T04:48:32Z'
+recorded_at: '2026-12-25T05:40:54Z'
 ```
