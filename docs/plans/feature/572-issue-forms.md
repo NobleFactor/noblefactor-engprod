@@ -1,7 +1,7 @@
 ---
 title: "Each issue form asks for what its own type delivers"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/572
-status: active
+status: complete
 created: 2026-11-15
 updated: 2026-12-24
 documents:
@@ -62,7 +62,7 @@ Four things complete the picture:
 
 ## 2. Requirements and their tests
 
-Each requirement has a test. Tests A to E, J, K and L ran on the Owner's workstation, against the exact files that the scripts commit. Tests F, G and H ran in the third script, after both forms pull requests merged and before it committed this plan. The programs are in `~/Workspace/NobleFactor/scratch/2026-12-23-572-forms` on that workstation, and `checks/` there keeps what they printed, with the dates.
+Each requirement has a test. Tests A to E, J, K and L ran on the Owner's workstation before the last merge with `develop`. That merge changed two of the files again, and two sentences about the Owner's ruling changed with it. Test L's prose checks then ran again on both sentences. [CI's run](https://github.com/NobleFactor/noblefactor-engprod/actions/runs/51684288737) on the last revision, `c5d707fd`, is the proof for the merged files: star's six test programs passed there on Linux and macOS. Tests F, G and H ran in the third script, after both forms pull requests merged and before it committed this plan. The programs are in `~/Workspace/NobleFactor/scratch/2026-12-23-572-forms` on that workstation, and `checks/` there keeps what they printed, with the dates.
 
 | Number | Requirement | Test | Result |
 | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ Each requirement has a test. Tests A to E, J, K and L ran on the Owner's worksta
 | 6 | GitHub serves the reviewed forms on `main` | F: the third script compares all twelve files with the reviewed ones | Passes |
 | 7 | GitHub's own page finds nothing wrong with a live form, apart from one message about the type key | G: the third script reads that page for each form, and stops on any other message | Passes |
 | 8 | #572 shows each form's fields before it closes | H: the third script posts them, as GitHub reads them | Posted on #572 |
-| 9 | star's own tests cover an optional section | J: case 290 of `tests/Test-StarGitHub-4` files a task with the optional sections answered, empty and absent. The suite's stand-in forms have the real forms' sections | The suite's six parts pass, and case 290 fails against a star that requires every section |
+| 9 | star's own tests cover an optional section | J: case 290 of `tests/Test-StarGitHub-4` files a task with the optional sections answered, empty and absent. The suite's stand-in forms have the real forms' sections | The suite's six parts pass, in CI on the merged files too, and case 290 fails against a star that requires every section |
 | 10 | star's help for `schedule open` and `schedule create` says what the Schedule form asks | K: read the help as star prints it | Reads as the form does |
 | 11 | The [issue standards](../../issue-standards.md#evidence-of-completion) and the [issue guide](../../templates/issue.md) say what the forms and star do | L: C and D show the behavior that the guide describes. This repository's frontmatter and spelling checks read both files, and Vale and markdownlint their changed lines | Passes |
 
@@ -163,16 +163,16 @@ The worktree is `~/Workspace/NobleFactor/noblefactor-engprod.572-issue-forms`, a
 
 - [x] Run tests F and G, and post each form's fields on #572, which is test H.
 - [x] Commit this repository's other seven files and this plan.
-- [ ] Open this repository's pull request, which closes #572 when it merges.
+- [x] Open this repository's pull request, #767, which closes #572 when it merges.
 
 ### 6.5. Phase 5: after this repository's pull request merges
 
 After the last step here, the Developer ticks every box that's still open and sets this plan's status to `complete`, in a documentation-only pull request that records results. The [process](../../engineering/process.md#completion-and-progression) asks for that follow-up.
 
-- [ ] The Owner merges this repository's pull request.
-- [ ] The Developer records the merge on #572 the same day.
-- [ ] The Owner runs `git deliver-pr finish` for each of the three pull requests.
-- [ ] The Developer reads the new help of `star github schedule open` on the Owner's workstation, once the layer there has the merge, and records it on #572.
+- [x] The Owner merges this repository's pull request. It's on `develop` as `3d56c43b`.
+- [x] The Developer records the merge on #572 the same day.
+- [x] `git deliver-pr finish` runs for each of the three pull requests. The Developer ran it on the Owner's word.
+- [x] The Developer reads the new help of `star github schedule open` on the Owner's workstation, once the layer there has the merge, and records it on #572.
 
 ## 7. Order and recovery
 
