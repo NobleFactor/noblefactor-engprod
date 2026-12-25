@@ -619,30 +619,34 @@ function plan_text {
     printf -- '---\ntitle: Plan: a plan for a test\nissue: %s\nstatus: active\n%s---\n\n# Plan\n\n%s' "$1" "${2:-}" "${3:-}"
 }
 
-# issue_form prints an issue form as each account's .github repository holds its Schedule and Scenario forms (read
-# 2026-11-16): its name, what sets its issues' type, its Area dropdown, its textareas, each required, and its Plan and
-# design documents textarea with its default table (#509).
+# issue_form prints an issue form as each account's .github repository holds it (read 2026-12-23): its name, what sets
+# its issues' type, its Area dropdown, its textareas, and its Plan and design documents textarea with its default table
+# (#509, #572).
 #
 # Parameters:
-#   - `$1`: the form's name, Schedule or Scenario.
+#   - `$1`: the form's name, its issue type.
 #   - `$2`: what sets its type: type: <type> in an organization's form, labels: and its label in a user account's.
-#   - `${@:3}`: its textareas before the documents one, in its order, each id=label.
+#   - `${@:3}`: its textareas before the documents one, in its order, each id=label, or id?=label for one that the form
+#     leaves optional.
 #
 # Returns:
 #   - 0, the form printed.
 function issue_form {
-    local name="$1" sets="$2" textarea
+    local name="$1" sets="$2" textarea id required
     shift 2
 
     printf 'name: %s\ndescription: A %s\n%s\nbody:\n' "${name}" "${name,,}" "${sets}"
     printf -- '- type: dropdown\n  id: area\n  attributes:\n    label: Area\n    options:\n    - Product\n    - Engineering\n'
     printf '  validations:\n    required: true\n'
     for textarea in "$@"; do
-        printf -- '- type: textarea\n  id: %s\n  attributes:\n    label: %s\n  validations:\n    required: true\n' \
-            "${textarea%%=*}" "${textarea#*=}"
+        id="${textarea%%=*}" required=true
+        [[ "${id}" != *\? ]] || required=false
+        printf -- '- type: textarea\n  id: %s\n  attributes:\n    label: %s\n  validations:\n    required: %s\n' \
+            "${id%\?}" "${textarea#*=}" "${required}"
     done
     printf -- '- type: textarea\n  id: documents\n  attributes:\n    label: Plan and design documents\n    value: |\n'
-    printf '      | Document | Link |\n      | --- | --- |\n      | Plan | Not yet opened |\n  validations:\n    required: true\n'
+    printf '      | Kind | Document |\n      | --- | --- |\n      | Plan | Not yet opened |\n'
+    printf '  validations:\n    required: true\n'
 }
 
 # write_stand_in writes the stand-in for gh to the run's bin directory.
@@ -2024,7 +2028,10 @@ function model_accounts {
 function form_accounts {
     local -a schedule_textareas=("what=Deliverable" "exit=Exit criteria" "evidence=Evidence of completion")
     local -a scenario_textareas=("goal=What the person wants to do" "walk=How to walk through it" "features=The features it uses")
-    local -a task_textareas=("problem=Problem" "evidence=Evidence of completion")
+    local -a task_textareas=("problem=Problem" "solution?=Solution, if known" "questions?=Outstanding questions"
+        "evidence=Evidence of completion")
+    local -a feature_textareas=("delivers=What it delivers" "evidence=Evidence of completion")
+    local -a epic_textareas=("owns=What it owns" "evidence=Evidence of completion")
 
     data_new="${run_directory}/data-new"
     make_extension "${data_new}"
@@ -2039,14 +2046,14 @@ function form_accounts {
         ".github/ISSUE_TEMPLATE/schedule.yml=$(issue_form Schedule 'type: Schedule' "${schedule_textareas[@]}")" \
         ".github/ISSUE_TEMPLATE/scenario.yml=$(issue_form Scenario 'type: Scenario' "${scenario_textareas[@]}")" \
         ".github/ISSUE_TEMPLATE/task.yml=$(issue_form Task 'type: Task' "${task_textareas[@]}")" \
-        ".github/ISSUE_TEMPLATE/bug.yml=$(issue_form Bug 'type: Bug' "what=What happens" "evidence=Evidence of completion")" \
-        ".github/ISSUE_TEMPLATE/feature.yml=$(issue_form Feature 'type: Feature' "deliverable=Deliverable" "evidence=Evidence of completion")" \
-        ".github/ISSUE_TEMPLATE/epic.yml=$(issue_form Epic 'type: Epic' "goal=Goal" "evidence=Evidence of completion")"
+        ".github/ISSUE_TEMPLATE/bug.yml=$(issue_form Bug 'type: Bug' "${task_textareas[@]}")" \
+        ".github/ISSUE_TEMPLATE/feature.yml=$(issue_form Feature 'type: Feature' "${feature_textareas[@]}")" \
+        ".github/ISSUE_TEMPLATE/epic.yml=$(issue_form Epic 'type: Epic' "${epic_textareas[@]}")"
     repository test-user/.github \
         ".github/ISSUE_TEMPLATE/schedule.yml=$(issue_form Schedule $'labels:\n- schedule' "${schedule_textareas[@]}")" \
         ".github/ISSUE_TEMPLATE/scenario.yml=$(issue_form Scenario $'labels:\n- scenario' "${scenario_textareas[@]}")" \
         ".github/ISSUE_TEMPLATE/task.yml=$(issue_form Task $'labels:\n- task' "${task_textareas[@]}")" \
-        ".github/ISSUE_TEMPLATE/epic.yml=$(issue_form Epic $'labels:\n- epic' "goal=Goal" "evidence=Evidence of completion")"
+        ".github/ISSUE_TEMPLATE/epic.yml=$(issue_form Epic $'labels:\n- epic' "${epic_textareas[@]}")"
 
     git init --quiet --initial-branch=main "${run_directory}/clone-alpha"
     git -C "${run_directory}/clone-alpha" remote add origin https://github.com/NobleFactor/alpha.git

@@ -69,15 +69,15 @@ commands:
       - name: deliverable
         type: string
         default: ""
-        help: "What the schedule delivers: the form's Deliverable section; required"
+        help: "What the schedule delivers: what the Owner has today, and what they will have when the last step closes; the form's Deliverable section; required"
       - name: exit-criteria
         type: string
         default: ""
-        help: "How we'll know it's finished: the form's Exit criteria section; required"
+        help: "How we'll know it's finished: a checkbox, - [ ], for each criterion, since the schedule closes only when every box is ticked; the form's Exit criteria section; required"
       - name: evidence
         type: string
         default: ""
-        help: "What a comment on the issue will show before it closes: the form's Evidence of completion section; required"
+        help: "What a comment on the issue will show before it closes, as proof that each criterion is met; the form's Evidence of completion section; required"
       - name: priority
         type: string
         default: ""
@@ -103,15 +103,15 @@ commands:
       - name: deliverable
         type: string
         default: ""
-        help: "What the schedule delivers: the form's Deliverable section; required"
+        help: "What the schedule delivers: what the Owner has today, and what they will have when the last step closes; the form's Deliverable section; required"
       - name: exit-criteria
         type: string
         default: ""
-        help: "How we'll know it's finished: the form's Exit criteria section; required"
+        help: "How we'll know it's finished: a checkbox, - [ ], for each criterion, since the schedule closes only when every box is ticked; the form's Exit criteria section; required"
       - name: evidence
         type: string
         default: ""
-        help: "What a comment on the issue will show before it closes: the form's Evidence of completion section; required"
+        help: "What a comment on the issue will show before it closes, as proof that each criterion is met; the form's Evidence of completion section; required"
       - name: priority
         type: string
         default: ""

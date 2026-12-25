@@ -210,7 +210,7 @@ Read a Schedule with `schedule get` in Step order and a Scenario with `scenario 
 
 ## 6. Completion evidence and validation
 
-Every issue except a Scenario states observable evidence in an Evidence of completion section. A Schedule's exit criteria are that evidence. Link applicable plans/designs through the required documents table; forms and the [work-asset standard](engineering/work-assets.md#plans-and-designs) define the body/document relationship. A Scenario supplies its reusable walk instead.
+Every issue except a Scenario states observable evidence in an Evidence of completion section. A Schedule's exit criteria say when it's finished, and its evidence shows that it meets each one. Link applicable plans/designs through the required documents table; forms and the [work-asset standard](engineering/work-assets.md#plans-and-designs) define the body/document relationship. A Scenario supplies its reusable walk instead.
 
 A well-classified issue has one Type, a valid parent when required and the attributes/placement appropriate to that Type. Triage and Scenario discovery admit incomplete classification so a person can decide what the issue represents; those exceptions do not make a missing field valid for scheduled execution.
 
