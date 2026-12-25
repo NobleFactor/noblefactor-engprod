@@ -8,8 +8,8 @@
 # Section 9 of the issue data model, § Opening a scenario: open, and create (#509, #595). making.star opens a scenario
 # as it opens a schedule. The Scenario issue's body is the account's Scenario form's sections, filled from --wants,
 # --walk and --features, with its beats line just above its Plan and design documents section. --walk numbers its
-# steps, since Beat N is step N of the walk. Its Area is always Engineering, so no flag asks for one (#746). create is the same command, a second manifest entry until
-# NobleFactor/devlore-cli#1235 lets an extension command name an alias.
+# steps, since Beat N is step N of the walk. Its Area is always Engineering, so no flag asks for one (#746). create is
+# the same command, a second manifest entry until NobleFactor/devlore-cli#1235 lets an extension command name an alias.
 
 load("commands/access.star", "check_access")
 load("commands/making.star", "make_collection")

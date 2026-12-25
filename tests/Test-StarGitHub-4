@@ -73,16 +73,18 @@ expect "107 (plan 10): issue move puts a step on the new schedule" ok '[.[] | se
 check "107 (plan 10): and amends its empty Amendments section" world_holds \
     '.issues.I_alpha_44.body | endswith("## Amendments\n\n- '"${today}"', by stand-in: step 1 was added, Task NobleFactor/alpha#41, a spare task. Its first step.\n")'
 
-# 108 (plan 10). scenario open in an organization files Scenario: first run, of type Scenario, Area Engineering, Priority
-# High as --priority gives it, its body the form's sections at ###, in the form's order, and its beats line just above
-# its Plan and design documents heading; adds its option after walk's; and puts its own row, Open, after #27's.
+# 108 (plan 10). scenario open in an organization files Scenario: first run, of type Scenario, Area Engineering,
+# Priority High as --priority gives it, its body the form's sections at ###, in the form's order, and its beats line
+# just above its Plan and design documents heading; adds its option after walk's; and puts its own row, Open, after
+# #27's.
 world
 run_star "${data_new}" github scenario open NobleFactor/alpha "first run" "${scenario_flags[@]}" --priority High
 expect "108 (plan 10): scenario open makes the issue, the option and the row" ok '. == [{kind: "Scenario", issue: "NobleFactor/alpha#44",
     title: "Scenario: first run", project: "Scenario: engprod", option: "first run", issue_action: "made", option_action: "made",
     row_action: "made"}]'
 check "108 (plan 10): the issue reads back, of type Scenario, Area Engineering and Priority High" world_holds \
-    '.issues.I_alpha_44 | {type, assignees, fields} == {type: "Scenario", assignees: ["stand-in"], fields: {Area: "Engineering", Priority: "High"}}'
+    '.issues.I_alpha_44 | {type, assignees, fields} == {type: "Scenario", assignees: ["stand-in"],
+        fields: {Area: "Engineering", Priority: "High"}}'
 check "108 (plan 10): its body is the form's sections at ###, its beats line above its documents heading, every byte" world_holds \
     "${scenario_body}"' .issues.I_alpha_44.body == scenario_body("Scenario: engprod";
         "https://github.com/orgs/NobleFactor/projects/27/views/2?filterQuery=scenario%3A%22first+run%22"; "first run")'
@@ -132,14 +134,16 @@ world
 run_star "${data_new}" github schedule open NobleFactor/alpha later --area Engineering --deliverable "D." --exit-criteria "E."
 expect "110 (plan 10): a section of the form left unfilled is refused" error "${no_writes}" \
     "--evidence is missing: it fills the form's section Evidence of completion" text
-run_star "${data_new}" github scenario open NobleFactor/alpha loose --wants "W." --walk "Wander, then stop." --features "F."
+run_star "${data_new}" github scenario open NobleFactor/alpha loose --wants "W." --walk "Wander, then stop." \
+    --features "F."
 expect "110 (plan 10): a --walk that numbers no step is refused" error "${no_writes}" "--walk numbers no step" text
 run_star "${data_new}" github schedule open NobleFactor/alpha later --deliverable "D." --exit-criteria "E." --evidence "V."
 expect "110 (plan 10): --area missing is refused" error "${no_writes}" "--area is missing: Product or Engineering" text
 run_star "${data_new}" github schedule open NobleFactor/alpha later --area Marketing --deliverable "D." --exit-criteria "E." --evidence "V."
 expect "110 (plan 10): and --area that is neither" error "${no_writes}" "--area is Product, Engineering: Marketing" text
 run_star "${data_new}" github scenario open NobleFactor/alpha loose --area Product "${scenario_flags[@]}"
-expect "110 (#746): a scenario takes no --area, since it's always Engineering" error "${no_writes}" "unknown flag: --area" text
+expect "110 (#746): a scenario takes no --area, since it's always Engineering" error "${no_writes}" \
+    "unknown flag: --area" text
 run_star "${data_new}" github schedule open NobleFactor/gamma later "${schedule_flags[@]}"
 expect "110 (plan 10): a repository no team maintains is refused" error "${no_writes}" \
     "NobleFactor/gamma takes no part in NobleFactor's issue model: no team maintains it" text
