@@ -896,6 +896,27 @@ expect "104 (plan 9): scenario list returns NobleFactor's scenarios, team by tea
         project: "Scenario: engprod", open_rows: 1, closed_rows: 0,
         link: "https://github.com/orgs/NobleFactor/projects/27/views/2?filterQuery=scenario%3A%22walk%22"}]'
 
+# 104a (#746). The link opens the view by its name, whose number is GitHub's to give: here By schedule is view 7. A
+# project without one gives no link, on the own row or in the list, and get and list say why, once.
+world '.projects.PVT_c_eng.views = [{name: "Default", number: 1}, {name: "Board", number: 2}]
+    | .projects.PVT_s_eng.views = .projects.PVT_c_eng.views + [{name: "By schedule", number: 7}]'
+run_star "${data}" github schedule get NobleFactor/alpha#20
+expect "104a (#746): schedule get links By schedule by its number, 7" ok "${no_writes}"' and .[0].link
+    == "https://github.com/orgs/NobleFactor/projects/26/views/7?filterQuery=schedule%3A%22s1%22"'
+quiet=""
+run_star "${data}" github scenario get NobleFactor/alpha#40
+expect "104a (#746): scenario get says why it gives no link: the project has no By scenario view" any "${no_writes}" \
+    "Scenario: engprod has no view named By scenario, which the link opens: star github model apply makes it" text
+quiet="--silent"
+run_star "${data}" github scenario get NobleFactor/alpha#40
+expect "104a (#746): and its rows are read all the same" ok 'map([.issue, .link])
+    == [["NobleFactor/alpha#40", null], ["NobleFactor/alpha#27", null]]'
+run_star "${data}" github scenario list NobleFactor
+expect "104a (#746): scenario list links the scenarios of the project that has the view" ok "${no_writes}"'
+    and map([.scenario, .link]) == [
+        ["other", "https://github.com/orgs/NobleFactor/projects/30/views/2?filterQuery=scenario%3A%22other%22"],
+        ["walk", null]]'
+
 # 105 (plan 9). --team narrows an organization's list to one team's project; a team the account doesn't have, and a
 # team with no such project, are refused. A user account lists its one project of each kind, and refuses --team.
 world

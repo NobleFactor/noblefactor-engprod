@@ -19,6 +19,7 @@ load(
     "commands/steps.star",
     "SCENARIO_KIND",
     "SCHEDULE_KIND",
+    "no_view",
     "parse_key",
     "project_named",
     "project_rows",
@@ -52,10 +53,10 @@ def _row(kind, r, link):
 def get_collection(kind, key):
     """One schedule's or scenario's rows, a record each, its own issue's row first.
 
-    Its own issue's row carries its link, None on the others (HANDBOOK-077). Its other rows follow in the order their
-    step or Beat gives, then any row with none, in the project's order. A closed schedule or a closed scenario is read
-    too. Fails, naming why, when key names no issue, or no issue of kind with its own row on its account's project of
-    kind.
+    Its own issue's row carries its link, None on the others (HANDBOOK-077), and None there too, with a note that says
+    why, when the project has no view to open. Its other rows follow in the order their step or Beat gives, then any row
+    with none, in the project's order. A closed schedule or a closed scenario is read too. Fails, naming why, when key
+    names no issue, or no issue of kind with its own row on its account's project of kind.
     """
     k = parse_key(key)
     model = model_of(models_for([k["owner"]]), k["owner"])
@@ -65,6 +66,8 @@ def get_collection(kind, key):
     own = [r for r in rs if r["item"] == coll["own_item"]]
     others = [r for r in rs if r["item"] != coll["own_item"]]
     ordered = own + sorted([r for r in others if r[number] != None], key = lambda r: r[number]) + [r for r in others if r[number] == None]
+    if no_view(coll["project"], kind):
+        note(no_view(coll["project"], kind))
     link = view_link(model, coll["project"], kind, coll["option"]["name"])
     return [_row(kind, r, link if r["item"] == coll["own_item"] else None) for r in ordered]
 
@@ -100,7 +103,8 @@ def list_collections(kind, account, team):
     In an organization the project read for each team is the one titled "<kind>: <team>", and a team with none is passed
     by; in a user account, it is the one titled "<kind>: <account>". A template, or a user account's copy of one, is
     titled "<kind>" alone and is never read. team narrows an organization's to one team's, whose project must exist;
-    in a user account, which has no teams, it is refused.
+    in a user account, which has no teams, it is refused. A project without the view that a link opens is noted, and its
+    options have no link.
     """
     model = model_of(models_for([account]), account)
     owners = owners_of(model)
@@ -120,6 +124,8 @@ def list_collections(kind, account, team):
             continue
         if kind not in project["fields"]:
             fail(title + " has no " + kind + " field")
+        if no_view(project, kind):
+            note(no_view(project, kind))
         rs = project_rows(project, model)
         for o in project["fields"][kind]["options"]:
             out.append(_option(kind, model, project, o, rs))

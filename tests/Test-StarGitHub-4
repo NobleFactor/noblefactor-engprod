@@ -160,6 +160,11 @@ run_star "${data_new}" github schedule open NobleFactor/beta later "${schedule_f
 expect "110 (plan 10): a team with no Schedule project is refused" error "${no_writes}" "NobleFactor has no open project Schedule: devlore" text
 run_star "${data_new}" github schedule open NobleFactor/alpha later "${schedule_flags[@]}" --dry-run
 expect "110 (plan 10): and star's --dry-run, until devlore-cli#1170" error "${no_writes}" "1170" text
+world '.projects.PVT_s_eng.views = [{name: "Default", number: 1}, {name: "Board", number: 2}]'
+run_star "${data_new}" github schedule open NobleFactor/alpha later "${schedule_flags[@]}"
+expect "110 (#746): a project without the view that the issue's link opens is refused" error \
+    "${no_writes}"' and all($calls[]; index("POST") == null)' \
+    "Schedule: engprod has no view named By schedule, which the link opens: star github model apply makes it" text
 
 # 111 (plan 10). A run that stops after filing the issue, before its option, is run again: it finds the issue by its
 # title, files no second one, and adds the option and the row.
@@ -190,6 +195,34 @@ check "112 (plan 10): one issue, one option, and its own row, Open, under the op
         and ([.projects.PVT_c_eng.fields[] | select(.name == "Scenario") | .options[] | select(.name == "first run")] | length) == 1
         and (.projects.PVT_c_eng.items | map(.content)) == ["I_alpha_40", "I_alpha_27", "I_alpha_44"]
         and (.projects.PVT_c_eng.items[2].values == {Status: "Open", Scenario: "first run"})'
+
+# 112a (#746). A run run again gives the issue that it finds the Area that it would file it with, since an earlier run
+# or a person may have left another, and keeps its Priority, which is triage's to change: the issue field in an
+# organization, and the label in a user account, whose other labels stay. A Priority that isn't there is set.
+world '.issues.I_alpha_44 = {id: "I_alpha_44", repo: "NobleFactor/alpha", number: 44, title: "Scenario: first run",
+    state: "OPEN", type: "Scenario", labels: [], assignees: ["stand-in"], blockedBy: [], body: "",
+    fields: {Area: "Product", Priority: "High"}}'
+run_star "${data_new}" github scenario open NobleFactor/alpha "first run" "${scenario_flags[@]}"
+expect "112a (#746): scenario open finishes a run whose issue has the Area Product" ok \
+    'map([.issue, .issue_action, .row_action]) == [["NobleFactor/alpha#44", "found", "made"]]'
+check "112a (#746): and the issue's Area is then Engineering, its Priority High as it was" world_holds \
+    '.issues.I_alpha_44.fields == {Area: "Engineering", Priority: "High"}'
+world '.issues.I_personal_21 = {id: "I_personal_21", repo: "test-user/personal", number: 21, title: "Schedule: home",
+    state: "OPEN", type: null, labels: ["schedule", "area:engineering", "good first issue"], assignees: ["stand-in"],
+    blockedBy: [], body: ""}
+    | .issues.I_personal_22 = (.issues.I_personal_21 | .id = "I_personal_22" | .number = 22
+        | .title = "Scenario: evening walk" | .labels = ["scenario", "area:product", "priority:high"])'
+run_star "${data_new}" github schedule open test-user/personal home --area Product --deliverable "D." \
+    --exit-criteria "E." --evidence "V."
+expect "112a (#746): schedule open does the same in a user account" ok \
+    'map([.issue, .issue_action]) == [["test-user/personal#21", "found"]]'
+check "112a (#746): its area: label is the one given, a priority: label is there, and the rest stay" world_holds \
+    '(.issues.I_personal_21.labels | sort) == ["area:product", "good first issue", "priority:medium", "schedule"]'
+run_star "${data_new}" github scenario open test-user/personal "evening walk" "${scenario_flags[@]}"
+expect "112a (#746): and so does scenario open" ok \
+    'map([.issue, .issue_action]) == [["test-user/personal#22", "found"]]'
+check "112a (#746): area:product gives way to area:engineering, and priority:high stays" world_holds \
+    '(.issues.I_personal_22.labels | sort) == ["area:engineering", "priority:high", "scenario"]'
 
 # 113 to 118: star github schedule close and star github scenario close (#512), as
 # docs/plans/doc/507-scenario-commands.md's test plan cases 11 and 12 have them, each named for its case. Each starts

@@ -903,7 +903,11 @@ elif $op == "starStepOptions" then
             | {id: (.id // ("O_" + (.name | gsub("[^A-Za-z0-9]"; "_")))), name, color, description}] else . end))),
         answer: {data: {r: {projectV2Field: {id: $m.f}}}}}
 elif $op == "starStepProject" then
-    {answer: {data: {node: ($w.projects[$node] | {id, title, number, viewerCanUpdate: may($w; .title), fields: {nodes: .fields}})}}}
+    # Its views are the case's, or Default and, on a Schedule or a Scenario project, view 2, which groups its rows.
+    {answer: {data: {node: ($w.projects[$node] | {id, title, number, viewerCanUpdate: may($w; .title),
+        fields: {nodes: .fields}, views: {nodes: (.views // ([{name: "Default", number: 1}]
+            + [{Schedule: "By schedule", Scenario: "By scenario"}[.title | split(":")[0]] // empty
+                | {name: ., number: 2}]))}})}}}
 elif $op == "starStepRows" then
     {answer: {data: {node: {items: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: [$w.projects[$node] as $p |
         $p.items[] | {id, content: content($w; .content), fieldValues: {nodes: values_of($p; .)}}]}}}}}
@@ -1664,6 +1668,13 @@ case ${operation} in
     starSetStatus)
         jq -cn '{data: {updateProjectV2ItemFieldValue: {projectV2Item: {id: "set"}}}}'
         ;;
+    starSweepComments)
+        # The comments of an issue that is in Triage and has more than one home: none, unless a case gives them (#746).
+        [[ "${query}" =~ node\(id:[[:space:]]*\"([^\"]+)\" ]] || exit 1
+        file="$(fixture "starSweepComments/${BASH_REMATCH[1]}.json")"
+        [[ -r "${file}" ]] || file="${GH_FIXTURES}/starSweepComments/none.json"
+        answer "${file}"
+        ;;
     starComment)
         jq -cn --arg s "${vars[s]:-}" '{data: {addComment: {commentEdge: {node: {id: ("IC_" + $s)}}}}}' |
             if [[ -n "${jq_program}" ]]; then jq -r -c "${jq_program}"; else cat; fi
@@ -1774,7 +1785,8 @@ function write_fixtures {
     mkdir -p -- "${fixtures}"/{issues/NobleFactor,issues/test-user,search/NobleFactor,rest/orgs/NobleFactor,rest/repos/NobleFactor/noblefactor-engprod}
     mkdir -p -- "${fixtures}"/{rest/repos/NobleFactor/alpha,rest/repos/NobleFactor/beta,rest/orgs/Acme,rest/repos/Acme/site}
     mkdir -p -- "${fixtures}"/{rest/repos/Acme/app,rest/repos/Acme/docs}
-    mkdir -p -- "${fixtures}"/{starOwner,starOrganizationModel,starUserModel,starProjects,starTriageItems}
+    mkdir -p -- "${fixtures}"/{starOwner,starOrganizationModel,starUserModel,starProjects}
+    mkdir -p -- "${fixtures}"/{starTriageItems,starSweepComments}
     mkdir -p -- "${fixtures}"/starTriage/{NobleFactor,test-user}
 
     # The jq that builds an issue node as GraphQL returns it, from the few things a fixture says of it.
@@ -1999,6 +2011,7 @@ function write_fixtures {
         >"${fixtures}/starTriageItems/PVT_triage_devlore.json"
     jq -n '[{data: {node: {items: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: []}}}}]' \
         >"${fixtures}/starTriageItems/PVT_triage_user.json"
+    jq -n '[{data: {node: {comments: {nodes: []}}}}]' >"${fixtures}/starSweepComments/none.json"
 }
 
 # model_accounts gives the model commands' cases the GitHub they start from: an empty .github repository for each
@@ -2112,6 +2125,9 @@ declare -r record='def record($k): first(.[] | select(.issue == $k));'
 declare -r entry='def entry($k): first(.[] | select(.issue == $k and (.action == "added" or .action == "in-triage")));
     def absent($k): [.[] | select(.issue == $k and .faults != [])] | length == 0;'
 declare -r faulted='def faulted($k; $rule): [entry($k).faults[].rule] | index($rule) != null;'
+# told is what the last run commented on NobleFactor/alpha#7, which is in Triage already (#746).
+declare -r told='def told: [$calls[] | select(index("s=I_NobleFactor_alpha_7") != null) | .[]
+    | select(startswith("b=")) | .[2:]];'
 
 # The writes a run made: REST calls with -X, GraphQL mutations, secrets set, repositories made, and pull requests
 # opened, edited, commented on and merged.

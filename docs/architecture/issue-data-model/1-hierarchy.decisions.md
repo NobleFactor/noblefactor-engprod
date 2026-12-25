@@ -108,11 +108,13 @@ decided_at: null
 recorded_at: "2026-11-22T02:17:54.778689+00:00"
 ```
 
+<a id="5-preserve-conflicting-collection-evidence"></a>
+
 <a id="hierarchy-005"></a>
 
 ## 5. Report an issue with more than one home, and let triage choose
 
-When an issue has more than one home among Backlog, Schedule and Scenario, the daily sweep adds it to its team's Triage project, and names each home in a comment on the issue. It takes the issue off none of them. Triage decides which one the issue keeps.
+When an issue has more than one home among Backlog, Schedule and Scenario, the daily sweep adds it to its team's Triage project, and names each home in a comment on the issue. An issue in Triage already gets that comment too, once for the same homes. The sweep takes the issue off none of them. Triage decides which one the issue keeps.
 
 **Reason:** Each home can hold what no other record does. A Schedule row is work that the Owner committed to, and a Scenario row says at which step of a walk somebody found the issue. Nothing on GitHub says which of them is the mistake, so a command that chose could drop a commitment without a word.
 
@@ -120,7 +122,7 @@ When an issue has more than one home among Backlog, Schedule and Scenario, the d
 
 **Consequence:** The issue stays in each home until triage decides. Then a [move](10-the-issue-commands.md#moving-an-issue-move) to the home that it keeps takes it off the others. The command leaves out one case, an issue that stays on its Schedule, and row 83 of [#746's plan](../../plans/feature/746-lock-step.md#4-the-design-is-right-the-code-changes) covers it.
 
-**Evidence:** The Owner accepted this on 2026-12-24. The sweep already worked this way, and `tests/Test-StarGitHub-1` checks it. That day, no open issue in either account had more than one home.
+**Evidence:** The Owner accepted this on 2026-12-24. The sweep already worked this way, except that an issue in Triage already got no comment. `tests/Test-StarGitHub-1` checks it. That day, no open issue in either account had more than one home.
 
 ```yaml
 id: "HIERARCHY-005"

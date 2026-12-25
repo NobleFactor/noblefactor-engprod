@@ -37,7 +37,7 @@ List reads an account's Schedule projects, optionally restricted to one team. A 
 
 Get returns Step, issue key, Type, title, issue state, row Status, Worktree, Iteration and blocked-by keys. Its own row has no Step, and it alone has the Schedule's link. Work rows without a Step come last and constitute a classification fault.
 
-A Schedule's link opens the By schedule view of its project, filtered to that Schedule, as the Steps line of its issue does ([HANDBOOK-077](../../engineering/review/decisions.md#handbook-077)).
+A Schedule's link opens the By schedule view of its project, filtered to that Schedule, as the Steps line of its issue does ([HANDBOOK-077](../../engineering/review/decisions.md#handbook-077)). The commands find that view by its name, because GitHub gives a view that somebody makes again another number. Where the project has no such view, get and list give no link and say why, and open refuses.
 
 Report includes each issue's project membership, Schedule and Step. Use it for questions spanning Features, Epics or repositories; use get for one Schedule.
 
@@ -62,7 +62,7 @@ Create the `<name>` option at the end of the Schedule field, with the issue key 
 
 Refuse unsupported participation, missing project or fields, invalid Area, required content left empty or an occupied name that cannot be matched to the same partially created collection. An already complete issue/option/row combination is refused as already present.
 
-A partial open can resume by finding the open issue with the expected title, then the matching option and own row, and creating missing pieces. That lookup is by repository and title with option-identity checks; it is not full equality of every supplied filing value.
+A partial open can resume by finding the open issue with the expected title, then the matching option and own row, and creating missing pieces. It gives that issue the Area of this run, whatever Area an earlier run left, and a Priority only where it has none. That lookup is by repository and title with option-identity checks. It doesn't compare every value that the run supplies.
 
 <a id="changing-a-schedule-add-move-and-remove"></a>
 <a id="moving-an-issue-issue-move"></a>

@@ -8,11 +8,13 @@
 # docs/plans/feature/436-triage-sweep.md, Requirement 3 (noblefactor-engprod#436). The sweep reads every open issue of
 # each account's participating repositories, checks each against the rules below, and adds each with a fault, not
 # already there, to its team's Triage project with Status Open, reading the row back, and comments on it naming each
-# rule it broke (ruled 2026-11-04), so that triage knows why it came. It takes each closed issue off the Triage project,
-# and removes no other row (ATTRIBUTE-007): a Triage row sits beside an open issue's home and never takes it off a
-# schedule or a scenario (ruled 2026-11-08). Its result is its output: one flat record for each issue it added, took
-# off, found in Triage with a fault, or found a Triage row, so that star's --filter and --jq narrow it and CSV renders
-# it as they do the report's (ruled 2026-11-08); a non-zero exit is an error and nothing else (ruled 2026-11-08).
+# rule it broke (ruled 2026-11-04), so that triage knows why it came. An issue in Triage already gets a comment for one
+# fault alone, more than one home, and once for the same homes, since triage decides which one it keeps (HIERARCHY-005).
+# The sweep takes each closed issue off the Triage project, and removes no other row (ATTRIBUTE-007): a Triage row sits
+# beside an open issue's home and never takes it off a schedule or a scenario (ruled 2026-11-08). Its result is its
+# output: one flat record for each issue it added, took off, found in Triage with a fault, or found a Triage row, so
+# that star's --filter and --jq narrow it and CSV renders it as they do the report's (ruled 2026-11-08); a non-zero exit
+# is an error and nothing else (ruled 2026-11-08).
 
 load("commands/access.star", "check_access")
 load("commands/accounts.star", "default_accounts")
@@ -58,13 +60,16 @@ _STEP = "step"
 _STATUS_FIELD = "Status"
 _OPEN = "Open"
 
+# The one fault that the sweep tells an issue in Triage about: people decide there which home it keeps (HIERARCHY-005).
+_TWO_HOMES = "two-homes"
+
 def _fault(rule, message):
     """One fault: the rule's fixed name, to match on, and the same fault in plain words, for a person."""
     return {"rule": rule, "message": message}
 
 def _projects(home):
-    """The projects of an issue's home rows, named, for a message."""
-    return ", ".join([h["project"] for h in home])
+    """The projects of an issue's home rows, named, for a message: in one order, whatever order GitHub gives them in."""
+    return ", ".join(sorted([h["project"] for h in home]))
 
 def faults(r, node, model, by_key):
     """The rules an open issue breaks, each a fault; none when it breaks none.
@@ -82,7 +87,7 @@ def faults(r, node, model, by_key):
     if not r["home"] and not r["in_triage"] and r["type"] not in [_SCHEDULE_KIND, _SCENARIO_KIND]:
         out.append(_fault("no-home", "on no Backlog, Schedule or Scenario project, and not in Triage"))
     if len(r["home"]) > 1:
-        out.append(_fault("two-homes", "more than one home: " + _projects(r["home"])))
+        out.append(_fault(_TWO_HOMES, "more than one home: " + _projects(r["home"])))
     collections = [h for h in r["home"] if (h["project"] or "").startswith(_SCHEDULE_KIND + ": ") or (h["project"] or "").startswith(_SCENARIO_KIND + ": ")]
     if collections and level != None and level != leaf:
         out.append(_fault("epic-on-collection", "a " + r["type"] + " is a row of " + _projects(collections) +
@@ -203,11 +208,33 @@ def _take_off(project, row):
     if gone != row["item"]:
         fail(row["issue"] + "'s row was not taken off " + project["title"])
 
-def _comment(project, issue, node_id, found):
-    """Comment on an issue the sweep added, naming each rule it broke, so that triage knows why it came (ruled 2026-11-04)."""
-    lines = ["star github triage sweep added this issue to " + project["title"] + ", for the rule" +
-             ("s" if len(found) > 1 else "") + " it breaks:", ""]
-    lines.extend(["- `" + f["rule"] + "`: " + f["message"] for f in found])
+def _line(fault):
+    """A fault as a line of the sweep's comment, which _told reads back."""
+    return "- `" + fault["rule"] + "`: " + fault["message"]
+
+def _told(node_id, fault):
+    """Whether the last comment that names an issue's homes names the ones it has now, so that each is told once."""
+    query = ("query starSweepComments { node(id: \"" + node_id + "\") { ... on Issue { " +
+             "comments(last: 100) { nodes { body } } } } }")
+    each = quote(".data.node.comments.nodes[] | tojson")
+    prefix = _line({"rule": fault["rule"], "message": ""})
+    said = []
+    for c in json_lines("gh api graphql -f query=" + quote(query) + " --jq " + each):
+        said.extend([line.strip() for line in (c.get("body") or "").split("\n") if line.startswith(prefix)])
+    return len(said) > 0 and said[-1] == _line(fault)
+
+def _comment(project, issue, node_id, found, there = False):
+    """Comment on an issue, naming each rule it broke, so that triage knows why it came (ruled 2026-11-04).
+
+    there says that the issue was in Triage already, so that the sweep added no row.
+    """
+    if there:
+        what = "found this on the issue, which is on " + project["title"] + " already"
+    else:
+        what = "added this issue to " + project["title"]
+    rules = "for the rule" + ("s" if len(found) > 1 else "") + " it breaks:"
+    lines = ["star github triage sweep " + what + ", " + rules, ""]
+    lines.extend([_line(f) for f in found])
     comment = sh("gh api graphql -f s=" + quote(node_id) + " -f b=" + quote("\n".join(lines)) + " -f query=" +
                  quote("mutation starComment($s: ID!, $b: String!) { addComment(input: {subjectId: $s, body: $b}) { commentEdge { node { id } } } }") +
                  " --jq .data.addComment.commentEdge.node.id").strip()
@@ -270,6 +297,9 @@ def _sweep(account, models, dry_run):
         for k in mine:
             r = found[k]["record"]
             if k in there:
+                homes = [f for f in found[k]["faults"] if f["rule"] == _TWO_HOMES]
+                if homes and not dry_run and not _told(found[k]["id"], homes[0]):
+                    _comment(project, k, found[k]["id"], homes, there = True)
                 records.append(_record(account, project, r, "in-triage", there[k]["status"], found[k]["faults"], r["home"]))
                 continue
             if not dry_run:

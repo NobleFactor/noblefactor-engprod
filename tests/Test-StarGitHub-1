@@ -168,10 +168,12 @@ expect "5: an issue the sweep adds gets a comment naming the rule it broke" ok '
 expect "6: a scenario row meets the structural rules alone" ok "${entry}"'absent("NobleFactor/alpha#9")'
 expect "6: a task's row on a schedule with no step is a fault; a Schedule issue's own row, which has none, is not (#427)" ok \
     "${entry} ${faulted}"'faulted("NobleFactor/alpha#12"; "no-step") and absent("NobleFactor/alpha#13")'
-expect "7: an issue already in Triage is not added again, nor commented on" ok "${entry}"'
+expect "7: an issue already in Triage is not added again" ok "${entry}"'
     (any($calls[]; any(.[]; type == "string" and test("contentId: \"I_NobleFactor_alpha_7\""))) | not)
-    and (any($calls[]; index("s=I_NobleFactor_alpha_7") != null) | not)
     and entry("NobleFactor/alpha#7").action == "in-triage"'
+expect "7 (#746): one with two homes gets a comment that names them, and none of its other faults" ok "${told}"'
+    told == ["star github triage sweep found this on the issue, which is on Triage: engprod already, for the rule it " +
+        "breaks:\n\n- `two-homes`: more than one home: Backlog: engprod, Schedule: engprod"]'
 expect "8: a step blocked by an open step at the same or a higher step is a fault; by a closed issue or one on no schedule is not" ok \
     "${entry} ${faulted}"'faulted("NobleFactor/alpha#3"; "step-order") and absent("NobleFactor/alpha#4")
     and absent("NobleFactor/alpha#11")'
@@ -194,6 +196,36 @@ expect "4: --filter action=added and CSV give what the run sent to Triage, one r
 run_star "${data}" github triage sweep NobleFactor --dry-run
 expect "7: --dry-run adds nothing, and says why it read nothing" any \
     '($calls | map(select(any(.[]; type == "string" and test("mutation")))) | length) == 0' 'devlore-cli#1170' text
+
+# 7a (#746). The sweep tells an issue in Triage of its homes once: with that comment there, whoever commented since, it
+# leaves no second one, whatever order GitHub gives the homes in. When the last such comment names other homes, it
+# leaves one that names these. An issue in Triage gets no comment for any other fault.
+alpha_issues="${run_directory}/fixtures/issues/NobleFactor/alpha.json"
+homes_told="${run_directory}/fixtures/starSweepComments/I_NobleFactor_alpha_7.json"
+cp -- "${alpha_issues}" "${run_directory}/work/alpha.json"
+jq 'map(.data.repository.issues.nodes |= map(if .number == 7 then .projectItems.nodes |= reverse else . end))' \
+    "${run_directory}/work/alpha.json" >"${alpha_issues}"
+for homes in "Backlog: engprod, Schedule: engprod" "Backlog: engprod, Scenario: engprod"; do
+    jq -n --arg homes "${homes}" '[{data: {node: {comments: {nodes: [{body: "The sweep added this issue."},
+        {body: "Its homes:\r\n\r\n- `two-homes`: more than one home: \($homes)\r\n"},
+        {body: "Which one stays?"}]}}}}]' >"${homes_told}"
+    run_star "${data}" github triage sweep NobleFactor
+    if [[ "${homes}" == *Schedule* ]]; then
+        expect "7a (#746): the next sweep leaves no second comment" ok "${told}"' told == []'
+    else
+        expect "7a (#746): but one that names the homes it has now, when they've changed" ok "${told}"'
+            (told | length) == 1 and (told[0] | endswith(": Backlog: engprod, Schedule: engprod"))'
+    fi
+done
+rm -- "${homes_told}"
+jq 'map(.data.repository.issues.nodes |= map(if .number == 7
+    then .projectItems.nodes |= map(select(.id != "PVTI_PVT_backlog")) else . end))' \
+    "${run_directory}/work/alpha.json" >"${alpha_issues}"
+run_star "${data}" github triage sweep NobleFactor
+expect "7a (#746): no other fault gets a comment in Triage, and the comments aren't read" ok "${entry} ${told}"'
+    (entry("NobleFactor/alpha#7") | .action == "in-triage" and .rules == "epic-on-collection") and told == []
+    and (any($calls[]; any(.[]; startswith("query=query starSweepComments"))) | not)'
+mv -- "${run_directory}/work/alpha.json" "${alpha_issues}"
 
 # 8a. A Schedule's or a Scenario's own issue needs no home: on no project and not in Triage, it breaks no rule, as the
 # placeholders don't (#738). NobleFactor/beta#1, which breaks no-home as a task, is made each in turn.

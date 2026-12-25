@@ -228,6 +228,12 @@ def _here(r, coll):
             return row
     return None
 
+def _on_another(row, sched):
+    """Whether a row is on a schedule other than sched, whose name may be the same: each team's project has its own."""
+    if row["kind"] != SCHEDULE_KIND or row["schedule"] == None:
+        return False
+    return row["project"]["id"] != sched["project"]["id"] or row["schedule"] != sched["option"]["name"]
+
 def _refusals(r, sched, model, account, assignee, resume, after):
     """Why an issue can't go on the schedule, each in plain words; none when it can."""
     out = []
@@ -461,7 +467,7 @@ def _onto_schedule(sk, keys, after, blockers, assignee, reason):
     for r in read:
         leaves = not _here(r, sched) or resume
         for row in r["rows"]:
-            if row["kind"] == SCHEDULE_KIND and row["schedule"] not in [None, sched["option"]["name"]]:
+            if _on_another(row, sched):
                 source, fault = _source_schedule(r, row, model, schedules, sched)
             elif row["kind"] == SCENARIO_KIND and row["scenario"] != None and leaves:
                 source, fault = _source_scenario(r, row, model, scenarios)
@@ -521,7 +527,7 @@ def _onto_schedule(sk, keys, after, blockers, assignee, reason):
         step = plan["targets"][r["key"]]
         mine = here[r["key"]]
         on = [row for row in r["rows"] if row["project"]["id"] == sched["project"]["id"]]
-        for row in [row for row in r["rows"] if row["kind"] == SCHEDULE_KIND and row["schedule"] not in [None, sched["option"]["name"]]]:
+        for row in [row for row in r["rows"] if _on_another(row, sched)]:
             out.extend(_take_off(r, row, sched, login, date, reason, sources[row["item"]], model))
         item = on[0]["item"] if on else add_row(sched["project"], r["id"])
 
