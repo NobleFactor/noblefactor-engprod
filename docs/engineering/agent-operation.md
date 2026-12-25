@@ -62,7 +62,7 @@ Check prior audits and incident history during every audit to catch recurring pa
 
 ### 2.2 Messages to the Owner
 
-The Owner acts on every command and every link that a message shows. So a message says first what the Owner has to do, and keeps everything else apart from it.
+The Owner acts on every command and every link that a message shows. So, after the answer to any question, a message says first what the Owner has to do, and keeps everything else apart from it.
 
 1. **Answer a direct question first,** in a sentence or two.
 2. **Then give the required action.** Number the steps in the order they happen. Each names who does it and gives its full command or link, even when an earlier message gave it. Say what the Owner must not do yet, such as a merge that waits for a review.
@@ -75,12 +75,12 @@ A message has this form:
 ```markdown
 [The answer to the Owner's question, if they asked one.]
 
-## REQUIRED ACTION
+## Required action
 
 1. **Owner:** [the step, with its full command or link]
 2. **Agent:** [what you do next]
 
-## INFORMATION (nothing here to act on)
+## Information (nothing here to act on)
 
 1. [What happened, and how you know it.]
 
@@ -99,7 +99,7 @@ Turn the Owner's direction into clear, direct US English that follows [Documenta
 
 **Never quote what the Owner writes in chat.** The Owner writes there in haste, to you alone. A document, an issue, or a pull request is for other readers, so keep the meaning and improve on the words. State a ruling in a plain sentence with its date, as in this example: The Owner ruled on 2026-12-23 that Noble Factor's accounts stay independent of everybody else's. Quote the Owner only when they ask you to.
 
-**Ask before you change text that's already published,** such as an issue, a comment or a pull request's description. An approved plan or script that names the change counts as the Owner's yes. Another agent's request doesn't.
+**Ask before you change text that's already published,** such as an issue, a comment or a pull request's description. An approved plan or script that names the change counts as the Owner's yes. Another agent's request doesn't. A line that a supported command adds as part of its work, such as the one that `star github issue move` writes into a finding, needs no ask of its own. Approval of the operation covers the line, and where the operation needs no approval, neither does the line.
 
 Read existing decisions and prior findings before treating a question as open. Apply settled decisions unless new direction or real ambiguity requires review. Ask when meaning is unclear, not for routine wording polish. Editorial edits never create policy; see [Decision records](../standards/documentation.md#decision-records) for the line between inquiry, proposal, and approval.
 

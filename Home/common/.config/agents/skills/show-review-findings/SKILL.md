@@ -22,9 +22,9 @@ Open the report with its verdict, `cleared` or `held`, and one sentence saying w
 
 The report of an audit has three more parts. Keep all three when you relay it to the Owner:
 
-1. **Grades:** a table with a pass or a fail for every language, once for what the change adds and once for the whole files.
+1. **Grades:** a table with a pass or a fail for every language that the change touches, once for what it adds and once for the whole files.
 2. **Findings by language,** with new ones apart from those in lines that the change leaves alone.
-3. **Exceptions:** every one that stands, with who granted it.
+3. **Exceptions:** every one that stands, with who granted it and where.
 
 ## What we are looking for
 

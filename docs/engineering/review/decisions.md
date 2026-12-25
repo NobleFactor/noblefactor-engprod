@@ -1333,11 +1333,11 @@ Ten habits that the Owner asks of agents are part of the shared rules, the handb
 
 Three apply to the Developer:
 
-1. Prose and format checks run on the changed lines before a review.
+1. Prose and format checks run on the changed files before a review.
 2. Every issue that the Developer works on is on its schedule.
 3. After a deploy that changes what agent hosts load, a fresh session of each host shows what it loaded.
 
-One applies to two roles: the Standards Auditor grades every language and names every exception, and the Developer passes both on to the Owner.
+One applies to two roles: the Standards Auditor grades every language that a change touches and names every exception, and the Developer passes both on to the Owner.
 
 [Messages to the Owner](../agent-operation.md#messages-to-the-owner), [writing for publication](../agent-operation.md#all-agents-writing-for-publication), [tools and status](../agent-operation.md#all-agents-tools-and-status), the [Developer page](../agents/developer.md) and the [Standards Auditor page](../agents/auditor.md) hold the rules. The rules file that every host loads names the six for every role.
 
@@ -1347,7 +1347,7 @@ One applies to two roles: the Standards Auditor grades every language and names 
 
 **Consequences:** Every session loads four more rules. The rules are text, so nothing but a reviewer enforces them. A test with a fresh session of each host shows whether agents follow the form of a message.
 
-Evidence: on 2026-12-24 the Owner adopted the ten habits, and asked which roles each one applies to. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change. On the same day, a fresh session of each of the four hosts wrote one message to the Owner, without the new rules and with them. With them, all four answered the Owner's question first, then gave numbered steps with their full commands and who does each, and then the information. Three ended with one question, and Codex put its question among the steps. A first wording had asked for a message that starts with the required action, and then all four hosts put it before the answer to a direct question. So the rule names the whole order.
+Evidence: on 2026-12-24 the Owner adopted the ten habits, and asked which roles each one applies to. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change. As adopted, the first habit had every message start with the required action. A fresh session of each of the four hosts then wrote one message to the Owner by that wording, and all four put the action before the answer to a direct question. With the order that this record gives, all four answered first. They then gave numbered steps with their full commands and who does each, said which pull request not to merge yet, and marked the information as needing no action. None asked more than one question. On the same day, asked about the order alone, the Owner ruled that the answer to a question comes first.
 
 ```yaml
 id: '73'
@@ -1357,5 +1357,5 @@ proposed_by: Claude Code
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-24'
-recorded_at: '2026-12-25T01:16:55Z'
+recorded_at: '2026-12-25T04:48:32Z'
 ```
