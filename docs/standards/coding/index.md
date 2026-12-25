@@ -2,7 +2,7 @@
 title: "Coding standards"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 # Coding standards
@@ -15,7 +15,7 @@ updated: 2026-12-20
 
 Applicable to everyone. Implement the approved behavior; do not substitute success stubs, suppress failures or bypass hooks and gates. Fix warnings and errors discovered in the work. Record unrelated issues and coordinate their resolution under the process rather than silently expanding scope.
 
-Do not edit generated files. Change generator input and regenerate through the repository's supported build entry point. Update affected documentation in the same commit. Test after each change with focused checks appropriate to the behavior; the repository's full required gates still apply before PR execution.
+Don't edit generated files. Change generator input and regenerate through the repository's supported build entry point. Update affected documentation in the [same pull request](../../engineering/work-assets.md#lifecycle-and-freshness). Test after each change with focused checks appropriate to the behavior; the repository's full required gates still apply before PR execution.
 
 Use repository build/test/vet entry points; devlore-cli requires Make rather than direct Go commands. Immediate Go formatting is explicitly exempt from that routing rule.
 

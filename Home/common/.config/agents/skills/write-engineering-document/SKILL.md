@@ -13,7 +13,7 @@ A document is complete when its reader can act on it without asking what its aut
 1. **Name the kind of document.** Each kind holds different things ([work assets](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/work-assets.md#identity-and-relationships)):
    - A design describes the wanted system: what people can do, how its parts fit together, the rules it meets, and its significant choices with their reasons and alternatives. It follows arc42's sections, as the [design template](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/templates/design.md) lays them out.
    - A decision record states its outcome in its headline, then its context, reasons, alternatives, and consequences, and ends with its YAML footer ([decision records](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/standards/documentation.md#decision-records)).
-   - A plan starts from what exists and says how to reach the design: the changes, phases, transitions, migration steps, and checks. It links the design instead of repeating it.
+   - A plan starts from what exists and says how to reach the design: the changes, commits, transitions, migration steps, and checks. It links the design instead of repeating it.
    - A schedule orders the issues that carry out the plans.
    - An issue states a problem, its scope and its intended result, and ends with its table of plan and design documents. It follows the [issue template](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/templates/issue.md).
 
