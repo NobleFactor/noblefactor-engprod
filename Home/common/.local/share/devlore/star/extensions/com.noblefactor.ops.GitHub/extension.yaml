@@ -384,7 +384,7 @@ commands:
       - name: reason
         type: string
         default: ""
-        help: "Why they move, written in the Schedule issue's amendment or the comment on the Scenario issue; required"
+        help: "Why they move, written in the Schedule issue's amendment, the comment on the Scenario issue, or a comment on the issue itself; required"
 
   - name: github.issue.close
     help: "Close issues as completed, each with its evidence or the reason its work wasn't done, and update their rows"

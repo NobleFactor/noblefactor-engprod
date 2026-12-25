@@ -27,7 +27,8 @@ schedule_flags=(--area Engineering --deliverable "The schedule commands, built."
 scenario_flags=(--wants "To start." --walk $'1. Install it.\n2. Run it.' --features "Task #509")
 declare -r documents='"| Document | Link |\n| --- | --- |\n| Plan | Not yet opened |\n"'
 declare -r schedule_body='def schedule_body($project; $link; $name): "## Deliverable\n\nThe schedule commands, built.\n\n## Exit criteria\n\n" +
-    "Each command proved.\n\n## Evidence of completion\n\nA comment with each proof.\n\n## Plan and design documents\n\n" + '"${documents}"' +
+    "Each command proved.\n- [ ] It all agrees.\n\n## Evidence of completion\n\nA comment with each proof.\n\n" +
+    "## Plan and design documents\n\n" + '"${documents}"' +
     "\n## Steps\n\nThe steps are the rows of [\($project)](\($link))\nunder the Schedule option \"\($name)\", worked in step order.\n\n" +
     "## Amendments\n";'
 declare -r scenario_body='def scenario_body($project; $link; $name): "### What the person wants to do\n\nTo start.\n\n" +
@@ -68,6 +69,10 @@ check "107 (plan 10): its own row is Open, after s2's last and before #41's, whi
         and (.projects.PVT_s_eng.items[] | select(.content == "I_alpha_44") | .values) == {Status: "Open", Schedule: "issue tracking, iteration 2"}'
 check "107 (plan 10): it deletes no row and waits for none: no Triage row is its to touch" calls_hold \
     '[.[] | select(.[0] == "sleep" or any(.[]; type == "string" and startswith("query=mutation starStepDeleteRow")))] == []'
+run_star "${data_new}" github schedule open NobleFactor/alpha agreed --area Engineering --deliverable "D." \
+    --evidence "V." --exit-criteria $'- [ ] It all agrees.\n- [ ] Each command proved.'
+check "107 (#746): a criterion that the form starts with isn't added twice" world_holds \
+    '[.issues[] | select(.title == "Schedule: agreed") | .body | scan("It all agrees")] | length == 1'
 run_star "${data_new}" github issue move NobleFactor/alpha#41 --schedule NobleFactor/alpha#44 --reason "Its first step."
 expect "107 (plan 10): issue move puts a step on the new schedule" ok '[.[] | select(.action == "added") | .step] == [1]'
 check "107 (plan 10): and amends its empty Amendments section" world_holds \
@@ -770,14 +775,21 @@ expect "146 (#597): #26 goes from Triage to the Backlog" ok 'map([.action, .proj
 check "146 (#597): #26 is a row of the Backlog, Open, and of no Triage project" world_holds \
     '[.projects.PVT_b_eng.items[] | select(.content == "I_alpha_26") | .values] == [{Status: "Open"}]
         and ([.projects.PVT_t_eng.items[].content] | index("I_alpha_26")) == null'
-check "146 (#597): its Backlog row is made before its Triage row is removed" calls_hold "${in_order}"'
-    in_order([["starStepAddRow", "p=PVT_b_eng"], ["starStepDeleteRow", "p=PVT_t_eng"]])'
+check "146 (#597, #746): its comment, its Backlog row, and then its Triage row removed" calls_hold "${in_order}"'
+    in_order([["starStepComment", "s=I_alpha_26"], ["starStepAddRow", "p=PVT_b_eng"],
+        ["starStepDeleteRow", "p=PVT_t_eng"]])'
+check "146 (#746): the comment says where from, where to, when, who and why" world_holds \
+    '.issues.I_alpha_26.comments == ["Moved from Triage: engprod to Backlog: engprod on '"${today}"', by " +
+        "`star github issue move`, run by stand-in: Accepted."]'
 world
 run_star "${data}" github issue move NobleFactor/alpha#25 --triage --reason "Back for a look."
 expect "146 (#597): #25 goes from the Backlog to Triage" ok 'map([.action, .project]) == [["left", "Backlog: engprod"], ["added", "Triage: engprod"]]'
 world
 run_star "${data}" github issue move NobleFactor/alpha#41 --backlog --reason "Accepted."
 expect "146 (#597): #41, on no project, goes to the Backlog" ok 'map([.action, .project]) == [["added", "Backlog: engprod"]]'
+check "146 (#746): its comment names no place that it left" world_holds \
+    '.issues.I_alpha_41.comments == ["Put on Backlog: engprod on '"${today}"', by " +
+        "`star github issue move`, run by stand-in: Accepted."]'
 run_star "${data}" github issue move NobleFactor/alpha#41 --backlog --reason "Accepted."
 expect "146 (#597): run again, it is unchanged, and nothing is written" ok "${no_writes}"' and map(.action) == ["unchanged"]'
 

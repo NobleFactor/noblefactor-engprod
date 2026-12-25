@@ -32,6 +32,7 @@ The [decision-record standard](../../standards/documentation.md#decision-records
 | [ISSUE-012](#issue-012) | Every project's first view is named Default; the Backlog has an Epics and features view | Accepted | [Epics and features](10-the-issue-commands.md#epics-and-features) |
 | [ISSUE-013](#issue-013) | `close` and `reopen` are idempotent: run again, each ends where one complete run would have ended | Accepted | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close); [Reopening an issue](10-the-issue-commands.md#reopening-an-issue-reopen) |
 | [ISSUE-014](#issue-014) | `open` checks for no duplicate; each run opens a new issue | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
+| [ISSUE-015](#issue-015) | The issue itself records its move to Triage or the Backlog | Accepted | [Move work](10-the-issue-commands.md#moving-an-issue-move) |
 
 ## 2. Decision records
 
@@ -500,6 +501,37 @@ approved_by: David Noble
 recorded_by: Codex
 decided_at: "2026-11-19"
 recorded_at: "2026-11-20T15:55:37Z"
+```
+
+<a id="issue-015"></a>
+
+### 2.15. ISSUE-015: The issue itself records its move to Triage or the Backlog
+
+**Context and criteria:** `issue move` takes a reason for every move. A Schedule keeps it in its amendments, and a Scenario in a comment on its own issue. A move between Triage and the Backlog recorded it nowhere, so nobody could see later why the issue moved.
+
+**Decision:** A move that leaves no Schedule or Scenario writes a comment on the issue: where it came from, where it went, when, who ran the command, and why. The comment comes before the rows change.
+
+**Reasons:** Every other move leaves the same record. Triage and the Backlog have no issue of their own to hold it.
+
+**Alternatives:** Taking no reason for these moves, which leaves nobody able to say why an issue went back to Triage.
+
+**Consequences:** A run that stops partway and runs again can leave a second comment. An issue that's already there gets none.
+
+**Design links:** [Move work](10-the-issue-commands.md#moving-an-issue-move).
+
+**Approval evidence:** The Owner ruled on 2026-12-24, on row 15 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-15), that these moves work the way all the others do.
+
+**Related decisions:** [ISSUE-003](#issue-003).
+
+```yaml
+id: "ISSUE-015"
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-24"
+recorded_at: "2026-12-25T00:27:29Z"
 ```
 
 ---

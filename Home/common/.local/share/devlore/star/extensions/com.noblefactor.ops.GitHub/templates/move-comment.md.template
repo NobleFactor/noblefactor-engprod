@@ -1,0 +1,16 @@
+{{- /*
+SPDX-License-Identifier: Apache-2.0
+Copyright Noble Factor. All rights reserved.
+
+move-comment.md.template: the comment star github issue move writes on an issue that goes to Triage or the Backlog and
+leaves no schedule or scenario (section 10 of the issue data model, ISSUE-015): where it came from, where it went and
+when, who ran the command, and why. A schedule and a scenario record that on their own issue; Triage and the Backlog
+have none. Rendered by github-issue-move.star with star's template module; its whitespace is folded to single spaces
+after.
+
+  .from                            the titles of the projects it left, or "" when it was on none
+  .to                              the title of the project it went to
+  .date, .login, .reason           strings
+*/ -}}
+{{- if .from}}Moved from {{.from}} to {{.to}}{{else}}Put on {{.to}}{{end}} on {{.date}}, by
+`star github issue move`, run by {{.login}}: {{.reason}}

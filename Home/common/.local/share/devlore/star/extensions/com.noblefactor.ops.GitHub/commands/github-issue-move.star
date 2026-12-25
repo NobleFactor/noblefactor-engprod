@@ -25,7 +25,9 @@
 # written first, ending "(in progress)", and settled last, so that a run that stops partway leaves a record a reader
 # sees is unfinished, and the same command run again finishes it. A scenario's is a comment on its Scenario issue,
 # rendered from templates/scenario-comment.md.template, and a line in the item's body, both written before its row
-# moves, so that a run that stops partway leaves a second comment, not a move unrecorded. The rows are read again just
+# moves, so that a run that stops partway leaves a second comment, not a move unrecorded. Triage and the Backlog have no
+# issue of their own, so a move that leaves no schedule or scenario is a comment on the issue itself, rendered from
+# templates/move-comment.md.template and written first for the same reason (ISSUE-015). The rows are read again just
 # before the first write, and nothing is written if they changed; each write is read back, and noted as it is made, so
 # that a run that stops partway says what it wrote. Its result is one flat record for each row it added, moved, took off
 # or left, and for each issue already where it was sent.
@@ -199,6 +201,11 @@ def _found(body, key, repo):
 def _scenario_comment(data):
     """The comment on a Scenario issue, rendered from templates/scenario-comment.md.template with data, on one line."""
     content = read_text(extension_dir() + "/templates/scenario-comment.md.template")
+    return " ".join(template.render_text(content = content, data = data).split())
+
+def _move_comment(data):
+    """The comment on an issue that leaves no schedule or scenario, rendered from templates/move-comment.md.template."""
+    content = read_text(extension_dir() + "/templates/move-comment.md.template")
     return " ".join(template.render_text(content = content, data = data).split())
 
 def _where(r):
@@ -874,6 +881,15 @@ def _off(keys, kind, reason):
             delete_row(row["project"]["id"], row["item"])
             _note("took " + r["key"] + "'s row off " + row["project"]["title"])
             out.append(_record(r["key"], r["type"], r["title"], "left", row["project"]["title"], scenario = left, beat = row["beat"]))
+        if not p["walks"] and not any([r["key"] in groups[key]["keys"] for key in order]):
+            comment(r, _move_comment({
+                "from": " and ".join(sorted([row["project"]["title"] for row in p["plain"]])),
+                "to": p["dest"]["title"],
+                "date": date,
+                "login": login,
+                "reason": reason,
+            }))
+            _note("commented on " + r["key"] + " why it moved")
         if not p["walks"]:
             put_open(p["dest"], r)
             _note("put " + r["key"] + " on " + p["dest"]["title"])
@@ -927,8 +943,8 @@ def run(_command, ctx):
     refuse_dry_run(ctx.dry_run)
     reason = (ctx.args.get("reason") or "").strip()
     if reason == "":
-        fail("issue move needs --reason: it is written where the move is recorded, the Schedule issue's amendment or the " +
-             "comment on the Scenario issue (section 8, § Moving an issue)")
+        fail("issue move needs --reason: it is written where the move is recorded, the Schedule issue's amendment, " +
+             "the comment on the Scenario issue, or a comment on the issue itself (section 10, § Move work)")
     issues = [i.strip() for i in (ctx.args.get("issues") or []) if i.strip()]
     if not issues:
         fail("issue move needs one issue or more, <owner>/<repository>#<number>")

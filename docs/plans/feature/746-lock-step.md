@@ -105,7 +105,8 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Evidence:** `docs/templates/schedule.md:80,84`; #588's documents table.
 - **Ruling:** The Owner ruled on 2026-12-24 that a schedule needs a roadmap, deliverables, and exit criteria. A plan is for one or more pull requests that close one or more of a schedule's issues. All of these change while the schedule is under way, and agree when it ends.
 - **Done:** `docs/engineering/work-organization.md` § 2 has the rule. The work assets page, the issue standard, the schedule template and the skill that opens schedules follow it, and HANDBOOK-074 records it. Schedule #761 follows it.
-- **Left:** the Schedule form in both `.github` repositories, whose documents table starts with a plan's row. It goes out with row 14's change to the Scenario form. The nine open schedules without a roadmap get one with [row 20](#row-20). Design schedule #756 isn't one of them, because it writes its own.
+- **The form:** in both `.github` repositories, the Schedule form starts its documents with a roadmap's row, and its exit criteria with the agreement. `schedule open` keeps that criterion. Two pull requests deliver it, with row 14's change.
+- **Left:** The nine open schedules without a roadmap get one with [row 20](#row-20). Design schedule #756 isn't one of them, because it writes its own.
 
 <a id="row-12"></a>
 
@@ -141,7 +142,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Evidence:** `STD:86`, against `.github/ISSUE_TEMPLATE/scenario.yml` and `scenario open --area`. devlore-cli#1239 is Product.
 - **Ruling:** The Owner ruled on 2026-12-24 that the form and the command stop asking and always set Engineering. A scenario is engineering work by definition, because somebody steps through it to confirm that the product under test supports it.
 - **Done:** `scenario open` and `create` have no `--area`, with a check for it in `tests/Test-StarGitHub-4`. Section 9, its decisions and `docs/issue-standards.md` say so. devlore-cli#1239 is Engineering.
-- **Left:** the Scenario form in both `.github` repositories. It shows the Area with its one value filled in, because each repository's Triage workflow reads it there. It goes out with row 11's change to the Schedule form.
+- **The form:** in both `.github` repositories, the Scenario form shows the Area with its one value filled in, because each repository's Triage workflow reads it there. Two pull requests deliver it, with row 11's change.
 
 <a id="row-15"></a>
 
@@ -151,8 +152,8 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **What it causes:** Somebody writes a reason, and the command throws it away.
 - **Recommended:** Code: put it in a comment on the issue.
 - **Evidence:** `M/10-the-issue-commands.md:92`, against `C/github-issue-move.star:845-862`.
-- **Ruling:** Not yet given.
-- **Done:** Nothing yet.
+- **Ruling:** The Owner ruled on 2026-12-24 that these moves work the way all the others do.
+- **Done:** a comment on the issue says where from, where to, when, who and why, before any row changes. A schedule and a scenario hold that on their own issue, and Triage and the Backlog have none. ISSUE-015 records it, and `tests/Test-StarGitHub-4` checks it.
 
 <a id="row-16"></a>
 

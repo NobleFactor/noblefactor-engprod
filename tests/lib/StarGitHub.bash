@@ -631,15 +631,17 @@ function plan_text {
 # Returns:
 #   - 0, the form printed.
 function issue_form {
-    local name="$1" sets="$2" textarea
+    local name="$1" sets="$2" textarea label
     shift 2
 
     printf 'name: %s\ndescription: A %s\n%s\nbody:\n' "${name}" "${name,,}" "${sets}"
     printf -- '- type: dropdown\n  id: area\n  attributes:\n    label: Area\n    options:\n    - Product\n    - Engineering\n'
     printf '  validations:\n    required: true\n'
     for textarea in "$@"; do
-        printf -- '- type: textarea\n  id: %s\n  attributes:\n    label: %s\n  validations:\n    required: true\n' \
-            "${textarea%%=*}" "${textarea#*=}"
+        label="${textarea#*=}"
+        printf -- '- type: textarea\n  id: %s\n  attributes:\n    label: %s\n' "${textarea%%=*}" "${label%%|*}"
+        [[ "${label}" != *'|'* ]] || printf '    value: |\n      %s\n' "${label#*|}"
+        printf '  validations:\n    required: true\n'
     done
     printf -- '- type: textarea\n  id: documents\n  attributes:\n    label: Plan and design documents\n    value: |\n'
     printf '      | Document | Link |\n      | --- | --- |\n      | Plan | Not yet opened |\n  validations:\n    required: true\n'
@@ -2022,7 +2024,8 @@ function model_accounts {
 # Returns:
 #   - 0, with `data_new` and `alpha` set.
 function form_accounts {
-    local -a schedule_textareas=("what=Deliverable" "exit=Exit criteria" "evidence=Evidence of completion")
+    local -a schedule_textareas=("what=Deliverable" "exit=Exit criteria|- [ ] It all agrees."
+        "evidence=Evidence of completion")
     local -a scenario_textareas=("goal=What the person wants to do" "walk=How to walk through it" "features=The features it uses")
     local -a task_textareas=("problem=Problem" "evidence=Evidence of completion")
 

@@ -54,7 +54,7 @@ star github schedule open <repository> <name> --area Product|Engineering --deliv
 
 Resolve the participating repository and its owning team's Schedule project, or the user account's equivalent. Read the account's Schedule form and validate its required content and metadata.
 
-Create `Schedule: <name>` with Priority Medium unless supplied, and assign it to the supplied login or command runner. The form owns the body sections; the command adds the Steps link to the filtered By schedule view and an Amendments section.
+Create `Schedule: <name>` with Priority Medium unless supplied, and assign it to the supplied login or command runner. The form owns the body sections. Where the form starts a section with text, such as the exit criterion that every Schedule has, the command keeps that after what the flag gives. It adds the Steps link to the filtered By schedule view and an Amendments section.
 
 Create the `<name>` option at the end of the Schedule field, with the issue key as its description and GRAY as its color. Preserve every existing option's ID. Create the issue's own row with that option, Status Open and no Step, positioned after the last collection group.
 

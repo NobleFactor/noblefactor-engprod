@@ -84,9 +84,10 @@ _OPEN = "Open"
 def _sections(model, kind, texts, refused):
     """The body's sections, in the form's order: each textarea's label, its text, and whether it is the documents one.
 
-    Each textarea a flag fills takes the flag's text; the Plan and design documents textarea, and any other the flags
-    do not fill, the form's own default. The Area dropdown is set as the issue's Area and is no section. A required
-    section no flag fills, and a flag that fills no section, are refused, each added to refused.
+    Each textarea a flag fills takes the flag's text, then what the form starts it with, where the text lacks that: the
+    exit criterion that every schedule has (HANDBOOK-074). The Plan and design documents textarea, and any other the
+    flags do not fill, take the form's own default. The Area dropdown is set as the issue's Area and is no section. A
+    required section no flag fills, and a flag that fills no section, are refused, each added to refused.
     """
     path = _FORMS + _KINDS[kind]["form"]
     text = read_file(model["account"] + "/.github", path)
@@ -102,13 +103,16 @@ def _sections(model, kind, texts, refused):
         label = (attributes.get("label") or "").strip()
         required = (e.get("validations") or {}).get("required") == True
         flag = flags.get(e.get("id"))
+        default = (attributes.get("value") or "").strip()
         if flag != None:
             used[flag] = True
             value = (texts.get(flag) or "").strip()
             if value == "" and required:
                 refused.append("--" + flag + " is missing: it fills the form's section " + label)
+            elif default not in value:
+                value += "\n" + default
         else:
-            value = (attributes.get("value") or "").strip()
+            value = default
             if value == "" and required:
                 refused.append("the form's section " + label + " is required, and no flag fills it")
         out.append({"heading": label, "text": value or _NO_RESPONSE, "documents": label.lower() == _DOCUMENTS.lower()})
