@@ -26,7 +26,7 @@ The certificate says that every rule was compared and nothing is known to disagr
 
 ## Issue 746
 
-An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 80, which came up on the way.
+An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 81, which came up on the way.
 
 ## 2. How the work goes
 
@@ -207,10 +207,10 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 
 ### Row 20
 
-- **What disagrees:** The issue-tracking schedule isn't worked in step order: steps 13 to 20 are open ahead of 12 finished ones. Five fixes it promises are only in Triage: #603, #611, #614, #722 and #738.
+- **What disagrees:** The issue-tracking schedule, #588, isn't worked in step order. Of its 52 steps, 25 have finished, and each of the 27 open ones comes before a finished one. Three bugs that it promises to fix are only in Triage, #603, #611 and #722, and so is this work, #746.
 - **What it causes:** The steps don't show what is next, and the schedule could close with its promise unmet.
-- **Recommended:** Records: put the open steps after the finished ones, in their present order, and add the five.
-- **Evidence:** `docs/engineering/work-organization.md:36`, `STD:201`; #588's rows and deliverable.
+- **Recommended:** Records: put the finished steps first, then #746, which is under way, then the three bugs, then the other open steps in their present order. Close #171 as overtaken instead of giving it a roadmap, because its four items are epics and features, which a schedule can't hold, and `star` can't read it. Check whether devlore-cli#887 and David-Noble-at-work's schedule can close, because neither has an open step.
+- **Evidence:** `docs/engineering/work-organization.md:36`, `STD:201`; #588's rows and deliverable. On 2026-12-24, seven of the 16 open schedules had open steps ahead of finished ones. The other six belong to other sessions, and by the ruling on [row 11](#row-11) a schedule's parts agree when it ends.
 - **From row 11:** nine open schedules have no roadmap: #171, #232 and #588 here, devlore-cli#887, devlore-cli#894, devlore-cli#916, devlore-cli#949 and devlore-cli#1127, and David-Noble-at-work's issue tracking schedule. The Owner ruled on 2026-12-24 that each gets one when this row is worked on. Each is short, and reconstructed from what the schedule has done. A deeper look can come later.
 - **Ruling:** Not yet given.
 - **Done:** Nothing yet.
@@ -300,3 +300,4 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 73 | David-Noble-at-work's saved model dates from 19 November, and a restore would refuse it. | That account has no backup it can be restored from. | Its `model.yaml` has no token record. NobleFactor's is fixed by [its backup pull request](https://github.com/NobleFactor/.github/pull/32). |
 | 75 | Thirteen closed issue-tracking issues have empty boxes. | Nobody can tell whether anybody checked what they promise. | #338, #360, #361, #362, #376, #377, #378, #379, #408, #425, #427, #436 and #441: verify each criterion and tick it, or reopen the issue. |
 | 79 | The Owner is retiring Start-Claude, and no issue removes it. | Its programs, their tests and its design outlive the decision. | The Owner's decision of 2026-12-24. The programs for macOS and Linux and for Windows, with their manual page, completions, helpers and tests; parts of `docs/architecture/agent-schedule/`; and `M/8-the-schedule-commands.md` § 7. |
+| 81 | Two schedules skip step numbers. | Their steps don't run from 1 to the last, as the standard says. | `STD:201`. devlore-cli#949 has 50 steps, numbered up to 60, and #642 has five, numbered up to 6. |
