@@ -78,6 +78,8 @@ The Owner has ruled on what shapes the work. The input is a target account, and 
 
 The Owner accepted the other 16 decisions on 2026-12-24. Rows 3 and 4 of [section 4](#4-left-out-of-the-first-version) are the ones that limit who can use the first version.
 
+<a id="7-proposed-schedule"></a>
+
 ## 7. The schedule
 
 **Name:** issue tracking setup, [#761](https://github.com/NobleFactor/noblefactor-engprod/issues/761).

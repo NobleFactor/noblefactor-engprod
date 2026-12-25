@@ -33,6 +33,8 @@ star github issue move REPOSITORY#ISSUE_NUMBER \
 
 Replace the example values with the approved content and the actual returned keys. Open a missing issue with `star github issue open` under its verified native parent before placing it. Don't repeat `issue open` after a lost response; each invocation creates a new issue. Read back each schedule with `star github schedule get` and check its rows, order and dependencies.
 
+The command leaves the form's own text in the `Plan and design documents` table of the Schedule issue, where the roadmap isn't written yet. Fill that table before the handoff. In the Roadmap row, link the approved roadmap on the default branch, and name the section that this schedule carries out. Add a row for each design that applies. Then read the issue back, and check that no row still has the form's text.
+
 ## 3. Hand each schedule to its Developer
 
 Hand each schedule to the Developer the Owner assigns to it. Give the schedule's key, the accepted design and roadmap revisions, the issues in order, and the open questions, as the [context contract's handoffs](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/agents/context.md#5-handoffs) set out. Each implementation schedule's Developer plans its own issues.

@@ -29,6 +29,8 @@ The [decision-record standard](../../standards/documentation.md#decision-records
 
 ## 2. Decision records
 
+<a id="21-d-001-results-are-selected-and-shaped-by-stars-common-flags"></a>
+
 <a id="d-001"></a>
 
 <a id="schedule-001"></a>
@@ -60,6 +62,8 @@ decided_at: "2026-11-11"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="22-d-002-a-command-reads-first-and-reads-each-write-back"></a>
+
 <a id="d-002"></a>
 
 <a id="schedule-002"></a>
@@ -90,6 +94,8 @@ recorded_by: Codex
 decided_at: "2026-11-11"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="23-d-003-one-command-changes-a-schedules-steps"></a>
 
 <a id="d-003"></a>
 
@@ -124,6 +130,8 @@ decided_at: "2026-11-15"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="24-d-004-each-change-to-a-schedules-steps-writes-one-amendment-line"></a>
+
 <a id="d-004"></a>
 
 <a id="schedule-004"></a>
@@ -156,6 +164,8 @@ recorded_by: Codex
 decided_at: "2026-11-11"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="25-d-005-steps-stay-consecutive-closed-steps-renumbered-with-open-ones"></a>
 
 <a id="d-005"></a>
 
@@ -190,6 +200,8 @@ decided_at: "2026-11-11"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="26-d-006-close-posts-what-merged-by-pull-request"></a>
+
 <a id="d-006"></a>
 
 <a id="schedule-006"></a>
@@ -223,6 +235,8 @@ decided_at: "2026-11-12"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="27-d-007-a-closed-schedules-option-stays"></a>
+
 <a id="d-007"></a>
 
 <a id="schedule-007"></a>
@@ -255,6 +269,8 @@ recorded_by: Codex
 decided_at: "2026-11-11"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="28-d-008-reopen-sets-the-own-row-in-progress-and-unticks-the-every-step-criterion"></a>
 
 <a id="d-008"></a>
 

@@ -61,7 +61,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Evidence:** Frontmatter of `M/index.md` and `M/1` to `M/10`.
 - **Ruling:** The Owner ruled on 2026-12-23 that marking them approved is the last step, after row 20. On 2026-12-24 the Owner also approved their nine decision pages, and the setup design in section 11 with its decisions and its roadmap.
 - **Done:** The index, pages 1 to 4 and 6 to 11, their ten decision pages and the [setup roadmap](../../roadmaps/issue-tracking-setup.md) have the status `approved`. Page 5 is long superseded. That roadmap names the schedule that opened from it.
-- **The last open decision:** [HIERARCHY-005](../../architecture/issue-data-model/1-hierarchy.decisions.md#hierarchy-005) was still proposed, and the Owner accepted it on 2026-12-24. When an issue has more than one home, the sweep reports it, and triage decides which one it keeps. Sections 1, 2 and 10 follow it.
+- **The last open decision:** [HIERARCHY-005](../../architecture/issue-data-model/1-hierarchy.decisions.md#hierarchy-005) was still proposed, and the Owner accepted it on 2026-12-24. When an issue has more than one home, the sweep names them on the issue, and triage decides which one it keeps. Sections 1, 2 and 10 follow it.
 - **Left:** [row 83](#4-the-design-is-right-the-code-changes), so that `issue move` can keep an issue on its schedule alone.
 
 <a id="row-8"></a>
@@ -217,20 +217,37 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Ruling:** The Owner ruled on 2026-12-24 that #588 gets the new order, that the ten issues #171 left in Triage go to `Backlog: devlore`, and that #171 then closes. The Owner also ruled that the four below close.
 - **Done:** #588 has its 25 finished steps first, then #746, the three bugs and the other open steps in the order they had. [Its roadmap](../../roadmaps/issue-tracking-iteration-2.md) and [#232's](../../roadmaps/engineering-tooling.md) are in this branch. The five for devlore-cli merged with [its pull request](https://github.com/NobleFactor/devlore-cli/pull/1278), and each Schedule issue there links its own. The one for David-Noble-at-work's schedule merged in that account's own repository, and its Schedule issue links it. #171 has closed, with a comment that says where each lane went. Six of its ten issues are on `Backlog: devlore`, each checked against that day's code: devlore-cli#335, devlore-cli#336, devlore-cli#385, devlore-cli#673, devlore-cli#854 and devlore-cli#873.
 - **Closed instead:** Four of the ten weren't open work any more. devlore-cli#746 got its fix in September, and closed with that evidence. devlore-cli#763 repeats devlore-cli#927. devlore-cli#765 is half fixed, and its other half is devlore-cli#926. Both closed as Duplicate. Since a ruling of 2026-09-02, the design says the opposite of devlore-cli#337, which closed as Declined.
-- **Not closed:** The Owner approved closing devlore-cli#887 on 2026-12-24, and the last check before that found promises that nobody has kept. Its 19 steps have closed. It also promised to settle [the list of an audit](https://github.com/NobleFactor/devlore-cli/issues/740#issuecomment-5630028207), and at least rows 2, 4, 6, 30, 37, 38, 40, 41 and 42 of that list still hold. No test runs `writ`, `lore` and `star` to check their exit codes (devlore-cli#884), and the test for direct writes to stdout doesn't cover `OutOrStdout` (devlore-cli#794). The schedule stays open until somebody settles these, or the Owner changes what it promises.
+- **Not closed:** The Owner approved closing devlore-cli#887 on 2026-12-24, and the last check before that found promises that nobody has kept. Its 19 steps have closed. It also promised to settle [the list of an audit](https://github.com/NobleFactor/devlore-cli/issues/740#issuecomment-5630028207), and at least rows 2, 4, 6, 30, 37, 38, 40, 41 and 42 of that list still hold. No test runs `writ`, `lore` and `star` to check their exit codes (devlore-cli#884), and the test for direct writes to stdout doesn't cover `OutOrStdout` (devlore-cli#794). On 2026-12-24 the Owner approved settling them in [one pull request](https://github.com/NobleFactor/devlore-cli/pull/1281), and closing the schedule once that merges.
 - **Left:** The links on #588 and #232 once this branch merges, what devlore-cli#887 still owes, and whether David-Noble-at-work's schedule can close.
 
 <a id="row-77"></a>
 
 ### Row 77
 
-- **What disagrees:** Decision records use four forms of ID. Three pages use the same one, so `D-004` means three different decisions.
+- **What disagrees:** Decision records use five forms of ID. Three pages use the same one, so `D-004` means three different decisions.
 - **What it causes:** A reader can't tell which decision a number means.
 - **Recommended:** Give the three pages words of their own: SCHEDULE, SCENARIO and ISSUE.
-- **Evidence:** the footers of the 19 decision pages: 103 records in the form `WORD-NNN`, 23 as a letter and a number, 28 as `D-NNN`, and 75 as a bare number.
+- **Evidence:** the footers of the 19 decision pages: 100 records in the form `WORD-NNN`, 3 with two words before the number, 23 as a letter and a number, 28 as `D-NNN`, and 75 as a bare number.
 - **Ruling:** The Owner ruled on 2026-12-24 that all decisions use one numbering scheme, and that IDs change as that needs. The Owner granted an exception to the rule that an ID never changes, recorded on [#746](https://github.com/NobleFactor/noblefactor-engprod/issues/746) before the change.
-- **Done:** `docs/standards/documentation.md` § 4.1 has the form, and HANDBOOK-076 records it. 126 records have new IDs, all 229 have an anchor, and the maintained pages, the code and the tests cite the new ones. Old plans and review evidence keep the old ones.
+- **Done:** `docs/standards/documentation.md` § 4.1 has the form, and HANDBOOK-076 records it. 129 records have new IDs, all 229 have an anchor, and the maintained pages, the code and the tests cite the new ones. Old plans and review evidence keep the old ones.
 - **Left:** [row 78](#4-the-design-is-right-the-code-changes), so that a check holds every record to the form.
+
+<a id="the-technical-review"></a>
+
+### The technical review
+
+On 2026-12-24 the Technical Reviewer held [the pull request](https://github.com/NobleFactor/noblefactor-engprod/pull/771) at `24454f2`, with eight findings. The branch fixes each one. Each change to the code has a test that fails without it.
+
+| # | What was wrong | What changed |
+| --- | --- | --- |
+| 1 | A step that moved to another team's schedule stayed on its own when the two schedules had the same name. | `issue move` compares the project too. |
+| 2 | An issue in Triage that got a second home had no comment that named both. | The sweep names them there, once for the same homes. |
+| 3 | When `scenario open` finished an earlier run, the issue kept whatever Area it had. | It gets Engineering. A schedule gets the Area of the run that finishes it. |
+| 4 | Each link opened a view by a fixed number. | The commands find the view by its name, and say so when there's none. |
+| 5 | The skill that opens schedules left the form's own words in the row for the roadmap. | The skill fills in that table and reads it back. |
+| 6 | Headings changed with the decision IDs, which took away 30 older anchors. | Each old anchor is back, before its heading. |
+| 7 | The guide promised a comment on the issue for every move that leaves no schedule or scenario. | It says that only moves into Triage or the Backlog leave one. |
+| 8 | Three decision IDs had two words before their number. | They start with LAUNCHER. |
 
 ## 4. The design is right: the code changes
 

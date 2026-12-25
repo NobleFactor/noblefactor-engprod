@@ -259,6 +259,8 @@ decided_at: '2026-12-23'
 recorded_at: '2026-12-24T02:46:43Z'
 ```
 
+<a id="10-shared-review-policy"></a>
+
 <a id="7-shared-review-policy"></a>
 
 ## 11. Shared review policy

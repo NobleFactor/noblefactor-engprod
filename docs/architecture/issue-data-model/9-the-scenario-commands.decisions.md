@@ -27,6 +27,8 @@ The [decision-record standard](../../standards/documentation.md#decision-records
 
 ## 2. Decision records
 
+<a id="21-d-001-scenarios-have-a-command-group-of-their-own"></a>
+
 <a id="d-001"></a>
 
 <a id="scenario-001"></a>
@@ -60,6 +62,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="22-d-002-beat-n-is-step-n-of-the-walk"></a>
+
 <a id="d-002"></a>
 
 <a id="scenario-002"></a>
@@ -90,6 +94,8 @@ recorded_by: Codex
 decided_at: "2026-11-15"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="23-d-003-a-move-onto-or-off-a-scenario-is-recorded-in-two-places"></a>
 
 <a id="d-003"></a>
 
@@ -124,6 +130,8 @@ decided_at: "2026-11-15"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="24-d-004-a-closed-item-leaves-its-scenario"></a>
+
 <a id="d-004"></a>
 
 <a id="scenario-004"></a>
@@ -156,6 +164,8 @@ recorded_by: Codex
 decided_at: "2026-11-15"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="25-d-005-close-closes-a-scenario-as-completed-with-no-resolution"></a>
 
 <a id="d-005"></a>
 

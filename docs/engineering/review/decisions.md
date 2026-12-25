@@ -1533,7 +1533,7 @@ recorded_at: '2026-12-24T23:34:34Z'
 
 Every decision record has an ID of one form: a word in capitals that names its collection, a hyphen, and three digits. No two collections in a repository share a word. An anchor with the ID in lower case comes right before the record's heading. [Decision records](../../standards/documentation.md#decision-records) holds the rule.
 
-Before this decision, 229 records in 19 collections used four forms. Thirteen collections had a word and three digits. Two had one letter and a number, three had `D-` and three digits, and this log had a bare number. So `D-004` meant three different decisions. The form that most collections had already became the one form, and 126 records changed their ID to fit it. Each kept its number. The Owner named no alternative.
+Before this decision, 229 records in 19 collections used five forms. Twelve collections had a word and three digits, and one had two words and three digits. Two had one letter and a number, three had `D-` and three digits, and this log had a bare number. So `D-004` meant three different decisions. The form that most collections had already became the one form, and 129 records changed their ID to fit it. Each kept its number. The Owner named no alternative.
 
 The standard says that an ID never changes. The Owner granted an exception for this change alone, which [#746](https://github.com/NobleFactor/noblefactor-engprod/issues/746) records. Old anchors still work. Plans and other historical records keep the old IDs.
 

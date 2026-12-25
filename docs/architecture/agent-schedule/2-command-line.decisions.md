@@ -12,6 +12,8 @@ The [decision-record standard](../../standards/documentation.md#decision-records
 
 <a id="start-claude-001"></a>
 
+<a id="launcher-001"></a>
+
 ## 1. Separate Schedule creation from session launch
 
 Create a Schedule with `star github schedule open`; use Start-Claude to select and run a conversation. A launcher that also creates GitHub work would mix planning mutations with terminal attachment.
@@ -19,7 +21,7 @@ Create a Schedule with `star github schedule open`; use Start-Claude to select a
 **Consequence:** `--schedule new` is refused. The launcher can create a first conversation for an existing Schedule, but does not create that Schedule.
 
 ```yaml
-id: "START-CLAUDE-001"
+id: "LAUNCHER-001"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -31,6 +33,8 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 <a id="start-claude-002"></a>
 
+<a id="launcher-002"></a>
+
 ## 2. Expose the native session identity
 
 Both attached and detached forms return the background-session short ID. A terminal view identifier would not support later native discovery or survive loss of that view.
@@ -38,7 +42,7 @@ Both attached and detached forms return the background-session short ID. A termi
 **Consequence:** diagnostics must remain separate from Unix standard output and PowerShell success objects. PowerShell refusals are terminating errors rather than Unix exit codes.
 
 ```yaml
-id: "START-CLAUDE-002"
+id: "LAUNCHER-002"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -50,6 +54,8 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 <a id="start-claude-003"></a>
 
+<a id="launcher-003"></a>
+
 ## 3. Keep equivalent platform meaning
 
 Unix shell options and PowerShell parameters express the same operations using each platform's conventions. Psmux supplies Windows terminal multiplexing.
@@ -57,7 +63,7 @@ Unix shell options and PowerShell parameters express the same operations using e
 **Consequence:** implementations must preserve behavior and output meaning without pretending that argument parsing, error streams or terminal hooks are identical. The session model documents the psmux-specific lifecycle requirements.
 
 ```yaml
-id: "START-CLAUDE-003"
+id: "LAUNCHER-003"
 status: accepted
 supersedes: []
 proposed_by: null

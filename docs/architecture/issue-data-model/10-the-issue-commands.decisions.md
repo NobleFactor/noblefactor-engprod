@@ -37,6 +37,8 @@ The [decision-record standard](../../standards/documentation.md#decision-records
 
 ## 2. Decision records
 
+<a id="21-d-001-the-verbs-are-open-move-close-and-reopen"></a>
+
 <a id="d-001"></a>
 
 <a id="issue-001"></a>
@@ -69,6 +71,8 @@ recorded_by: Codex
 decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="22-d-002-the-issue-verbs-act-on-epics-features-tasks-and-bugs"></a>
 
 <a id="d-002"></a>
 
@@ -103,6 +107,8 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="23-d-003-an-issue-goes-wherever-its-type-allows-from-wherever-it-is"></a>
+
 <a id="d-003"></a>
 
 <a id="issue-003"></a>
@@ -135,6 +141,8 @@ recorded_by: Codex
 decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="24-d-004-an-epic-or-a-feature-stays-on-the-backlog-until-it-closes"></a>
 
 <a id="d-004"></a>
 
@@ -176,6 +184,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="25-d-005-open-opens-its-issue-in-the-clones-repository"></a>
+
 <a id="d-005"></a>
 
 <a id="issue-005"></a>
@@ -206,6 +216,8 @@ recorded_by: Codex
 decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="26-d-006-open-gives-the-issue-no-row"></a>
 
 <a id="d-006"></a>
 
@@ -240,6 +252,8 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T16:19:16Z"
 ```
 
+<a id="27-d-007-opens-defaults"></a>
+
 <a id="d-007"></a>
 
 <a id="issue-007"></a>
@@ -270,6 +284,8 @@ recorded_by: Codex
 decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="28-d-008-work-not-done-closes-as-completed-with-a-resolution"></a>
 
 <a id="d-008"></a>
 
@@ -303,6 +319,8 @@ recorded_by: Codex
 decided_at: "2026-11-03"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="29-d-009-close-writes-the-comment-the-resolution-the-closure-then-the-rows"></a>
 
 <a id="d-009"></a>
 
@@ -339,6 +357,8 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="210-d-010-close-closes-no-parent"></a>
+
 <a id="d-010"></a>
 
 <a id="issue-010"></a>
@@ -371,6 +391,8 @@ recorded_by: Codex
 decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="211-d-011-reopen-reopens-what-the-issue-belongs-to"></a>
 
 <a id="d-011"></a>
 
@@ -405,6 +427,8 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="212-d-012-every-projects-first-view-is-named-default"></a>
+
 <a id="d-012"></a>
 
 <a id="issue-012"></a>
@@ -438,6 +462,8 @@ decided_at: "2026-11-18"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="213-d-013-close-and-reopen-are-idempotent"></a>
+
 <a id="d-013"></a>
 
 <a id="issue-013"></a>
@@ -470,6 +496,8 @@ recorded_by: Codex
 decided_at: "2026-11-19"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="214-d-014-open-checks-for-no-duplicate"></a>
 
 <a id="d-014"></a>
 
@@ -510,7 +538,7 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Context and criteria:** `issue move` takes a reason for every move. A Schedule keeps it in its amendments, and a Scenario in a comment on its own issue. A move between Triage and the Backlog recorded it nowhere, so nobody could see later why the issue moved.
 
-**Decision:** A move that leaves no Schedule or Scenario writes a comment on the issue: where it came from, where it went, when, who ran the command, and why. The comment comes before the rows change.
+**Decision:** A move into Triage or the Backlog that leaves no Schedule or Scenario writes a comment on the issue: where it came from, where it went, when, who ran the command, and why. A move onto a Schedule or a Scenario writes none there, since the collection's own issue has the reason. The comment comes before the rows change.
 
 **Reasons:** Every other move leaves the same record. Triage and the Backlog have no issue of their own to hold it.
 
