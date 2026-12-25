@@ -753,8 +753,8 @@ schedule list NobleFactor|${reads}
 schedule report NobleFactor/alpha|${reads}
 schedule close ${key}|${writes_rows}
 schedule reopen ${key} --reason why|${writes_rows}
-scenario open NobleFactor/alpha s9 --area Product|${writes_rows}
-scenario create NobleFactor/alpha s9 --area Product|${writes_rows}
+scenario open NobleFactor/alpha s9|${writes_rows}
+scenario create NobleFactor/alpha s9|${writes_rows}
 scenario get ${key}|${reads}
 scenario list NobleFactor|${reads}
 scenario close ${key} --reason why|${writes_rows}

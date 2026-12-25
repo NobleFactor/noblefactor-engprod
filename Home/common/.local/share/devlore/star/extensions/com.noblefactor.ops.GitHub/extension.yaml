@@ -168,10 +168,6 @@ commands:
       - name: name
         help: "The scenario's name: its option, and its issue's title after Scenario: ; required"
     flags:
-      - name: area
-        type: string
-        default: ""
-        help: "Product or Engineering: the Scenario issue's Area; required"
       - name: wants
         type: string
         default: ""
@@ -202,10 +198,6 @@ commands:
       - name: name
         help: "The scenario's name: its option, and its issue's title after Scenario: ; required"
     flags:
-      - name: area
-        type: string
-        default: ""
-        help: "Product or Engineering: the Scenario issue's Area; required"
       - name: wants
         type: string
         default: ""

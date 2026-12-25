@@ -44,12 +44,13 @@ A Scenario remains useful before, during and after a release. Closing it retires
 ## 3. Open a Scenario
 
 ```text
-star github scenario open <repository> <name> --area Product|Engineering --wants <text> --walk <text> --features <text> [--priority <priority>] [--assignee <login>]
+star github scenario open <repository> <name> --wants <text> --walk <text>
+    --features <text> [--priority <priority>] [--assignee <login>]
 ```
 
-Resolve the participating repository and its owning team's Scenario project, or the user account's project. Follow the account's Scenario form. Require Area and the goal, walk and Feature content. Refuse a walk with no numbered steps.
+Resolve the participating repository and its owning team's Scenario project, or the user account's project. Follow the account's Scenario form. Require the goal, walk and Feature content. Refuse a walk with no numbered steps.
 
-Create `Scenario: <name>`, with Priority Medium unless supplied and the supplied assignee or command runner. Put the filtered By scenario link before the Plan and design documents section so plan-link generation preserves it.
+Create `Scenario: <name>`, with Area Engineering, Priority Medium unless supplied, and the supplied assignee or command runner. No flag asks for the Area ([decision 6](9-the-scenario-commands.decisions.md#d-006)). Put the filtered By scenario link before the Plan and design documents section so plan-link generation preserves it.
 
 Create the option at the end of the Scenario field with the issue key as its description, retaining every existing option ID. Create the own row with Status Open and no Beat.
 

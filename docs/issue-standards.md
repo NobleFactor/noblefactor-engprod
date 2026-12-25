@@ -83,7 +83,7 @@ DevLore releases from devlore-cli, devlore-registry and devlore.noblefactor.com.
 
 A Product Epic may contain an Engineering Feature, and a Product Feature may contain an Engineering Task/Bug. An Engineering parent contains no Product child. Epics and Features each have one Area. Record an engineering problem discovered during product work under the Feature it supports, with its own Engineering Area.
 
-Every Scenario has Engineering Area. A Schedule's Area follows its deliverables, which can be Product or Engineering. Release notes select closed Product issues in the release, rather than inheriting Area from hierarchy containers.
+Every Scenario has Engineering Area, because it's engineering work by definition: somebody steps through it to confirm that the product under test supports it. A Schedule's Area follows its deliverables, which can be Product or Engineering. Release notes select closed Product issues in the release, rather than inheriting Area from hierarchy containers.
 
 ### 2.1. Attribute values
 

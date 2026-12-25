@@ -1,7 +1,7 @@
 ---
 title: "Scenario command decisions"
 status: draft
-updated: 2026-11-20
+updated: 2026-12-24
 ---
 
 <a id="9-the-scenario-commands-design-decisions"></a>
@@ -21,6 +21,7 @@ The [decision-record standard](../../standards/documentation.md#decision-records
 | [D-003](#d-003) | A move onto or off a scenario is recorded in two places | Accepted | [What a move records](9-the-scenario-commands.md#what-a-move-records-on-a-scenario) |
 | [D-004](#d-004) | A closed item leaves its scenario | Accepted | [What a move records](9-the-scenario-commands.md#what-a-move-records-on-a-scenario) |
 | [D-005](#d-005) | `close` closes a scenario as completed, with no Resolution | Accepted | [Closing a scenario](9-the-scenario-commands.md#closing-a-scenario-close) |
+| [D-006](#d-006) | Every scenario has the Area Engineering, and nothing asks for it | Accepted | [Opening a scenario](9-the-scenario-commands.md#opening-a-scenario-open-and-create) |
 
 ## 2. Decision records
 
@@ -175,6 +176,35 @@ approved_by: David Noble
 recorded_by: Codex
 decided_at: "2026-11-15"
 recorded_at: "2026-11-20T15:55:37Z"
+```
+
+<a id="d-006"></a>
+
+### 2.6. D-006: Every scenario has the Area Engineering, and nothing asks for it
+
+**Context and criteria:** The issue standard gives every scenario the Area Engineering, and the command and the form offered Product as well. Release notes select closed Product issues.
+
+**Decision:** `scenario open` sets the Area Engineering, and has no flag for it. The Scenario form offers no other value.
+
+**Reasons:** A scenario is engineering work by definition. Somebody steps through it to confirm that the product under test supports it. The product ships, and the scenario doesn't.
+
+**Alternatives:** Keep offering Product, which lets a scenario into the release notes.
+
+**Consequences:** The form still shows the Area, filled in with its one value, because each repository's Triage workflow reads it there. A command that names `--area` stops, because there's no such flag.
+
+**Design links:** [Opening a scenario](9-the-scenario-commands.md#opening-a-scenario-open-and-create).
+
+**Approval evidence:** The Owner ruled on 2026-12-24, on row 14 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-14). That day, one of NobleFactor's eight scenarios was Product.
+
+```yaml
+id: "D-006"
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-24"
+recorded_at: "2026-12-24T23:58:03Z"
 ```
 
 ---

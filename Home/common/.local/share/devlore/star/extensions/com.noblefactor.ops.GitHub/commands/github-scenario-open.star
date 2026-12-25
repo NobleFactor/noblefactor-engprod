@@ -8,7 +8,7 @@
 # Section 9 of the issue data model, § Opening a scenario: open, and create (#509, #595). making.star opens a scenario
 # as it opens a schedule. The Scenario issue's body is the account's Scenario form's sections, filled from --wants,
 # --walk and --features, with its beats line just above its Plan and design documents section. --walk numbers its
-# steps, since Beat N is step N of the walk. create is the same command, a second manifest entry until
+# steps, since Beat N is step N of the walk. Its Area is always Engineering, so no flag asks for one (#746). create is the same command, a second manifest entry until
 # NobleFactor/devlore-cli#1235 lets an extension command name an alias.
 
 load("commands/access.star", "check_access")
@@ -21,16 +21,16 @@ def run(_command, ctx):
 
     Args:
       _command: the command as star names it.
-      ctx: the invocation: ctx.args carries the repository, the name, --area, --wants, --walk, --features, --priority
-        and --assignee; ctx.dry_run, star's --dry-run, which open refuses until NobleFactor/devlore-cli#1170 lets a dry
+      ctx: the invocation: ctx.args carries the repository, the name, --wants, --walk, --features, --priority and
+        --assignee; ctx.dry_run, star's --dry-run, which open refuses until NobleFactor/devlore-cli#1170 lets a dry
         run read.
     """
     refuse_dry_run(ctx.dry_run)
     repository = (ctx.args.get("repository") or "").strip()
     name = (ctx.args.get("name") or "").strip()
     if repository == "" or name == "":
-        fail("name the repository and the scenario: star github scenario open <repository> <name> --area Product|Engineering " +
+        fail("name the repository and the scenario: star github scenario open <repository> <name> " +
              "--wants <text> --walk <text> --features <text>")
     check_access("star github scenario open", "write", accounts = [repository.split("/")[0]], dry_run = ctx.dry_run)
-    given = {flag: ctx.args.get(flag) or "" for flag in ["area", "wants", "walk", "features", "priority", "assignee"]}
+    given = {flag: ctx.args.get(flag) or "" for flag in ["wants", "walk", "features", "priority", "assignee"]}
     return [make_collection(SCENARIO_KIND, repository, name, given)]

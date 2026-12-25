@@ -43,7 +43,9 @@ load(
 )
 
 # What differs between the kinds: the account's form, by its file under .github/ISSUE_TEMPLATE in the account's .github
-# repository; which flag fills each of its textareas, by the textarea's id; and the template the body is rendered from.
+# repository; which flag fills each of its textareas, by the textarea's id; the template the body is rendered from; and
+# the Area every one of the kind has, where --area doesn't say. A scenario is engineering work by definition: somebody
+# steps through it to confirm that the product under test supports it (section 9, decision 6).
 _KINDS = {
     SCHEDULE_KIND: {
         "form": "schedule.yml",
@@ -54,6 +56,7 @@ _KINDS = {
         "form": "scenario.yml",
         "flags": {"goal": "wants", "walk": "walk", "features": "features"},
         "template": "scenario.md.template",
+        "area": "Engineering",
     },
 }
 
@@ -180,9 +183,9 @@ def _body(kind, sections, project, link, name):
 def make_collection(kind, repository, name, given):
     """A schedule or a scenario made in repository, named name, from given: its flags, by name; one record of what it did.
 
-    Refuses, writing nothing: a repository that takes no part, a team with no project of the kind, an --area that is
-    not Product or Engineering, a form's section left unfilled, a scenario's --walk that numbers no step, and a name
-    that is already an option of the field, unless the option names the open issue an earlier run filed under the
+    Refuses, writing nothing: a repository that takes no part, a team with no project of the kind, a schedule's --area
+    that is not Product or Engineering, a form's section left unfilled, a scenario's --walk that numbers no step, and a
+    name that is already an option of the field, unless the option names the open issue an earlier run filed under the
     name, whose run this one finishes. A name whose issue, option and row are all there is refused too.
     """
     repo = canonical_repo(repository.strip())
@@ -213,7 +216,7 @@ def make_collection(kind, repository, name, given):
     # What is filed: the form's sections, the classification, and, for a scenario, a walk whose steps are numbered.
     texts = {flag: given.get(flag) or "" for flag in _KINDS[kind]["flags"].values()}
     sections = _sections(model, kind, texts, refused)
-    area = (given.get("area") or "").strip()
+    area = _KINDS[kind].get("area") or (given.get("area") or "").strip()
     if area == "":
         refused.append("--area is missing: Product or Engineering")
         area = None

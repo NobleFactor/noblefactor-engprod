@@ -139,8 +139,9 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **What it causes:** A Product scenario would show up in release notes.
 - **Recommended:** Code and form: always Engineering.
 - **Evidence:** `STD:86`, against `.github/ISSUE_TEMPLATE/scenario.yml` and `scenario open --area`. devlore-cli#1239 is Product.
-- **Ruling:** Not yet given.
-- **Done:** Nothing yet.
+- **Ruling:** The Owner ruled on 2026-12-24 that the form and the command stop asking and always set Engineering. A scenario is engineering work by definition, because somebody steps through it to confirm that the product under test supports it.
+- **Done:** `scenario open` and `create` have no `--area`, with a check for it in `tests/Test-StarGitHub-4`. Section 9, its decisions and `docs/issue-standards.md` say so. devlore-cli#1239 is Engineering.
+- **Left:** the Scenario form in both `.github` repositories. It shows the Area with its one value filled in, because each repository's Triage workflow reads it there. It goes out with row 11's change to the Schedule form.
 
 <a id="row-15"></a>
 

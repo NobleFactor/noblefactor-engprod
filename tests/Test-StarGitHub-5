@@ -635,7 +635,7 @@ expect "194 (#609): a repeat writes nothing" ok "${no_writes}"' and map(.action)
 # 285 to 289 (#745). A command that changes issues says, before its first write, which repositories and projects its sign-in
 # can't change, each once, with who gives the access. GitHub says so with every issue and project the command reads.
 schedule_flags=(--area Engineering --deliverable "Built." --exit-criteria "Proved." --evidence "Shown.")
-scenario_flags=(--area Product --wants "To start." --walk $'1. Install it.\n2. Run it.' --features "One.")
+scenario_flags=(--wants "To start." --walk $'1. Install it.\n2. Run it.' --features "One.")
 declare -r reads_eng='.read_only = ["NobleFactor/alpha", "Triage: engprod", "Backlog: engprod", "Schedule: engprod", "Scenario: engprod"]'
 declare -r joins_eng='an owner of NobleFactor gives it by adding you to the team engprod: https://github\.com/orgs/NobleFactor/teams/engprod/members$'
 
