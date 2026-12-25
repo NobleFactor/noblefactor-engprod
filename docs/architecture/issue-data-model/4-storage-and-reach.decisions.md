@@ -1,6 +1,6 @@
 ---
 title: "Issue storage and access decisions"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 

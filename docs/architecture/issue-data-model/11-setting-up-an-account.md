@@ -1,6 +1,6 @@
 ---
 title: "Setting up an account"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 

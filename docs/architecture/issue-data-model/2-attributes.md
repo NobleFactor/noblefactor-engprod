@@ -100,7 +100,7 @@ The sweep contract checks open issues for missing Area, missing Evidence of comp
 
 Epics and Features are permitted in Backlog and prohibited in Schedules and Scenarios. An issue has at most one Backlog, Schedule or Scenario home across the account, with a temporary Triage fault row allowed under the [placement rule](../../issue-standards.md#placement). It belongs to at most one Schedule or Scenario.
 
-While a finding remains in a Scenario, the sweep applies only those two collection-structure rules. The other checks wait until the finding moves out and is classified. The [hierarchy](1-hierarchy.md#34-validation-and-sweep) records the unresolved handling of conflicting Scenario and Schedule memberships.
+While a finding remains in a Scenario, the sweep applies only those two collection-structure rules. The other checks wait until triage classifies the finding and moves it out. When the finding has another home too, triage decides which one it keeps ([HIERARCHY-005](1-hierarchy.decisions.md#hierarchy-005)).
 
 The sweep runs daily through the account's shared workflow credentials, comments with the violated rule, returns affected issues to Triage, and takes closed ones off it. It doesn't block filing, silently correct an issue, or take an open one off Triage. Triage owns corrective decisions. [Classification rules](../../issue-standards.md#well-classified) list the complete requirements; implementation and rollout evidence belong in the plans.
 

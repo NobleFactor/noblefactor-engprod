@@ -1,6 +1,6 @@
 ---
 title: "Project and collection decisions"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 

@@ -92,7 +92,7 @@ The graph-based creation/recovery design is separate work in NobleFactor/devlore
 star github issue move <issue>... (--triage | --backlog | --schedule <schedule> [--after <step>] [--blocked-by <issue>,...] [--assignee <login>] | --scenario <scenario> --beat <beat>) --reason <text>
 ```
 
-Give exactly one destination. Process issues in input order and permit only destinations allowed by Type. An already-satisfied destination is unchanged unless a valid within-collection change is requested.
+Give exactly one destination. Process issues in input order and permit only destinations allowed by Type. When an issue is already at its destination, the command changes nothing, unless the run asks for a valid change within the collection. After a move, the issue has no other home: the command takes it off every other Backlog, Schedule and Scenario project ([HIERARCHY-005](1-hierarchy.decisions.md#hierarchy-005)).
 
 Read every source collection once before writing and reread its rows immediately before mutation. Refuse a changed source snapshot, closed issue, another account, collection issue or invalid destination inputs before the affected write.
 

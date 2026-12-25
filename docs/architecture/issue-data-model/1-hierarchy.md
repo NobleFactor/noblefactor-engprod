@@ -95,7 +95,9 @@ A finding may await classification in the Scenario. Before it moves into a Sched
 
 The validation sweep identifies rule violations, comments with the violated rule and adds the affected issue to the appropriate Triage project while preserving its home. It takes closed issues off Triage. It blocks no filing, silently repairs no issue and removes no other row. Triage decides the correction.
 
-For Scenario findings, only two structural checks apply while they remain in the Scenario: prohibited Epic/Feature rows and membership in multiple Backlog/Schedule/Scenario homes or collections. A temporary Triage fault row is allowed. The remaining classification checks apply when findings leave. Handling conflicting Scenario and Schedule rows without silently discarding a commitment remains an explicit sweep design question.
+For Scenario findings, only two structural checks apply while they remain in the Scenario: prohibited Epic/Feature rows and membership in multiple Backlog/Schedule/Scenario homes or collections. They can also have a temporary Triage fault row. The remaining classification checks apply when findings leave.
+
+An issue with more than one home stays in each of them until triage decides which one it keeps, so that no Schedule loses committed work without a decision ([HIERARCHY-005](1-hierarchy.decisions.md#hierarchy-005)).
 
 Queries such as `no:type` and `no:parent-issue` help find missed intake, but are not complete classification tests. Root issues legitimately have no parent; user-account types are labels. [Classification rules](../../issue-standards.md#well-classified) define the complete checks.
 

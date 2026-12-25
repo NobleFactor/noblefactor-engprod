@@ -94,7 +94,7 @@ Closed status and completion evidence are different facts. A Feature's child wor
 
 ## 9. Decisions
 
-Decision companions record significant choices and reasons for the [hierarchy](1-hierarchy.decisions.md), [attributes](2-attributes.decisions.md), [collections](3-collections.decisions.md), [storage](4-storage-and-reach.decisions.md), [workflow](7-the-workflow-before-and-after.decisions.md) and the [Schedule](8-the-schedule-commands.decisions.md), [Scenario](9-the-scenario-commands.decisions.md) and [issue](10-the-issue-commands.decisions.md) command designs, and for [setting up an account](11-setting-up-an-account.decisions.md).
+Decision companions record significant choices and reasons for the [hierarchy](1-hierarchy.decisions.md), [attributes](2-attributes.decisions.md), [collections](3-collections.decisions.md), [storage](4-storage-and-reach.decisions.md), [model commands](6-the-asset-and-its-sync.decisions.md), [workflow](7-the-workflow-before-and-after.decisions.md) and the [Schedule](8-the-schedule-commands.decisions.md), [Scenario](9-the-scenario-commands.decisions.md) and [issue](10-the-issue-commands.decisions.md) command designs, and for [setting up an account](11-setting-up-an-account.decisions.md).
 
 Migration steps and historical observations belong in the [migration plan](../../plans/chore/303-issue-data-model.md) and its [retained reference](5-from-todays-scheme.md). They are not alternate definitions of the system.
 

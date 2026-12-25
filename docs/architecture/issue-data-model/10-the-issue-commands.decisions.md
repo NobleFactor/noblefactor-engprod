@@ -1,6 +1,6 @@
 ---
 title: "Issue command decisions"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -26,7 +26,7 @@ The [decision-record standard](../../standards/documentation.md#decision-records
 | [ISSUE-006](#issue-006) | `open` gives the issue no row; the Triage workflow does | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
 | [ISSUE-007](#issue-007) | `open`'s defaults: Priority Medium, Severity by type, no assignee | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
 | [ISSUE-008](#issue-008) | Work not done closes as completed, with a Resolution | Accepted | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close) |
-| [ISSUE-009](#issue-009) | `close` writes the comment, the Resolution, the closure, then the rows | Accepted; its consequence superseded by ISSUE-013 | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close) |
+| [ISSUE-009](#issue-009) | `close` writes the comment, the Resolution, the closure, then the rows | Accepted; two parts superseded by [ISSUE-013](#issue-013) | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close) |
 | [ISSUE-010](#issue-010) | `close` closes no parent | Accepted | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close) |
 | [ISSUE-011](#issue-011) | `reopen` reopens the issue's closed parents and schedules, and gives an issue with no row a Triage row | Accepted | [Reopening an issue](10-the-issue-commands.md#reopening-an-issue-reopen) |
 | [ISSUE-012](#issue-012) | Every project's first view is named Default; the Backlog has an Epics and features view | Accepted | [Epics and features](10-the-issue-commands.md#epics-and-features) |
@@ -310,7 +310,7 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 ### 2.9. ISSUE-009: close writes the comment, the Resolution, the closure, then the rows
 
-Its consequence, that a run which stops after closing the issue leaves its rows to be changed by hand, is superseded by [ISSUE-013](#issue-013).
+[ISSUE-013](#issue-013) supersedes two parts of this decision: that `close` changes nothing on an issue already closed, and that somebody changes the rows by hand after a run that stopped. The order of the writes stands.
 
 **Context and criteria:** `close` writes several things, and a reader of the issue should see why it closed before anything else changes.
 

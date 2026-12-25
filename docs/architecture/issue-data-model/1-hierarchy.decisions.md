@@ -1,6 +1,6 @@
 ---
 title: "Issue hierarchy decisions"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -110,21 +110,27 @@ recorded_at: "2026-11-22T02:17:54.778689+00:00"
 
 <a id="hierarchy-005"></a>
 
-## 5. Preserve conflicting-collection evidence
+## 5. Report an issue with more than one home, and let triage choose
 
-The sweep must detect a Scenario finding that also has another Backlog, Schedule or Scenario home. A temporary Triage fault row is allowed by HIERARCHY-006. Its handling must preserve the evidence and an existing Schedule commitment.
+When an issue has more than one home among Backlog, Schedule and Scenario, the daily sweep adds it to its team's Triage project, and names each home in a comment on the issue. It takes the issue off none of them. Triage decides which one the issue keeps.
 
-The owning sweep work must define which records are retained or transferred. This rewrite does not choose that recovery policy or claim it is implemented.
+**Reason:** Each home can hold what no other record does. A Schedule row is work that the Owner committed to, and a Scenario row says at which step of a walk somebody found the issue. Nothing on GitHub says which of them is the mistake, so a command that chose could drop a commitment without a word.
+
+**Alternative:** The sweep could keep the Schedule row and take the issue off the rest. That's wrong when the Schedule row is the mistake, and nobody would have decided it.
+
+**Consequence:** The issue stays in each home until triage decides. Then a [move](10-the-issue-commands.md#moving-an-issue-move) to the home that it keeps takes it off the others. The command leaves out one case, an issue that stays on its Schedule, and row 83 of [#746's plan](../../plans/feature/746-lock-step.md#4-the-design-is-right-the-code-changes) covers it.
+
+**Evidence:** The Owner accepted this on 2026-12-24. The sweep already worked this way, and `tests/Test-StarGitHub-1` checks it. That day, no open issue in either account had more than one home.
 
 ```yaml
 id: "HIERARCHY-005"
-status: proposed
+status: accepted
 supersedes: []
-proposed_by: null
-approved_by: null
-recorded_by: Codex
-decided_at: null
-recorded_at: "2026-11-20T16:19:16Z"
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-24"
+recorded_at: "2026-12-25T04:48:08Z"
 ```
 
 <a id="hierarchy-006"></a>
@@ -137,7 +143,7 @@ An issue has one home at most among Backlog, Schedule and Scenario, and may also
 
 **Alternative:** Count Triage in the one-project limit and require removing the home when a fault is found. That disrupts the commitment before triage has decided the correction.
 
-**Consequences:** Multiple homes remain invalid. The sweep adds a Triage row and reports the fault without removing rows or choosing the repair. Triage removes its temporary row after deciding the correction. An explicit move changes placement under the issue-command contract. Recovery of conflicting homes remains separately specified.
+**Consequences:** Multiple homes remain invalid. The sweep adds a Triage row and reports the fault without removing rows or choosing the repair. Triage removes its temporary row after deciding the correction. An explicit move changes placement under the issue-command contract. [HIERARCHY-005](#hierarchy-005) says who decides when an issue has more than one home.
 
 **Evidence:** David Noble approved this disposition on 2026-11-20 after review finding R01. The [execution plan](../../plans/doc/581-schedule-command-consumers.md#722-approved-review-dispositions) records the approval and implementation scope; the [review register](../../engineering/review/rewrite-review.md#18-approved-dispositions-and-corrections) links the finding.
 

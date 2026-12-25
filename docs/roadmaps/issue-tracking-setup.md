@@ -1,7 +1,7 @@
 ---
 title: "Issue tracking setup roadmap"
 type: Roadmap
-status: Draft
+status: Approved
 created: 2026-12-23
 updated: 2026-12-24
 ---
@@ -14,7 +14,7 @@ updated: 2026-12-24
 
 This roadmap says how the design for [setting up an account](../architecture/issue-data-model/11-setting-up-an-account.md) gets built, in five increments. **The first is a script that the Owner can run on both GitHub test accounts, and that changes nothing:** it asks its questions, shows the preview and stops. Nobody outside Noble Factor uses the setup until all five are complete.
 
-It proposes one implementation schedule and opens none. The design schedule's Developer opens it once the Owner approves.
+One implementation schedule builds it, [#761](https://github.com/NobleFactor/noblefactor-engprod/issues/761), which opened on 2026-12-24.
 
 ## 1. Increments
 
@@ -78,12 +78,12 @@ The Owner has ruled on what shapes the work. The input is a target account, and 
 
 The Owner accepted the other 16 decisions on 2026-12-24. Rows 3 and 4 of [section 4](#4-left-out-of-the-first-version) are the ones that limit who can use the first version.
 
-## 7. Proposed schedule
+## 7. The schedule
 
-**Name:** issue tracking setup.
+**Name:** issue tracking setup, [#761](https://github.com/NobleFactor/noblefactor-engprod/issues/761).
 
 **Before:** Only people who know how Noble Factor's issue tracking system works inside can set it up, and an account set up with it runs Noble Factor's workflows from Noble Factor's repository.
 
 **After:** Anyone can set it up on a GitHub account they own by running one script, and the account depends on none of Noble Factor's. The Owner has shown it on both GitHub test accounts, each emptied first.
 
-Its steps are the five increments, one Task each, in order. Every Task has [#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748) as its parent. #614 keeps its place, and blocks increment 5.
+Its steps are the five increments, one Task each, in order: [#762](https://github.com/NobleFactor/noblefactor-engprod/issues/762), [#763](https://github.com/NobleFactor/noblefactor-engprod/issues/763), [#764](https://github.com/NobleFactor/noblefactor-engprod/issues/764), [#765](https://github.com/NobleFactor/noblefactor-engprod/issues/765) and [#766](https://github.com/NobleFactor/noblefactor-engprod/issues/766). Every one has [#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748) as its parent. [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614) keeps its own parent, and comes before increment 5, which waits for it.

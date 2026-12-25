@@ -26,7 +26,7 @@ The certificate says that the comparison covers every rule and finds no disagree
 
 ## Issue 746
 
-An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 82, which came up on the way.
+An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 83, which came up on the way.
 
 ## 2. How the work goes
 
@@ -59,9 +59,10 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **What it causes:** On paper, there is no approved design to certify against.
 - **Recommended:** Mark them approved as the last act on this list.
 - **Evidence:** Frontmatter of `M/index.md` and `M/1` to `M/10`.
-- **Ruling:** The Owner ruled on 2026-12-23 that marking them approved is the last step, after row 20.
-- **Done:** The index and pages 1 to 4 and 6 to 10 have the status `approved`. Page 5 is long superseded.
-- **Left:** Whether their decision pages, and the setup design in section 11 with its roadmap, become approved with them. The Owner decides.
+- **Ruling:** The Owner ruled on 2026-12-23 that marking them approved is the last step, after row 20. On 2026-12-24 the Owner also approved their nine decision pages, and the setup design in section 11 with its decisions and its roadmap.
+- **Done:** The index, pages 1 to 4 and 6 to 11, their ten decision pages and the [setup roadmap](../../roadmaps/issue-tracking-setup.md) have the status `approved`. Page 5 is long superseded. That roadmap names the schedule that opened from it.
+- **The last open decision:** [HIERARCHY-005](../../architecture/issue-data-model/1-hierarchy.decisions.md#hierarchy-005) was still proposed, and the Owner accepted it on 2026-12-24. When an issue has more than one home, the sweep reports it, and triage decides which one it keeps. Sections 1, 2 and 10 follow it.
+- **Left:** [row 83](#4-the-design-is-right-the-code-changes), so that `issue move` can keep an issue on its schedule alone.
 
 <a id="row-8"></a>
 
@@ -263,6 +264,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 76 | Nothing checks that a task or a bug on a Backlog has a Priority. `issue move --backlog` takes one without it, and the daily sweep doesn't report it. | The Backlog holds work that nobody has put in order. | `M/2-attributes.md` § 1.2, against `C/github-issue-move.star` and `C/github-triage-sweep.star`. |
 | 78 | Nothing checks a decision record's ID: its form, whether another record has it, its anchor, or its line in the index. | The next page can bring a scheme of its own. | `docs/standards/documentation.md` § 4.1, against `.github/scripts/Test-Frontmatter.sh`. |
 | 82 | `issue move --after` asks for an assignee again when another team's step only changes place on its schedule. It then assigns that person every issue in the run. | Re-ordering a schedule assigns issues to somebody by accident, or takes one run for each team. | `C/github-issue-move.star`, `_refusals`, found while re-ordering #588 on 2026-12-24. |
+| 83 | A move onto the schedule that an issue is already on leaves its rows elsewhere: on the Backlog, on a Scenario and in Triage. | When triage keeps a step on its schedule, no command takes it off the rest, and somebody deletes those rows by hand. | `M/10-the-issue-commands.md` § 4 and `STD` § 3, against `C/github-issue-move.star`, `_onto_schedule`, found while settling HIERARCHY-005 on 2026-12-24. |
 
 ## 5. The code is right: the documents and forms change
 
@@ -274,7 +276,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 49 | The design says that no saved file stands in for live state. The mark for unplanned work, and a user account's type names, come from files. | Renaming Bug on GitHub drops its mark. | `M/6-the-asset-and-its-sync.md:21`, against `C/model.star:234-237,469-485`. Issue #476 would end it. |
 | 50 | The design doesn't say which of two Maintain teams owns a repository, when a classic token needs `repo`, or every kind of change that `diff` reports. | Two careful readers would build different things. | `M/4-storage-and-reach.md:25,108`; `M/6-the-asset-and-its-sync.md:90` †. |
 | 51 | Pages disagree on five smaller points: untyped findings on a scenario, flags for selecting, whether `issue open` checks placement, where a finding can go, and who owns the Triage workflow template. | A reader of one page skips a step that another page has. | `M/10-the-issue-commands.md:45` and `M/1-hierarchy.md:92`; `M/8-the-schedule-commands.decisions.md:36` and `.md:21-22`; `M/7-the-workflow-before-and-after.md:19` and `M/1-hierarchy.md:60`; `work-organization.md:22` and `STD:185`; `STD:155` and `M/4-storage-and-reach.md:79`. |
-| 52 | A decision that a later one replaced is still marked accepted. | A reader follows the old rule. | `M/10-the-issue-commands.decisions.md:295`: ISSUE-009, against ISSUE-013. |
+| 52 | **Settled with [row 7](#row-7):** ISSUE-009 stands for the order of the writes, and says which two of its parts ISSUE-013 superseded. A decision that a later one replaced was still marked accepted. | A reader follows the old rule. | `M/10-the-issue-commands.decisions.md:295`: ISSUE-009, against ISSUE-013. |
 | 53 | `plan link` reports a refused issue and exits 0, unlike every other command, and the design doesn't say so. | A script that checks the exit code misses a refusal. | `M/8-the-schedule-commands.md:127`; `C/github-plan-link.star:29-30`. |
 | 54 | The design says nothing about the right behavior in four open bugs. | Each fix would have to invent it. | #594, #603, #611, #722 †. |
 | 55 | **Settled by [#572](https://github.com/NobleFactor/noblefactor-engprod/issues/572)** ([COLLECTION-006](../../architecture/issue-data-model/3-collections.decisions.md#collection-006)). The standard said that a schedule's exit criteria are its evidence. The form and the sweep want both. | A schedule written to the standard fails the sweep. | `STD:213`, against `.github/ISSUE_TEMPLATE/schedule.yml:20-35`. |
