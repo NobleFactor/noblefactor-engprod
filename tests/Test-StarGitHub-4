@@ -392,6 +392,29 @@ run_star "${data}" github issue close NobleFactor/alpha#41 --evidence "${run_dir
 expect "125 (#590): closing #41, its feature's last open child, names the feature" ok \
     'map([.action, .last_child_of]) == [["closed", "NobleFactor/alpha#50"]]'
 check "125 (#590): the feature, #50, stays open" world_holds '.issues.I_alpha_50.state == "OPEN"'
+check "125 (#746): a task's own children aren't asked for" calls_hold \
+    '[.[] | select(any(.[]; contains("starStepSubIssues")))] == []'
+
+# 125b (#746). A feature or an epic closes after the work under it: #50 is refused while #41 is open, naming it, with
+# nothing written, and closes in a run that closes #41 first. #61, an epic, is refused for its open feature, #60.
+world '.issues.I_alpha_50 = {id: "I_alpha_50", repo: "NobleFactor/alpha", number: 50, title: "a feature", state: "OPEN",
+    type: "Feature", labels: [], assignees: [], blockedBy: [], body: ""}
+    | .issues.I_alpha_41.parent = "I_alpha_50" | .issues.I_alpha_29.parent = "I_alpha_50"'
+run_star "${data}" github issue close NobleFactor/alpha#50 --evidence "${run_directory}/evidence-41.md"
+expect "125b (#746): a feature with an open issue under it is refused, naming that one alone" error "${no_writes}" \
+    "NobleFactor/alpha#50 has open issues under it: NobleFactor/alpha#41; close each first" text
+run_star "${data}" github issue close NobleFactor/alpha#50 NobleFactor/alpha#41 \
+    --evidence "${run_directory}/evidence-41.md"
+expect "125b (#746): and so is one named before the issue under it" error "${no_writes}" \
+    "or name it before NobleFactor/alpha#50" text
+run_star "${data}" github issue close NobleFactor/alpha#41 NobleFactor/alpha#50 \
+    --evidence "${run_directory}/evidence-41.md"
+expect "125b (#746): one run closes the issue and then its feature" ok \
+    'map([.issue, .action]) == [["NobleFactor/alpha#41", "closed"], ["NobleFactor/alpha#50", "closed"]]'
+world "${open_world}"
+run_star "${data}" github issue close NobleFactor/alpha#61 --resolution Declined --reason "Not now."
+expect "125b (#746): an epic is refused for its open feature, with a Resolution too" error "${no_writes}" \
+    "NobleFactor/alpha#61 has open issues under it: NobleFactor/alpha#60" text
 
 # 126 (#590). In a user account, which has no issue fields, the Resolution is the resolution: label.
 world

@@ -163,8 +163,9 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **What it causes:** Work can lose its parent unnoticed.
 - **Recommended:** Code: refuse, and name the open children.
 - **Evidence:** `M/10-the-issue-commands.decisions.md:135`; `C/github-issue-close.star:230-262`.
-- **Ruling:** Not yet given.
-- **Done:** Nothing yet.
+- **Ruling:** The Owner ruled on 2026-12-24 that the command refuses while any issue under the feature or epic is open.
+- **Done:** `issue close` refuses and names each one, unless the same run closes them first. ISSUE-016 records it, and `tests/Test-StarGitHub-4` checks it.
+- **Left:** [row 74](#4-the-design-is-right-the-code-changes) covers a feature that a merge closes.
 
 <a id="row-17"></a>
 
@@ -252,7 +253,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 43 | A schedule's amendment leaves out a new step's dependencies. | The record doesn't show why a step waits. | `M/3-collections.md:116`, against `X/templates/amendment.md.template`. |
 | 44 | Every project should open on a view named Default. The Triage and Backlog projects open on others. | People miss the rows those views hide. | `M/10-the-issue-commands.decisions.md:388`; live views of the templates and all six team projects. |
 | 45 | `blocked_by` means the open blockers in `schedule get`, and all of them in `schedule report`. | A finished dependency looks as if it still blocks. | `M/8-the-schedule-commands.md:38`; `C/steps.star:293-297`, against `C/records.star:243`. |
-| 74 | Nothing checks that every box of an issue is ticked when it closes. `issue close` closes it anyway, and `git deliver-pr finish` says nothing of an issue that a merge closed with an empty one. | A promise that nobody checked looks kept. | `STD` § 6, against `C/github-issue-close.star` and `cmd/git-deliver-pr`. `schedule close` refuses already. |
+| 74 | Nothing checks that every box of an issue is ticked when it closes, or that a feature which a merge closes has no open issue under it. `issue close` closes it anyway, and `git deliver-pr finish` says nothing of an issue that a merge closed with an empty one. | A promise that nobody checked looks kept. | `STD` § 6, against `C/github-issue-close.star` and `cmd/git-deliver-pr`. `schedule close` refuses already. |
 | 76 | Nothing checks that an issue on a Backlog has a Priority. `issue move --backlog` takes one without it, and the daily sweep doesn't report it. | The Backlog holds work that nobody has put in order. | `M/2-attributes.md` § 1.2, against `C/github-issue-move.star` and `C/github-triage-sweep.star`. |
 | 78 | Nothing checks a decision record's ID: its form, whether another record has it, its anchor, or its line in the index. | The next page can bring a scheme of its own. | `docs/standards/documentation.md` § 4.1, against `.github/scripts/Test-Frontmatter.sh`. |
 

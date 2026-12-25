@@ -20,7 +20,8 @@
 # Everything is read before the first write, so that a fault is a refusal with nothing written (#531); each write is
 # read back, and noted as it is made. A Schedule or Scenario issue is refused, naming its group's close (ruled
 # 2026-11-17, #595). It doesn't close a parent with its last open child (ruled 2026-11-17); its record names the parent
-# then.
+# then. A feature or an epic with an open issue under it is refused, each one named (ISSUE-016), unless the same run
+# closes them first.
 #
 # close is idempotent (ISSUE-013, #609): run again, it ends where one complete run would have ended. On an issue already
 # closed, it writes only what one complete run would have written and the earlier run didn't: its closing comment, its
@@ -38,6 +39,7 @@ load(
     "clear_resolution",
     "clearing_plan",
     "collection_refusal",
+    "open_children_of",
     "parent_of",
     "render",
     "resolution_of",
@@ -47,7 +49,7 @@ load(
 )
 load("commands/model.star", "read_text", "refuse_dry_run")
 load("commands/records.star", "quote", "sh")
-load("commands/scheme.star", "model_for", "models_for")
+load("commands/scheme.star", "leaf_level", "model_for", "models_for")
 load(
     "commands/steps.star",
     "SCENARIO_KIND",
@@ -229,7 +231,7 @@ def run(_command, ctx):
     # Resolution's form and what close does to it, and its parent. An issue already closed is read the same way, since
     # close writes on it what one complete run would have written and the earlier run didn't (#609).
     models = models_for([parse_key(k)["owner"] for k in keys])
-    work, refused = [], []
+    work, refused, before = [], [], {}
     for k in keys:
         model = model_for(models, parse_key(k)["repo"])
         r = issue(k, model)
@@ -237,6 +239,15 @@ def run(_command, ctx):
         if why != "":
             refused.append(why)
             continue
+
+        # A feature or an epic closes after the work under it. An issue named before it in this run is closed by then.
+        above = [t["name"] for t in model["hierarchy"] if t["level"] != leaf_level(model)]
+        if r["state"] != "closed" and r["type"] in above:
+            left = [c for c in open_children_of(k) if c.lower() not in before]
+            if left:
+                refused.append(k + " has open issues under it: " + ", ".join(left) + "; close each first, or name it " +
+                               "before " + k)
+        before[k.lower()] = True
         changes, faults = _rows(r, model)
         refused.extend(faults)
         plan = None

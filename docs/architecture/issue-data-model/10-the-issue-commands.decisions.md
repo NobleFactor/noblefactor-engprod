@@ -33,6 +33,7 @@ The [decision-record standard](../../standards/documentation.md#decision-records
 | [ISSUE-013](#issue-013) | `close` and `reopen` are idempotent: run again, each ends where one complete run would have ended | Accepted | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close); [Reopening an issue](10-the-issue-commands.md#reopening-an-issue-reopen) |
 | [ISSUE-014](#issue-014) | `open` checks for no duplicate; each run opens a new issue | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
 | [ISSUE-015](#issue-015) | The issue itself records its move to Triage or the Backlog | Accepted | [Move work](10-the-issue-commands.md#moving-an-issue-move) |
+| [ISSUE-016](#issue-016) | A feature or an epic closes after the work under it | Accepted | [Close work](10-the-issue-commands.md#closing-an-issue-close) |
 
 ## 2. Decision records
 
@@ -532,6 +533,37 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: "2026-12-24"
 recorded_at: "2026-12-25T00:27:29Z"
+```
+
+<a id="issue-016"></a>
+
+### 2.16. ISSUE-016: A feature or an epic closes after the work under it
+
+**Context and criteria:** `close` closed a feature or an epic whatever was open under it, and said nothing. The open issues then had a closed parent, and no place in the plan.
+
+**Decision:** `close` refuses a feature or an epic that has an open issue under it, and names each one, before it writes anything. An issue that the same run closes first doesn't count.
+
+**Reasons:** A feature isn't done before the work under it. Naming the open issues says what's left to do.
+
+**Alternatives:** Closing with a warning, which is easy to miss. Closing the open issues as well, which would close work that nobody has finished or declined.
+
+**Consequences:** Whoever declines a feature decides on each issue under it first. GitHub's own page and a pull request can still close a feature with open work under it, so the check at the end of a delivery has to look for that.
+
+**Design links:** [Close work](10-the-issue-commands.md#closing-an-issue-close).
+
+**Approval evidence:** The Owner ruled on 2026-12-24, on row 16 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-16). That day, none of NobleFactor's 27 closed features and epics had an open issue under it.
+
+**Related decisions:** [ISSUE-009](#issue-009), [ISSUE-011](#issue-011).
+
+```yaml
+id: "ISSUE-016"
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-24"
+recorded_at: "2026-12-25T00:47:01Z"
 ```
 
 ---

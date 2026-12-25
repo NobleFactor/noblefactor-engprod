@@ -858,7 +858,7 @@ elif $op == "starStepSubIssues" then
     # An issue's sub-issues, open and closed: every issue whose parent it is.
     ([$w.issues[] | select(.repo == $repo and (.number | tostring) == $number) | .id][0]) as $pid |
     {answer: {data: {repository: {issue: {subIssues: {nodes: [$w.issues[] | select(.parent == $pid and $pid != null)
-        | {number, title, repository: {nameWithOwner: .repo}}]}}}}}}
+        | {number, title, state, repository: {nameWithOwner: .repo}}]}}}}}}
 elif $op == "starStepCreate" then
     # GitHub's createIssue, its input the JSON star sent: the issue joins the world, numbered after its repository's last.
     ($body | fromjson | .variables.input) as $in | ($in.repositoryId | ltrimstr("R_")) as $r |
