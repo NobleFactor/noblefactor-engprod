@@ -26,7 +26,7 @@ The certificate says that every rule was compared and nothing is known to disagr
 
 ## Issue 746
 
-An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 81, which came up on the way.
+An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 82, which came up on the way.
 
 ## 2. How the work goes
 
@@ -212,8 +212,9 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Recommended:** Records: put the finished steps first, then #746, which is under way, then the three bugs, then the other open steps in their present order. Close #171 as overtaken instead of giving it a roadmap, because its four items are epics and features, which a schedule can't hold, and `star` can't read it. Check whether devlore-cli#887 and David-Noble-at-work's schedule can close, because neither has an open step.
 - **Evidence:** `docs/engineering/work-organization.md:36`, `STD:201`; #588's rows and deliverable. On 2026-12-24, seven of the 16 open schedules had open steps ahead of finished ones. The other six belong to other sessions, and by the ruling on [row 11](#row-11) a schedule's parts agree when it ends.
 - **From row 11:** nine open schedules have no roadmap: #171, #232 and #588 here, devlore-cli#887, devlore-cli#894, devlore-cli#916, devlore-cli#949 and devlore-cli#1127, and David-Noble-at-work's issue tracking schedule. The Owner ruled on 2026-12-24 that each gets one when this row is worked on. Each is short, and reconstructed from what the schedule has done. A deeper look can come later.
-- **Ruling:** Not yet given.
-- **Done:** Nothing yet.
+- **Ruling:** The Owner ruled on 2026-12-24 that #588 gets the new order. What happens to #171 is open.
+- **Done:** #588 has its 25 finished steps first, then #746, the three bugs and the other open steps in the order they had. [Its roadmap](../../roadmaps/issue-tracking-iteration-2.md) and [#232's](../../roadmaps/engineering-tooling.md) are in this branch. The five for devlore-cli, and the one for David-Noble-at-work's schedule, go out in a pull request in each of those repositories.
+- **Left:** The Owner's ruling on #171, each roadmap's link on its Schedule issue after its pull request merges, and whether devlore-cli#887 and David-Noble-at-work's schedule can close.
 
 <a id="row-77"></a>
 
@@ -259,6 +260,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 74 | Nothing checks that every box of an issue is ticked when it closes, or that a feature which a merge closes has no open issue under it. `issue close` closes it anyway, and `git deliver-pr finish` says nothing of an issue that a merge closed with an empty one. | A promise that nobody checked looks kept. | `STD` § 6, against `C/github-issue-close.star` and `cmd/git-deliver-pr`. `schedule close` refuses already. |
 | 76 | Nothing checks that a task or a bug on a Backlog has a Priority. `issue move --backlog` takes one without it, and the daily sweep doesn't report it. | The Backlog holds work that nobody has put in order. | `M/2-attributes.md` § 1.2, against `C/github-issue-move.star` and `C/github-triage-sweep.star`. |
 | 78 | Nothing checks a decision record's ID: its form, whether another record has it, its anchor, or its line in the index. | The next page can bring a scheme of its own. | `docs/standards/documentation.md` § 4.1, against `.github/scripts/Test-Frontmatter.sh`. |
+| 82 | `issue move --after` asks for an assignee again when another team's step only changes place on its schedule. It then assigns that person every issue in the run. | Re-ordering a schedule assigns issues to somebody by accident, or takes one run for each team. | `C/github-issue-move.star`, `_refusals`, found while re-ordering #588 on 2026-12-24. |
 
 ## 5. The code is right: the documents and forms change
 

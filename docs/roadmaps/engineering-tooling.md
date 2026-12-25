@@ -24,13 +24,14 @@ This schedule, lint tooling, began on 2026-09-23. On 2026-12-20 it took in the o
 
 | # | Result | Steps | When |
 | --- | --- | --- | --- |
-| 1 | The issue report covers all three repositories, the working rules say what "works" means, and a lane and a schedule have a definition | [#202](https://github.com/NobleFactor/noblefactor-engprod/issues/202), [#196](https://github.com/NobleFactor/noblefactor-engprod/issues/196), [#203](https://github.com/NobleFactor/noblefactor-engprod/issues/203), [#210](https://github.com/NobleFactor/noblefactor-engprod/issues/210) | 11 to 13 September, [#207](https://github.com/NobleFactor/noblefactor-engprod/pull/207), [#208](https://github.com/NobleFactor/noblefactor-engprod/pull/208) and [#211](https://github.com/NobleFactor/noblefactor-engprod/pull/211) |
-| 2 | `git close-branch` removes every trace of a branch in one place | [#204](https://github.com/NobleFactor/noblefactor-engprod/issues/204) | 12 September, [#209](https://github.com/NobleFactor/noblefactor-engprod/pull/209) |
-| 3 | A check of American spelling runs over prose | [#234](https://github.com/NobleFactor/noblefactor-engprod/issues/234) | 23 September, [#235](https://github.com/NobleFactor/noblefactor-engprod/pull/235) |
-| 4 | `star` finds the extensions it installed, whatever the prefix | [devlore-cli#989](https://github.com/NobleFactor/devlore-cli/issues/989) | 30 September, [devlore-cli#991](https://github.com/NobleFactor/devlore-cli/pull/991) |
-| 5 | devlore-cli's own files declare its license | [devlore-cli#999](https://github.com/NobleFactor/devlore-cli/issues/999) | 7 November |
-| 6 | The issue report gives one record for each issue, and `star` renders it | [#190](https://github.com/NobleFactor/noblefactor-engprod/issues/190) | 17 November |
-| 7 | `git deliver-pr finish` checks everything first, then finishes or changes nothing | [#725](https://github.com/NobleFactor/noblefactor-engprod/issues/725) | 23 December, [#744](https://github.com/NobleFactor/noblefactor-engprod/pull/744) |
+| 1 | The issue report covers all three repositories, the working rules say what "works" means, and a lane and a schedule have a definition | [#202](https://github.com/NobleFactor/noblefactor-engprod/issues/202), [#196](https://github.com/NobleFactor/noblefactor-engprod/issues/196), [#203](https://github.com/NobleFactor/noblefactor-engprod/issues/203), [#210](https://github.com/NobleFactor/noblefactor-engprod/issues/210) | September 11 to 13, [#207](https://github.com/NobleFactor/noblefactor-engprod/pull/207), [#208](https://github.com/NobleFactor/noblefactor-engprod/pull/208) and [#211](https://github.com/NobleFactor/noblefactor-engprod/pull/211) |
+| 2 | `git close-branch` removes every trace of a branch in one place | [#204](https://github.com/NobleFactor/noblefactor-engprod/issues/204) | September 12, [#209](https://github.com/NobleFactor/noblefactor-engprod/pull/209) |
+| 3 | A check of American spelling runs over prose | [#234](https://github.com/NobleFactor/noblefactor-engprod/issues/234) | September 23, [#235](https://github.com/NobleFactor/noblefactor-engprod/pull/235) |
+| 4 | `star` finds the extensions it installed, whatever the prefix | [devlore-cli#989](https://github.com/NobleFactor/devlore-cli/issues/989) | September 30, [devlore-cli#991](https://github.com/NobleFactor/devlore-cli/pull/991) |
+| 5 | devlore-cli's own files declare its license | [devlore-cli#999](https://github.com/NobleFactor/devlore-cli/issues/999) | November 7 |
+| 6 | The issue report gives one record for each issue, and `star` renders it | [#190](https://github.com/NobleFactor/noblefactor-engprod/issues/190) | November 17 |
+| 7 | `git deliver-pr finish` checks everything first, then finishes or changes nothing | [#725](https://github.com/NobleFactor/noblefactor-engprod/issues/725) | December 23, [#744](https://github.com/NobleFactor/noblefactor-engprod/pull/744) |
+| 8 | One step in a private repository | Not named here | September 28 |
 
 Two steps closed as overtaken: [#178](https://github.com/NobleFactor/noblefactor-engprod/issues/178), because the report can't lose an issue that way any more, and [#200](https://github.com/NobleFactor/noblefactor-engprod/issues/200), because `git open-branch` now goes by an issue's type.
 
