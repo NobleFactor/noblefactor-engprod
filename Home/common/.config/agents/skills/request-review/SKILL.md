@@ -8,6 +8,15 @@ description: "Prepare the Developer’s request for an independent review, stand
 
 Read the live PR head and the deployed handbook entry point for the requested role. Follow the role’s independence rules and the Owner’s review order. When the audit follows technical review, wait for the assigned Technical Reviewer’s written clearance of the exact head and the Owner’s direction to request the audit.
 
+## Before you ask
+
+Run the prose and format checks on every document you changed, and fix what they find on your lines. Name the checks and their results in the request.
+
+1. **Prose:** `vale <files>`, with the settings that the base layer deploys.
+2. **Format:** `markdownlint-cli2 <files>`. Three of its rules contradict the documentation standard, so disregard them: MD013 on line length, MD025 on a second title, and MD033 on the anchors that keep links working.
+
+[Issue #710](https://github.com/NobleFactor/noblefactor-engprod/issues/710) brings both into one command.
+
 ## Choose the handoff
 
 **Fresh session.** Use this when the recipient needs the assignment, even if the work is a recheck. Give the full path to the deployed role page and its Common commandments. Name the schedule, PR, worktree, full head SHA, scope, relevant decisions and verification evidence. For a recheck, include the prior report, verdict and revision. Say which work the earlier verdict covered and which changes now need examination.
@@ -18,7 +27,7 @@ Read the live PR head and the deployed handbook entry point for the requested ro
 
 **Technical Reviewer.** “Review [scope] on [schedule, PR and full SHA]. Compare [changes or prior findings] with [requirements and evidence]. Check [specific questions of substance]. Record your independent verdict and supporting evidence at [full report path].”
 
-**Standards Auditor.** “Audit [scope] on [schedule, PR and full SHA] against [applicable standards or outstanding findings]. The assigned Technical Reviewer’s verdict for this head is [verdict and report, or current status]. Check [process and evidence]. Record [requested verdicts] at [full report path].” Name any separately judged work, such as a real Owner-script handoff.
+**Standards Auditor.** “Audit [scope] on [schedule, PR and full SHA] against [applicable standards or outstanding findings]. The assigned Technical Reviewer’s verdict for this head is [verdict and report, or current status]. Check [process and evidence]. Grade every language that the change touches, pass or fail, for what it adds and for the whole files. List the findings by language, and name every exception with who granted it. Record [requested verdicts] at [full report path].” Name any separately judged work, such as a real Owner-script handoff.
 
 Use full paths for local evidence and a new report destination under the workspace’s `reviews/` folder. Give the recipient enough evidence to distinguish a cleared plan from its implementation. Check the live head again at handoff. If it moved, update the request and recheck any clearance it depends on.
 

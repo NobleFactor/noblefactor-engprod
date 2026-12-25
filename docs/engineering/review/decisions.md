@@ -1317,3 +1317,45 @@ recorded_by: Claude Code
 decided_at: '2026-12-24'
 recorded_at: '2026-12-24T20:58:36Z'
 ```
+
+<a id="decision-73"></a>
+
+## 73. Ask ten working habits of every agent, and write each one where its role reads it
+
+Ten habits that the Owner asks of agents are part of the shared rules, the handbook and four skills. Six apply to every role:
+
+1. A message to the Owner answers a direct question first, then gives the required action, and then information.
+2. It ends with one question at most, and no answered question comes again.
+3. Every list in it has numbers.
+4. Work never makes the host stop and ask for permission.
+5. An agent searches code with a language server where its host has one.
+6. An agent asks before it changes text that's already on GitHub.
+
+Three apply to the Developer:
+
+1. Prose and format checks run on the changed lines before a review.
+2. Every issue that the Developer works on is on its schedule.
+3. After a deploy that changes what agent hosts load, a fresh session of each host shows what it loaded.
+
+One applies to two roles: the Standards Auditor grades every language and names every exception, and the Developer passes both on to the Owner.
+
+[Messages to the Owner](../agent-operation.md#messages-to-the-owner), [writing for publication](../agent-operation.md#all-agents-writing-for-publication), [tools and status](../agent-operation.md#all-agents-tools-and-status), the [Developer page](../agents/developer.md) and the [Standards Auditor page](../agents/auditor.md) hold the rules. The rules file that every host loads names the six for every role.
+
+**Reasons:** A comparison of 24 working habits with the shared files on 2026-12-24 found 14 of them there. The other ten were in Claude Code's memory on the Owner's Mac, or in one session. Agents on other hosts, in sandboxes and on other machines started without them, and the Owner corrected each one after its work had begun.
+
+**Alternatives:** A skill of its own would hold all ten in one place. A skill loads only when a task calls for it, and the six for every role have to hold in every message and every step. Keeping them in one host's memory leaves the other hosts without them.
+
+**Consequences:** Every session loads four more rules. The rules are text, so nothing but a reviewer enforces them. A test with a fresh session of each host shows whether agents follow the form of a message.
+
+Evidence: on 2026-12-24 the Owner adopted the ten habits, and asked which roles each one applies to. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change. On the same day, a fresh session of each of the four hosts wrote one message to the Owner, without the new rules and with them. With them, all four answered the Owner's question first, then gave numbered steps with their full commands and who does each, and then the information. Three ended with one question, and Codex put its question among the steps. A first wording had asked for a message that starts with the required action, and then all four hosts put it before the answer to a direct question. So the rule names the whole order.
+
+```yaml
+id: '73'
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-24'
+recorded_at: '2026-12-25T01:16:55Z'
+```
