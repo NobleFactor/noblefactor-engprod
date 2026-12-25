@@ -1,7 +1,7 @@
 ---
 title: "SBX session deployment decisions"
 status: draft
-updated: 2026-11-20
+updated: 2026-12-24
 ---
 
 # SBX session deployment decisions

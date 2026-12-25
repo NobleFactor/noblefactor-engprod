@@ -3,7 +3,7 @@ title: "Every account identifies its issue-tracking token, and apply refuses an 
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/451
 status: draft
 created: 2026-11-20
-updated: 2026-12-23
+updated: 2026-12-24
 documents:
   - kind: Design
     path: docs/architecture/issue-data-model/4-storage-and-reach.md

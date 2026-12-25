@@ -2,7 +2,7 @@
 title: "Branch protection"
 description: "Protected branches, required checks and ruleset administration for NobleFactor repositories"
 status: draft
-updated: 2026-12-10
+updated: 2026-12-24
 ---
 
 <a id="github-branch-protection-rules"></a>

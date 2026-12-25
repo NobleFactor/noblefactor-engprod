@@ -3,7 +3,7 @@ title: "Workstation sandbox"
 type: RFC
 status: Accepted
 created: 2026-12-01
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 <a id="workstation-sandbox"></a>

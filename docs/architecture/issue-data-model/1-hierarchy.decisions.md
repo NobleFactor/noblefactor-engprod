@@ -1,7 +1,7 @@
 ---
 title: "Issue hierarchy decisions"
 status: draft
-updated: 2026-11-21
+updated: 2026-12-24
 ---
 
 # Issue hierarchy decisions

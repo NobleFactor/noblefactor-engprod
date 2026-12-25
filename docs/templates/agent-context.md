@@ -2,7 +2,7 @@
 title: "Agent assignment context"
 status: draft
 created: 2026-11-21
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Agent assignment context

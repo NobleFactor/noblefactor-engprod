@@ -1,7 +1,7 @@
 ---
 title: "Start-Claude interface decisions"
 status: draft
-updated: 2026-11-20
+updated: 2026-12-24
 ---
 
 # Start-Claude interface decisions

@@ -1,7 +1,7 @@
 ---
 title: "Claude session lifecycle decisions"
 status: draft
-updated: 2026-11-20
+updated: 2026-12-24
 ---
 
 # Claude session lifecycle decisions

@@ -2,7 +2,7 @@
 title: "Workstation sandbox decisions"
 status: approved
 created: 2026-12-01
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Workstation sandbox decisions

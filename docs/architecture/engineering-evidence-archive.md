@@ -3,7 +3,7 @@ title: "Engineering evidence archive"
 type: RFC
 status: Draft
 created: 2026-11-20
-updated: 2026-12-20
+updated: 2026-12-24
 owner: "NobleFactor/engprod"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/623
 ---

@@ -2,7 +2,7 @@
 title: "Workstation control plane decisions"
 status: approved
 created: 2026-11-29
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Workstation control plane decisions

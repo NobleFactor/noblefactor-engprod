@@ -3,7 +3,7 @@ title: "Workstation control plane"
 type: RFC
 status: Accepted
 created: 2026-11-29
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 <a id="workstation-control-plane"></a>
