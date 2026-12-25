@@ -45,7 +45,7 @@ load(
 # What differs between the kinds: the account's form, by its file under .github/ISSUE_TEMPLATE in the account's .github
 # repository; which flag fills each of its textareas, by the textarea's id; the template the body is rendered from; and
 # the Area every one of the kind has, where --area doesn't say. A scenario is engineering work by definition: somebody
-# steps through it to confirm that the product under test supports it (section 9, decision 6).
+# steps through it to confirm that the product under test supports it (SCENARIO-006).
 _KINDS = {
     SCHEDULE_KIND: {
         "form": "schedule.yml",

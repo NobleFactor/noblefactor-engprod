@@ -2,7 +2,7 @@
 title: "Engineering evidence archive decisions"
 status: draft
 created: 2026-11-20
-updated: 2026-11-21
+updated: 2026-12-24
 owner: "NobleFactor/engprod"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/623
 ---
@@ -11,9 +11,13 @@ issue: https://github.com/NobleFactor/noblefactor-engprod/issues/623
 
 [System design](engineering-evidence-archive.md) · [Roadmap](../roadmaps/engineering-evidence-archive.md)
 
-These records explain the recommended architecture and actual alternatives considered. E1–E7 are proposals for Owner review. No engine, deployment, trust boundary, performance target or recovery objective is accepted by recording it here. [Workstation W8](agentic-developer-workstation.decisions.md#w8) separately records the Owner-approved removal of the earlier storage-uniformity constraint; it approves no replacement engine.
+These records explain the recommended architecture and actual alternatives considered. EVIDENCE-001 to EVIDENCE-007 are proposals for Owner review. No engine, deployment, trust boundary, performance target or recovery objective is accepted by recording it here. [Workstation W8](agentic-developer-workstation.decisions.md#workstation-008) separately records the Owner-approved removal of the earlier storage-uniformity constraint; it approves no replacement engine.
+
+Until 2026-12-24, these records had the IDs E1 to E7. Their numbers are the same, and links to the old IDs still work.
 
 <a id="e1"></a>
+
+<a id="evidence-001"></a>
 
 ## 1. Use an embedded transactional store for host capture
 
@@ -28,7 +32,7 @@ The costs are serialized local writes, reader/checkpoint management, a second da
 Payloads, forwarding operations and holds have explicit identities and restrictive deletion relationships in the design's [conceptual model](engineering-evidence-archive.md#data-model). Ordinary release cannot clear a pending/quarantined obligation to evade that constraint. The initial local retrieval cache contains screened local captures; caching arbitrary shared-query results would add holder tracking and deletion propagation responsibilities and is deferred.
 
 ```yaml
-id: E1
+id: EVIDENCE-001
 status: proposed
 supersedes: []
 proposed_by: Codex
@@ -39,6 +43,8 @@ recorded_at: '2026-11-21T22:12:36Z'
 ```
 
 <a id="e2"></a>
+
+<a id="evidence-002"></a>
 
 ## 2. Put the archive contract behind an authenticated service
 
@@ -53,7 +59,7 @@ The CLI calls shared retrieval directly with the caller's archive grant, and loc
 Shared and local searches return labeled streams with separate cursors, counts and read boundaries. A coordinated global rank/snapshot would require another consistency protocol; it is deferred in favor of explicit coverage and bounded views. The [retrieval contract](engineering-evidence-archive.md#retrieval-views) specifies duplicate, conflict, quarantine, indexing and policy-change behavior rather than implying that independent counts can simply be added.
 
 ```yaml
-id: E2
+id: EVIDENCE-002
 status: proposed
 supersedes: []
 proposed_by: Codex
@@ -64,6 +70,8 @@ recorded_at: '2026-11-21T22:12:36Z'
 ```
 
 <a id="e3"></a>
+
+<a id="evidence-003"></a>
 
 ## 3. Keep shared originals and provenance in one PostgreSQL recovery boundary
 
@@ -78,7 +86,7 @@ The recommendation accepts PostgreSQL patching, backup/WAL capacity, vacuum/inde
 The proposed [Feature refinement and data model](engineering-evidence-archive.md#requirements-and-feature-coverage) put shared ingestion, provenance, conflict state and custody receipt issuance under #492, with query and policy behavior supplied by their respective capabilities. Deletion intent checks serialize with ingestion over the same affected identities/source selectors; independent-journal persistence precedes completion of removal. This prevents a late replay from recreating a known deleted original without adding a distributed transaction coordinator.
 
 ```yaml
-id: E3
+id: EVIDENCE-003
 status: proposed
 supersedes: []
 proposed_by: Codex
@@ -89,6 +97,8 @@ recorded_at: '2026-11-21T22:12:36Z'
 ```
 
 <a id="e4"></a>
+
+<a id="evidence-004"></a>
 
 ## 4. Require distinct custody facts before local release
 
@@ -103,7 +113,7 @@ The cost is additional custody metadata and delayed local eviction while backups
 Per-item dispositions also govern conflicts and deletion. A durable central conflict record causes the host to retain bytes and its forwarding obligation under a quarantine hold, stop automatic retries, and preserve the first citation's identity with a conflict marker. A verified deletion notice instead cancels the operation through the approved deletion path. Treating either response as ordinary successful delivery would lose the distinction. Reconnect reconciliation and retained tombstones prevent known deleted source ranges from being reintroduced by an offline outbox; [deletion status](engineering-evidence-archive.md#deletion-and-recovery) reports outstanding host purges and backup expiry separately.
 
 ```yaml
-id: E4
+id: EVIDENCE-004
 status: proposed
 supersedes: []
 proposed_by: Codex
@@ -115,6 +125,8 @@ recorded_at: '2026-11-21T22:12:36Z'
 
 <a id="e5"></a>
 
+<a id="evidence-005"></a>
+
 ## 5. Use trusted processing endpoints with explicit encryption boundaries
 
 Recommend trusted host-capture and archive services that may process plaintext, authenticated encrypted transport, encrypted persistent volumes and client-side encrypted backups. Default retrieval uses screened representations; raw originals and exports require separate privileges. This model supports server-side full-text search while protecting network traffic and stored media.
@@ -124,7 +136,7 @@ Client-only encryption that prevents the archive operator from reading originals
 The recommendation leaves trusted-host/administrator compromise, unlocked service memory and approved raw-original access within the trusted endpoint boundary. Revocation freshness during offline operation and deletion from retained backups need explicit policies. [Feature #496](https://github.com/NobleFactor/noblefactor-engprod/issues/496) supplies the access, secret-handling, prompt-injection and deletion requirements. Owner choice Q1 in the design remains blocking for security acceptance.
 
 ```yaml
-id: E5
+id: EVIDENCE-005
 status: proposed
 supersedes: []
 proposed_by: Codex
@@ -135,6 +147,8 @@ recorded_at: '2026-11-21T04:15:29Z'
 ```
 
 <a id="e6"></a>
+
+<a id="evidence-006"></a>
 
 ## 6. Use qualified encrypted backup tooling and prove restoration
 
@@ -149,7 +163,7 @@ The remaining costs are backup storage and bandwidth, WAL monitoring, restore dr
 The upstream release notes and referenced database documentation were fetched live on 2026-11-21. This verifies the stated research baseline, not an installed version, supported-host deployment or successful restore. A restored central archive or local store remains closed until the current deletion/revocation journal has been reconciled.
 
 ```yaml
-id: E6
+id: EVIDENCE-006
 status: proposed
 supersedes: []
 proposed_by: Codex
@@ -160,6 +174,8 @@ recorded_at: '2026-11-21T22:12:36Z'
 ```
 
 <a id="e7"></a>
+
+<a id="evidence-007"></a>
 
 ## 7. Keep evidence capture and accepted engineering authority distinct
 
@@ -172,7 +188,7 @@ The cost is attributable review state and explicit uncertainty rather than autom
 Checkpoint streams use verified schedule/environment/role-instance identities and immutable parent-linked revisions, with guarded head updates rather than host-clock last-writer-wins ordering. Local durability, central readiness and backup coverage remain distinct. A checkpoint cannot become centrally ready before its cited originals are in central custody; a deleted or quarantined dependency stays an explicit gap. These dependencies add delivery coordination, but prevent a host switch from treating dangling citations as available evidence. Readiness never supplies acceptance of the checkpoint's conclusions.
 
 ```yaml
-id: E7
+id: EVIDENCE-007
 status: proposed
 supersedes: []
 proposed_by: Codex

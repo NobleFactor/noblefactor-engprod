@@ -10,6 +10,8 @@ updated: 2026-11-20
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
 
+<a id="workflow-001"></a>
+
 ## 1. Use GitHub records for work state
 
 Read Type, native parent and dependency links, and project membership and fields. Use the narrow collection command for a Schedule or Scenario and the broader report for cross-issue questions.
@@ -28,6 +30,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="workflow-002"></a>
 
 ## 2. Give forms and plans distinct authority
 
@@ -48,6 +52,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="workflow-003"></a>
+
 ## 3. Coordinate changing work through the Schedule
 
 The Schedule Owner approves its commitment and amendments. The project orders its executable issues; those issues reference their plans.
@@ -67,6 +73,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="workflow-004"></a>
+
 ## 4. Preserve discovery without duplicate commitment
 
 Keep a finding's Scenario origin after moving it into delivery work, while maintaining one Backlog, Schedule or Scenario home. A temporary Triage fault row follows the [membership decision](1-hierarchy.decisions.md#6-allow-triage-beside-one-home).
@@ -85,6 +93,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T16:19:16Z"
 ```
+
+<a id="workflow-005"></a>
 
 ## 5. Separate closure from completion evidence
 

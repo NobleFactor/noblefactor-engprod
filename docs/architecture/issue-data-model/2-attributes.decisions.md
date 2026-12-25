@@ -10,6 +10,8 @@ updated: 2026-12-24
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
 
+<a id="attribute-001"></a>
+
 ## 1. Store attributes on issues
 
 Use native issue fields in organizations and per-repository labels for the user-account representation. Collection coordinates stay in project fields.
@@ -30,6 +32,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="attribute-002"></a>
 
 ## 2. Distinguish harm from ordering
 
@@ -52,6 +56,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="attribute-003"></a>
+
 ## 3. Classify each issue's own Area
 
 Require Product or Engineering on every issue and assess its own work rather than inherit its parent's Area.
@@ -70,6 +76,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="attribute-004"></a>
 
 ## 4. Explain closure explicitly
 
@@ -91,6 +99,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="attribute-005"></a>
 
 ## 5. Diagnose without silently repairing policy
 

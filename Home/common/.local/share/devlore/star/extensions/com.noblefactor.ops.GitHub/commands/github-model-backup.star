@@ -13,7 +13,7 @@
 # byte for byte, since backup runs it. It merges only once every workflow run on the pull request's head commit has
 # finished and every check main requires has passed: a job that needs another is not listed until that one finishes,
 # so the runs, not the checks, say when the checks are all there; a backup that stops leaves its pull request open, and
-# the next reuses it. Running it approves the merge (the handbook's decision 71, 2026-12-23), and for now it asks nothing
+# the next reuses it. Running it approves the merge (HANDBOOK-071, 2026-12-23), and for now it asks nothing
 # (ruled 2026-11-09): devlore's TUI cannot ask yet (NobleFactor/devlore-cli#1219), and
 # NobleFactor/noblefactor-engprod#470 tracks the questions it will ask.
 

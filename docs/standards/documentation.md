@@ -110,13 +110,15 @@ Name the decisions a Developer delivers with a design *architecture decisions*. 
 
 Apply this format to handbook decisions and architecture decision records. [Arc42](https://docs.arc42.org/section-9/) supplies the decision content; [Google's writing guidance](https://developers.google.com/style) supplies the presentation. Use the [decision template](../templates/decision.md). Templates demonstrate this standard and do not introduce separate requirements.
 
+Give every record an ID of one form: a word in capitals that names its collection, a hyphen, and three digits, such as `MODEL-007`. Each collection has a word that no other collection in the repository uses, and numbers its records from 001 in the order that you record them. Right before the record's heading, put an anchor with the ID in lower case, such as `<a id="model-007"></a>`. Cite a decision by its ID, with a link to that anchor.
+
 Lead with a descriptive headline that states the chosen or proposed outcome. Follow it with the decision's scope, context, reasons, considered alternatives and their tradeoffs, consequences, and links to available evidence. When the evidence is a ruling of the Owner's, state it in a plain sentence with its date, and [never quote it](../engineering/agent-operation.md#all-agents-writing-for-publication). Separate observations from assumptions. Identify the reasons for rejecting alternatives when recorded; don't invent alternatives, research or approval evidence to fill a gap. Scale the explanation to the significance of the decision.
 
 End each record with one fenced `yaml` block using the fields below in this order. A file containing several decisions has one footer per decision. These fields describe the individual decision; the document's frontmatter still describes the whole file.
 
 | Field | Content |
 | --- | --- |
-| `id` | Stable identifier within the decision log or collection; never reuse or renumber it |
+| `id` | The record's identifier, in the form that this section gives; never reuse or change it |
 | `status` | `proposed`, `accepted`, `rejected`, `deprecated` or `superseded` |
 | `supersedes` | List of identifiers or links to decisions wholly replaced by this one; use an empty list when none |
 | `superseded_by` | Optional list identifying a whole-record replacement; place it here when applicable |

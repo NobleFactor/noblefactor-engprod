@@ -10,6 +10,8 @@ updated: 2026-11-20
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
 
+<a id="sbx-001"></a>
+
 ## 1. Place the native session and client shells in one guest
 
 One SBX sandbox supplies the shared workspace, tools and native Claude session. Each client creates a separate guest shell and attaches a viewer to that session. Client tmux supplies the layout; a second guest tmux layer is unnecessary for this topology.
@@ -26,6 +28,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="sbx-002"></a>
 
 ## 2. Attach through the native guest client
 
@@ -46,6 +50,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="sbx-003"></a>
+
 ## 3. Preserve the conversation independently of client transport
 
 The native background session must survive the launch command and individual viewer connections. Merely placing an SBX execution command in the host shell's background does not prove that lifetime.
@@ -62,6 +68,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="sbx-004"></a>
 
 ## 4. Classify durable state and writable Git storage
 
@@ -81,6 +89,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="sbx-005"></a>
 
 ## 5. Trust and credentials
 

@@ -397,7 +397,7 @@ check "126 (#590): #12 carries resolution:duplicate, and is closed as completed"
     '(.issues.I_personal_12 | [.state, .stateReason, (.labels | index("resolution:duplicate") != null)]) == ["CLOSED", "COMPLETED", true]'
 
 # 127 (#590, #609). An issue already closed, though still a row of Triage: engprod, gets what one complete run of close
-# would have given it (D-013): its closing comment, since its history holds none, and its Triage row removed.
+# would have given it (ISSUE-013): its closing comment, since its history holds none, and its Triage row removed.
 world '.projects.PVT_t_eng.items += [{id: "IT_alpha_29", content: "I_alpha_29", values: {Status: "Open"}}]'
 printf 'Done.\n' >"${run_directory}/evidence-29.md"
 run_star "${data}" github issue close NobleFactor/alpha#29 --evidence "${run_directory}/evidence-29.md"
@@ -499,7 +499,7 @@ check "131 (#587): #12 is open, its resolution:duplicate label gone, its task la
 
 # 132 (#587, #609). An issue already open is not reopened again, its rows left as they are, but its closed feature is
 # reopened, and, with no row, given a Triage row; its epic, open but with no row, is given one too, with no comment,
-# since it has never closed (D-013); and one with nothing closed about it is unchanged, nothing written.
+# since it has never closed (ISSUE-013); and one with nothing closed about it is unchanged, nothing written.
 world "${closed_parents}"' | .issues.I_alpha_22.parent = "I_alpha_60" | .issues.I_alpha_61.state = "OPEN"'
 run_star "${data}" github issue reopen NobleFactor/alpha#22 --reason "R."
 expect "132 (#587): #22, open, has its closed feature #60 reopened and put in Triage, and its open epic #61 a Triage row" ok \
@@ -593,7 +593,7 @@ check "135 (#338): #62 holds its type, parent, fields and body, no one assigned,
 check "135 (#338): one write, its createIssue" calls_hold "${one_write}"
 
 # 136 (#338, #609). From a template, its blank filled by --set, ${HOME} left as it is, Priority High; and run again, it
-# opens a second issue, since open checks for no duplicate (D-014).
+# opens a second issue, since open checks for no duplicate (ISSUE-014).
 world "${open_world}"
 run_star "${data_new}" github issue open "${alpha[@]}" --template "${run_directory}/monthly.md" --set month=November
 expect "136 (#338): issue open opens the template's task, its blanks filled" ok \

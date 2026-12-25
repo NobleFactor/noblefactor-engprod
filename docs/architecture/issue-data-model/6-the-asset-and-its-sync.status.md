@@ -19,7 +19,7 @@ The [original status record](../../engineering/review/sources/rewrite-2026-11-19
 
 ## 2. Publication implementation gaps
 
-The model commands merge their own pull requests, as [section 6.1](6-the-asset-and-its-sync.md#61-merging) and [decision 71](../../engineering/review/decisions.md#decision-71) have it. Three differences remain in the shared helper, [pull.star](../../../Home/common/.local/share/devlore/star/extensions/com.noblefactor.ops.GitHub/commands/pull.star), and [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614) tracks them:
+The model commands merge their own pull requests, as [section 6.1](6-the-asset-and-its-sync.md#61-merging) and [HANDBOOK-071](../../engineering/review/decisions.md#handbook-071) have it. Three differences remain in the shared helper, [pull.star](../../../Home/common/.local/share/devlore/star/extensions/com.noblefactor.ops.GitHub/commands/pull.star), and [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614) tracks them:
 
 - It ends each description with `Assisted-by: Claude Code`, whoever runs the command. The [disclosure requirements](../../engineering/procedures/pull-request.md#review-boundary) ask for the actual host and model.
 - It takes a 403 on the rules of any private repository to mean that no check is required. GitHub's free plan gives that answer, but so could a sign-in that may not read the rules.

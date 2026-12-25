@@ -156,7 +156,7 @@ Scope: the model record, get, backup, diff, apply and restore, in organizations 
 
 Evidence: [#451's plan, § 5.1](../../plans/feature/451-credentials.md#the-token-record), and the cases 195 to 205 in `tests/Test-StarGitHub-6`.
 
-Approval: on 2026-12-23, the Owner approved decisions 7, 8 and 9 together, on row 6 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-6).
+Approval: on 2026-12-23, the Owner approved MODEL-007, MODEL-008 and MODEL-009 together, on row 6 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-6).
 
 ```yaml
 id: MODEL-007
@@ -187,7 +187,7 @@ This amends [MODEL-005](#model-005) in part. MODEL-005 stays as recorded: token 
 
 Evidence: [#451's plan, § 5.3](../../plans/feature/451-credentials.md#vault-sources), and the cases 206 to 210 in `tests/Test-StarGitHub-6`.
 
-Approval: on 2026-12-23, the Owner approved decisions 7, 8 and 9 together, on row 6 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-6).
+Approval: on 2026-12-23, the Owner approved MODEL-007, MODEL-008 and MODEL-009 together, on row 6 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-6).
 
 ```yaml
 id: MODEL-008
@@ -216,7 +216,7 @@ Scope: the token command, for organizations and user accounts.
 
 Evidence: [#451's plan, § 5.4](../../plans/feature/451-credentials.md#making-a-token), and the cases 211 to 220 in `tests/Test-StarGitHub-6`.
 
-Approval: on 2026-12-23, the Owner approved decisions 7, 8 and 9 together, on row 6 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-6).
+Approval: on 2026-12-23, the Owner approved MODEL-007, MODEL-008 and MODEL-009 together, on row 6 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-6).
 
 ```yaml
 id: MODEL-009
@@ -263,4 +263,4 @@ recorded_at: '2026-12-24T02:46:43Z'
 
 ## 11. Shared review policy
 
-Backup, apply and restore merge the pull requests they open. [Handbook decision 71](../../engineering/review/decisions.md#decision-71) records the Owner's approval. It replaced [decision 62](../../engineering/review/decisions.md#decision-62), which had them stop for the Owner to review and merge. Every other pull request follows the [shared Owner review boundary](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).
+Backup, apply and restore merge the pull requests they open. [HANDBOOK-071](../../engineering/review/decisions.md#handbook-071) records the Owner's approval. It replaced [HANDBOOK-062](../../engineering/review/decisions.md#handbook-062), which had them stop for the Owner to review and merge. Every other pull request follows the [shared Owner review boundary](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).

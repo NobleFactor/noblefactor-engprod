@@ -26,7 +26,7 @@ The certificate says that every rule was compared and nothing is known to disagr
 
 ## Issue 746
 
-An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 76, which rows 12 and 13 added.
+An audit on 2026-12-23 found 73 places where the parts of issue tracking disagree, at `f7731ba`. [#745](https://github.com/NobleFactor/noblefactor-engprod/issues/745) settles rows 1, 2, 3 and 5, and the Owner granted an exception for row 4. This plan settles rows 6 to 73, and rows 74 to 78, which came up on the way.
 
 ## 2. How the work goes
 
@@ -71,7 +71,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Recommended:** Design: live checks run in the real accounts, and the two accounts are kept for the one proof that takes an empty account.
 - **Evidence:** `M/6-the-asset-and-its-sync.md:234` and `M/index.md:84`, against `M/4-storage-and-reach.md:112`. The ruling of 2026-11-21 is in `docs/plans/feature/613-token-alerts.md`, § 12. The issues are #603, #614, devlore-cli#1238 and devlore-cli#1239.
 - **Ruling:** The Owner ruled on 2026-12-23 that the setup is tested with them, on the two GitHub test accounts that already exist. It followed the Owner's question whether the tests guarantee that the system can be set up on any account. They don't, since they run against a stand-in for GitHub.
-- **Done:** MODEL-010 replaces MODEL-006, and section 6 § 9, the index, section 4's inventory and the credentials guide agree with it. #603, devlore-cli#1238 and devlore-cli#1239 ask for proof in the real accounts. #614 is narrowed to the three differences that decision 71 leaves. The setup itself is Feature [#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748), outside this plan.
+- **Done:** MODEL-010 replaces MODEL-006, and section 6 § 9, the index, section 4's inventory and the credentials guide agree with it. #603, devlore-cli#1238 and devlore-cli#1239 ask for proof in the real accounts. #614 is narrowed to the three differences that HANDBOOK-071 leaves. The setup itself is Feature [#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748), outside this plan.
 
 <a id="row-9"></a>
 
@@ -82,7 +82,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Recommended:** Handbook: the Owner's merge is the approval.
 - **Evidence:** `docs/engineering/process.md:60`, `docs/engineering/work-assets.md:96`. GitHub: 35 merged, 0 approving reviews.
 - **Ruling:** The Owner ruled on 2026-12-24 that the rule stands. The Owner approves every pull request, and that approval is the record. The handbook is ahead of how the agent hosts are used here. Agents will get credentials of their own, and the Owner will then approve each pull request on GitHub.
-- **Done:** No page changes. [Decision 6 of the workstation design](../../architecture/workstation/1-control-plane.decisions.md#6-separate-host-proxy-secret-injection-from-guest-subscription-sign-in-durability) already has agents use GitHub as the `noblefactor-agents` app, and [#670](https://github.com/NobleFactor/noblefactor-engprod/issues/670) builds the part that publishes their branches. Until then no approval can be on GitHub, and the certificate says so.
+- **Done:** No page changes. [WCP-006](../../architecture/workstation/1-control-plane.decisions.md#wcp-006) already has agents use GitHub as the `noblefactor-agents` app, and [#670](https://github.com/NobleFactor/noblefactor-engprod/issues/670) builds the part that publishes their branches. Until then no approval can be on GitHub, and the certificate says so.
 
 <a id="row-10"></a>
 
@@ -93,7 +93,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Recommended:** Handbook: the Owner can, and the exception is recorded on the issue.
 - **Evidence:** `docs/engineering/agents/commandments.md:19` and `process.md:56` state the rule with no exception. #712 and #716 each record one in the Plan row of their documents table.
 - **Ruling:** The Owner ruled on 2026-12-24 that the handbook says so in one sentence, and that an exception must be granted before the action it covers.
-- **Done:** One sentence in `docs/engineering/process.md`, under Prepare and review, and decision 73. #712, #718, #741 and #742 record the exception of row 4, which the Owner granted on 2026-12-23, after their work.
+- **Done:** One sentence in `docs/engineering/process.md`, under Prepare and review, and HANDBOOK-073. #712, #718, #741 and #742 record the exception of row 4, which the Owner granted on 2026-12-23, after their work.
 
 <a id="row-11"></a>
 
@@ -104,7 +104,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Recommended:** No: each step's issue has its plan. Drop the row from the schedule template.
 - **Evidence:** `docs/templates/schedule.md:80,84`; #588's documents table.
 - **Ruling:** The Owner ruled on 2026-12-24 that a schedule needs a roadmap, deliverables, and exit criteria. A plan is for one or more pull requests that close one or more of a schedule's issues. All of these change while the schedule is under way, and agree when it ends.
-- **Done:** `docs/engineering/work-organization.md` § 2 has the rule. The work assets page, the issue standard, the schedule template and the skill that opens schedules follow it, and decision 74 records it. Schedule #761 follows it.
+- **Done:** `docs/engineering/work-organization.md` § 2 has the rule. The work assets page, the issue standard, the schedule template and the skill that opens schedules follow it, and HANDBOOK-074 records it. Schedule #761 follows it.
 - **Left:** the Schedule form in both `.github` repositories, whose documents table starts with a plan's row. It goes out with row 14's change to the Scenario form. The nine open schedules without a roadmap get one with [row 20](#row-20). Design schedule #756 isn't one of them, because it writes its own.
 
 <a id="row-12"></a>
@@ -116,7 +116,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Recommended:** Tick them when the evidence is posted, from now on.
 - **Evidence:** `STD:213`; children of #332.
 - **Ruling:** The Owner ruled on 2026-12-24 that every box gets ticked. That takes care: a tick means that we did what we committed to, and verified the result.
-- **Done:** `docs/issue-standards.md` § 6 has the rule. The closure procedure and the `confirm-issue-closure` skill follow it, and decision 75 records it. #738, #741, #745, #754 and #759 have every box ticked.
+- **Done:** `docs/issue-standards.md` § 6 has the rule. The closure procedure and the `confirm-issue-closure` skill follow it, and HANDBOOK-075 records it. #738, #741, #745, #754 and #759 have every box ticked.
 - **Left:** [row 74](#4-the-design-is-right-the-code-changes), so that the commands check it, and [row 75](#6-corrections-to-the-records), the older issue-tracking issues.
 
 <a id="row-13"></a>
@@ -210,6 +210,18 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Ruling:** Not yet given.
 - **Done:** Nothing yet.
 
+<a id="row-77"></a>
+
+### Row 77
+
+- **What disagrees:** Decision records use four forms of ID. Three pages use the same one, so `D-004` means three different decisions.
+- **What it causes:** A reader can't tell which decision a number means.
+- **Recommended:** Give the three pages words of their own: SCHEDULE, SCENARIO and ISSUE.
+- **Evidence:** the footers of the 19 decision pages: 103 records in the form `WORD-NNN`, 23 as a letter and a number, 28 as `D-NNN`, and 75 as a bare number.
+- **Ruling:** The Owner ruled on 2026-12-24 that all decisions use one numbering scheme, and that IDs change as that needs. The Owner granted an exception to the rule that an ID never changes, recorded on [#746](https://github.com/NobleFactor/noblefactor-engprod/issues/746) before the change.
+- **Done:** `docs/standards/documentation.md` § 4.1 has the form, and HANDBOOK-076 records it. 126 records have new IDs, all 229 have an anchor, and the maintained pages, the code and the tests cite the new ones. Old plans and review evidence keep the old ones.
+- **Left:** [row 78](#4-the-design-is-right-the-code-changes), so that a check holds every record to the form.
+
 ## 4. The design is right: the code changes
 
 | # | What disagrees | What it causes | Evidence |
@@ -241,6 +253,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 45 | `blocked_by` means the open blockers in `schedule get`, and all of them in `schedule report`. | A finished dependency looks as if it still blocks. | `M/8-the-schedule-commands.md:38`; `C/steps.star:293-297`, against `C/records.star:243`. |
 | 74 | Nothing checks that every box of an issue is ticked when it closes. `issue close` closes it anyway, and `git deliver-pr finish` says nothing of an issue that a merge closed with an empty one. | A promise that nobody checked looks kept. | `STD` § 6, against `C/github-issue-close.star` and `cmd/git-deliver-pr`. `schedule close` refuses already. |
 | 76 | Nothing checks that an issue on a Backlog has a Priority. `issue move --backlog` takes one without it, and the daily sweep doesn't report it. | The Backlog holds work that nobody has put in order. | `M/2-attributes.md` § 1.2, against `C/github-issue-move.star` and `C/github-triage-sweep.star`. |
+| 78 | Nothing checks a decision record's ID: its form, whether another record has it, its anchor, or its line in the index. | The next page can bring a scheme of its own. | `docs/standards/documentation.md` § 4.1, against `.github/scripts/Test-Frontmatter.sh`. |
 
 ## 5. The code is right: the documents and forms change
 
@@ -252,7 +265,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 | 49 | The design says that no saved file stands in for live state. The mark for unplanned work, and a user account's type names, come from files. | Renaming Bug on GitHub drops its mark. | `M/6-the-asset-and-its-sync.md:21`, against `C/model.star:234-237,469-485`. Issue #476 would end it. |
 | 50 | The design doesn't say which of two Maintain teams owns a repository, when a classic token needs `repo`, or every kind of change that `diff` reports. | Two careful readers would build different things. | `M/4-storage-and-reach.md:25,108`; `M/6-the-asset-and-its-sync.md:90` †. |
 | 51 | Pages disagree on five smaller points: untyped findings on a scenario, flags for selecting, whether `issue open` checks placement, where a finding can go, and who owns the Triage workflow template. | A reader of one page skips a step that another page has. | `M/10-the-issue-commands.md:45` and `M/1-hierarchy.md:92`; `M/8-the-schedule-commands.decisions.md:36` and `.md:21-22`; `M/7-the-workflow-before-and-after.md:19` and `M/1-hierarchy.md:60`; `work-organization.md:22` and `STD:185`; `STD:155` and `M/4-storage-and-reach.md:79`. |
-| 52 | A decision that a later one replaced is still marked accepted. | A reader follows the old rule. | `M/10-the-issue-commands.decisions.md:295`: D-009, against D-013. |
+| 52 | A decision that a later one replaced is still marked accepted. | A reader follows the old rule. | `M/10-the-issue-commands.decisions.md:295`: ISSUE-009, against ISSUE-013. |
 | 53 | `plan link` reports a refused issue and exits 0, unlike every other command, and the design doesn't say so. | A script that checks the exit code misses a refusal. | `M/8-the-schedule-commands.md:127`; `C/github-plan-link.star:29-30`. |
 | 54 | The design says nothing about the right behavior in four open bugs. | Each fix would have to invent it. | #594, #603, #611, #722 †. |
 | 55 | The standard says that a schedule's exit criteria are its evidence. The form and the sweep want both. | A schedule written to the standard fails the sweep. | `STD:213`, against `.github/ISSUE_TEMPLATE/schedule.yml:20-35`. |

@@ -10,6 +10,8 @@ updated: 2026-11-21
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
 
+<a id="hierarchy-001"></a>
+
 ## 1. Separate work breakdown from collections
 
 Use Epic → Feature → Task or Bug for product and engineering work. Keep Schedule and Scenario as parentless collection types.
@@ -31,6 +33,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="hierarchy-002"></a>
+
 ## 2. Classify at intake without losing discoveries
 
 Allow unclassified work in Triage and findings in their originating Scenario. Require full classification before committing a finding to a Schedule.
@@ -51,6 +55,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="hierarchy-003"></a>
 
 ## 3. Keep one managed project membership
 
@@ -76,6 +82,8 @@ decided_at: null
 recorded_at: "2026-11-20T16:19:16Z"
 ```
 
+<a id="hierarchy-004"></a>
+
 ## 4. Close Features after independent checks
 
 This earlier gate is superseded by [HIERARCHY-007](#7-review-the-features-actual-deliverables).
@@ -100,6 +108,8 @@ decided_at: null
 recorded_at: "2026-11-22T02:17:54.778689+00:00"
 ```
 
+<a id="hierarchy-005"></a>
+
 ## 5. Preserve conflicting-collection evidence
 
 The sweep must detect a Scenario finding that also has another Backlog, Schedule or Scenario home. A temporary Triage fault row is allowed by HIERARCHY-006. Its handling must preserve the evidence and an existing Schedule commitment.
@@ -116,6 +126,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T16:19:16Z"
 ```
+
+<a id="hierarchy-006"></a>
 
 ## 6. Allow Triage beside one home
 
@@ -140,13 +152,15 @@ decided_at: "2026-11-20"
 recorded_at: "2026-11-20T16:19:16Z"
 ```
 
+<a id="hierarchy-007"></a>
+
 ## 7. Review the Feature's actual deliverables
 
 A Feature closes after its child Tasks and Bugs finish, an agent compliance audit and independent technical review cover its deliverables, and the team lead signs off. Review code when the Feature delivers code. A design enabler instead supplies design, architecture decisions, and a roadmap; its closure does not require implementation of the future subsystem.
 
 The former code-only wording excluded legitimate design work from the closure gate. Generalizing the reviewed assets preserves the independent checks and sign-off required by HIERARCHY-004. Closing children automatically remains insufficient. Tool enforcement must be verified separately.
 
-David Noble required audited, reviewed, approved, and merged deliverables and adopted enabler-feature vocabulary. [Messages 27 and 35](../../engineering/review/sources/role-context-2026-11-20/owner-direction.txt) preserve those directions. The [issue standard](../../issue-standards.md#the-types) owns the current gate; [handbook decision 66](../../engineering/review/decisions.md#decision-66) records the vocabulary.
+David Noble required audited, reviewed, approved, and merged deliverables and adopted enabler-feature vocabulary. [Messages 27 and 35](../../engineering/review/sources/role-context-2026-11-20/owner-direction.txt) preserve those directions. The [issue standard](../../issue-standards.md#the-types) owns the current gate; [HANDBOOK-066](../../engineering/review/decisions.md#handbook-066) records the vocabulary.
 
 ```yaml
 id: "HIERARCHY-007"

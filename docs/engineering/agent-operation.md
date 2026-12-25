@@ -52,11 +52,11 @@ The auditor must use a different model family from every builder. Record the act
 
 Keep the formal report in the [organization’s reviews directory](work-assets.md#workspace-locations). Report external review findings and corrective verification on the introducing PR within the authority granted to post. A review of a plan or a completion record establishes only what the reviewer checked.
 
-Before adopting an automatic audit gate for every commit, the Owner reviews confirmed findings, false positives and independently known missed defects, with their limitations, and approves acceptance criteria and activation separately. [Decision 63](review/decisions.md#decision-63) records this boundary. [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns trigger wiring and the check on the exact commit.
+Before adopting an automatic audit gate for every commit, the Owner reviews confirmed findings, false positives and independently known missed defects, with their limitations, and approves acceptance criteria and activation separately. [HANDBOOK-063](review/decisions.md#handbook-063) records this boundary. [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns trigger wiring and the check on the exact commit.
 
 Agents do not write separate breach narratives for every mistake, and **neither agents nor auditors estimate breach costs**. Honest errors, blockers, corrective work, and completion evidence are still required.
 
-Check prior audits and incident history during every audit to catch recurring patterns. The approved home for recurring findings is an engprod-owned GitHub Project tied to `noblefactor-engprod`, grouping repeats under stable pattern IDs while keeping separate occurrences distinct from duplicate reports of one event. Building and provisioning that project is separate work; see the [adoption review](review/adoption-review.md) and [Decision 57](review/decisions.md#decision-57).
+Check prior audits and incident history during every audit to catch recurring patterns. The approved home for recurring findings is an engprod-owned GitHub Project tied to `noblefactor-engprod`, grouping repeats under stable pattern IDs while keeping separate occurrences distinct from duplicate reports of one event. Building and provisioning that project is separate work; see the [adoption review](review/adoption-review.md) and [HANDBOOK-057](review/decisions.md#handbook-057).
 
 <a id="3-all-agents-writing-for-publication"></a>
 

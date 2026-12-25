@@ -22,7 +22,7 @@
 # 2026-11-17, #595). It doesn't close a parent with its last open child (ruled 2026-11-17); its record names the parent
 # then.
 #
-# close is idempotent (D-013, #609): run again, it ends where one complete run would have ended. On an issue already
+# close is idempotent (ISSUE-013, #609): run again, it ends where one complete run would have ended. On an issue already
 # closed, it writes only what one complete run would have written and the earlier run didn't: its closing comment, its
 # Resolution, and its rows. A change of Resolution gets no comment of its own: GitHub's history records it (Codex's
 # review of PR #612, H-F02). A comment is written only if the issue's history since it last reopened holds none of its

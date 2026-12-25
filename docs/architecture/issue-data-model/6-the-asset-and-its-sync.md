@@ -142,7 +142,7 @@ Apply and restore publish files the same way, but commit them through GitHub's G
 
 ### 6.1 Merging
 
-Backup, apply and restore merge the pull requests they open. Running one of them approves the change it makes, so it asks for no other review ([decision 71](../../engineering/review/decisions.md#decision-71)). Every other pull request follows the [Owner review and merge policy](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).
+Backup, apply and restore merge the pull requests they open. Running one of them approves the change it makes, so it asks for no other review ([HANDBOOK-071](../../engineering/review/decisions.md#handbook-071)). Every other pull request follows the [Owner review and merge policy](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).
 
 A command waits for every workflow run on the pull request's head commit to finish. It merges when every check on the pull request has passed or was skipped, and every check the base branch requires is among them. When the branch requires none, it merges at once. It squashes, as an administrator, with the pull request's title and description as the commit message.
 

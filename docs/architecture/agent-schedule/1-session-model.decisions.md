@@ -10,6 +10,8 @@ updated: 2026-11-20
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
 
+<a id="lifecycle-001"></a>
+
 ## 1. Native session owns the conversation
 
 Claude's background service owns the persistent session. A terminal runs a native attachment client. Keeping the conversation in the terminal pane would make its lifetime depend on that terminal and impede independent views.
@@ -29,6 +31,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="lifecycle-002"></a>
+
 ## 2. Each attached start gets a fresh terminal view
 
 The launcher creates one tmux view per attached start and destroys it when its last client leaves. A persistent shared tmux session is the alternative. Fresh views give each start its own companion shell while several viewers share one conversation.
@@ -46,6 +50,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="lifecycle-003"></a>
+
 ## 3. Use native discovery and trust checks
 
 Use native session listing and attachment rather than parse private trust records or maintain a startup synchronization hook. Native Claude owns its session storage and decides whether the workspace is trusted.
@@ -62,6 +68,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="lifecycle-004"></a>
 
 ## 4. Carry assignment context explicitly
 

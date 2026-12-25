@@ -10,6 +10,8 @@ updated: 2026-12-24
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
 
+<a id="access-001"></a>
+
 ## 1. Keep accounts independent
 
 Each account owns its model and work. Managed project rows, parents and blocked-by links stay within that account. Use a local stand-in for work in another account.
@@ -52,6 +54,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="access-003"></a>
+
 ## 3. Use equivalent account representations
 
 Use native organization issue types and fields. Use lowercase labels and template copies for the user-account model.
@@ -73,6 +77,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="access-004"></a>
+
 ## 4. Grant access through responsibility
 
 The responsible team has Maintain on owned repositories and Write on its four projects. User-account participants need repository collaboration and project Write access.
@@ -91,6 +97,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="access-005"></a>
 
 ## 5. Route intake explicitly
 

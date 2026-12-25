@@ -10,6 +10,8 @@ updated: 2026-11-20
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
 
+<a id="start-claude-001"></a>
+
 ## 1. Separate Schedule creation from session launch
 
 Create a Schedule with `star github schedule open`; use Start-Claude to select and run a conversation. A launcher that also creates GitHub work would mix planning mutations with terminal attachment.
@@ -27,6 +29,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="start-claude-002"></a>
+
 ## 2. Expose the native session identity
 
 Both attached and detached forms return the background-session short ID. A terminal view identifier would not support later native discovery or survive loss of that view.
@@ -43,6 +47,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="start-claude-003"></a>
 
 ## 3. Keep equivalent platform meaning
 

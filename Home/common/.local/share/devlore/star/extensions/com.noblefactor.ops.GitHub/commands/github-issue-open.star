@@ -22,7 +22,7 @@
 #   5. Its row left to the Triage workflow, which gives every issue opened its Triage row (ruled 2026-11-17).
 #   6. Everything read back.
 #
-# open checks for no duplicate (D-014, #609): each run opens a new issue, which is what it is for. A template whose
+# open checks for no duplicate (ISSUE-014, #609): each run opens a new issue, which is what it is for. A template whose
 # header names unique, which open no longer takes, is refused, as any header open doesn't take is.
 #
 # Priority is Medium unless given; a bug's Severity is Medium unless given, as the Triage workflow starts one, and every

@@ -10,6 +10,8 @@ updated: 2026-11-20
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
 
+<a id="collection-001"></a>
+
 ## 1. Use four project kinds
 
 Each team or user account has Triage, Backlog, Schedule and Scenario projects. A Schedule or Scenario is an option and associated issue within its project.
@@ -30,6 +32,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="collection-002"></a>
 
 ## 2. Give each collection its own issue
 
@@ -52,6 +56,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="collection-003"></a>
+
 ## 3. Preserve order without confusing identity
 
 Schedule Steps are consecutive, including closed work. Insertion, removal or movement renumbers later steps. Dependencies are issue links, not references to changing Step numbers.
@@ -73,6 +79,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="collection-004"></a>
+
 ## 4. Keep project access distinct from commitment authority
 
 Team members can edit the team's projects, but a committed Schedule takes new work only through its Owner's recorded amendment.
@@ -91,6 +99,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="collection-005"></a>
 
 ## 5. Keep templates consistent without replacing execution data
 
