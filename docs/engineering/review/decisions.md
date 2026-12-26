@@ -1372,7 +1372,7 @@ Work assets holds both rules, under [plans](../work-assets.md#plans) and under [
 
 **Alternatives:** Defining "phase" in the handbook would keep a second word for a commit. DevLore already uses the word for the state of a run, in its [design of a run](https://github.com/NobleFactor/devlore-cli/blob/develop/docs/architecture/2.2-phase-execution.md).
 
-**Consequences:** A squash merge turns a plan's commits into one, so the target branch doesn't show them. Documents can disagree with a branch's commits until the pull request is ready to merge. Completed plans keep their wording.
+**Consequences:** A squash merge turns a plan's commits into one, so the target branch doesn't show them. Documents can disagree with a branch's commits until the pull request is ready to merge. Completed plans keep their wording. An open plan that still has phases changes at its next approved revision, as [work assets](../work-assets.md#plans) says.
 
 Evidence: on 2026-12-25 the Owner ruled that the pull request is the boundary, and directed the change from phases to commits in the handbook and its templates. A search that day found the word on four handbook pages, in the plan template and in two skills. It found the narrower boundary on four pages, in the plan template and in one skill. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change.
 
@@ -1391,20 +1391,21 @@ recorded_at: '2026-12-25T22:25:14Z'
 
 ## 79. Review and audit every pull request, without exception, until everything passes
 
-Every pull request goes through a cycle before it merges. The Technical Reviewer reviews it, the Standards Auditor audits it, the Developer fixes every finding, and the cycle repeats. It ends when both have cleared the same head and every language passes in both reports. Only the Owner grants an exception to a standard, and no exception skips the review or the audit.
+Every pull request goes through a cycle before it merges. The Technical Reviewer reviews it, the Standards Auditor audits it, the Developer fixes every finding, and the cycle repeats. It ends when both have cleared the same head and every language passes in both reports. Only the Owner grants an exception to a standard, and no exception skips the review or the audit. A break that one of the Owner's exceptions covers doesn't fail a language.
 
 The [process](../process.md#review-and-audit-cycle) holds the rule, and the [Standards Auditor's page](../agents/auditor.md#grades) holds the rules for grades and exceptions. The [pull request procedure](../procedures/pull-request.md#merge-authorization-and-gates), the [common commandments](../agents/commandments.md), the role pages, the rules file that every host loads and two skills follow them.
 
-**Reasons:** The handbook had the Owner request audits when needed, and nothing held a merge until a review or an audit had ended. Earlier on the day of this decision, [pull request #774](https://github.com/NobleFactor/noblefactor-engprod/pull/774) changed ten files of this repository, and merged with neither. The Owner wants every merge certified against every coding and documentation standard.
+**Reasons:** The handbook asked for a review before a merge, and left audits to the Owner's request. Nothing asked for both reports, in a fixed order, on the same head. Earlier on the day of this decision, [pull request #774](https://github.com/NobleFactor/noblefactor-engprod/pull/774) changed ten files of this repository, and merged with neither. The Owner wants every merge certified against every coding and documentation standard.
 
-**What it replaces:** One part of each of two earlier decisions. Their other parts stand.
+**What it replaces:** One part of each of three earlier decisions. Their other parts stand.
 
 1. [Decision 63](#decision-63) had audits on demand. With this decision, every pull request has one, and it blocks the merge. A gate on every commit still needs the separate approval that decision 63 describes.
 2. [Decision 70](#decision-70) had the Technical Reviewer's clearance cover substance, and not style. With this decision, the Technical Reviewer grades every language too.
+3. [Decision 71](#decision-71) had the model commands merge the pull requests that they open. With this decision, they stop at the open pull request in Noble Factor's accounts, and the Owner merges it at the end of the cycle. In any other account they go on merging, because this handbook doesn't govern it.
 
 **Alternatives:** The Owner named none.
 
-**Consequences:** A merge needs two independent reports on the same head, so each pull request takes longer, and any later push starts the cycle again. When no eligible auditor is available, the pull request waits. The rule is text: GitHub doesn't check for the two reports, so the Developer and the Owner have to.
+**Consequences:** A merge needs two independent reports on the same head, so each pull request takes longer, and any later push starts the cycle again. When no eligible auditor is available, the pull request waits. The rule is text: GitHub doesn't check for the two reports, so the Developer and the Owner have to. Nobody runs the model commands on Noble Factor's accounts until [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614) has them stop.
 
 Evidence: on 2026-12-25 the Owner ruled that every pull request needs a review and an audit, that both grade every language, and that they repeat until everything passes. The Owner also ruled that no pull request is exempt, and that nobody else grants an exception to a standard. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change.
 
@@ -1431,7 +1432,7 @@ The [Standards Auditor's page](../agents/auditor.md#grades) and the [request-rev
 
 **Alternatives:** One was to fix all 156 alerts in pull request #770.
 
-**Consequences:** A whole file can fail the grade for Google's style while the change passes, so each report counts the alerts that stand. The exception ends when issue #710 turns the checks on.
+**Consequences:** These alerts don't fail a language. Each report gives their number beside the grade, so that they stay in view. The exception ends when issue #710 turns the checks on.
 
 Evidence: on 2026-12-24 a message to the Owner counted the 156 alerts, and asked whether older style alerts in lines that a change leaves alone could stand until issue #710 turns the checks on. The Owner granted the exception. The audit of that pull request shows that all 156 were Vale's. The limit to Vale comes from that count, because neither the question nor the answer named a check, and only the Owner can widen it. [Decision 73](#decision-73) held the exception until it got this record of its own. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change.
 

@@ -2,7 +2,7 @@
 title: "Model command delivery references"
 type: Reference
 status: Draft
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 <a id="6-the-asset-and-its-sync--status"></a>
@@ -19,7 +19,9 @@ The [original status record](../../engineering/review/sources/rewrite-2026-11-19
 
 ## 2. Publication implementation gaps
 
-The model commands merge their own pull requests, as [section 6.1](6-the-asset-and-its-sync.md#61-merging) and [decision 71](../../engineering/review/decisions.md#decision-71) have it. Three differences remain in the shared helper, [pull.star](../../../Home/common/.local/share/devlore/star/extensions/com.noblefactor.ops.GitHub/commands/pull.star), and [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614) tracks them:
+The model commands merge the pull requests they open in every account. In Noble Factor's accounts they have to stop instead, as [section 6.1](6-the-asset-and-its-sync.md#61-merging) and [decision 79](../../engineering/review/decisions.md#decision-79) have it. Until they do, nobody runs them there. It's still open which run does the work after the Owner's merge: bringing the clone to `main`, removing the branch, and reading `model.yaml` back.
+
+Three more differences remain in the shared helper, [pull.star](../../../Home/common/.local/share/devlore/star/extensions/com.noblefactor.ops.GitHub/commands/pull.star). [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614) is the issue for all of them:
 
 - It ends each description with `Assisted-by: Claude Code`, whoever runs the command. The [disclosure requirements](../../engineering/procedures/pull-request.md#review-boundary) ask for the actual host and model.
 - It takes a 403 on the rules of any private repository to mean that no check is required. GitHub's free plan gives that answer, but so could a sign-in that may not read the rules.

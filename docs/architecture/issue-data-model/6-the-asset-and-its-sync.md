@@ -1,7 +1,7 @@
 ---
 title: "Issue model commands and recovery"
 status: draft
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 <a id="6-the-asset-and-its-sync"></a>
@@ -136,13 +136,15 @@ Missing workflow secrets are supplied through explicit sources or reported as ma
 
 Backup saves whatever GitHub holds. It reads the live model and compares its YAML with `model.yaml` on `main` in the account's `.github` repository. When they match, it returns `current` and opens no pull request. It compares nothing with a reference: whether the model is right is what `model diff` is for.
 
-Otherwise it commits the model on a branch named `doc/model-<date>`, opens a pull request, or reuses the one open from that branch, and merges it. It works in the clone `~/Workspace/<account>/.github`, and refuses one with uncommitted changes. When the account has no `.github` repository, it makes a public one, and when the clone is missing, it makes that too.
+Otherwise it commits the model on a branch named `doc/model-<date>`, and opens a pull request, or reuses the one open from that branch. [Section 6.1](#61-merging) says who merges it. It works in the clone `~/Workspace/<account>/.github`, and refuses one with uncommitted changes. When the account has no `.github` repository, it makes a public one, and when the clone is missing, it makes that too.
 
 Apply and restore publish files the same way, but commit them through GitHub's Git data API, with no local clone.
 
 ### 6.1 Merging
 
-Backup, apply and restore merge the pull requests they open. Running one of them approves the change it makes, so it asks for no other review ([decision 71](../../engineering/review/decisions.md#decision-71)). Every other pull request follows the [Owner review and merge policy](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).
+In Noble Factor's accounts, backup, apply and restore stop at the open pull request. It goes through the [review and audit cycle](../../engineering/process.md#review-and-audit-cycle), as every pull request there does, and the Owner merges it ([decision 79](../../engineering/review/decisions.md#decision-79)).
+
+In any other account, they merge the pull requests they open. Running one of them approves the change it makes, so it asks for no other review ([decision 71](../../engineering/review/decisions.md#decision-71)). The rest of this section is about these accounts.
 
 A command waits for every workflow run on the pull request's head commit to finish. It merges when every check on the pull request has passed or was skipped, and every check the base branch requires is among them. When the branch requires none, it merges at once. It squashes, as an administrator, with the pull request's title and description as the commit message.
 

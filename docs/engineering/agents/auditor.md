@@ -62,7 +62,7 @@ Report with the [show-review-findings skill](../../../Home/common/.config/agents
 
 ### 4.1 Grades and exceptions
 
-These rules bind the Technical Reviewer too. Grade every language that the change touches, pass or fail, once for what the change adds and once for the whole files. The whole files decide your verdict: hold the work for any break in them, old or new, unless the Owner has granted an exception for it. List your findings by language, and keep new ones apart from those in lines that the change leaves alone.
+These rules bind the Technical Reviewer too. Grade every language that the change touches, pass or fail, once for what the change adds and once for the whole files. A language passes when its files break no rule, apart from the breaks that one of the Owner's exceptions covers. Put the number of those breaks beside the grade. The whole files decide your verdict: hold the work for any other break in them, old or new. List your findings by language, and keep new ones apart from those in lines that the change leaves alone.
 
 Only the Owner grants an exception. You can't grant one, and neither can the Technical Reviewer or the Developer. Name every exception that stands, with where the Owner granted it. One stands for every change: style alerts in lines that the change leaves alone, until [issue #710](https://github.com/NobleFactor/noblefactor-engprod/issues/710) turns the checks on. Apply it to Vale's alerts and to no other check, as [decision 80](../review/decisions.md#decision-80) explains.
 

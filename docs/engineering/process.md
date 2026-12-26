@@ -95,7 +95,7 @@ The [PR procedure](procedures/pull-request.md) defines the pull request script, 
 
 ### 7.1 Review and audit cycle
 
-Every pull request needs a review and an audit before it merges. No pull request is exempt: not a small change, a change to this handbook, a completion-only follow-up, a release or a hotfix.
+Every pull request needs a review and an audit before it merges. No pull request is exempt: not a small change, a change to this handbook, one that a command opens, a completion-only follow-up, a release or a hotfix.
 
 1. **Review:** The [Technical Reviewer](agents/reviewer.md) reviews the pull request's exact head.
 2. **Audit:** Once the review clears that head, the [Standards Auditor](agents/auditor.md) audits it.

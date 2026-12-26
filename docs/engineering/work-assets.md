@@ -95,6 +95,8 @@ A plan starts with what exists and explains how to reach the design. Record chan
 
 A plan can divide a pull request's work into commits, in the order they're made. They're the commits on that pull request's branch, and a squash merge turns them into one. Records stay in step by pull request, not by commit, as [section 4](#lifecycle-and-freshness) says.
 
+An open plan that still has phases stands as the Owner approved it until its next approved revision. That revision turns each phase that changes a branch into commits. What follows the merge, such as a deployment or an acceptance, becomes a completion milestone. A review or an audit is neither, because every pull request goes through the [cycle](process.md#review-and-audit-cycle). The revision keeps the plan's evidence, its checked boxes and its links. A completed plan keeps its wording.
+
 The Owner approves every pull request, and that approval is the record: a plan records no approvals and keeps no log of reviews or audits. Approval applies only to the named scope.
 
 <a id="33-document-formats-and-links"></a>

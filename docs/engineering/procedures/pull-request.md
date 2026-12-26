@@ -47,7 +47,7 @@ Report a pull request as ready only when the cycle has ended on its head and it 
 
 The Owner merges a head that has come through the cycle, once its checks have passed and no open conversation remains. Administrative bypass requires separate explicit approval naming the PR and bypassed requirement, and never skips the cycle. Delivery or integration authority doesn't include that approval, and this procedure changes no protection setting.
 
-Model commands are the one exception. `star github model backup`, `apply` and `restore` merge the pull requests they open, once every required check has passed: running the command approves the change it makes ([decision 71](../review/decisions.md#decision-71)). [Merging](../../architecture/issue-data-model/6-the-asset-and-its-sync.md#61-merging) says when one stops instead.
+The model commands have no exemption either. `star github model backup`, `apply` and `restore` merge the pull requests that they open, once every required check has passed, and so skip the cycle. Don't run one of them on an account of Noble Factor's until [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614) has it stop at the open pull request. [Decision 79](../review/decisions.md#decision-79) says what this replaces.
 
 <a id="4-issue-closure"></a>
 

@@ -94,11 +94,19 @@ Apply the [completion and progression rules](../engineering/process.md#completio
 | Deployment | [yes/no with rationale] | [target/artifact] | Pending |
 | Verification | [yes/no with rationale] | [acceptance evidence] | Pending |
 
+<a id="9-implementation-phases"></a>
+
+<a id="implementation-phases"></a>
+
 <a id="commits"></a>
 
 ## 9. Commits
 
 [The commits on the pull request's branch, in order. A squash merge turns them into one.]
+
+<a id="91-phase-1-name"></a>
+
+<a id="phase-1-name"></a>
 
 <a id="commit-1-name"></a>
 

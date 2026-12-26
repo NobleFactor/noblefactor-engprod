@@ -28,15 +28,17 @@ Run these checks on every document you changed, and fix what they find in the wh
 
 ## Choose the role
 
-**Technical Reviewer.** “Review [scope] on [schedule, PR and full SHA]. Compare [changes or prior findings] with [requirements and evidence]. Check [specific questions of substance]. Grade every language that the change touches, pass or fail, for what it adds and for the whole files. List the findings by language, and name every exception with where the Owner granted it. Record your independent verdict and supporting evidence at [full report path].”
+**Technical Reviewer.** “Review [scope] on [schedule, PR and full SHA]. Compare [changes or prior findings] with [requirements and evidence]. Check [specific questions of substance]. Grade every language that the change touches, pass or fail, for what it adds and for the whole files. List the findings by language, and name every exception with where the Owner granted it and how many breaks it covers. Record your independent verdict and supporting evidence at [full report path].”
 
-**Standards Auditor.** “Audit [scope] on [schedule, PR and full SHA] against [applicable standards or outstanding findings]. The assigned Technical Reviewer’s verdict for this head is [verdict and report, or current status]. Check [process and evidence]. Grade every language that the change touches, pass or fail, for what it adds and for the whole files. List the findings by language, and name every exception with where the Owner granted it. Certify the head when you clear it. Record [requested verdicts] at [full report path].” Name any separately judged work, such as a real Owner-script handoff.
+**Standards Auditor.** “Audit [scope] on [schedule, PR and full SHA] against [applicable standards or outstanding findings]. The assigned Technical Reviewer cleared this same head in [full path of the clearing report]. Check [process and evidence]. Grade every language that the change touches, pass or fail, for what it adds and for the whole files. List the findings by language, and name every exception with where the Owner granted it and how many breaks it covers. Certify the head when you clear it. Record [requested verdicts] at [full report path].” Without a clearing report for that head, don't send it. Name any separately judged work, such as a real Owner-script handoff.
+
+**Standards Auditor, for work outside a pull request.** The Owner can ask for an audit of other work, such as a plan or a schedule. Use the same prompt, and put the state of its technical review in place of the sentence on the clearance.
 
 Use full paths for local evidence and a new report destination under the workspace’s `reviews/` folder. Give the recipient enough evidence to distinguish a cleared plan from its implementation. Check the live head again at handoff. If it moved, update the request and recheck any clearance it depends on.
 
 ## Deliver the request
 
-When the Owner asks for a prompt, return only its text. When asked to send it, look up the live session assigned to the requested host, schedule and role in that host’s session list. For Claude Code, use `claude agents --json --all` on the host running the Technical Reviewer. Match the assignment and record the session ID before sending. If there is no unique match, give the Owner the prompt and ask them to identify the destination.
+When the Owner asks for a prompt, return only its text. When asked to send it, find the live session that holds the recipient’s role on the schedule. Look in the session list of the agent host that the recipient runs in, on the machine where it runs. For Claude Code, that’s `claude agents --json --all`. The Technical Reviewer and the Standards Auditor can run in different hosts and on different machines. Match the assignment and record the session ID before sending. If there is no unique match, give the Owner the prompt and ask them to identify the destination.
 
 A fresh review uses the full handoff in the assigned session. Creating, clearing or replacing a session requires explicit Owner direction. A Developer’s helper can't supply an independent verdict.
 
