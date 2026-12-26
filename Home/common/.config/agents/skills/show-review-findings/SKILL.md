@@ -18,13 +18,17 @@ Open the report with its verdict, `cleared` or `held`, and one sentence saying w
 4. **Fix:** the smallest change that removes the problem.
 5. **Evidence:** the place and what shows the problem: files, lines, quotes, and identifiers, with the reviewed revision and what you checked. An audit also names the rule the problem breaks and its source. A recheck gives the disposition and the evidence on the corrected revision.
 
-## An audit
+<a id="an-audit"></a>
 
-The report of an audit has three more parts. Keep all three when you relay it to the Owner:
+## A review or an audit of a pull request
 
-1. **Grades:** a table with a pass or a fail for every language that the change touches, once for what it adds and once for the whole files.
+The report of a review or an audit has three more parts, by the [rules for grades and exceptions](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/agents/auditor.md#grades). Keep all three when you relay it to the Owner:
+
+1. **Grades:** a table with a pass or a fail for every language that the change touches, once for what it adds and once for the whole files. Beside each grade stands the number of breaks that an exception covers.
 2. **Findings by language,** with new ones apart from those in lines that the change leaves alone.
-3. **Exceptions:** every one that stands, with who granted it and where.
+3. **Exceptions:** every one that stands, with where the Owner granted it. Nobody else grants one.
+
+An audit that clears the pull request has a fourth part, its certification. It says that every language passes and that the work meets every coding and documentation standard, apart from the exceptions it names. It gives the full SHA of the head that it covers.
 
 ## What we are looking for
 

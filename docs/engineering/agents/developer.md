@@ -2,7 +2,7 @@
 title: "Developer"
 status: draft
 created: 2026-12-20
-updated: 2026-12-24
+updated: 2026-12-25
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 role: "developer"
@@ -46,7 +46,9 @@ Make routine choices within approved scope. Bring discoveries that change the pr
 
 ## 4. Review and delivery
 
-Under either hat, use the [request-review skill](../../../Home/common/.config/agents/skills/request-review/SKILL.md) to give the Technical Reviewer or the Standards Auditor the revision, scope and verification evidence. Before you ask, run the prose and format checks on every file you changed, as the skill says. Pass the audit's grades and exceptions on to the Owner with its findings. Before a pull request's handoff and after its merge, apply [Closure and delivery records](../procedures/pull-request.md#issue-closure) with the [confirm-issue-closure skill](../../../Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md).
+Under either hat, take every pull request through the [review and audit cycle](../process.md#review-and-audit-cycle), without exception. Fix every finding, and repeat the cycle until every language passes. You can't grant an exception to a standard, and only the Owner can.
+
+Use the [request-review skill](../../../Home/common/.config/agents/skills/request-review/SKILL.md) to give the Technical Reviewer, and then the Standards Auditor, the revision, scope and verification evidence. Before you ask, run the prose and format checks on every file you changed, as the skill says. Pass the grades and exceptions of both reports on to the Owner with the findings. Before a pull request's handoff and after its merge, apply [Closure and delivery records](../procedures/pull-request.md#issue-closure) with the [confirm-issue-closure skill](../../../Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md).
 
 After a deploy that changes what agent hosts load, such as the shared rules or a skill, start a fresh session of each host and check what it loaded. `make test-codex` does that for Codex.
 

@@ -27,7 +27,7 @@ Work inside the assigned worktree. Follow the approved plan, update affected doc
 
 ## 4. Deliver the change
 
-Follow the [PR procedure](pull-request.md): the worktree's pull request script runs `git commit`, `git push`, and `gh pr create`, then waits for every check with `gh pr checks --watch`. Integrate the target by merge, never bypass the repository's hooks, and distinguish implementation readiness from completion. Leave issues open while required post-merge obligations remain.
+Follow the [PR procedure](pull-request.md): the worktree's pull request script runs `git commit`, `git push`, and `gh pr create`, then waits for every check with `gh pr checks --watch`. Integrate the target by merge, never bypass the repository's hooks, and distinguish implementation readiness from completion. The PR closes each issue that it completes, even when a deployment or a check follows the merge. If one of those fails, reopen the issue. A partial delivery leaves its issue open. [Completion and progression](../process.md#completion-and-progression) has the rule.
 
 ## 5. Verify and clean up
 

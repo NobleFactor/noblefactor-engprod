@@ -2,7 +2,7 @@
 title: "Release and recovery"
 status: draft
 created: 2026-10-28
-updated: 2026-11-15
+updated: 2026-12-25
 ---
 
 # Release and recovery
@@ -13,7 +13,7 @@ updated: 2026-11-15
 
 ## 1. Relationship to the engineering process
 
-Releases and hotfixes follow the shared issue, plan, worktree, review and verification process. Any exception is explicitly documented and owner-approved. A release does not grant permission for direct protected-branch pushes or development in a canonical clone.
+Releases and hotfixes follow the shared issue, plan, worktree, review, audit and verification process. Any exception is explicitly documented and owner-approved, and none skips the [review and audit cycle](process.md#review-and-audit-cycle). A release doesn't grant permission for direct protected-branch pushes or development in a canonical clone.
 
 The earlier release guide's in-place checkout examples, `bugfix/` branch names and protected-branch merge/direct-push sequences conflict with the shared process. They remain in a source snapshot for traceability, not as alternative executable procedures.
 

@@ -2,7 +2,7 @@
 title: "Agent operation"
 status: draft
 created: 2026-10-28
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Agent operation
@@ -17,7 +17,7 @@ updated: 2026-12-24
 
 Keep technical review and standards auditing separate from building and from each other:
 
-- The **[Technical Reviewer](agents/reviewer.md)** evaluates **technical substance**, including completeness, correctness, consistency, and verification.
+- The **[Technical Reviewer](agents/reviewer.md)** evaluates **technical substance**, including completeness, correctness, consistency, and verification. It also grades every language that a pull request touches.
 - The **[Standards Auditor](agents/auditor.md)** enforces **engineering standards** across designs, plans, schedules, code, documentation, and the engineering handbook itself. Its first job is to enforce every style guide strictly, in every language. It also enforces required content, content placement, structure, and process boundaries.
 
 Titles and role prompts describe the job; they grant no authority. Participants should challenge weak proposals and raise risks early, without taking over review authority or bypassing approval rules.
@@ -46,13 +46,13 @@ When code, plans, designs, and issues contradict each other, bring the contradic
 
 The [Standards Auditor](agents/auditor.md) checks work against our engineering standards. Its page says what it checks, which standards it enforces, and when it holds work, and it reports with the [show-review-findings skill](../../Home/common/.config/agents/skills/show-review-findings/SKILL.md). Give it accurate status and cooperate with it; the Owner makes all final calls.
 
-The Owner requests audits when needed. The Developer gives the Standards Auditor the exact candidate and base revisions, assignment, relevant approvals and results of checks. The auditor starts with the changed files and follows their effects into other assets, including help, completion scripts, man pages and examples. The report identifies what the Standards Auditor checked, when and how, the applicable requirement and its revision, the evidence for each finding, and any limits. Use the actual output for mechanical checks. Distinguish verified violations, missing evidence, and recommendations. Recheck corrections on the revised candidate.
+Every pull request needs an audit before it merges, without exception, in the [review and audit cycle](process.md#review-and-audit-cycle). The Owner can also request an audit at any other time. The Developer gives the Standards Auditor the exact candidate and base revisions, assignment, relevant approvals and results of checks. The auditor starts with the changed files and follows their effects into other assets, including help, completion scripts, man pages and examples. The report identifies what the Standards Auditor checked, when and how, the applicable requirement and its revision, the evidence for each finding, and any limits. Use the actual output for mechanical checks. Distinguish verified violations, missing evidence, and recommendations. Recheck corrections on the revised candidate.
 
-The auditor must use a different model family from every builder. Record the actual provider, model and family for each builder and auditor, including changes during the work. When the assigned auditor contributed to the work or its independence cannot be verified, the Owner may approve an eligible auditor from a different model family for that candidate. Preserve the assigned session and role. Report the audit as unresolved if there is no eligible auditor.
+The auditor must use a different model family from every builder. Record the actual provider, model and family for each builder and auditor, including changes during the work. When the assigned auditor contributed to the work, or nobody can verify its independence, the Owner may approve an eligible auditor from a different model family for that candidate. Preserve the assigned session and role. Report the audit as unresolved if there is no eligible auditor. The pull request then waits until there is one.
 
 Keep the formal report in the [organization’s reviews directory](work-assets.md#workspace-locations). Report external review findings and corrective verification on the introducing PR within the authority granted to post. A review of a plan or a completion record establishes only what the reviewer checked.
 
-Before adopting an automatic audit gate for every commit, the Owner reviews confirmed findings, false positives and independently known missed defects, with their limitations, and approves acceptance criteria and activation separately. [Decision 63](review/decisions.md#decision-63) records this boundary. [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns trigger wiring and the check on the exact commit.
+An automatic audit of every commit is a separate step. Before adopting that gate, the Owner reviews confirmed findings, false positives and independently known missed defects, with their limitations, and approves acceptance criteria and activation separately. [Decision 63](review/decisions.md#decision-63) records this boundary. [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns trigger wiring and the check on the exact commit.
 
 Agents do not write separate breach narratives for every mistake, and **neither agents nor auditors estimate breach costs**. Honest errors, blockers, corrective work, and completion evidence are still required.
 

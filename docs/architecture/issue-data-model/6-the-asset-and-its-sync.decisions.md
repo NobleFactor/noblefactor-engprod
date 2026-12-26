@@ -1,7 +1,7 @@
 ---
 title: "Model command decisions"
 status: draft
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Model command decisions
@@ -9,7 +9,6 @@ updated: 2026-12-24
 [Architecture](6-the-asset-and-its-sync.md) · [Preserved source](../../engineering/review/sources/rewrite-2026-11-19/issue-data-model-6-the-asset-and-its-sync.md.txt)
 
 These records explain the model's significant choices. Accepted requirements and runtime qualification remain separate.
-
 
 <a id="model-001"></a>
 
@@ -137,7 +136,6 @@ decided_at: null
 recorded_at: '2026-11-20T04:27:07Z'
 ```
 
-
 <a id="model-007"></a>
 
 ## 7. Record the account's token in its model, held per binding
@@ -225,4 +223,4 @@ recorded_at: '2026-11-21T06:42:51Z'
 
 ## 10. Shared review policy
 
-Backup, apply and restore merge the pull requests they open. [Handbook decision 71](../../engineering/review/decisions.md#decision-71) records the Owner's approval. It replaced [decision 62](../../engineering/review/decisions.md#decision-62), which had them stop for the Owner to review and merge. Every other pull request follows the [shared Owner review boundary](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).
+In Noble Factor's accounts, backup, apply and restore stop at the open pull request, and the Owner merges it at the end of the [review and audit cycle](../../engineering/process.md#review-and-audit-cycle). [Handbook decision 79](../../engineering/review/decisions.md#decision-79) records the Owner's ruling. In any other account they merge the pull requests they open, as [decision 71](../../engineering/review/decisions.md#decision-71) has it. Decision 71 had them do so everywhere, and replaced [decision 62](../../engineering/review/decisions.md#decision-62), which had them stop for the Owner to review and merge.

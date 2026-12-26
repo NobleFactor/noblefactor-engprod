@@ -2,7 +2,7 @@
 title: "Pull request procedure"
 status: draft
 created: 2026-10-28
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Pull request procedure
@@ -41,11 +41,13 @@ The script opens the pull request, or updates the open one by pushing to its bra
 
 An absent check immediately after push does not prove CI is unconfigured. Wait for results on the current head and stop when status cannot be established. Inspect the actual check conclusions, required reviews and unresolved conversations rather than infer readiness from `UNSTABLE` or `BLOCKED` alone.
 
-A candidate blocked solely on the Owner's review can be reported ready for that review. Other unmet requirements must remain visible. Do not claim that ready for review means every merge requirement has been satisfied.
+Every pull request, without exception, goes through the [review and audit cycle](../process.md#review-and-audit-cycle) before it merges. Until the cycle ends, the Developer says in each message about the pull request that it must not merge yet, and whether it waits for the review or the audit.
 
-The Owner merges after the required reviews, checks and conversations are resolved. Administrative bypass requires separate explicit approval naming the PR and bypassed requirement. Delivery or integration authority does not include that approval, and this procedure changes no protection setting.
+Report a pull request as ready only when the cycle has ended on its head and it waits for nothing but the Owner. Other unmet requirements must remain visible. Don't claim that a pull request that's ready for review meets every merge requirement.
 
-Model commands are the one exception. `star github model backup`, `apply` and `restore` merge the pull requests they open, once every required check has passed: running the command approves the change it makes ([decision 71](../review/decisions.md#decision-71)). [Merging](../../architecture/issue-data-model/6-the-asset-and-its-sync.md#61-merging) says when one stops instead.
+The Owner merges a head that has come through the cycle, once its checks have passed and no open conversation remains. Administrative bypass requires separate explicit approval naming the PR and bypassed requirement, and never skips the cycle. Delivery or integration authority doesn't include that approval, and this procedure changes no protection setting.
+
+The model commands have no exemption either. `star github model backup`, `apply` and `restore` merge the pull requests that they open, once every required check has passed, and so skip the cycle. Don't run one of them on an account of Noble Factor's until it stops at the open pull request. The [delivery reference](../../architecture/issue-data-model/6-the-asset-and-its-sync.status.md#publication-gaps) says how far that change is, and [decision 79](../review/decisions.md#decision-79) says what this replaces.
 
 <a id="4-issue-closure"></a>
 
@@ -69,4 +71,4 @@ Record delivery before removing the worktree, and move to the main clone before 
 
 ## 5. Completion-only documentation
 
-Follow the [post-merge documentation policy](../process.md#completion-and-progression). Completion-only records need documentation validation, review and merge authority without creating another delivery milestone. Until the lightweight CI path is implemented, retain existing required checks; a skipped workflow cannot stand in for a required result.
+Follow the [post-merge documentation policy](../process.md#completion-and-progression). Completion-only records need documentation validation, the [review and audit cycle](../process.md#review-and-audit-cycle) and merge authority, without creating another delivery milestone. Keep the existing required checks until the lightweight CI path exists; a skipped workflow can't stand in for a required result.

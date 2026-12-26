@@ -3,7 +3,7 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-12-22
+updated: 2026-12-25
 ---
 
 # Agentic developer workstation
@@ -715,7 +715,7 @@ Native delegation creates children under the primary session's assignment and pe
 
 [Continuous compliance (#519)](https://github.com/NobleFactor/noblefactor-engprod/issues/519) owns audit routing and commit-trigger implementation under the [handbook compliance policy](../engineering/agent-operation.md#compliance-auditing). The role-context work supplies policy and shared role resources.
 
-The Owner or the Developer requests an audit on demand, or an enabled commit trigger requests one after the existing pre-commit checks pass. The shared compliance policy governs which requests are mandatory and when blocking takes effect. The request identifies the exact changes, base and candidate versions, builder model evidence, applicable requirements, and check results. The request resolves the environment's Standards Auditor through its existing role binding and checks independence before the assessment begins.
+The Developer requests an audit for every pull request, in the [review and audit cycle](../engineering/process.md#review-and-audit-cycle) that each one goes through before it merges. The Owner can request one at any other time, and an enabled commit trigger requests one after the existing pre-commit checks pass. The shared compliance policy governs which requests are mandatory and when blocking takes effect. The request identifies the exact changes, base and candidate versions, builder model evidence, applicable requirements, and check results. The request resolves the environment's Standards Auditor through its existing role binding and checks independence before the assessment begins.
 
 If that auditor helped build the candidate or its independence cannot be established, report the conflict. The Owner may authorize a one-off audit by an eligible third model family independent of every builder. Give that auditor a request-specific assignment rather than a second persistent environment and role binding. Keep the assigned auditor's conversation and binding unchanged. Record the approval, exact candidate and base, original binding reference, actual auditor and model, and results with the audit request and introducing PR. If no eligible auditor is available, report the audit as unresolved; do not change the binding or claim an independent pass.
 
@@ -818,7 +818,6 @@ Five records in the companion carry the handbook's [three-role decision](../engi
 
 The [workstation control plane](workstation/1-control-plane.md) and its [accepted architecture decisions](workstation/1-control-plane.decisions.md) specify the DevLore interface under D6.
 
-
 <a id="6-qualification-and-completion"></a>
 
 <a id="10-quality-and-acceptance"></a>
@@ -842,9 +841,9 @@ Qualify all four host paths with the three roles in two schedules' environments.
 
 Exercise schedule amendments and repeated PR merges, evidence use before compaction, startup/post-compaction reading, original-session restoration, approved succession with visible gaps, and DevLore lifecycle management. Accept the methodology and its use on real assignments alongside the platform.
 
-Exercise audit requests on demand and after pre-commit checks, including a changed asset that makes an unchanged help page, completion, or man page stale. Demonstrate a candidate with several builder model families, an ineligible bound auditor, and an Owner-approved one-off audit that preserves the existing role binding. Demonstrate an unresolved request when no eligible auditor is available, and keep PR review records outside commits.
+Exercise audit requests for pull requests, at the Owner's request and after pre-commit checks, including a changed asset that makes an unchanged help page, completion, or man page stale. Demonstrate a candidate with several builder model families, an ineligible bound auditor, and an Owner-approved one-off audit that preserves the existing role binding. Demonstrate an unresolved request when no eligible auditor is available, and keep PR review records outside commits.
 
-Measure accepted-change latency, blocking intervals, human interventions, repeated investigations, correction cycles, confirmed audit findings, false positives, known missed defects, capture gaps, and recovery results. Agree numerical quality, response, and recovery thresholds with the Owner before using them as gates. Universal blocking audits require Owner approval of accuracy evidence and activation; model confidence alone cannot enable them.
+Measure accepted-change latency, blocking intervals, human interventions, repeated investigations, correction cycles, confirmed audit findings, false positives, known missed defects, capture gaps, and recovery results. Agree numerical quality, response, and recovery thresholds with the Owner before using them as gates. An audit gate on every commit requires Owner approval of accuracy evidence and activation; model confidence alone can't enable it.
 
 Architecture handoff acceptance establishes a buildable baseline and first actionable increment for Workstation architecture and delivery plan (#521). System delivery is established through the [roadmap gates](../roadmaps/agentic-developer-workstation.md#5-delivery-waves-and-gates), with each host/editor path's capability evidence.
 
@@ -860,7 +859,7 @@ The ordering reflects the consequence of failure. Qualification must establish l
 | --- | --- | --- | --- |
 | 1 | Lost evidence or authorization leakage | Recovery or review could rely on incomplete or unauthorized material; preserve originals, explicit gaps, and scoped access | Engineering evidence archive (#490) and Protected workspaces (#518) |
 | 2 | Duplicate or stale role authority | Competing sessions could act on one assignment; retain one role binding, reconcile lost replies, and fence succession | Developer control (#517) and Agent hosts (#459) |
-| 3 | Unproven auditor accuracy | False positives delay work and missed defects give false assurance; use observed findings and misses before approving universal blocking | Continuous compliance (#519) |
+| 3 | Unproven auditor accuracy | False positives delay work and missed defects give false assurance; use observed findings and misses before approving a gate on every commit | Continuous compliance (#519) |
 | 4 | No eligible independent auditor | A candidate built by several model families can leave an audit unresolved; use the approved one-off path when an eligible family exists | Continuous compliance (#519), with Owner assignment |
 | 5 | Shared-machine contention | Sandbox and archive load can interfere with centralized logging, the agents' telemetry and integration testing; qualify placement and resource budgets | Protected workspaces (#518) and Operations (#520) |
 
@@ -883,7 +882,7 @@ These open choices require the named owners and evidence.
 
 Unknown creation/write outcomes, missing binding state, stale views, capture gaps, shared-server failures and resource contention can compromise continuity. The runtime contracts retain identity and explicit blocked states rather than silently duplicate work. Each chosen host/editor path needs evidence; a documented API does not establish a deployed capability.
 
-Auditor accuracy is unproven. False positives could delay useful work, while missed defects could give false assurance. Owner-requested audits gather confirmed findings, false positives, and independently known misses; universal blocking remains deferred until the Owner approves the evidence and activation.
+Auditor accuracy is unproven. False positives could delay useful work, while missed defects could give false assurance. The audit of every pull request gathers confirmed findings, false positives, and independently known misses; a gate on every commit remains deferred until the Owner approves the evidence and activation.
 
 An independent auditor may be unavailable when several model families have built a candidate. An Owner-approved one-off audit uses an eligible third family while retaining the assigned binding. Without an eligible auditor, the request remains unresolved; availability cannot establish independence.
 
