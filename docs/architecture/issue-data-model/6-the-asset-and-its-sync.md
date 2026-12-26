@@ -63,9 +63,19 @@ star github model restore <account> [<revision>] [--prune] [--token <sources>]
 | --- | --- | --- |
 | `get` | One record of the live account model | None |
 | `diff` | One record per difference between the supplied model and live state | None |
-| `apply` | Difference records annotated with the action taken or required | Account configuration, and files through pull requests that it merges |
-| `backup` | `current` when `main` holds the model already; otherwise `merged`, with the pull request | The account's `.github` repository, through a pull request that it merges |
-| `restore` | Apply results for the selected backup revision | The same configuration scope as apply |
+| `apply` | Difference records annotated with the action taken or required. A record whose files go through a pull request names it, with its status | Account configuration, and files through pull requests |
+| `backup` | One status, with the pull request unless the status is `current` | The account's `.github` repository, through a pull request |
+| `restore` | Apply results for the selected backup revision | The same scope as apply |
+
+The status says what has become of a change to files:
+
+| Status | Meaning |
+| --- | --- |
+| `current` | `main` holds the model already, and there is no pull request |
+| `open` | The pull request waits for the Owner, and `main` doesn't hold the change yet |
+| `merged` | The command merged the pull request, and `main` holds the change |
+
+The account decides between `open` and `merged`, as [section 6.1](#61-merging) says. The [delivery reference](6-the-asset-and-its-sync.status.md#publication-gaps) says which part of this the code lacks, and where nobody runs these three commands for that reason.
 
 A supplied model is a file in the live-record format, an account backup or an extension reference. Star's output options render returned data; `--output yaml` produces the serialized model. There is no separate model `--asset` option or default account.
 
@@ -142,7 +152,7 @@ Apply and restore publish files the same way, but commit them through GitHub's G
 
 ### 6.1 Merging
 
-In Noble Factor's accounts, backup, apply and restore stop at the open pull request. It goes through the [review and audit cycle](../../engineering/process.md#review-and-audit-cycle), as every pull request there does, and the Owner merges it ([decision 79](../../engineering/review/decisions.md#decision-79)).
+In Noble Factor's accounts, backup, apply and restore stop at the open pull request, and return its status as `open`. It goes through the [review and audit cycle](../../engineering/process.md#review-and-audit-cycle), as every pull request there does, and the Owner merges it ([decision 79](../../engineering/review/decisions.md#decision-79)).
 
 In any other account, they merge the pull requests they open. Running one of them approves the change it makes, so it asks for no other review ([decision 71](../../engineering/review/decisions.md#decision-71)). The rest of this section is about these accounts.
 
@@ -154,7 +164,15 @@ A pull request that stops apply or restore doesn't undo what they have already c
 
 ### 6.2 Delivery evidence
 
-Each step is a comment on the pull request: the checks that passed or stopped it, the merge, and the branch's removal. After its merge, backup brings the clone to `main`, removes the branch here and on GitHub, and reads `model.yaml` back from `main`. When that isn't the model it read, it fails and says so. Apply and restore remove the branch and record the pull request on each difference it settled.
+A merge completes the delivery only once this evidence exists, whoever merged:
+
+1. Comments on the pull request record the checks that passed, the merge, and the branch's removal.
+2. After a backup, `model.yaml` on `main` is the model that the backup read, and the clone is at `main`.
+3. After apply or restore, each difference that the pull request settled names it.
+
+When a command merges, it does this work itself and leaves the evidence. Each step is a comment on the pull request, and so is the check that stopped it. Backup brings the clone to `main`, removes the branch here and on GitHub, and reads `model.yaml` back from `main`. When that isn't the model it read, it fails and says so. Apply and restore remove the branch and record the pull request on each difference it settled.
+
+When the Owner merges, the command has ended before the merge. It's an open question who or what does this work then, and the [delivery reference](6-the-asset-and-its-sync.status.md#publication-gaps) tracks it. Until all the evidence exists, the delivery isn't complete.
 
 Descriptions and squash messages follow the [shared disclosure requirements](../../engineering/procedures/pull-request.md#review-boundary). Branch commits have no disclosure trailers. Known differences from this design are in the [delivery reference](6-the-asset-and-its-sync.status.md).
 
@@ -238,6 +256,8 @@ A source file must be readable only by its owner, mode 600 or stricter on Unix. 
 | Compare a reference with omitted required data | Fail with the omitted attribute named |
 | Restore a deleted project | Identify the lost row data rather than claim full recovery |
 | Lose access during a write sequence | Expose the failure and known partial outcome |
+| Publish a change in one of Noble Factor's accounts | Leave the pull request for the Owner to merge, and return its status as `open` |
+| Publish the same change in any other account | Merge the pull request once its required checks have passed, and return its status as `merged` |
 | A required check fails or never reports | Leave the pull request open and unmerged, with the cause in a comment on it |
 | The model on `main` doesn't read back as the one saved | Fail, and say so on the pull request |
 

@@ -70,6 +70,8 @@ Only the Owner grants an exception. You can't grant one, and neither can the Tec
 
 Your clearance certifies the pull request's exact head: every language passes, and the work meets every coding and documentation standard, apart from the exceptions you name. Say so in your report, with the full SHA of that head.
 
+An audit of work outside a pull request, such as a schedule, names the commit or the saved copy that you audited instead. It certifies no head, and allows no merge.
+
 ### 4.3 Limits
 
 Work read-only. Do not change the work you audit, assume a permission the Owner did not give, or judge technical substance. Never estimate breach costs. The Owner decides every unresolved finding, and only the Owner merges and declares work complete.

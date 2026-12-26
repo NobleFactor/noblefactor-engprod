@@ -1384,7 +1384,7 @@ proposed_by: David Noble
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-25T22:24:00Z'
-recorded_at: '2026-12-25T22:25:14Z'
+recorded_at: '2026-12-25T17:52:03-08:00'
 ```
 
 <a id="decision-79"></a>
@@ -1405,7 +1405,7 @@ The [process](../process.md#review-and-audit-cycle) holds the rule, and the [Sta
 
 **Alternatives:** The Owner named none.
 
-**Consequences:** A merge needs two independent reports on the same head, so each pull request takes longer, and any later push starts the cycle again. When no eligible auditor is available, the pull request waits. The rule is text: GitHub doesn't check for the two reports, so the Developer and the Owner have to. Nobody runs the model commands on Noble Factor's accounts until [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614) has them stop.
+**Consequences:** A merge needs two independent reports on the same head, so each pull request takes longer, and any later push starts the cycle again. When no eligible auditor is available, the pull request waits. The rule is text: GitHub doesn't check for the two reports, so the Developer and the Owner have to. Nobody runs the model commands that publish on Noble Factor's accounts until they stop at the open pull request, and their [delivery reference](../../architecture/issue-data-model/6-the-asset-and-its-sync.status.md#publication-gaps) says how far that change is.
 
 Evidence: on 2026-12-25 the Owner ruled that every pull request needs a review and an audit, that both grade every language, and that they repeat until everything passes. The Owner also ruled that no pull request is exempt, and that nobody else grants an exception to a standard. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change.
 
@@ -1417,7 +1417,7 @@ proposed_by: David Noble
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-25T16:04:14-08:00'
-recorded_at: '2026-12-25T16:25:59-08:00'
+recorded_at: '2026-12-25T18:17:01-08:00'
 ```
 
 <a id="decision-80"></a>
@@ -1444,5 +1444,5 @@ proposed_by: Claude Code
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-24T21:39:24-08:00'
-recorded_at: '2026-12-25T16:25:59-08:00'
+recorded_at: '2026-12-25T17:52:03-08:00'
 ```
