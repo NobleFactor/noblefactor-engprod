@@ -2,7 +2,7 @@
 title: "Engineering process"
 status: draft
 created: 2026-10-28
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Engineering process
@@ -73,7 +73,7 @@ Make routine choices within the approved behavior, architecture, scope and verif
 
 When a finding requires departure, pause affected work. Explain the discrepancy, alternatives, proposed change and effect on the promised result. Obtain approval and revise the plan before taking that departure.
 
-Develop in worktrees; canonical clones remain read-only for development. Follow [coding standards](../standards/coding/index.md), check changes as made, correct failures and update affected plans, designs/status records and user documentation in the commit that changes their facts.
+Develop in worktrees; canonical clones remain read-only for development. Follow [coding standards](../standards/coding/index.md), check changes as made, correct failures and update affected plans, designs/status records and user documentation in the [pull request that changes their facts](work-assets.md#lifecycle-and-freshness).
 
 <a id="verify-and-review-results"></a>
 
@@ -101,7 +101,7 @@ Completion requires the agreed milestones and Owner approval, or an explicit una
 
 A PR uses closing keywords for the issues it completes. GitHub links the PR and closes those issues when the Owner merges it. A PR that only advances an issue references it without a closing keyword. If deployment or verification then fails, reopen the issue with `star github issue reopen` and record the reason.
 
-Record post-merge results immediately on the issue, then tick the remaining phase boxes of the plan and set its status to `complete` through a documentation-only follow-up PR. Validate documentation-only scope, formatting, metadata and links rather than repeat builds, code linting or functional tests. Keep that obligation visible until the follow-up merges. The lightweight CI path remains separately deferred; existing checks still apply.
+Record post-merge results immediately on the issue, then tick the plan's remaining boxes and set its status to `complete` through a documentation-only follow-up PR. Validate documentation-only scope, formatting, metadata and links rather than repeat builds, code linting or functional tests. Keep that obligation visible until the follow-up merges. The lightweight CI path remains separately deferred; existing checks still apply.
 
 A completion-only follow-up records established results and creates no further delivery milestone or recursive follow-up. It still requires documentation validation, review and merge authority. Changes to behavior, scope or outcome remain substantive work.
 

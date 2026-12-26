@@ -44,14 +44,14 @@ jobs:
       - name: Sign in as the organization's app
         id: app
         if: inputs.kind != 'user'
-        uses: actions/create-github-app-token@v3.3.0
+        uses: actions/create-github-app-token@v3.5.0
         with:
           client-id: ${{ vars.ISSUE_TRACKING_CLIENT_ID }}
           private-key: ${{ secrets.NOBLEFACTOR_AUTOMATION_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
 
       # noblefactor-engprod at this workflow's own commit, for star's GitHub commands and the tool installer.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           repository: NobleFactor/noblefactor-engprod
           ref: ${{ job.workflow_sha }}

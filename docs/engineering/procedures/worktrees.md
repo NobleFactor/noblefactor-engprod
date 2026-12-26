@@ -2,7 +2,7 @@
 title: "Worktree procedure"
 status: draft
 created: 2026-11-15
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Worktree procedure
@@ -23,7 +23,7 @@ For implementation, show the Owner the exact committed plan revision. For design
 
 ## 3. Implement and verify
 
-Work inside the assigned worktree. Follow approved phases, update affected documents with the changes they describe, and run the repository's required checks. Keep assignment and schedule records current. Surface necessary departures to the Owner and preserve blocked work.
+Work inside the assigned worktree. Follow the approved plan, update affected documents in the [pull request that changes their facts](../work-assets.md#lifecycle-and-freshness), and run the repository's required checks. Keep assignment and schedule records current. Surface necessary departures to the Owner and preserve blocked work.
 
 ## 4. Deliver the change
 

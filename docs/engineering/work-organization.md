@@ -91,7 +91,7 @@ Overlap grants no duplicate writes, duplicate schedule membership or cross-worke
 
 ## 5. Discoveries and blockers
 
-Log discovered work when found and link it from the relevant design, roadmap, or plan. State ownership, whether it blocks the approved result, and what decision is needed. Nonblocking work goes to Triage or a later Schedule unless the Owner adds it to the current commitment.
+Log discovered work when found and link it from the relevant design, roadmap, or plan. State ownership, whether it blocks the approved result, and which decision it needs. Work that blocks nothing goes to Triage or a later Schedule unless the Owner adds it to the current commitment. Once they do, its issue joins your Schedule before you start on it.
 
 The Triage workflow initially places filed issues, except Schedule/Scenario issues and findings routed to a Scenario. Supported moves use `star github issue move`, the destination and `--reason`.
 

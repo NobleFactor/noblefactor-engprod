@@ -2,7 +2,7 @@
 title: "Developer"
 status: draft
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-24
 owner: "NobleFactor/engprod"
 change_process: "../process.md#prepare-and-review"
 role: "developer"
@@ -32,6 +32,8 @@ Plan under either hat, and keep the plan current until the work merges. Turn an 
 
 Deliver plans, issues and an ordered schedule with clear results, dependencies and evidence of completion. Link each issue to its implementation plans, and to the design, decision records and roadmap it applies. Explain estimates and uncertainty, and propose schedule amendments when findings change the work. Record decisions and approved amendments in the plan and the schedule.
 
+Every issue that you work on is on your schedule. When the Owner has you take on work that you discovered, [place its issue there](../work-organization.md#changing-scheduled-work) before you start.
+
 <a id="implementer-hat"></a>
 
 ## 3. Implementer hat
@@ -44,7 +46,9 @@ Make routine choices within approved scope. Bring discoveries that change the pr
 
 ## 4. Review and delivery
 
-Under either hat, use the [request-review skill](../../../Home/common/.config/agents/skills/request-review/SKILL.md) to give the Technical Reviewer or the Standards Auditor the revision, scope and verification evidence. Before a pull request's handoff and after its merge, apply [Closure and delivery records](../procedures/pull-request.md#issue-closure) with the [confirm-issue-closure skill](../../../Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md).
+Under either hat, use the [request-review skill](../../../Home/common/.config/agents/skills/request-review/SKILL.md) to give the Technical Reviewer or the Standards Auditor the revision, scope and verification evidence. Before you ask, run the prose and format checks on every file you changed, as the skill says. Pass the audit's grades and exceptions on to the Owner with its findings. Before a pull request's handoff and after its merge, apply [Closure and delivery records](../procedures/pull-request.md#issue-closure) with the [confirm-issue-closure skill](../../../Home/common/.config/agents/skills/confirm-issue-closure/SKILL.md).
+
+After a deploy that changes what agent hosts load, such as the shared rules or a skill, start a fresh session of each host and check what it loaded. `make test-codex` does that for Codex.
 
 ## 5. Standards for the work in hand
 

@@ -46,11 +46,11 @@ jobs:
     # not (5.2.21).
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
-          go-version: "1.27"
+          go-version: "1.27.5"
 
       # The gates' tools, shfmt, shellcheck, buildifier, codespell and PSScriptAnalyzer, and star, for the extension's
       # tests, tests/Test-StarGitHub-1 to -6 (#436), each at the version .github/scripts/Install-CITools.sh pins (#712).
@@ -84,12 +84,12 @@ jobs:
         part: [1, 2]
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         if: matrix.part == 2
         with:
-          go-version: "1.27"
+          go-version: "1.27.5"
 
       - name: Tools
         run: |
@@ -141,11 +141,11 @@ jobs:
         os: [windows-11-arm, windows-2025]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
-          go-version: "1.27"
+          go-version: "1.27.5"
 
       - name: Go vet
         shell: pwsh

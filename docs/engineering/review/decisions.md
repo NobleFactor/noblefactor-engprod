@@ -2,14 +2,14 @@
 title: "Decisions established in review"
 status: draft
 created: 2026-10-28
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Decisions established in review
 
 These records preserve the Owner's decisions and their approval evidence. The [decision-record standard](../../standards/documentation.md#decision-records) defines their structure; current requirements remain in the handbook pages each decision governs.
 
-Until 2026-12-24, these records had the IDs 1 to 75. Their numbers are the same, and links to the old IDs still work.
+Older documents name a record by its number alone, such as 45 for HANDBOOK-045. The numbers are the same, and links to the old IDs still work.
 
 Entries 1–58 retain their earlier decision text. The [pre-format log](sources/rewrite-2026-11-19/handbook-decisions-before-format.md.txt) preserves the original layout and source wording. Missing alternatives, proposers and approval times are not inferred. A known approval date remains a date; recording timestamps and recorder attribution identify this formatting pass.
 
@@ -1464,15 +1464,38 @@ decided_at: '2026-12-24'
 recorded_at: '2026-12-24T20:58:36Z'
 ```
 
+<a id="decision-73"></a>
+
 <a id="handbook-073"></a>
 
-## 73. Grant an exception to the process before the work it covers
+## 73. Ask ten working habits of every agent, and write each one where its role reads it
 
-No work may depart from the engineering process until the Owner has granted an exception and the agent has recorded it on the issue, with its reason and its date. [Prepare and review](../process.md#prepare-and-review) holds the rule.
+Ten habits that the Owner asks of agents are part of the shared rules, the handbook and four skills. Six apply to every role:
 
-The Owner had been granting exceptions, to the order that puts a plan first and to the rule that work is on a schedule. No page said so, and a later reader saw broken rules. The Owner ruled that an exception always comes before the action it covers. Four issues from before this decision, #712, #718, #741 and #742, had theirs afterward, on 2026-12-23. The Owner named no alternative.
+1. A message to the Owner answers a direct question first, then gives the required action, and then information.
+2. It ends with one question at most, and no answered question comes again.
+3. Every list in it has numbers.
+4. Work never makes the host stop and ask for permission.
+5. An agent searches code with a language server where its host has one.
+6. An agent asks before it changes text that's already on GitHub.
 
-Evidence: the Owner ruled on 2026-12-24, on row 10 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-10).
+Three apply to the Developer:
+
+1. Prose and format checks run on the changed files before a review.
+2. Every issue that the Developer works on is on its schedule.
+3. After a deploy that changes what agent hosts load, a fresh session of each host shows what it loaded.
+
+One applies to two roles: the Standards Auditor grades every language that a change touches and names every exception, and the Developer passes both on to the Owner. One exception stands for every change, until [issue #710](https://github.com/NobleFactor/noblefactor-engprod/issues/710) turns the checks on: style alerts in lines that the change leaves alone.
+
+[Messages to the Owner](../agent-operation.md#messages-to-the-owner), [writing for publication](../agent-operation.md#all-agents-writing-for-publication), [tools and status](../agent-operation.md#all-agents-tools-and-status), the [Developer page](../agents/developer.md) and the [Standards Auditor page](../agents/auditor.md) hold the rules. The rules file that every host loads names the six for every role.
+
+**Reasons:** A comparison of 24 working habits with the shared files on 2026-12-24 found 14 of them there. The other ten were in Claude Code's memory on the Owner's Mac, or in one session. Agents on other hosts, in sandboxes and on other machines started without them, and the Owner corrected each one after its work had begun.
+
+**Alternatives:** A skill of its own would hold all ten in one place. A skill loads only when a task calls for it, and the six for every role have to hold in every message and every step. Keeping them in one host's memory leaves the other hosts without them.
+
+**Consequences:** Every session loads four more rules. The rules are text, so nothing but a reviewer enforces them. A test with a fresh session of each host shows whether agents follow the form of a message.
+
+Evidence: on 2026-12-24 the Owner adopted the ten habits, and asked which roles each one applies to. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change. As adopted, the first habit had every message start with the required action. A fresh session of each of the four hosts then wrote one message to the Owner by that wording, and all four put the action before the answer to a direct question. With the order that this record gives, all four answered first. They then gave numbered steps with their full commands and who does each, said which pull request not to merge yet, and marked the information as needing no action. None asked more than one question. On the same day, asked about the order alone, the Owner ruled that the answer to a question comes first. In answer to another question that day, the Owner granted the exception for older style alerts.
 
 ```yaml
 id: 'HANDBOOK-073'
@@ -1482,7 +1505,7 @@ proposed_by: Claude Code
 approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-24'
-recorded_at: '2026-12-24T23:17:27Z'
+recorded_at: '2026-12-25T05:40:54Z'
 ```
 
 <a id="handbook-074"></a>
@@ -1571,4 +1594,54 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-24'
 recorded_at: '2026-12-25T01:11:54Z'
+```
+
+<a id="decision-78"></a>
+
+<a id="handbook-078"></a>
+
+## 78. Divide a plan into commits, and keep records in step by pull request
+
+A plan that divides a pull request's work divides it into commits. The word "phase" no longer names a part of a plan. The pull request is the boundary for keeping records in step: before it merges, its issues, schedule, plan, designs, decision and status records, and user documentation agree with the implementation and with one another.
+
+Work assets holds both rules, under [plans](../work-assets.md#plans) and under [lifecycle and freshness](../work-assets.md#lifecycle-and-freshness). The [plan template](../../templates/plan.md#commits), the [process](../process.md#implement-the-approved-work), the [worktree procedure](../procedures/worktrees.md), the [documentation standard](../../standards/documentation.md#links-changes-and-history), the [coding standards](../../standards/coding/index.md#shared-expectations) and two skills follow them.
+
+**Reasons:** The word "phase" had no definition on any page. An agent used it as a boundary of its own, beside the issues, schedules, steps, plans, designs and pull requests that the process already has. A commit exists or it doesn't, so the word needs no explanation. The handbook also told agents to update documents in the commit that changes their facts, which set a narrower boundary than the pull request.
+
+**Alternatives:** Defining "phase" in the handbook would keep a second word for a commit. DevLore already uses the word for the state of a run, in its [design of a run](https://github.com/NobleFactor/devlore-cli/blob/develop/docs/architecture/2.2-phase-execution.md).
+
+**Consequences:** A squash merge turns a plan's commits into one, so the target branch doesn't show them. Documents can disagree with a branch's commits until the pull request is ready to merge. Completed plans keep their wording.
+
+Evidence: on 2026-12-25 the Owner ruled that the pull request is the boundary, and directed the change from phases to commits in the handbook and its templates. A search that day found the word on four handbook pages, in the plan template and in two skills. It found the narrower boundary on four pages, in the plan template and in one skill. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change.
+
+```yaml
+id: 'HANDBOOK-078'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-25T22:24:00Z'
+recorded_at: '2026-12-25T22:25:14Z'
+```
+
+<a id="handbook-079"></a>
+
+## 79. Grant an exception to the process before the work it covers
+
+No work may depart from the engineering process until the Owner has granted an exception and the agent has recorded it on the issue, with its reason and its date. [Prepare and review](../process.md#prepare-and-review) holds the rule.
+
+The Owner had been granting exceptions, to the order that puts a plan first and to the rule that work is on a schedule. No page said so, and a later reader saw broken rules. The Owner ruled that an exception always comes before the action it covers. Four issues from before this decision, #712, #718, #741 and #742, had theirs afterward, on 2026-12-23. The Owner named no alternative.
+
+Evidence: the Owner ruled on 2026-12-24, on row 10 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-10).
+
+```yaml
+id: 'HANDBOOK-079'
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-24'
+recorded_at: '2026-12-24T23:17:27Z'
 ```

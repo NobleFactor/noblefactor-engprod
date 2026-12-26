@@ -3,7 +3,7 @@ title: "Issue tracking in lock-step"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/746
 status: active
 created: 2026-12-23
-updated: 2026-12-24
+updated: 2026-12-25
 documents:
   - kind: Design
     path: docs/architecture/issue-data-model/index.md
@@ -95,7 +95,7 @@ Paths in the evidence: `M/` is `docs/architecture/issue-data-model/`, `X/` is `H
 - **Recommended:** Handbook: the Owner can, and the issue records the exception.
 - **Evidence:** `docs/engineering/agents/commandments.md:19` and `process.md:56` state the rule with no exception. #712 and #716 each record one in the Plan row of their documents table.
 - **Ruling:** The Owner ruled on 2026-12-24 that the handbook says so in one sentence, and that the Owner must grant an exception before the action it covers.
-- **Done:** One sentence in `docs/engineering/process.md`, under Prepare and review, and HANDBOOK-073. #712, #718, #741 and #742 record the exception of row 4, which the Owner granted on 2026-12-23, after their work.
+- **Done:** One sentence in `docs/engineering/process.md`, under Prepare and review, and HANDBOOK-079. #712, #718, #741 and #742 record the exception of row 4, which the Owner granted on 2026-12-23, after their work.
 
 <a id="row-11"></a>
 

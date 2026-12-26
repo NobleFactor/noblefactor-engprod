@@ -2,7 +2,7 @@
 title: "Documentation standards"
 status: draft
 created: 2026-10-28
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Documentation standards
@@ -96,7 +96,7 @@ Preserve existing link targets through explicit anchors or reviewed reference mi
 
 [Work assets](../engineering/work-assets.md#plans-and-designs) owns plan/design paths and issue links, including default-branch references for open issues and merge-commit references for issues closed by a PR.
 
-Use stable identities and anchors. Update affected plans, status records and user-facing material in the commit that changes their facts. Distinguish proposed, approved, implemented and verified statements.
+Use stable identities and anchors. Update affected plans, status records and user-facing material in the [pull request that changes their facts](../engineering/work-assets.md#lifecycle-and-freshness). Distinguish proposed, approved, implemented and verified statements.
 
 When replacing a document, name its successor and migrate references while retaining historical designation and evidence. Avoid competing active definitions. [Host cutovers](../engineering/index.md#temporary-live-entrypoint-overrides) require their own approved delivery and loading evidence; a documentation edit cannot claim a tool change.
 

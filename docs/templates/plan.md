@@ -2,7 +2,7 @@
 title: "Plan template"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 # Plan template
@@ -94,16 +94,23 @@ Apply the [completion and progression rules](../engineering/process.md#completio
 | Deployment | [yes/no with rationale] | [target/artifact] | Pending |
 | Verification | [yes/no with rationale] | [acceptance evidence] | Pending |
 
-<a id="implementation-phases"></a>
+<a id="commits"></a>
 
-## 9. Implementation phases
+## 9. Commits
 
-<a id="phase-1-name"></a>
+[The commits on the pull request's branch, in order. A squash merge turns them into one.]
 
-### 9.1 Phase 1: [name]
+<a id="commit-1-name"></a>
+
+### 9.1 Commit 1: [name]
 
 - [ ] [Deliverable and verification step.]
-- [ ] [Update affected documents in the same commit.]
+
+<a id="before-the-pull-request-merges"></a>
+
+### 9.2 Before the pull request merges
+
+- [ ] [The issues, schedule, plan, designs, decision and status records, and user documentation agree with the implementation and with one another.]
 
 <a id="files-and-related-assets"></a>
 
