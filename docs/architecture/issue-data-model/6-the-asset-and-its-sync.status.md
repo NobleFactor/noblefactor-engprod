@@ -21,14 +21,9 @@ The [original status record](../../engineering/review/sources/rewrite-2026-11-19
 
 ## 2. Publication implementation gaps
 
-`star github model backup`, `apply` and `restore` merge the pull requests they open in every account, and backup's status is then `merged`. In Noble Factor's accounts they have to stop at the open pull request instead, as [section 6.1](6-the-asset-and-its-sync.md#61-merging) and [decision 79](../../engineering/review/decisions.md#decision-79) have it. Until they do, nobody runs one of them on NobleFactor or David-Noble-at-work.
+`star github model backup`, `apply` and `restore` merge the pull requests they open in every account, and backup's status is then `merged`. In Noble Factor's accounts they have to stop at the open pull request instead, as [section 6.1](6-the-asset-and-its-sync.md#61-merging) and [decision 79](../../engineering/review/decisions.md#decision-79) have it. Until they do, nobody runs one of them on NobleFactor or David-Noble-at-work. [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614) covers the change. It also holds an open question: who or what does the work that follows the Owner's merge, and leaves the [delivery evidence](6-the-asset-and-its-sync.md#62-delivery-evidence).
 
-Two points about this difference wait for the Owner:
-
-1. No approved issue covers the change to the commands. [#614](https://github.com/NobleFactor/noblefactor-engprod/issues/614) leaves it out, and the proposal to put it there needs the Owner's approval.
-2. It's an open question who or what does the work that follows the Owner's merge, and leaves the [delivery evidence](6-the-asset-and-its-sync.md#62-delivery-evidence).
-
-Three more differences remain in the shared helper, [pull.star](../../../Home/common/.local/share/devlore/star/extensions/com.noblefactor.ops.GitHub/commands/pull.star), and #614 covers them:
+The same issue covers three more differences, in the shared helper [pull.star](../../../Home/common/.local/share/devlore/star/extensions/com.noblefactor.ops.GitHub/commands/pull.star):
 
 - It ends each description with `Assisted-by: Claude Code`, whoever runs the command. The [disclosure requirements](../../engineering/procedures/pull-request.md#review-boundary) ask for the actual host and model.
 - It takes a 403 on the rules of any private repository to mean that no check is required. GitHub's free plan gives that answer, but so could a sign-in that may not read the rules.
