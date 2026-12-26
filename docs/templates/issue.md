@@ -2,7 +2,7 @@
 title: "Issue template"
 status: draft
 created: 2026-10-28
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # Issue template
@@ -24,7 +24,7 @@ Each form asks for what its own type delivers, and marks the sections it require
 <a id="role-assignments"></a>
 <a id="1-role-assignments"></a>
 
-Record the [role assignments](../engineering/process.md#roles-and-responsibilities): Owner [name], Participants [names and scopes, such as the schedule's Developer], Technical Reviewers [names and scopes], and Observers [stakeholders or none]. The schedule's assignments may supply that record.
+Record the [role assignments](../engineering/process.md#roles-and-responsibilities): Owner [name], Participants [names and scopes, such as the schedule's Developer], Technical Reviewers [names and scopes], Standards Auditors [names], and Observers [stakeholders or none]. The schedule's assignments may supply that record.
 
 <a id="problem-and-intended-outcome"></a>
 <a id="2-problem-and-intended-outcome"></a>

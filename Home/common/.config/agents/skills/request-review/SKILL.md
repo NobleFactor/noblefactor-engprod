@@ -6,11 +6,13 @@ description: "Prepare the Developer’s request for an independent review, stand
 
 # Request a review or audit
 
-Read the live PR head and the deployed handbook entry point for the requested role. Follow the role’s independence rules and the Owner’s review order. When the audit follows technical review, wait for the assigned Technical Reviewer’s written clearance of the exact head and the Owner’s direction to request the audit.
+Every pull request goes through the [review and audit cycle](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/process.md#review-and-audit-cycle) before it merges, without exception: first the review, then the audit, repeated until both clear the same head.
+
+Read the live PR head and the deployed handbook entry point for the requested role. Follow the role’s independence rules. Once the assigned Technical Reviewer has cleared the exact head in writing, prepare the request for its audit at once. When either report holds the PR, fix every finding, and prepare the request for the review of the new head. The [last section](#deliver-the-request) says how to deliver each request.
 
 ## Before you ask
 
-Run these checks on every document you changed, and fix what they find on your lines. Style alerts in lines that you left alone fall under a [standing exception](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/agents/auditor.md) that the Owner granted. Count them, and give the checks and their results in the request.
+Run these checks on every document you changed, and fix what they find in the whole file. Only Vale's alerts in lines that you left alone can stay, under a [standing exception](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/agents/auditor.md#grades) that the Owner granted. Count them, and give the checks and their results in the request.
 
 1. **Prose:** `vale <files>`. The base layer deploys its settings as `~/.config/vale/.vale.ini`, where Vale finds them. Each machine needs `vale sync` once, which fetches the Google style.
 2. **Spelling:** `codespell --builtin clear,rare,en-GB_to_en-US <files>`, for American English.
@@ -26,9 +28,9 @@ Run these checks on every document you changed, and fix what they find on your l
 
 ## Choose the role
 
-**Technical Reviewer.** “Review [scope] on [schedule, PR and full SHA]. Compare [changes or prior findings] with [requirements and evidence]. Check [specific questions of substance]. Record your independent verdict and supporting evidence at [full report path].”
+**Technical Reviewer.** “Review [scope] on [schedule, PR and full SHA]. Compare [changes or prior findings] with [requirements and evidence]. Check [specific questions of substance]. Grade every language that the change touches, pass or fail, for what it adds and for the whole files. List the findings by language, and name every exception with where the Owner granted it. Record your independent verdict and supporting evidence at [full report path].”
 
-**Standards Auditor.** “Audit [scope] on [schedule, PR and full SHA] against [applicable standards or outstanding findings]. The assigned Technical Reviewer’s verdict for this head is [verdict and report, or current status]. Check [process and evidence]. Grade every language that the change touches, pass or fail, for what it adds and for the whole files. List the findings by language, and name every exception with who granted it and where. Record [requested verdicts] at [full report path].” Name any separately judged work, such as a real Owner-script handoff.
+**Standards Auditor.** “Audit [scope] on [schedule, PR and full SHA] against [applicable standards or outstanding findings]. The assigned Technical Reviewer’s verdict for this head is [verdict and report, or current status]. Check [process and evidence]. Grade every language that the change touches, pass or fail, for what it adds and for the whole files. List the findings by language, and name every exception with where the Owner granted it. Certify the head when you clear it. Record [requested verdicts] at [full report path].” Name any separately judged work, such as a real Owner-script handoff.
 
 Use full paths for local evidence and a new report destination under the workspace’s `reviews/` folder. Give the recipient enough evidence to distinguish a cleared plan from its implementation. Check the live head again at handoff. If it moved, update the request and recheck any clearance it depends on.
 

@@ -5,7 +5,7 @@ type: Process
 audience: Engineers, agents
 status: Draft
 created: 2026-03-16
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 <a id="pr-script-template"></a>
@@ -160,7 +160,7 @@ The rule numbers are stable references used across the handbook and plans.
 2. **Disclose assistance and sign off.** Follow the [PR disclosure requirements](../engineering/procedures/pull-request.md#review-boundary). Below a horizontal rule, `---`, the description says `Written with AI assistance.`, outside code blocks, and ends with `Signed-off-by:` for the person accountable and `Assisted-by: <host> (<model ID>)`, as the [shared agent rules](../../Home/common/.config/agents/AGENTS.md) say. Branch commits carry neither line. We add both lines to the commit message when we complete the merge, whatever the merge type, and `finish` checks that the merged commit ends with them, above any `Co-authored-by:` lines GitHub adds when it squashes.
 3. **Pass text through files.** Commit messages and descriptions go through here-documents or files, `git commit --file=-` and `gh pr create --body-file -`, never through interpolated arguments.
 4. **Wait for every check, and let GitHub hold the merge.** The script waits until GitHub lists the checks for the pushed commit, then waits with `gh pr checks --watch --fail-fast` and fails when a check fails. GitHub's branch rules hold the merge until the checks and reviews they require pass.
-5. **Stop at the open pull request.** Once the checks pass, the script stops for the Owner's review and merge in GitHub. A pull request waiting only for that review can be reported ready for it. Administrative bypass needs separate explicit approval from the Owner.
+5. **Stop at the open pull request.** Once the checks pass, the script stops. The pull request then goes through the [review and audit cycle](../engineering/process.md#review-and-audit-cycle), without exception, and the Owner merges it in GitHub after that. Report one as ready only when the cycle has ended and it waits for nothing but the Owner. Administrative bypass needs separate explicit approval from the Owner, and never skips the cycle.
 6. **Delete the remote branch with a lease.** `finish` deletes origin's branch only while it points at the merged head, and leaves the local cleanup to `git close-branch` in the main worktree.
 7. **Respect the worktree boundary.** One active pull request belongs to a worktree. Never touch another worker's worktree or pull request.
 8. **Keep merge with the Owner.** Only the Owner merges in GitHub, and `finish` runs only after that merge lands.

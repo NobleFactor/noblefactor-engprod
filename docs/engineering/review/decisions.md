@@ -1337,7 +1337,7 @@ Three apply to the Developer:
 2. Every issue that the Developer works on is on its schedule.
 3. After a deploy that changes what agent hosts load, a fresh session of each host shows what it loaded.
 
-One applies to two roles: the Standards Auditor grades every language that a change touches and names every exception, and the Developer passes both on to the Owner. One exception stands for every change, until [issue #710](https://github.com/NobleFactor/noblefactor-engprod/issues/710) turns the checks on: style alerts in lines that the change leaves alone.
+One applies to two roles: the Standards Auditor grades every language that a change touches and names every exception, and the Developer passes both on to the Owner. The one exception that stands for every change has a record of its own, [decision 80](#decision-80).
 
 [Messages to the Owner](../agent-operation.md#messages-to-the-owner), [writing for publication](../agent-operation.md#all-agents-writing-for-publication), [tools and status](../agent-operation.md#all-agents-tools-and-status), the [Developer page](../agents/developer.md) and the [Standards Auditor page](../agents/auditor.md) hold the rules. The rules file that every host loads names the six for every role.
 
@@ -1347,7 +1347,7 @@ One applies to two roles: the Standards Auditor grades every language that a cha
 
 **Consequences:** Every session loads four more rules. The rules are text, so nothing but a reviewer enforces them. A test with a fresh session of each host shows whether agents follow the form of a message.
 
-Evidence: on 2026-12-24 the Owner adopted the ten habits, and asked which roles each one applies to. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change. As adopted, the first habit had every message start with the required action. A fresh session of each of the four hosts then wrote one message to the Owner by that wording, and all four put the action before the answer to a direct question. With the order that this record gives, all four answered first. They then gave numbered steps with their full commands and who does each, said which pull request not to merge yet, and marked the information as needing no action. None asked more than one question. On the same day, asked about the order alone, the Owner ruled that the answer to a question comes first. In answer to another question that day, the Owner granted the exception for older style alerts.
+Evidence: on 2026-12-24 the Owner adopted the ten habits, and asked which roles each one applies to. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change. As adopted, the first habit had every message start with the required action. A fresh session of each of the four hosts then wrote one message to the Owner by that wording, and all four put the action before the answer to a direct question. With the order that this record gives, all four answered first. They then gave numbered steps with their full commands and who does each, said which pull request not to merge yet, and marked the information as needing no action. None asked more than one question. On the same day, asked about the order alone, the Owner ruled that the answer to a question comes first.
 
 ```yaml
 id: '73'
@@ -1356,8 +1356,8 @@ supersedes: []
 proposed_by: Claude Code
 approved_by: David Noble
 recorded_by: Claude Code
-decided_at: '2026-12-24'
-recorded_at: '2026-12-25T05:40:54Z'
+decided_at: '2026-12-24T16:22:19-08:00'
+recorded_at: '2026-12-25T16:25:59-08:00'
 ```
 
 <a id="decision-78"></a>
@@ -1385,4 +1385,63 @@ approved_by: David Noble
 recorded_by: Claude Code
 decided_at: '2026-12-25T22:24:00Z'
 recorded_at: '2026-12-25T22:25:14Z'
+```
+
+<a id="decision-79"></a>
+
+## 79. Review and audit every pull request, without exception, until everything passes
+
+Every pull request goes through a cycle before it merges. The Technical Reviewer reviews it, the Standards Auditor audits it, the Developer fixes every finding, and the cycle repeats. It ends when both have cleared the same head and every language passes in both reports. Only the Owner grants an exception to a standard, and no exception skips the review or the audit.
+
+The [process](../process.md#review-and-audit-cycle) holds the rule, and the [Standards Auditor's page](../agents/auditor.md#grades) holds the rules for grades and exceptions. The [pull request procedure](../procedures/pull-request.md#merge-authorization-and-gates), the [common commandments](../agents/commandments.md), the role pages, the rules file that every host loads and two skills follow them.
+
+**Reasons:** The handbook had the Owner request audits when needed, and nothing held a merge until a review or an audit had ended. Earlier on the day of this decision, [pull request #774](https://github.com/NobleFactor/noblefactor-engprod/pull/774) changed ten files of this repository, and merged with neither. The Owner wants every merge certified against every coding and documentation standard.
+
+**What it replaces:** One part of each of two earlier decisions. Their other parts stand.
+
+1. [Decision 63](#decision-63) had audits on demand. With this decision, every pull request has one, and it blocks the merge. A gate on every commit still needs the separate approval that decision 63 describes.
+2. [Decision 70](#decision-70) had the Technical Reviewer's clearance cover substance, and not style. With this decision, the Technical Reviewer grades every language too.
+
+**Alternatives:** The Owner named none.
+
+**Consequences:** A merge needs two independent reports on the same head, so each pull request takes longer, and any later push starts the cycle again. When no eligible auditor is available, the pull request waits. The rule is text: GitHub doesn't check for the two reports, so the Developer and the Owner have to.
+
+Evidence: on 2026-12-25 the Owner ruled that every pull request needs a review and an audit, that both grade every language, and that they repeat until everything passes. The Owner also ruled that no pull request is exempt, and that nobody else grants an exception to a standard. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change.
+
+```yaml
+id: '79'
+status: accepted
+supersedes: []
+proposed_by: David Noble
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-25T16:04:14-08:00'
+recorded_at: '2026-12-25T16:25:59-08:00'
+```
+
+<a id="decision-80"></a>
+
+## 80. Let older style alerts stand until the checks run
+
+Style alerts in lines that a change leaves alone don't hold that change, until [issue #710](https://github.com/NobleFactor/noblefactor-engprod/issues/710) turns the checks on. The alerts in question were Vale's, so the exception applies to Vale's alerts and to no other check. Spelling, format, layout and every other rule hold for the whole file.
+
+The [Standards Auditor's page](../agents/auditor.md#grades) and the [request-review skill](../../../Home/common/.config/agents/skills/request-review/SKILL.md) apply it, and each review and audit names it in its report.
+
+**Reasons:** The Standards Auditor holds a change for any break in the files that it touches, old or new, unless the Owner grants an exception. The files of [pull request #770](https://github.com/NobleFactor/noblefactor-engprod/pull/770) held 156 alerts from before that change, half of them in this log. The Standards Auditor had let such alerts stand by itself, which only the Owner can do.
+
+**Alternatives:** One was to fix all 156 alerts in pull request #770.
+
+**Consequences:** A whole file can fail the grade for Google's style while the change passes, so each report counts the alerts that stand. The exception ends when issue #710 turns the checks on.
+
+Evidence: on 2026-12-24 a message to the Owner counted the 156 alerts, and asked whether older style alerts in lines that a change leaves alone could stand until issue #710 turns the checks on. The Owner granted the exception. The audit of that pull request shows that all 156 were Vale's. The limit to Vale comes from that count, because neither the question nor the answer named a check, and only the Owner can widen it. [Decision 73](#decision-73) held the exception until it got this record of its own. [Issue #769](https://github.com/NobleFactor/noblefactor-engprod/issues/769) carries the change.
+
+```yaml
+id: '80'
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-24T21:39:24-08:00'
+recorded_at: '2026-12-25T16:25:59-08:00'
 ```

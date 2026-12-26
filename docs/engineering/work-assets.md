@@ -46,8 +46,8 @@ Each role owes these deliverables.
 | --- | --- |
 | Developer, designer hat | One or more design documents, [architecture decisions](../standards/documentation.md#architecture-decisions), a roadmap, and the implementation schedules opened from that roadmap, with their ordered issues, dependencies and completion criteria |
 | Developer, implementer hat | Implementation plans kept current until the work merges, proposed schedule amendments, the implemented change, appropriate tests, updated affected assets, and verification evidence |
-| Technical Reviewer | Findings, corrective rechecks, and an acceptance recommendation covering designs, architecture decisions, roadmaps, plans, schedules, code, and affected artifacts, including help, man pages, and completions |
-| Standards Auditor | An assessment of those assets against applicable adopted requirements, with cited evidence, findings, corrective rechecks, and unresolved departures from those requirements |
+| Technical Reviewer | Findings, [a pass or a fail for every language](agents/auditor.md#grades) that a pull request touches, corrective rechecks, and an acceptance recommendation covering designs, architecture decisions, roadmaps, plans, schedules, code, and affected artifacts, including help, man pages, and completions |
+| Standards Auditor | An assessment of those assets against applicable adopted requirements, with [a pass or a fail for every language](agents/auditor.md#grades), cited evidence, findings, corrective rechecks, unresolved departures from those requirements, and a certification of each pull request's head that it clears |
 
 Under the designer hat, a Developer owes a design, its architecture decisions, and a roadmap, not a plan for writing a design. Work starts from the Owner-approved problem and scope on a [design schedule](work-organization.md#design-schedules). The design schedule's Developer uses the delivered assets to open the [implementation schedules](work-organization.md#implementation-schedules), and each implementation schedule's Developer plans its own issues.
 

@@ -2,7 +2,7 @@
 title: "Branch protection"
 description: "Protected branches, required checks and ruleset administration for NobleFactor repositories"
 status: draft
-updated: 2026-12-10
+updated: 2026-12-25
 ---
 
 <a id="github-branch-protection-rules"></a>
@@ -11,7 +11,7 @@ updated: 2026-12-10
 
 [Up: Engineering documentation](index.md)
 
-Protected branches accept reviewed pull requests through squash merges. Required checks must pass. A configured bypass actor has a technical capability, not standing permission to bypass review or checks; any exception requires explicit Owner authorization.
+Protected branches accept pull requests through squash merges, once each has come through the [review and audit cycle](engineering/process.md#review-and-audit-cycle). Required checks must pass. A configured bypass actor has a technical capability, not standing permission to bypass GitHub's review or checks; any exception requires explicit Owner authorization, and none skips the cycle.
 
 This document states the policy. [Configuration evidence](#6-configuration-evidence) identifies dated observations; read effective rules before making an enforcement claim or proposing a configuration change.
 

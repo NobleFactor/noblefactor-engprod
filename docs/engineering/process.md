@@ -33,7 +33,7 @@ RACI means responsible, accountable, consulted, and informed.
 | Participant | Responsible | Performs the work and provides evidence of its quality and completion |
 | Observer | Informed | Receives updates as a stakeholder affected by the outcome |
 
-The engineer is the Owner. Agents can be Technical Reviewers, Standards Auditors, Participants or Observers, and a Developer is a Participant. Evaluating the substance of Participants' work is review work; checking it against the plan, the engineering standards and their authority is audit work. Observer assignments are optional; the Owner already receives updates through accountability.
+The engineer is the Owner. Agents can be Technical Reviewers, Standards Auditors, Participants or Observers, and a Developer is a Participant. Evaluating the substance of Participants' work is review work; checking it against the plan, the engineering standards and their authority is audit work. Both [grade every language](agents/auditor.md#grades) that a pull request touches. Observer assignments are optional; the Owner already receives updates through accountability.
 
 Controllers can support the Owner as Technical Reviewers or Standards Auditors, with design, planning, code review or audit assigned separately. Persistent workers are Participants with schedules. These execution arrangements don't transfer the Owner's authority.
 
@@ -85,11 +85,25 @@ The plan identifies required implementation, merge, deployment and verification 
 
 ## 7. Pull request and integration
 
-One worktree serves one PR and can resolve several approved issues. PR readiness requires implementation, documentation, tests and review for all included work. CI/lint must pass; the Owner visually checks code for clear, coherent implementation and style. Participants, Technical Reviewers and the Owner agree on additional tests and report their results in the PR.
+One worktree serves one PR and can resolve several approved issues. PR readiness requires implementation, documentation and tests for all included work, and a finished [review and audit cycle](#review-and-audit-cycle). CI/lint must pass; the Owner visually checks code for clear, coherent implementation and style. Participants, Technical Reviewers and the Owner agree on additional tests and report their results in the PR.
 
 The shared limit is one active PR per worktree. Independent workers can proceed in their own worktrees. During integration, only review/CI corrections belong there. Never change another worker's worktree. Apply any [effective host override](index.md#temporary-live-entrypoint-overrides) for the affected session.
 
 The [PR procedure](procedures/pull-request.md) defines the pull request script, `git deliver-pr finish`, disclosure and reporting. Writing a pull request script does not grant permission to run it.
+
+<a id="review-and-audit-cycle"></a>
+
+### 7.1 Review and audit cycle
+
+Every pull request needs a review and an audit before it merges. No pull request is exempt: not a small change, a change to this handbook, a completion-only follow-up, a release or a hotfix.
+
+1. **Review:** The [Technical Reviewer](agents/reviewer.md) reviews the pull request's exact head.
+2. **Audit:** Once the review clears that head, the [Standards Auditor](agents/auditor.md) audits it.
+3. **Repeat:** When either one holds the pull request, the Developer fixes every finding and pushes. The cycle starts again with the review of the new head.
+
+The cycle ends at 100%: the Technical Reviewer and the Standards Auditor have both cleared the same head, and [every language passes](agents/auditor.md#grades) in both reports. Only the Owner grants an exception to a standard, and each report names the ones that stand. No exception skips the review or the audit.
+
+The Owner merges a head that has come through the cycle, and no other. Any later push, an update from the target branch included, makes a new head, and the cycle starts again.
 
 <a id="completion-and-progression"></a>
 
@@ -101,7 +115,7 @@ A PR uses closing keywords for the issues it completes. GitHub links the PR and 
 
 Record post-merge results immediately on the issue, then tick the plan's remaining boxes and set its status to `complete` through a documentation-only follow-up PR. Validate documentation-only scope, formatting, metadata and links rather than repeat builds, code linting or functional tests. Keep that obligation visible until the follow-up merges. The lightweight CI path remains separately deferred; existing checks still apply.
 
-A completion-only follow-up records established results and creates no further delivery milestone or recursive follow-up. It still requires documentation validation, review and merge authority. Changes to behavior, scope or outcome remain substantive work.
+A completion-only follow-up records established results and creates no further delivery milestone or recursive follow-up. It still requires documentation validation, the [review and audit cycle](#review-and-audit-cycle) and merge authority. Changes to behavior, scope or outcome remain substantive work.
 
 Obtain completion approval before advancing unless an explicit grant permits unattended progression through a defined schedule portion. Other approval boundaries remain in force. Stop on a blocker, a required departure or insufficient evidence; record the state and bring the decision to the Owner.
 

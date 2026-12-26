@@ -2,7 +2,7 @@
 title: "Design template"
 status: draft
 created: 2026-10-28
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 # Design template
@@ -25,7 +25,7 @@ Describe the intended system using the [documentation standard](../standards/doc
 
 ### 1.1 Role assignments
 
-[Name the Owner, Participants and scopes, Technical Reviewers and review scopes, and Observers or none. Approved schedule assignments can supply this record.]
+[Name the Owner, Participants and scopes, Technical Reviewers and review scopes, Standards Auditors, and Observers or none. Approved schedule assignments can supply this record.]
 
 Use the [shared responsibility definitions](../engineering/process.md#roles-and-responsibilities).
 
