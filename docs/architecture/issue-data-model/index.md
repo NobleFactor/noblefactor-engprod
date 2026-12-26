@@ -1,6 +1,6 @@
 ---
 title: "Issue data model"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -82,7 +82,7 @@ The developer environment supplies the GitHub extension and `gh` credentials. Or
 
 Public account `.github` repositories own forms, workflow templates, PR templates and model backups. Participating repositories run installed intake workflow copies and name their Triage destination. Model application reconciles shared project configuration while preserving each project's execution data.
 
-Qualification uses the dedicated organization and user sandbox accounts. Installed host capabilities, credentials, repository settings and workflow behavior need evidence for that deployment.
+Commands get their checks in the accounts that use them, and a build on an empty account gets its own in two GitHub test accounts ([section 6, § 9](6-the-asset-and-its-sync.md#where-star-githubs-proofs-run)). Installed host capabilities, credentials, repository settings and workflow behavior need evidence for that deployment.
 
 ## 8. Shared concepts
 
@@ -94,7 +94,7 @@ Closed status and completion evidence are different facts. A Feature's child wor
 
 ## 9. Decisions
 
-Decision companions record significant choices and reasons for the [hierarchy](1-hierarchy.decisions.md), [attributes](2-attributes.decisions.md), [collections](3-collections.decisions.md), [storage](4-storage-and-reach.decisions.md), [workflow](7-the-workflow-before-and-after.decisions.md) and the [Schedule](8-the-schedule-commands.decisions.md), [Scenario](9-the-scenario-commands.decisions.md) and [issue](10-the-issue-commands.decisions.md) command designs, and for [setting up an account](11-setting-up-an-account.decisions.md).
+Decision companions record significant choices and reasons for the [hierarchy](1-hierarchy.decisions.md), [attributes](2-attributes.decisions.md), [collections](3-collections.decisions.md), [storage](4-storage-and-reach.decisions.md), [model commands](6-the-asset-and-its-sync.decisions.md), [workflow](7-the-workflow-before-and-after.decisions.md) and the [Schedule](8-the-schedule-commands.decisions.md), [Scenario](9-the-scenario-commands.decisions.md) and [issue](10-the-issue-commands.decisions.md) command designs, and for [setting up an account](11-setting-up-an-account.decisions.md).
 
 Migration steps and historical observations belong in the [migration plan](../../plans/chore/303-issue-data-model.md) and its [retained reference](5-from-todays-scheme.md). They are not alternate definitions of the system.
 

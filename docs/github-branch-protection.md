@@ -2,7 +2,7 @@
 title: "Branch protection"
 description: "Protected branches, required checks and ruleset administration for NobleFactor repositories"
 status: draft
-updated: 2026-12-10
+updated: 2026-12-24
 ---
 
 <a id="github-branch-protection-rules"></a>
@@ -81,7 +81,7 @@ Ruleset 12515090, “Restrict branch names,” records the pattern in [section 1
 
 ### 2.3. Signed commits
 
-The approved signing policy requires signed commits on NobleFactor main and release branches. Develop does not require signing; personal repositories are exempt. The decisions define the [branch boundary](engineering/review/decisions.md#decision-34) and [personal-repository exemption](engineering/review/decisions.md#decision-35); configuration work is deferred.
+The approved signing policy requires signed commits on NobleFactor main and release branches. Develop does not require signing; personal repositories are exempt. The decisions define the [branch boundary](engineering/review/decisions.md#handbook-034) and [personal-repository exemption](engineering/review/decisions.md#handbook-035); configuration work is deferred.
 
 The earlier source describes ruleset 12427647, “Signed commits for main,” as targeting only refs/heads/main with no bypass actors. That observation does not demonstrate enforcement on release branches. Verify the effective configuration before reporting that the full signing policy is enforced.
 

@@ -322,6 +322,27 @@ check "49: s2's Schedule issue, #30, says #32 was taken off for #20" world_holds
     "${amendments}"' amendments("I_alpha_30")[-1] == "- '"${today}"', by stand-in: step 2, Task NobleFactor/alpha#32, s2 " +
         "second, was taken off, for NobleFactor/alpha#20. Step 3 moved up 1, to 2. Needed sooner."'
 
+# 49a (#746). Two teams can each have a schedule of one name: a step of engprod's s1 that goes to devlore's s1 leaves
+# the first as any step does. Its row there goes, the later steps move up one, and that Schedule issue is amended too.
+world '.issues.I_beta_50.title = "Schedule: s1" | .projects.PVT_s_dev.items |= map(.values.Schedule = "s1")
+    | .projects.PVT_s_dev.fields |= map(if .name == "Schedule" then .options[0].name = "s1" else . end)'
+run_star "${data}" github issue move NobleFactor/alpha#22 --schedule NobleFactor/beta#50 --assignee other \
+    --reason "Devlore's to do."
+expect "49a (#746): issue move takes #22 off engprod's s1 for devlore's s1, and #23 and #24 move up" ok \
+    '([.[] | select(.issue == "NobleFactor/alpha#22") | [.schedule, .action, .from_step, .step]])
+        == [["NobleFactor/alpha#20", "taken-off", 2, null], ["NobleFactor/beta#50", "added", null, 3]]
+        and [.[] | select(.action == "moved") | [.schedule, .issue, .from_step, .step]] == [
+            ["NobleFactor/alpha#20", "NobleFactor/alpha#23", 3, 2],
+            ["NobleFactor/alpha#20", "NobleFactor/alpha#24", 4, 3]]'
+check "49a (#746): its one row is on Schedule: devlore, and engprod's s1 runs 1 to 3" world_holds \
+    "${s1_rows}"' == [["I_alpha_21", 1], ["I_alpha_23", 2], ["I_alpha_24", 3]]
+        and [.projects[] | select(.closed != true) | .title as $on | .items[] | select(.content == "I_alpha_22")
+            | [$on, .values.Step]] == [["Schedule: devlore", 3]]'
+check "49a (#746): engprod's Schedule issue, #20, says #22 was taken off for NobleFactor/beta#50" world_holds \
+    "${amendments}"' amendments("I_alpha_20")[-1] == "- '"${today}"', by stand-in: step 2, Task " +
+        "NobleFactor/alpha#22, the second step, was taken off, for NobleFactor/beta#50. " +
+        "Steps 3 to 4 moved up 1, to 2 to 3. Devlore'"'"'s to do."'
+
 # 50. --blocked-by adds each link the issue lacks, and keeps the ones it has.
 world
 run_star "${data}" github issue move NobleFactor/alpha#41 --schedule NobleFactor/alpha#20 \

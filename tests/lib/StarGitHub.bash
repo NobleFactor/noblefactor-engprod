@@ -627,22 +627,23 @@ function plan_text {
 #   - `$1`: the form's name, its issue type.
 #   - `$2`: what sets its type: type: <type> in an organization's form, labels: and its label in a user account's.
 #   - `${@:3}`: its textareas before the documents one, in its order, each id=label, or id?=label for one that the form
-#     leaves optional.
+#     leaves optional, or id=label|value for one whose value the form starts with.
 #
 # Returns:
 #   - 0, the form printed.
 function issue_form {
-    local name="$1" sets="$2" textarea id required
+    local name="$1" sets="$2" textarea id label required
     shift 2
 
     printf 'name: %s\ndescription: A %s\n%s\nbody:\n' "${name}" "${name,,}" "${sets}"
     printf -- '- type: dropdown\n  id: area\n  attributes:\n    label: Area\n    options:\n    - Product\n    - Engineering\n'
     printf '  validations:\n    required: true\n'
     for textarea in "$@"; do
-        id="${textarea%%=*}" required=true
+        id="${textarea%%=*}" label="${textarea#*=}" required=true
         [[ "${id}" != *\? ]] || required=false
-        printf -- '- type: textarea\n  id: %s\n  attributes:\n    label: %s\n  validations:\n    required: %s\n' \
-            "${id%\?}" "${textarea#*=}" "${required}"
+        printf -- '- type: textarea\n  id: %s\n  attributes:\n    label: %s\n' "${id%\?}" "${label%%|*}"
+        [[ "${label}" != *'|'* ]] || printf '    value: |\n      %s\n' "${label#*|}"
+        printf '  validations:\n    required: %s\n' "${required}"
     done
     printf -- '- type: textarea\n  id: documents\n  attributes:\n    label: Plan and design documents\n    value: |\n'
     printf '      | Kind | Document |\n      | --- | --- |\n      | Plan | Not yet opened |\n'
@@ -860,7 +861,7 @@ elif $op == "starStepSubIssues" then
     # An issue's sub-issues, open and closed: every issue whose parent it is.
     ([$w.issues[] | select(.repo == $repo and (.number | tostring) == $number) | .id][0]) as $pid |
     {answer: {data: {repository: {issue: {subIssues: {nodes: [$w.issues[] | select(.parent == $pid and $pid != null)
-        | {number, title, repository: {nameWithOwner: .repo}}]}}}}}}
+        | {number, title, state, repository: {nameWithOwner: .repo}}]}}}}}}
 elif $op == "starStepCreate" then
     # GitHub's createIssue, its input the JSON star sent: the issue joins the world, numbered after its repository's last.
     ($body | fromjson | .variables.input) as $in | ($in.repositoryId | ltrimstr("R_")) as $r |
@@ -902,7 +903,11 @@ elif $op == "starStepOptions" then
             | {id: (.id // ("O_" + (.name | gsub("[^A-Za-z0-9]"; "_")))), name, color, description}] else . end))),
         answer: {data: {r: {projectV2Field: {id: $m.f}}}}}
 elif $op == "starStepProject" then
-    {answer: {data: {node: ($w.projects[$node] | {id, title, number, viewerCanUpdate: may($w; .title), fields: {nodes: .fields}})}}}
+    # Its views are the case's, or Default and, on a Schedule or a Scenario project, view 2, which groups its rows.
+    {answer: {data: {node: ($w.projects[$node] | {id, title, number, viewerCanUpdate: may($w; .title),
+        fields: {nodes: .fields}, views: {nodes: (.views // ([{name: "Default", number: 1}]
+            + [{Schedule: "By schedule", Scenario: "By scenario"}[.title | split(":")[0]] // empty
+                | {name: ., number: 2}]))}})}}}
 elif $op == "starStepRows" then
     {answer: {data: {node: {items: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: [$w.projects[$node] as $p |
         $p.items[] | {id, content: content($w; .content), fieldValues: {nodes: values_of($p; .)}}]}}}}}
@@ -1655,8 +1660,20 @@ case ${operation} in
         jq -cn --arg id "PVTI_new_${BASH_REMATCH[2]}" '{data: {addProjectV2ItemById: {item: {id: $id}}}}' |
             if [[ -n "${jq_program}" ]]; then jq -r -c "${jq_program}"; else cat; fi
         ;;
+    starTakeOffTriage)
+        [[ "${query}" =~ itemId:[[:space:]]*\"([^\"]+)\" ]] || exit 1
+        jq -cn --arg id "${BASH_REMATCH[1]}" '{data: {deleteProjectV2Item: {deletedItemId: $id}}}' |
+            if [[ -n "${jq_program}" ]]; then jq -r -c "${jq_program}"; else cat; fi
+        ;;
     starSetStatus)
         jq -cn '{data: {updateProjectV2ItemFieldValue: {projectV2Item: {id: "set"}}}}'
+        ;;
+    starSweepComments)
+        # The comments of an issue that is in Triage and has more than one home: none, unless a case gives them (#746).
+        [[ "${query}" =~ node\(id:[[:space:]]*\"([^\"]+)\" ]] || exit 1
+        file="$(fixture "starSweepComments/${BASH_REMATCH[1]}.json")"
+        [[ -r "${file}" ]] || file="${GH_FIXTURES}/starSweepComments/none.json"
+        answer "${file}"
         ;;
     starComment)
         jq -cn --arg s "${vars[s]:-}" '{data: {addComment: {commentEdge: {node: {id: ("IC_" + $s)}}}}}' |
@@ -1749,14 +1766,15 @@ GH
 #
 # The issues, by what each case reads of them:
 #
-#   NobleFactor/alpha, engprod's: #1 an epic; #2 a feature under it, labeled good first issue; #3 a task under #2 at
-#   step 2 of schedule s1, blocked by #4 at step 3; #4 a task at step 3, blocked by #6, closed; #5 a bug with no
-#   Area, no evidence and Severity N/A, on no project; #6 a closed task; #7 a feature on Backlog: engprod and on
-#   Schedule: engprod, already a row of Triage: engprod; #8 an open task with a Resolution; #9 a task on Scenario:
-#   engprod with no Area and no evidence; #10 a task with Severity High; #11 a task at step 5 of s1, blocked by
-#   NobleFactor/beta#1, on no schedule.
+#   NobleFactor/alpha, engprod's: #1 an epic, with no evidence; #2 a feature under it, labeled good first issue; #3 a
+#   task under #2 at step 2 of schedule s1, blocked by #4 at step 3; #4 a task at step 3, blocked by #6, closed; #5 a
+#   bug with no Area, no evidence and Severity N/A, on no project; #6 a closed task; #7 a feature with no evidence, on
+#   Backlog: engprod and on Schedule: engprod, already a row of Triage: engprod; #8 an open task with a Resolution; #9 a
+#   task on Scenario: engprod with no Area and no evidence; #10 a task with Severity High; #11 a task at step 5 of s1,
+#   blocked by NobleFactor/beta#1, on no schedule.
 #   NobleFactor/beta, devlore's: #1 a task under NobleFactor/alpha#2.
-#   test-user/personal: #1 an epic; #2 a task under it with two area: labels; #3 a bug with area:product.
+#   test-user/personal: #1 an epic, with no evidence; #2 a task under it with two area: labels; #3 a bug with
+#   area:product.
 #   NobleFactor/many: 250 issues over three pages, every fifth closed.
 #
 # Returns:
@@ -1767,7 +1785,8 @@ function write_fixtures {
     mkdir -p -- "${fixtures}"/{issues/NobleFactor,issues/test-user,search/NobleFactor,rest/orgs/NobleFactor,rest/repos/NobleFactor/noblefactor-engprod}
     mkdir -p -- "${fixtures}"/{rest/repos/NobleFactor/alpha,rest/repos/NobleFactor/beta,rest/orgs/Acme,rest/repos/Acme/site}
     mkdir -p -- "${fixtures}"/{rest/repos/Acme/app,rest/repos/Acme/docs}
-    mkdir -p -- "${fixtures}"/{starOwner,starOrganizationModel,starUserModel,starProjects,starTriageItems}
+    mkdir -p -- "${fixtures}"/{starOwner,starOrganizationModel,starUserModel,starProjects}
+    mkdir -p -- "${fixtures}"/{starTriageItems,starSweepComments}
     mkdir -p -- "${fixtures}"/starTriage/{NobleFactor,test-user}
 
     # The jq that builds an issue node as GraphQL returns it, from the few things a fixture says of it.
@@ -1804,7 +1823,8 @@ function write_fixtures {
         def epic: parent("NobleFactor/alpha"; 1; "Epic"; null);
         def feature: parent("NobleFactor/alpha"; 2; "Feature"; epic);
         [page([
-            node("NobleFactor/alpha"; 1; {type: "Epic", fields: {Area: "Engineering", Severity: "N/A"}}),
+            node("NobleFactor/alpha"; 1; {type: "Epic", fields: {Area: "Engineering", Severity: "N/A"},
+                body: "What it owns."}),
             node("NobleFactor/alpha"; 2; {type: "Feature", parent: epic, labels: ["good first issue"], fields: {Area: "Engineering", Severity: "N/A"}}),
             node("NobleFactor/alpha"; 3; {type: "Task", parent: feature, fields: {Area: "Product", Severity: "N/A"},
                 rows: [schedule(3; 2)], blocked: [["NobleFactor/alpha", 4, "OPEN"]]}),
@@ -1814,6 +1834,7 @@ function write_fixtures {
             node("NobleFactor/alpha"; 6; {type: "Task", parent: feature, state: "CLOSED", fields: {Area: "Product", Severity: "N/A"},
                 rows: [schedule(6; 1)]}),
             node("NobleFactor/alpha"; 7; {type: "Feature", parent: epic, fields: {Area: "Product", Severity: "N/A"},
+                body: "What it delivers.",
                 rows: [["PVT_backlog", 24, "Backlog: engprod", {Status: "Open"}], schedule(7; 4),
                     ["PVT_triage_engprod", 5, "Triage: engprod", {Status: "Open"}]]}),
             node("NobleFactor/alpha"; 8; {type: "Task", parent: feature, fields: {Area: "Product", Severity: "N/A", Resolution: "Declined"}}),
@@ -1835,7 +1856,8 @@ function write_fixtures {
 
     jq -n "${library}"'
         [page([
-            node("test-user/personal"; 1; {labels: ["epic", "area:engineering", "severity:n/a"]}),
+            node("test-user/personal"; 1; {labels: ["epic", "area:engineering", "severity:n/a"],
+                body: "What it owns."}),
             node("test-user/personal"; 2; {labels: ["task", "area:product", "area:engineering", "severity:n/a"],
                 parent: uparent("test-user/personal"; 1; "epic"; null)}),
             node("test-user/personal"; 3; {labels: ["bug", "area:product", "severity:high"]}),
@@ -1989,6 +2011,7 @@ function write_fixtures {
         >"${fixtures}/starTriageItems/PVT_triage_devlore.json"
     jq -n '[{data: {node: {items: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: []}}}}]' \
         >"${fixtures}/starTriageItems/PVT_triage_user.json"
+    jq -n '[{data: {node: {comments: {nodes: []}}}}]' >"${fixtures}/starSweepComments/none.json"
 }
 
 # model_accounts gives the model commands' cases the GitHub they start from: an empty .github repository for each
@@ -2026,7 +2049,8 @@ function model_accounts {
 # Returns:
 #   - 0, with `data_new` and `alpha` set.
 function form_accounts {
-    local -a schedule_textareas=("what=Deliverable" "exit=Exit criteria" "evidence=Evidence of completion")
+    local -a schedule_textareas=("what=Deliverable" "exit=Exit criteria|- [ ] It all agrees."
+        "evidence=Evidence of completion")
     local -a scenario_textareas=("goal=What the person wants to do" "walk=How to walk through it" "features=The features it uses")
     local -a task_textareas=("problem=Problem" "solution?=Solution, if known" "questions?=Outstanding questions"
         "evidence=Evidence of completion")
@@ -2101,6 +2125,9 @@ declare -r record='def record($k): first(.[] | select(.issue == $k));'
 declare -r entry='def entry($k): first(.[] | select(.issue == $k and (.action == "added" or .action == "in-triage")));
     def absent($k): [.[] | select(.issue == $k and .faults != [])] | length == 0;'
 declare -r faulted='def faulted($k; $rule): [entry($k).faults[].rule] | index($rule) != null;'
+# told is what the last run commented on NobleFactor/alpha#7, which is in Triage already (#746).
+declare -r told='def told: [$calls[] | select(index("s=I_NobleFactor_alpha_7") != null) | .[]
+    | select(startswith("b=")) | .[2:]];'
 
 # The writes a run made: REST calls with -X, GraphQL mutations, secrets set, repositories made, and pull requests
 # opened, edited, commented on and merged.

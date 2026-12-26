@@ -1,6 +1,6 @@
 ---
 title: "Setting up an account"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -272,7 +272,7 @@ Each of the setup's files is under `.github/` in a repository of the account, an
 | 2 | `workflows/issue-tracking-triage.yml` | Each that takes part | Somebody opens or transfers an issue, and by hand for one issue | Puts the issue in Triage, and fills in its Area and Severity. When it can't, it raises an alert |
 | 3 | `workflows/issue-tracking-check.yml` | Each that takes part | Every day, and by hand | Calls file 4, and passes it this account's credential by name and nothing else |
 | 4 | `workflows/issue-tracking-shared-check.yml` | `.github` | Only when file 3 calls it | Proves the credential, and raises or closes alerts in the repository that called it |
-| 5 | `workflows/issue-tracking-sweep.yml` | `.github` | Every day, and by hand | Adds each issue that missed Triage, and comments on it to say why |
+| 5 | `workflows/issue-tracking-sweep.yml` | `.github` | Every day, and by hand | Adds each issue that missed Triage, and comments on it to say why. Takes closed issues off Triage |
 | 6 | `issue-tracking/`, a folder | `.github` | Files 2, 4 and 5 use it | Holds the check's script and settings, the `star` commands and reference data that the sweep runs, the SHA-256 of the `star` release, and Noble Factor's license |
 | 7 | `issue-tracking.sha256` | Each that takes part | Somebody updates the setup or takes it out | Lists each file that the setup added to that repository, with the SHA-256 of what GitHub holds, so that anybody can tell the setup's files from the account's, and see which have changed |
 

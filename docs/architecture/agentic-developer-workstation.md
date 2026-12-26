@@ -3,7 +3,7 @@ title: "Agentic developer workstation"
 type: RFC
 status: Draft
 created: 2026-11-11
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Agentic developer workstation
@@ -284,10 +284,10 @@ The handbook supplies approved common/role reading sets, and the [shared agent a
 
 ### 5.5 Shared agent assets
 
-The [shared layout](agentic-developer-workstation.decisions.md#w6) gives Antigravity (`agy`), Claude Code, Codex, and OpenCode one source for rules and skills. The source is noblefactor-engprod's `Home/common/.config/agents` in the base layer. Each host reads the paths below. The folder holds two things:
+The [shared layout](agentic-developer-workstation.decisions.md#workstation-006) gives Antigravity (`agy`), Claude Code, Codex, and OpenCode one source for rules and skills. The source is noblefactor-engprod's `Home/common/.config/agents` in the base layer. Each host reads the paths below. The folder holds two things:
 
 - `AGENTS.md`, the shared rules. It names the engineering handbook's common commandments and role pages, so the rules lead every host to the handbook.
-- `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `confirm-issue-closure`, `get-schedule-assignment`, `get-schedule-status`, `open-design-schedule`, `open-implementation-schedule`, `request-review`, `show-review-findings`, `submit-owner-script`, and `write-engineering-document`. The assignment and status skills moved here from Claude Code's folder unchanged, so when `NFEP_AGENT_SCHEDULE` is unset, `get-schedule-assignment` still looks for the schedule in Claude Code's session record, and on another host it answers `none`. Reshaping both for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560).
+- `skills/`, the shared skills. Each is a folder with a `SKILL.md` in the open Agent Skills format, which all four hosts read. By the Owner's rulings of 2026-12-09, a skill's name is a PowerShell verb, then a domain when the name groups related skills, then a noun, in the lowercase letters, digits, and hyphens that the format allows, and its folder has the same name: `confirm-issue-closure`, `get-schedule-status`, `open-design-schedule`, `open-implementation-schedule`, `request-review`, `show-review-findings`, `submit-owner-script`, and `write-engineering-document`. The status skill moved here from Claude Code's folder unchanged, and reshaping it for every host is [`#560`](https://github.com/NobleFactor/noblefactor-engprod/issues/560). `get-schedule-assignment` retired on 2026-12-24, and [a rule in the common commandments](../engineering/agents/commandments.md#2-assignment-and-reading) took its place ([HANDBOOK-077](../engineering/review/decisions.md#handbook-077)).
 
 The hosts discover the following paths on the workstation.
 
@@ -341,7 +341,7 @@ The policy service distributes versioned references to common instructions, role
 
 ### 5.8 Language processors
 
-Language processors, language servers among them, run inside the disposable sandbox with the editor backend and the agents. Language servers reach the editor through its extensions, and the agents through their hosts' plugin interfaces ([W11](agentic-developer-workstation.decisions.md#w11)). A logical language service doesn't mean that every client shares one process. Every agent in a role uses the same language processors from the same source. [D8](#d8) holds the open questions.
+Language processors, language servers among them, run inside the disposable sandbox with the editor backend and the agents. Language servers reach the editor through its extensions, and the agents through their hosts' plugin interfaces ([WORKSTATION-011](agentic-developer-workstation.decisions.md#workstation-011)). A logical language service doesn't mean that every client shares one process. Every agent in a role uses the same language processors from the same source. [D8](#d8) holds the open questions.
 
 <a id="58-interaction-lifecycle"></a>
 
@@ -379,7 +379,7 @@ The engineer opens useful roles, inspects source and diffs, and gives bounded as
 
 <a id="design-questions-during-implementation"></a>
 
-A Developer who finds the design wrong during implementation stops work on the issue and takes the question to the Owner. If the design must change, a Developer makes the change with the designer hat: on the design's own schedule while that schedule is open, otherwise on a design schedule the Owner opens. The design change's issue blocks the implementation issue until the change merges. [Work organization](../engineering/work-organization.md#design-questions-during-implementation) holds this rule, and [W14](agentic-developer-workstation.decisions.md#w14) records it for this design.
+A Developer who finds the design wrong during implementation stops work on the issue and takes the question to the Owner. If the design must change, a Developer makes the change with the designer hat: on the design's own schedule while that schedule is open, otherwise on a design schedule the Owner opens. The design change's issue blocks the implementation issue until the change merges. [Work organization](../engineering/work-organization.md#design-questions-during-implementation) holds this rule, and [WORKSTATION-014](agentic-developer-workstation.decisions.md#workstation-014) records it for this design.
 
 <a id="45-leave-the-desktop-and-continue-from-an-ipad"></a>
 
@@ -730,7 +730,7 @@ Record the reviewed versions, actual auditor model, requirement revisions, findi
 | Machine | Candidate placement | Qualification |
 | --- | --- | --- |
 | Mac mini | SBX and colocated shared services | Platform support and combined role/editor/build/service load |
-| Minisforum | Shared services or SBX if supported, beside the agents' telemetry collector, Grafana and the integration test bed that [W10](agentic-developer-workstation.decisions.md#w10) places there | CPU, memory, storage capacity, and input and output capacity alongside centralized logging, the agents' telemetry and integration testing |
+| Minisforum | Shared services or SBX if supported, beside the agents' telemetry collector, Grafana and the integration test bed that [WORKSTATION-010](agentic-developer-workstation.decisions.md#workstation-010) places there | CPU, memory, storage capacity, and input and output capacity alongside centralized logging, the agents' telemetry and integration testing |
 | Developer devices | Desktop editor and iPad browser clients | Authentication, supported input/clipboard behavior and reconnect |
 
 The first proof uses a qualified existing machine. Logical services do not require dedicated hardware. Resolve platform support, network access, quotas, backup destination, and resource reservations before relying on the placement. The SBX machine must remain awake and reachable for live remote work.
@@ -772,7 +772,7 @@ Auditors read identified immutable inputs; reviewers verify separate identified 
 
 ### 8.3 Capture and restoration
 
-An archive outage uses bounded permanent spooling with visible lag/coverage. Block transitions requiring evidence that is not securely preserved. On return, reconcile delivery receipts and preserve evidence identity. The local spool storage engine remains undecided. Evaluate integrity, performance, reliability, security and maintenance for each store; [W8](agentic-developer-workstation.decisions.md#w8) records the Owner's withdrawal of the earlier storage-uniformity preference.
+An archive outage uses bounded permanent spooling with visible lag/coverage. Block transitions requiring evidence that is not securely preserved. On return, reconcile delivery receipts and preserve evidence identity. The local spool storage engine remains undecided. Evaluate integrity, performance, reliability, security and maintenance for each store; [WORKSTATION-008](agentic-developer-workstation.decisions.md#workstation-008) records the Owner's withdrawal of the earlier storage-uniformity preference.
 
 Machine sleep suspends local execution when it occurs; it is not an application checkpoint. A viewing laptop's sleep only affects its view when SBX runs elsewhere. Restore compatible workspace, configuration, archive, checkpoint and binding manifests after reboot or runtime replacement. A sandbox template alone is not a complete backup, and live processes are not assumed to survive.
 
@@ -798,7 +798,7 @@ Views resolve the new binding; a returning old runtime does not regain authority
 
 Every agent session, in every role, sends its telemetry over OTLP, the OpenTelemetry protocol, to one collector, and each record carries the session's environment, schedule and role. The records show what each agent loads and uses: every agent in a role must load the same rules, skills and tools, language processors included, from the same source. They also supply the pilot's measures, each agent's context on every turn among them.
 
-The collector runs on `dockerhost-us-wa.local`, the Minisforum that runs centralized logging, and the control plane holds its location as configuration. Grafana runs on the same device with hot and warm storage, and the device is the integration test bed ([W10](agentic-developer-workstation.decisions.md#w10)). Antigravity has no built-in OTLP export, so its sessions need another source of the same evidence. [D7](#d7) holds the open questions.
+The collector runs on `dockerhost-us-wa.local`, the Minisforum that runs centralized logging, and the control plane holds its location as configuration. Grafana runs on the same device with hot and warm storage, and the device is the integration test bed ([WORKSTATION-010](agentic-developer-workstation.decisions.md#workstation-010)). Antigravity has no built-in OTLP export, so its sessions need another source of the same evidence. [D7](#d7) holds the open questions.
 
 <a id="9-significant-decisions"></a>
 
@@ -808,13 +808,13 @@ Use the [decision-record standard](../standards/documentation.md#decision-record
 
 The [decision companion](agentic-developer-workstation.decisions.md) records editor access, native server ownership, session succession, shared agent assets, environment role configuration, one-off independent audits, the storage criteria, the telemetry collector's placement and language servers in the sandbox. It also records proposals for runtime lifetime and shared archive placement, with links to the unresolved D1–D8 questions.
 
-Five records in the companion carry the handbook's [three-role decision](../engineering/review/decisions.md#decision-69) into this design:
+Five records in the companion carry the handbook's [three-role decision](../engineering/review/decisions.md#handbook-069) into this design:
 
-- [W12](agentic-developer-workstation.decisions.md#w12) binds the Developer, the Technical Reviewer and the Standards Auditor in each environment, with one Developer for each schedule.
-- [W13](agentic-developer-workstation.decisions.md#w13) has the design schedule's Developer propose and open the implementation schedules.
-- [W14](agentic-developer-workstation.decisions.md#w14) sends a design question found during implementation to the Owner.
-- [W15](agentic-developer-workstation.decisions.md#w15) qualifies the four hosts in two schedules' environments.
-- [W16](agentic-developer-workstation.decisions.md#w16) runs two of the second environment's roles on one host, so that qualification shows separate contexts on a shared server.
+- [WORKSTATION-012](agentic-developer-workstation.decisions.md#workstation-012) binds the Developer, the Technical Reviewer and the Standards Auditor in each environment, with one Developer for each schedule.
+- [WORKSTATION-013](agentic-developer-workstation.decisions.md#workstation-013) has the design schedule's Developer propose and open the implementation schedules.
+- [WORKSTATION-014](agentic-developer-workstation.decisions.md#workstation-014) sends a design question found during implementation to the Owner.
+- [WORKSTATION-015](agentic-developer-workstation.decisions.md#workstation-015) qualifies the four hosts in two schedules' environments.
+- [WORKSTATION-016](agentic-developer-workstation.decisions.md#workstation-016) runs two of the second environment's roles on one host, so that qualification shows separate contexts on a shared server.
 
 The [workstation control plane](workstation/1-control-plane.md) and its [accepted architecture decisions](workstation/1-control-plane.decisions.md) specify the DevLore interface under D6.
 
@@ -838,7 +838,7 @@ The following scenarios measure the identity, authority, evidence, and recovery 
 | Session recovery | Restore original native state, or exhaust that restoration and approve a successor | Retain the original ID and recovery evidence; fence the old authority before cutover | A restored session retains its ID; succession has one active binding, recorded approval, and no active old authorization |
 | Configuration consistency | A role reads revised resources | Record supplied and read revisions separately | Every claimed loaded resource has matching version and read evidence; publication alone yields no loading claim |
 
-Qualify all four host paths with the three roles in two schedules' environments. One environment binds the three roles to three hosts. The second binds a role to the fourth host and runs two of its roles on one host. A role changes host within an environment only through [session succession](#84-session-succession) ([W15](agentic-developer-workstation.decisions.md#w15)), and the shared host lets qualification show separate contexts on one server ([W16](agentic-developer-workstation.decisions.md#w16)). Demonstrate shared-server context separation, all eight startup combinations, I1–I7 outcomes, simultaneous desktop and iPad views, concurrent creation and lost-response reconciliation, approvals across views, and stop/resume at the intended scope.
+Qualify all four host paths with the three roles in two schedules' environments. One environment binds the three roles to three hosts. The second binds a role to the fourth host and runs two of its roles on one host. A role changes host within an environment only through [session succession](#84-session-succession) ([WORKSTATION-015](agentic-developer-workstation.decisions.md#workstation-015)), and the shared host lets qualification show separate contexts on one server ([WORKSTATION-016](agentic-developer-workstation.decisions.md#workstation-016)). Demonstrate shared-server context separation, all eight startup combinations, I1–I7 outcomes, simultaneous desktop and iPad views, concurrent creation and lost-response reconciliation, approvals across views, and stop/resume at the intended scope.
 
 Exercise schedule amendments and repeated PR merges, evidence use before compaction, startup/post-compaction reading, original-session restoration, approved succession with visible gaps, and DevLore lifecycle management. Accept the methodology and its use on real assignments alongside the platform.
 
@@ -895,7 +895,7 @@ The [roadmap](../roadmaps/agentic-developer-workstation.md#8-decisions-and-depen
 
 #### 11.3.1. D1: Continuity between design and implementation schedules
 
-Design runs on a design schedule with separate design and roadmap issues. Its Developer delivers the design, its architecture decisions, and roadmap directly, as the [role-deliverables decision](../engineering/review/decisions.md#decision-64) requires. As the design's last step, that Developer opens the implementation schedules from the roadmap once the Owner approves them, and each implementation schedule's own Developer plans its issues ([W13](agentic-developer-workstation.decisions.md#w13)).
+Design runs on a design schedule with separate design and roadmap issues. Its Developer delivers the design, its architecture decisions, and roadmap directly, as the [role-deliverables decision](../engineering/review/decisions.md#handbook-064) requires. As the design's last step, that Developer opens the implementation schedules from the roadmap once the Owner approves them, and each implementation schedule's own Developer plans its issues ([WORKSTATION-013](agentic-developer-workstation.decisions.md#workstation-013)).
 
 The remaining open choice is how runtime references and evidence carry from that design schedule into one or several implementation schedules. Preserve source identities, approved access, and one active sandbox per schedule; do not silently move a role session between schedules.
 
@@ -927,7 +927,7 @@ Agent hosts (#459) with Developer control (#517) owns the [capability matrix](..
 
 Resolve original-artifact placement, catalog and provenance boundaries, retention, authorization, capture acknowledgments, and restoration. The local capture-spool storage engine is also undecided.
 
-The [archive design](engineering-evidence-archive.md) and [roadmap](../roadmaps/engineering-evidence-archive.md) propose a persistent local SQLite outbox and a PostgreSQL shared archive. Evaluate each store by integrity, performance, reliability, security, and maintenance cost. [W8](agentic-developer-workstation.decisions.md#w8) withdraws the earlier storage-uniformity preference; technical suitability takes priority, and Owner preferences guide otherwise suitable choices with balanced tradeoffs. The proposed engines, artifact layout, retention, authorization, receipts, and recovery contract require their recorded acceptance and qualification; this correction selects no engine.
+The [archive design](engineering-evidence-archive.md) and [roadmap](../roadmaps/engineering-evidence-archive.md) propose a persistent local SQLite outbox and a PostgreSQL shared archive. Evaluate each store by integrity, performance, reliability, security, and maintenance cost. [WORKSTATION-008](agentic-developer-workstation.decisions.md#workstation-008) withdraws the earlier storage-uniformity preference; technical suitability takes priority, and Owner preferences guide otherwise suitable choices with balanced tradeoffs. The proposed engines, artifact layout, retention, authorization, receipts, and recovery contract require their recorded acceptance and qualification; this correction selects no engine.
 
 Archive owners (#490/#492/#496), integrated with continuity and checkpoints, establish minimal durability in Wave 1 and the full contract before G3. Demonstrate citation-preserving restore and distinguish recoverable native state from evidence-based reconstruction, including S8's gaps and approval trace.
 
@@ -937,7 +937,7 @@ Archive owners (#490/#492/#496), integrated with continuity and checkpoints, est
 
 Select qualified placement on the existing Mac mini and Minisforum and establish capacity budgets for CPU, memory, storage, and input and output. Define quotas, the backup destination, and acceptance thresholds.
 
-Colocation avoids an initial hardware purchase, but shared load must leave capacity for the Minisforum's centralized logging, and for the agents' telemetry collector, Grafana and the integration test bed that [W10](agentic-developer-workstation.decisions.md#w10) places there. Logical service boundaries don't require separate machines. Platform support and actual workloads determine whether each candidate placement is usable.
+Colocation avoids an initial hardware purchase, but shared load must leave capacity for the Minisforum's centralized logging, and for the agents' telemetry collector, Grafana and the integration test bed that [WORKSTATION-010](agentic-developer-workstation.decisions.md#workstation-010) places there. Logical service boundaries don't require separate machines. Platform support and actual workloads determine whether each candidate placement is usable.
 
 Protected workspaces (#518) and Operations (#520) own qualification for the first deployment and repeat it at G6. The [deployment view](agentic-developer-workstation.md#57-initial-physical-deployment) preserves the candidates without assuming machine specifications.
 
@@ -955,7 +955,7 @@ The DevLore lifecycle owner with Developer control (#517) and Operations (#520) 
 
 #### 11.3.7. D7: Agent telemetry
 
-Design the telemetry that [Agent telemetry](#agent-telemetry) describes, on the collector that [W10](agentic-developer-workstation.decisions.md#w10) places. [Workstation telemetry design (#707)](https://github.com/NobleFactor/noblefactor-engprod/issues/707) owns these questions:
+Design the telemetry that [Agent telemetry](#agent-telemetry) describes, on the collector that [WORKSTATION-010](agentic-developer-workstation.decisions.md#workstation-010) places. [Workstation telemetry design (#707)](https://github.com/NobleFactor/noblefactor-engprod/issues/707) owns these questions:
 
 - How the control plane gives each session the collector's location, and how telemetry from a sandbox reaches the collector through the host's allowed routes.
 - How each record gets its session's environment, schedule and role.

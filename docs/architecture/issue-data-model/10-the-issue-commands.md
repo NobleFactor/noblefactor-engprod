@@ -1,6 +1,6 @@
 ---
 title: "Issue commands"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -92,11 +92,11 @@ The graph-based creation/recovery design is separate work in NobleFactor/devlore
 star github issue move <issue>... (--triage | --backlog | --schedule <schedule> [--after <step>] [--blocked-by <issue>,...] [--assignee <login>] | --scenario <scenario> --beat <beat>) --reason <text>
 ```
 
-Give exactly one destination. Process issues in input order and permit only destinations allowed by Type. An already-satisfied destination is unchanged unless a valid within-collection change is requested.
+Give exactly one destination. Process issues in input order and permit only destinations allowed by Type. When an issue is already at its destination, the command changes nothing, unless the run asks for a valid change within the collection. After a move, the issue has no other home: the command takes it off every other Backlog, Schedule and Scenario project ([HIERARCHY-005](1-hierarchy.decisions.md#hierarchy-005)).
 
 Read every source collection once before writing and reread its rows immediately before mutation. Refuse a changed source snapshot, closed issue, another account, collection issue or invalid destination inputs before the affected write.
 
-Leaving a Schedule records its amendment, removes the row and renumbers later open and closed steps. Leaving a Scenario comments on it, writes the finding's departure line and changes its row. Leaving Triage or Backlog removes that row.
+Leaving a Schedule records its amendment, removes the row and renumbers later open and closed steps. Leaving a Scenario comments on it, writes the finding's departure line and changes its row. Leaving Triage or Backlog removes that row. Triage and Backlog have no issue of their own, so a move into either that leaves no Schedule or Scenario comments on the issue itself first: where from, where to, when, who and why ([ISSUE-015](10-the-issue-commands.decisions.md#issue-015)). Every other move has its reason on the collection's own issue: in a Schedule's Amendments, or in a comment on a Scenario issue.
 
 Joining a Schedule appends or inserts steps and adds specified same-account blocked-by links without discarding existing dependencies. Cross-team placement requires an accountable receiving-team assignee. Joining a Scenario sets its Beat; joining Triage or Backlog sets Status Open and retains issue Priority. [Schedule](8-the-schedule-commands.md#what-a-move-records-on-a-schedule) and [Scenario](9-the-scenario-commands.md#what-a-move-records-on-a-scenario) contracts define their records and failure boundaries.
 
@@ -107,6 +107,8 @@ Joining a Schedule appends or inserts steps and adds specified same-account bloc
 ## 5. Close work
 
 Give exactly one of an evidence file or a Resolution. Resolution requires a reason; evidence mode forbids a separate reason and requires a nonblank file. Refuse collection issues and an invalid Scenario identity before writing.
+
+Refuse a Feature or an Epic that has an open issue directly under it, and name each one. An issue that the same run closes before it counts as closed ([ISSUE-016](10-the-issue-commands.decisions.md#issue-016)).
 
 Read the issue and relevant histories before writing, then preserve this order:
 

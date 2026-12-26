@@ -1,6 +1,6 @@
 ---
 title: "Schedule commands"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -19,7 +19,7 @@ updated: 2026-12-24
 | Command | Result or effect |
 | --- | --- |
 | `report [<repository>...] [--search <query>]` | Flat issue records for broader hierarchy or repository questions |
-| `list <account> [--team <team>]` | One record per Schedule option, with identity, project, owner and open/closed step counts |
+| `list <account> [--team <team>]` | One record per Schedule option, with identity, project, owner, open/closed step counts and link |
 | `get <schedule>` | Its own row first, then work in Step order |
 | `open <repository> <name> ...`, also `create` | Schedule issue, option and own row |
 | `close <schedule>` | Close a completed Schedule and post its evidence |
@@ -35,7 +35,9 @@ Validate prerequisites before writes and read writes back. Remote failures can s
 
 List reads an account's Schedule projects, optionally restricted to one team. A user account has no team selector, so `--team` is refused there.
 
-Get returns Step, issue key, Type, title, issue state, row Status, Worktree, Iteration and blocked-by keys. Its own row has no Step. Work rows without a Step come last and constitute a classification fault.
+Get returns Step, issue key, Type, title, issue state, row Status, Worktree, Iteration and blocked-by keys. Its own row has no Step, and it alone has the Schedule's link. Work rows without a Step come last and constitute a classification fault.
+
+A Schedule's link opens the By schedule view of its project, filtered to that Schedule, as the Steps line of its issue does ([HANDBOOK-077](../../engineering/review/decisions.md#handbook-077)). The commands find that view by its name, because GitHub gives a view that somebody makes again another number. Where the project has no such view, get and list give no link and say why, and open refuses.
 
 Report includes each issue's project membership, Schedule and Step. Use it for questions spanning Features, Epics or repositories; use get for one Schedule.
 
@@ -54,13 +56,13 @@ star github schedule open <repository> <name> --area Product|Engineering --deliv
 
 Resolve the participating repository and its owning team's Schedule project, or the user account's equivalent. Read the account's Schedule form and validate its required content and metadata.
 
-Create `Schedule: <name>` with Priority Medium unless supplied, and assign it to the supplied login or command runner. The form owns the body sections; the command adds the Steps link to the filtered By schedule view and an Amendments section.
+Create `Schedule: <name>` with Priority Medium unless supplied, and assign it to the supplied login or command runner. The form owns the body sections. Where the form starts a section with text, such as the exit criterion that every Schedule has, the command keeps that after what the flag gives. It adds the Steps link to the filtered By schedule view and an Amendments section.
 
 Create the `<name>` option at the end of the Schedule field, with the issue key as its description and GRAY as its color. Preserve every existing option's ID. Create the issue's own row with that option, Status Open and no Step, positioned after the last collection group.
 
 Refuse unsupported participation, missing project or fields, invalid Area, required content left empty or an occupied name that cannot be matched to the same partially created collection. An already complete issue/option/row combination is refused as already present.
 
-A partial open can resume by finding the open issue with the expected title, then the matching option and own row, and creating missing pieces. That lookup is by repository and title with option-identity checks; it is not full equality of every supplied filing value.
+A partial open can resume by finding the open issue with the expected title, then the matching option and own row, and creating missing pieces. It gives that issue the Area of this run, whatever Area an earlier run left, and a Priority only where it has none. That lookup is by repository and title with option-identity checks. It doesn't compare every value that the run supplies.
 
 <a id="changing-a-schedule-add-move-and-remove"></a>
 <a id="moving-an-issue-issue-move"></a>

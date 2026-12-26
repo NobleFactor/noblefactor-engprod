@@ -18,8 +18,8 @@
 # The Triage workflow leaves a Schedule or Scenario issue out of Triage (#573), so new makes the issue's only row.
 
 load("commands/markdown.star", "body_lines", "numbered")
-load("commands/model.star", "escape", "extension_dir", "read_text")
-load("commands/participation.star", "project_url", "read_file")
+load("commands/model.star", "extension_dir", "read_text", "rest")
+load("commands/participation.star", "read_file")
 load("commands/scheme.star", "USER_ATTRIBUTES", "canonical_repo", "model_of", "models_for", "team_of", "type_named")
 load(
     "commands/steps.star",
@@ -30,8 +30,10 @@ load(
     "file_issue",
     "issue",
     "issue_fields",
+    "no_view",
     "open_titled",
     "option_of",
+    "parse_key",
     "place_after",
     "project_named",
     "project_rows",
@@ -39,11 +41,14 @@ load(
     "refuse_unwritable",
     "set_issue_field",
     "set_option",
+    "view_link",
     "viewer",
 )
 
 # What differs between the kinds: the account's form, by its file under .github/ISSUE_TEMPLATE in the account's .github
-# repository; which flag fills each of its textareas, by the textarea's id; and the template the body is rendered from.
+# repository; which flag fills each of its textareas, by the textarea's id; the template the body is rendered from; and
+# the Area every one of the kind has, where --area doesn't say. A scenario is engineering work by definition: somebody
+# steps through it to confirm that the product under test supports it (SCENARIO-006).
 _KINDS = {
     SCHEDULE_KIND: {
         "form": "schedule.yml",
@@ -54,6 +59,7 @@ _KINDS = {
         "form": "scenario.yml",
         "flags": {"goal": "wants", "walk": "walk", "features": "features"},
         "template": "scenario.md.template",
+        "area": "Engineering",
     },
 }
 
@@ -81,9 +87,10 @@ _OPEN = "Open"
 def _sections(model, kind, texts, refused):
     """The body's sections, in the form's order: each textarea's label, its text, and whether it is the documents one.
 
-    Each textarea a flag fills takes the flag's text; the Plan and design documents textarea, and any other the flags
-    do not fill, the form's own default. The Area dropdown is set as the issue's Area and is no section. A required
-    section no flag fills, and a flag that fills no section, are refused, each added to refused.
+    Each textarea a flag fills takes the flag's text, then what the form starts it with, where the text lacks that: the
+    exit criterion that every schedule has (HANDBOOK-074). The Plan and design documents textarea, and any other the
+    flags do not fill, take the form's own default. The Area dropdown is set as the issue's Area and is no section. A
+    required section no flag fills, and a flag that fills no section, are refused, each added to refused.
     """
     path = _FORMS + _KINDS[kind]["form"]
     text = read_file(model["account"] + "/.github", path)
@@ -99,13 +106,16 @@ def _sections(model, kind, texts, refused):
         label = (attributes.get("label") or "").strip()
         required = (e.get("validations") or {}).get("required") == True
         flag = flags.get(e.get("id"))
+        default = (attributes.get("value") or "").strip()
         if flag != None:
             used[flag] = True
             value = (texts.get(flag) or "").strip()
             if value == "" and required:
                 refused.append("--" + flag + " is missing: it fills the form's section " + label)
+            elif default not in value:
+                value += "\n" + default
         else:
-            value = (attributes.get("value") or "").strip()
+            value = default
             if value == "" and required:
                 refused.append("the form's section " + label + " is required, and no flag fills it")
         out.append({"heading": label, "text": value or _NO_RESPONSE, "documents": label.lower() == _DOCUMENTS.lower()})
@@ -156,16 +166,36 @@ def _attributes(model, kind, area, priority, refused):
         fields.extend([{"name": field, "field": f[0]["id"], "option": o["id"], "value": o["name"]} for o in options if o["name"] == name])
     return {"type": kind, "labels": [], "fields": fields}
 
-def _link(model, project, kind, name):
-    """The project's view 2, filtered to the option, as each Schedule and Scenario issue links it.
+def _relabel(own, wanted, model):
+    """In a user account, an issue that this run found, not filed, given the labels that this run would file it with.
 
-    The query's spaces are written +, and the rest percent-encoded, as #346's is: schedule%3A%22issue+tracking%2C+...
+    Its area: label becomes the one wanted, whatever an earlier run or a person left there, and it gets a priority:
+    label where it has none, since a Priority is triage's to change. Its other labels stay. Read back.
     """
-    base = project_url("user" if model["user"] else "organization", model["account"], project["number"])
-    return base + "/views/2?filterQuery=" + kind.lower() + "%3A%22" + "+".join([escape(w) for w in name.split(" ")]) + "%22"
+    add, drop = [], []
+    for family in [f for f in USER_ATTRIBUTES if f["key"] in ["area", "priority"]]:
+        given = [label for label in wanted if label in family["names"]]
+        has = [label for label in own["labels"] if label in family["names"]]
+        if family["key"] == "area":
+            add.extend([label for label in given if label not in has])
+            drop.extend([label for label in has if label not in given])
+        elif not has:
+            add.extend(given)
+    if not add and not drop:
+        return
+    k = parse_key(own["key"])
+    labels = "repos/" + k["repo"] + "/issues/" + str(k["number"]) + "/labels"
+    if add:
+        rest("POST", labels, {"labels": add})
+    for label in drop:
+        rest("DELETE", labels + "/" + label.replace(":", "%3A"))
+    back = issue(own["key"], model)["labels"]
+    if [label for label in add if label not in back] or [label for label in drop if label in back]:
+        fail(own["key"] + "'s labels read back as " + ", ".join(back))
+    note("labeled " + own["key"] + " " + " and ".join(add) + (" instead of " + " and ".join(drop) if drop else ""))
 
 def _body(kind, sections, project, link, name):
-    """The issue's body, rendered from the kind's template with the form's sections and the line linking view 2."""
+    """The issue's body, rendered from the kind's template with the form's sections and the line linking the view."""
     content = read_text(extension_dir() + "/templates/" + _KINDS[kind]["template"])
     return template.render_text(content = content, data = {
         "sections": sections,
@@ -180,10 +210,11 @@ def _body(kind, sections, project, link, name):
 def make_collection(kind, repository, name, given):
     """A schedule or a scenario made in repository, named name, from given: its flags, by name; one record of what it did.
 
-    Refuses, writing nothing: a repository that takes no part, a team with no project of the kind, an --area that is
-    not Product or Engineering, a form's section left unfilled, a scenario's --walk that numbers no step, and a name
-    that is already an option of the field, unless the option names the open issue an earlier run filed under the
-    name, whose run this one finishes. A name whose issue, option and row are all there is refused too.
+    Refuses, writing nothing: a repository that takes no part, a team with no project of the kind, or one without the
+    view that the link opens, a schedule's --area that is not Product or Engineering, a form's section left unfilled, a
+    scenario's --walk that numbers no step, and a name that is already an option of the field, unless the option names
+    the open issue an earlier run filed under the name, whose run this one finishes, its Area as this run gives it. A
+    name whose issue, option and row are all there is refused too.
     """
     repo = canonical_repo(repository.strip())
     if not regex.match(pattern = "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", text = repo):
@@ -209,11 +240,13 @@ def make_collection(kind, repository, name, given):
     for field in [kind, _STATUS_FIELD]:
         if field not in project["fields"]:
             fail(title + " has no " + field + " field")
+    if no_view(project, kind):
+        refused.append(no_view(project, kind))
 
     # What is filed: the form's sections, the classification, and, for a scenario, a walk whose steps are numbered.
     texts = {flag: given.get(flag) or "" for flag in _KINDS[kind]["flags"].values()}
     sections = _sections(model, kind, texts, refused)
-    area = (given.get("area") or "").strip()
+    area = _KINDS[kind].get("area") or (given.get("area") or "").strip()
     if area == "":
         refused.append("--area is missing: Product or Engineering")
         area = None
@@ -246,7 +279,7 @@ def make_collection(kind, repository, name, given):
 
     login = viewer()
     assignee = (given.get("assignee") or "").strip() or login
-    link = _link(model, project, kind, name)
+    link = view_link(model, project, kind, name)
     actions = {"issue": "found", "option": "found", "row": "found"}
 
     # The issue, read back: its title, type, assignee, labels and body.
@@ -268,17 +301,22 @@ def make_collection(kind, repository, name, given):
         actions["issue"] = "made"
     key = own["key"]
 
-    # Its Area and Priority, in an organization, set where it has none, and read back.
+    # Its Area as this run gives it, and its Priority where it has none, since a Priority is triage's to change, read
+    # back: an issue that an earlier run left can have another Area by now. A user account's are its labels.
     if classes["fields"]:
+        def wrong(have, f):
+            return have.get(f["name"]) == None or (f["name"] == _AREA and have[f["name"]] != f["value"])
+
         have = issue_fields(own)
-        for f in classes["fields"]:
-            if have.get(f["name"]) == None:
-                set_issue_field(own, f["field"], f["option"])
-                note("set " + key + "'s " + f["name"] + " to " + f["value"])
+        for f in [f for f in classes["fields"] if wrong(have, f)]:
+            set_issue_field(own, f["field"], f["option"])
+            note("set " + key + "'s " + f["name"] + " to " + f["value"])
         have = issue_fields(own)
-        missing = [f["name"] for f in classes["fields"] if have.get(f["name"]) == None]
-        if missing:
-            fail(key + "'s " + " and ".join(missing) + " read back as unset")
+        left = [f["name"] + " " + str(have.get(f["name"])) for f in classes["fields"] if wrong(have, f)]
+        if left:
+            fail(key + " reads back with " + " and ".join(left))
+    elif actions["issue"] == "found":
+        _relabel(own, classes["labels"], model)
 
     # The option, added last, its description the issue's key, read back.
     if not options:

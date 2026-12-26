@@ -11,6 +11,8 @@ updated: 2026-12-24
 
 Use the [decision-record standard](../standards/documentation.md#decision-records). Replace placeholders, keep the existing identifier when revising a record, and use the appropriate heading level within its destination. This example is a proposal, not an approval.
 
+<a id="[id in lower case]"></a>
+
 ## 1. [Decision headline]
 
 [State the chosen or proposed outcome and its scope.]
@@ -24,7 +26,7 @@ Use the [decision-record standard](../standards/documentation.md#decision-record
 **Evidence:** [Link the supporting research, observations and approval record where available. State the Owner's rulings in plain sentences with their dates, never as quotations. Identify what remains assumed or unknown.]
 
 ```yaml
-id: "<stable decision identifier>"
+id: "<WORD-001: the collection's word and three digits>"
 status: proposed
 supersedes: []
 proposed_by: null

@@ -2,7 +2,7 @@
 title: "Agent assignment context"
 status: draft
 created: 2026-11-21
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Agent assignment context
@@ -15,7 +15,7 @@ For each handoff recipient, record the destination schedule’s full issue key a
 
 ## 1. Example: Handbook adoption
 
-This example records the November assignment on Schedule #551, Task #558, Feature #460 and its role-context worktree, with the role names of [decision 69](../engineering/review/decisions.md#decision-69). The issue has since closed. The [retained handoff plan](../plans/doc/558-role-context-handoffs.md) covers the examples in PR #616. Existing resources reference merged baseline 55dec2b044a2972f1037996c06d887a960d6c8ef, which remains in the default branch history. That baseline is illustrative, not the current assignment revision or proof of approval. Replace it with the actual accepted source revision at handoff. Newly added resources use null revisions until a durable revision is available. Read evidence and native model and session details are deliberately unknown; neither example establishes what a running agent has loaded.
+This example records the November assignment on Schedule #551, Task #558, Feature #460 and its role-context worktree, with the role names of [HANDBOOK-069](../engineering/review/decisions.md#handbook-069). The issue has since closed. The [retained handoff plan](../plans/doc/558-role-context-handoffs.md) covers the examples in PR #616. Existing resources reference merged baseline 55dec2b044a2972f1037996c06d887a960d6c8ef, which remains in the default branch history. That baseline is illustrative, not the current assignment revision or proof of approval. Replace it with the actual accepted source revision at handoff. Newly added resources use null revisions until a durable revision is available. Read evidence and native model and session details are deliberately unknown; neither example establishes what a running agent has loaded.
 
 ```yaml
 role: developer

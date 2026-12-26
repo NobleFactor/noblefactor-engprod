@@ -1,7 +1,7 @@
 ---
 title: "Projects and collections"
-status: draft
-updated: 2026-11-20
+status: approved
+updated: 2026-12-24
 ---
 
 <a id="3-collections"></a>
@@ -19,7 +19,7 @@ Each team has four managed projects: Triage, Backlog, Schedule and Scenario. A u
 | Kind | Holds | Order | Collection fields |
 | --- | --- | --- | --- |
 | Triage | Issues awaiting a triage decision, of any type or none | No execution commitment | Status |
-| Backlog | Accepted, unscheduled Tasks and Bugs; classified Epics and Features until closure | Priority | Status; issue Priority remains authoritative |
+| Backlog | Accepted, unscheduled Tasks and Bugs; classified Epics and Features until closure | Priority, for Tasks and Bugs | Status; issue Priority remains authoritative |
 | Schedule | Schedule issues and their committed Tasks and Bugs | Step within each Schedule | Schedule, Step, Iteration, Status, Worktree |
 | Scenario | Scenario issues and findings recorded while walking them | Beat within each Scenario | Scenario, Beat, Status |
 
@@ -96,7 +96,7 @@ The [hierarchy's triage contract](1-hierarchy.md#3-intake-and-classification) de
 
 `star github issue move` transfers an issue and its required destination fields as one user operation. It removes the source membership and records the move. Its [command contract](10-the-issue-commands.md) defines supported destinations, validation, write order and partial-failure handling; the underlying requests are not an atomic transaction.
 
-Triage removes its row as part of its decision. Command-driven closure removes Triage rows; a row left by GitHub UI or PR closure follows the [Triage cleanup rule](../../issue-standards.md#triage-classifies-and-adds-attributes). The sweep reports violations and returns affected work for triage; it does not silently classify issues or empty Triage.
+Triage removes its row as part of its decision. Command-driven closure removes Triage rows; the next daily sweep takes off a row that closure through GitHub's page or a pull request left, as the [Triage cleanup rule](../../issue-standards.md#triage-classifies-and-adds-attributes) says. The sweep reports violations and returns affected work for triage. It doesn't silently classify issues, or take an open one off Triage.
 
 <a id="ownership"></a>
 <a id="collections-belong-to-one-account"></a>

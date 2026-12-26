@@ -8,8 +8,8 @@
 # docs/plans/doc/507-scenario-commands.md, Requirement 3 (noblefactor-engprod#510), to section 9 of the issue data
 # model, § Reading: list and get. collections.star lists scenarios as it lists schedules: one record for each option of
 # the Scenario field of the account's Scenario projects, or the team's, with its Scenario issue's key, title, state and
-# assignee, the project, and the counts of its open and closed rows. The account is always named: no account is a
-# default (section 6, ruled 2026-11-09).
+# assignee, the project, the scenario's link, and the counts of its open and closed rows. The account is always named:
+# no account is a default (section 6, ruled 2026-11-09).
 
 load("commands/access.star", "check_access")
 load("commands/collections.star", "list_collections")

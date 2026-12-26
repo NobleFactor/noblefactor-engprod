@@ -3,7 +3,7 @@ title: "Engineering evidence archive roadmap"
 type: Roadmap
 status: Draft
 created: 2026-11-20
-updated: 2026-12-20
+updated: 2026-12-24
 owner: "NobleFactor/engprod"
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/624
 ---
@@ -61,7 +61,7 @@ The [workstation's G3 evidence integration](agentic-developer-workstation.md#5-d
 
 The design schedule's Developer proposes the implementation schedules and their issues from this roadmap, and opens them once the Owner approves, as [work organization](../engineering/work-organization.md#implementation-schedules) and the [open-implementation-schedule skill](../../Home/common/.config/agents/skills/open-implementation-schedule/SKILL.md) set out. Each implementation schedule's Developer plans its own issues. This section gives the design schedule's Developer the recommended architecture, the inputs still to resolve, and the choices that stay with the Owner.
 
-The recommendation is embedded SQLite host capture, an archive API, central PostgreSQL original chunks/provenance, and qualified encrypted backup tooling. The [decision records E1–E7](../architecture/engineering-evidence-archive.decisions.md) explain reasons, alternatives and costs. Each remains proposed. [Workstation W8](../architecture/agentic-developer-workstation.decisions.md#w8) removes the former engine-uniformity constraint; neither a shared engine nor a mixed-engine stack is selected by that correction.
+The recommendation is embedded SQLite host capture, an archive API, central PostgreSQL original chunks/provenance, and qualified encrypted backup tooling. The [decision records EVIDENCE-001 to EVIDENCE-007](../architecture/engineering-evidence-archive.decisions.md) explain reasons, alternatives and costs. Each remains proposed. [Workstation W8](../architecture/agentic-developer-workstation.decisions.md#workstation-008) removes the former engine-uniformity constraint; neither a shared engine nor a mixed-engine stack is selected by that correction.
 
 | Input to resolve | Who decides or supplies evidence | Effect on implementation planning |
 | --- | --- | --- |

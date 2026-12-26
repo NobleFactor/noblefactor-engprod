@@ -1,7 +1,7 @@
 ---
 title: "Issue command decisions"
-status: draft
-updated: 2026-11-20
+status: approved
+updated: 2026-12-24
 ---
 
 <a id="10-the-issue-commands-design-decisions"></a>
@@ -10,32 +10,40 @@ updated: 2026-11-20
 
 These records explain the [issue command design](10-the-issue-commands.md). The [Issue verbs plan](../../plans/doc/589-issue-verbs.md) preserves approval evidence and implementation progress.
 
+Until 2026-12-24, these records had the IDs D-001 to D-014. Their numbers are the same, and links to the old IDs still work.
+
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
 
 ## 1. Decision index
 
 | ID | Decision | Status | Design section |
 | --- | --- | --- | --- |
-| [D-001](#d-001) | The verbs are `open`, `move`, `close` and `reopen`, and `create` is another name for `open` | Accepted | [The commands](10-the-issue-commands.md#the-commands) |
-| [D-002](#d-002) | The issue verbs act on epics, features, tasks and bugs; Schedule and Scenario issues belong to their groups | Accepted | [The commands](10-the-issue-commands.md#the-commands) |
-| [D-003](#d-003) | An issue goes wherever its type allows, from wherever it is | Accepted | [Where an issue lives](10-the-issue-commands.md#where-an-issue-lives) |
-| [D-004](#d-004) | An epic or a feature stays on the Backlog until it closes, its state its children's | Accepted | [Epics and features](10-the-issue-commands.md#epics-and-features) |
-| [D-005](#d-005) | `open` opens its issue in the repository of the clone it runs in | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
-| [D-006](#d-006) | `open` gives the issue no row; the Triage workflow does | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
-| [D-007](#d-007) | `open`'s defaults: Priority Medium, Severity by type, no assignee | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
-| [D-008](#d-008) | Work not done closes as completed, with a Resolution | Accepted | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close) |
-| [D-009](#d-009) | `close` writes the comment, the Resolution, the closure, then the rows | Accepted; its consequence superseded by D-013 | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close) |
-| [D-010](#d-010) | `close` closes no parent | Accepted | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close) |
-| [D-011](#d-011) | `reopen` reopens the issue's closed parents and schedules, and gives an issue with no row a Triage row | Accepted | [Reopening an issue](10-the-issue-commands.md#reopening-an-issue-reopen) |
-| [D-012](#d-012) | Every project's first view is named Default; the Backlog has an Epics and features view | Accepted | [Epics and features](10-the-issue-commands.md#epics-and-features) |
-| [D-013](#d-013) | `close` and `reopen` are idempotent: run again, each ends where one complete run would have ended | Accepted | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close); [Reopening an issue](10-the-issue-commands.md#reopening-an-issue-reopen) |
-| [D-014](#d-014) | `open` checks for no duplicate; each run opens a new issue | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
+| [ISSUE-001](#issue-001) | The verbs are `open`, `move`, `close` and `reopen`, and `create` is another name for `open` | Accepted | [The commands](10-the-issue-commands.md#the-commands) |
+| [ISSUE-002](#issue-002) | The issue verbs act on epics, features, tasks and bugs; Schedule and Scenario issues belong to their groups | Accepted | [The commands](10-the-issue-commands.md#the-commands) |
+| [ISSUE-003](#issue-003) | An issue goes wherever its type allows, from wherever it is | Accepted | [Where an issue lives](10-the-issue-commands.md#where-an-issue-lives) |
+| [ISSUE-004](#issue-004) | An epic or a feature stays on the Backlog until it closes, its state its children's | Accepted | [Epics and features](10-the-issue-commands.md#epics-and-features) |
+| [ISSUE-005](#issue-005) | `open` opens its issue in the repository of the clone it runs in | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
+| [ISSUE-006](#issue-006) | `open` gives the issue no row; the Triage workflow does | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
+| [ISSUE-007](#issue-007) | `open`'s defaults: Priority Medium, Severity by type, no assignee | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
+| [ISSUE-008](#issue-008) | Work not done closes as completed, with a Resolution | Accepted | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close) |
+| [ISSUE-009](#issue-009) | `close` writes the comment, the Resolution, the closure, then the rows | Accepted; two parts superseded by [ISSUE-013](#issue-013) | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close) |
+| [ISSUE-010](#issue-010) | `close` closes no parent | Accepted | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close) |
+| [ISSUE-011](#issue-011) | `reopen` reopens the issue's closed parents and schedules, and gives an issue with no row a Triage row | Accepted | [Reopening an issue](10-the-issue-commands.md#reopening-an-issue-reopen) |
+| [ISSUE-012](#issue-012) | Every project's first view is named Default; the Backlog has an Epics and features view | Accepted | [Epics and features](10-the-issue-commands.md#epics-and-features) |
+| [ISSUE-013](#issue-013) | `close` and `reopen` are idempotent: run again, each ends where one complete run would have ended | Accepted | [Closing an issue](10-the-issue-commands.md#closing-an-issue-close); [Reopening an issue](10-the-issue-commands.md#reopening-an-issue-reopen) |
+| [ISSUE-014](#issue-014) | `open` checks for no duplicate; each run opens a new issue | Accepted | [Opening an issue](10-the-issue-commands.md#opening-an-issue-open-and-create) |
+| [ISSUE-015](#issue-015) | The issue itself records its move to Triage or the Backlog | Accepted | [Move work](10-the-issue-commands.md#moving-an-issue-move) |
+| [ISSUE-016](#issue-016) | A feature or an epic closes after the work under it | Accepted | [Close work](10-the-issue-commands.md#closing-an-issue-close) |
 
 ## 2. Decision records
 
+<a id="21-d-001-the-verbs-are-open-move-close-and-reopen"></a>
+
 <a id="d-001"></a>
 
-### 2.1. D-001: The verbs are open, move, close and reopen
+<a id="issue-001"></a>
+
+### 2.1. ISSUE-001: The verbs are open, move, close and reopen
 
 **Context and criteria:** The commands change an issue's state and place. Their names should be the words a GitHub user already uses for an issue's state, and should pair up.
 
@@ -51,10 +59,10 @@ The [decision-record standard](../../standards/documentation.md#decision-records
 
 **Approval evidence:** The owner, 2026-11-17, recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 12.
 
-**Related decisions:** [D-002](#d-002).
+**Related decisions:** [ISSUE-002](#issue-002).
 
 ```yaml
-id: "D-001"
+id: "ISSUE-001"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -64,9 +72,13 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="22-d-002-the-issue-verbs-act-on-epics-features-tasks-and-bugs"></a>
+
 <a id="d-002"></a>
 
-### 2.2. D-002: The issue verbs act on epics, features, tasks and bugs
+<a id="issue-002"></a>
+
+### 2.2. ISSUE-002: The issue verbs act on epics, features, tasks and bugs
 
 **Context and criteria:** A Schedule or Scenario issue is the record of its collection: its row is the collection's own, on its Schedule or Scenario project. One set of words should open, close and reopen every kind of thing.
 
@@ -82,10 +94,10 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Approval evidence:** The owner, 2026-11-17 (#595), recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 2, Issue 595.
 
-**Related decisions:** [D-001](#d-001).
+**Related decisions:** [ISSUE-001](#issue-001).
 
 ```yaml
-id: "D-002"
+id: "ISSUE-002"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -95,9 +107,13 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="23-d-003-an-issue-goes-wherever-its-type-allows-from-wherever-it-is"></a>
+
 <a id="d-003"></a>
 
-### 2.3. D-003: An issue goes wherever its type allows, from wherever it is
+<a id="issue-003"></a>
+
+### 2.3. ISSUE-003: An issue goes wherever its type allows, from wherever it is
 
 **Context and criteria:** Work has to reach the place it belongs in one command, whatever project it is on now. Each project holds only the types that make sense there.
 
@@ -113,10 +129,10 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Approval evidence:** The owner, 2026-11-17 (#597), recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 12, departure 6.
 
-**Related decisions:** [D-004](#d-004).
+**Related decisions:** [ISSUE-004](#issue-004).
 
 ```yaml
-id: "D-003"
+id: "ISSUE-003"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -126,9 +142,13 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="24-d-004-an-epic-or-a-feature-stays-on-the-backlog-until-it-closes"></a>
+
 <a id="d-004"></a>
 
-### 2.4. D-004: An epic or a feature stays on the Backlog until it closes
+<a id="issue-004"></a>
+
+### 2.4. ISSUE-004: An epic or a feature stays on the Backlog until it closes
 
 **Context and criteria:** An epic or a feature classifies work rather than being worked itself. A reader needs to see every open epic and feature, and its state, without a command having to move it as its children move.
 
@@ -145,16 +165,16 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Alternatives:** Taking an epic or a feature off the Backlog when its first task or bug is pulled onto a schedule or a scenario. That records its state by moving its row, and every move of a child would have to check its parents in both directions, since a child can go back to the Backlog. Leaving it on no project once classified hides it from every board.
 
-**Consequences:** The Backlog holds epics and features beside tasks and bugs, so it has a view of each kind ([D-012](#d-012)). `star github triage sweep` flags an epic or a feature on a Schedule or Scenario project, not one on the Backlog. A reopened epic or feature, which `close` took off the Backlog, goes to Triage ([D-011](#d-011)).
+**Consequences:** The Backlog holds epics and features beside tasks and bugs, so it has a view of each kind ([ISSUE-012](#issue-012)). `star github triage sweep` flags an epic or a feature on a Schedule or Scenario project, not one on the Backlog. A reopened epic or feature, which `close` took off the Backlog, goes to Triage ([ISSUE-011](#issue-011)).
 
 **Design links:** [Epics and features](10-the-issue-commands.md#epics-and-features).
 
 **Approval evidence:** The owner, 2026-11-17 and 2026-11-18 (#597), recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 12, departure 7.
 
-**Related decisions:** [D-003](#d-003), [D-011](#d-011), [D-012](#d-012). Sources: [Azure Boards: Use backlogs to manage projects](https://learn.microsoft.com/en-us/azure/devops/boards/backlogs/backlogs-overview), [Azure Boards: Define features and epics](https://learn.microsoft.com/en-us/azure/devops/boards/backlogs/define-features-epics), [Shortcut: Automations](https://www.shortcut.com/help/fields-and-features/automations), [Linear: Parent and sub-issues](https://linear.app/docs/parent-and-sub-issues), and [Atlassian Community: Automation for moving epics to In Progress when any child story is moved](https://community.atlassian.com/t5/Jira-questions/Automation-for-Moving-Epics-to-In-Progress-when-any-of-the-child/qaq-p/2490530).
+**Related decisions:** [ISSUE-003](#issue-003), [ISSUE-011](#issue-011), [ISSUE-012](#issue-012). Sources: [Azure Boards: Use backlogs to manage projects](https://learn.microsoft.com/en-us/azure/devops/boards/backlogs/backlogs-overview), [Azure Boards: Define features and epics](https://learn.microsoft.com/en-us/azure/devops/boards/backlogs/define-features-epics), [Shortcut: Automations](https://www.shortcut.com/help/fields-and-features/automations), [Linear: Parent and sub-issues](https://linear.app/docs/parent-and-sub-issues), and [Atlassian Community: Automation for moving epics to In Progress when any child story is moved](https://community.atlassian.com/t5/Jira-questions/Automation-for-Moving-Epics-to-In-Progress-when-any-of-the-child/qaq-p/2490530).
 
 ```yaml
-id: "D-004"
+id: "ISSUE-004"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -164,9 +184,13 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="25-d-005-open-opens-its-issue-in-the-clones-repository"></a>
+
 <a id="d-005"></a>
 
-### 2.5. D-005: open opens its issue in the clone's repository
+<a id="issue-005"></a>
+
+### 2.5. ISSUE-005: open opens its issue in the clone's repository
 
 **Context and criteria:** `open` must know which repository to open an issue in, without the person repeating what the clone they're in already says.
 
@@ -183,7 +207,7 @@ recorded_at: "2026-11-20T15:55:37Z"
 **Approval evidence:** The owner, 2026-11-17, recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 12, departure 3.
 
 ```yaml
-id: "D-005"
+id: "ISSUE-005"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -193,9 +217,13 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="26-d-006-open-gives-the-issue-no-row"></a>
+
 <a id="d-006"></a>
 
-### 2.6. D-006: open gives the issue no row
+<a id="issue-006"></a>
+
+### 2.6. ISSUE-006: open gives the issue no row
 
 **Context and criteria:** Intake gives an ordinary new issue its initial Triage row; classification and explicit moves establish its home. The [placement rule](../../issue-standards.md#placement) permits a temporary Triage fault row beside one home. Issue creation and intake still need distinct writers to avoid competing placement.
 
@@ -211,10 +239,10 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Approval evidence:** The owner, 2026-11-17, recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 12, departure 4.
 
-**Related decisions:** [D-003](#d-003).
+**Related decisions:** [ISSUE-003](#issue-003).
 
 ```yaml
-id: "D-006"
+id: "ISSUE-006"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -224,9 +252,13 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T16:19:16Z"
 ```
 
+<a id="27-d-007-opens-defaults"></a>
+
 <a id="d-007"></a>
 
-### 2.7. D-007: open's defaults
+<a id="issue-007"></a>
+
+### 2.7. ISSUE-007: open's defaults
 
 **Context and criteria:** Filing needs predictable metadata defaults, and automation should not assign work to its bot unless requested.
 
@@ -243,7 +275,7 @@ recorded_at: "2026-11-20T16:19:16Z"
 **Approval evidence:** The owner, 2026-11-17, recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 12, question 2 and departure 5.
 
 ```yaml
-id: "D-007"
+id: "ISSUE-007"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -253,9 +285,13 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="28-d-008-work-not-done-closes-as-completed-with-a-resolution"></a>
+
 <a id="d-008"></a>
 
-### 2.8. D-008: Work not done closes as completed, with a Resolution
+<a id="issue-008"></a>
+
+### 2.8. ISSUE-008: Work not done closes as completed, with a Resolution
 
 **Context and criteria:** A closed issue must say whether its work was done, and if not, why.
 
@@ -271,10 +307,10 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Approval evidence:** The owner, 2026-11-03, recorded in the [issue standards](../../issue-standards.md).
 
-**Related decisions:** [D-009](#d-009).
+**Related decisions:** [ISSUE-009](#issue-009).
 
 ```yaml
-id: "D-008"
+id: "ISSUE-008"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -284,11 +320,15 @@ decided_at: "2026-11-03"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="29-d-009-close-writes-the-comment-the-resolution-the-closure-then-the-rows"></a>
+
 <a id="d-009"></a>
 
-### 2.9. D-009: close writes the comment, the Resolution, the closure, then the rows
+<a id="issue-009"></a>
 
-Its consequence, that a run which stops after closing the issue leaves its rows to be changed by hand, is superseded by [D-013](#d-013).
+### 2.9. ISSUE-009: close writes the comment, the Resolution, the closure, then the rows
+
+[ISSUE-013](#issue-013) supersedes two parts of this decision: that `close` changes nothing on an issue already closed, and that somebody changes the rows by hand after a run that stopped. The order of the writes stands.
 
 **Context and criteria:** `close` writes several things, and a reader of the issue should see why it closed before anything else changes.
 
@@ -298,16 +338,16 @@ Its consequence, that a run which stops after closing the issue leaves its rows 
 
 **Alternatives:** Changing the rows first and closing the issue last, so a run that stops partway leaves the issue open, and changing the rows of an issue already closed.
 
-**Consequences:** A run that stops after closing the issue leaves its rows to be changed by hand. Superseded by [D-013](#d-013): `close`, run again, changes them.
+**Consequences:** A run that stops after closing the issue leaves its rows to be changed by hand. Superseded by [ISSUE-013](#issue-013): `close`, run again, changes them.
 
 **Design links:** [Closing an issue](10-the-issue-commands.md#closing-an-issue-close).
 
 **Approval evidence:** The owner, 2026-11-17, recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 12, departure 1.
 
-**Related decisions:** [D-008](#d-008).
+**Related decisions:** [ISSUE-008](#issue-008).
 
 ```yaml
-id: "D-009"
+id: "ISSUE-009"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -317,9 +357,13 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="210-d-010-close-closes-no-parent"></a>
+
 <a id="d-010"></a>
 
-### 2.10. D-010: close closes no parent
+<a id="issue-010"></a>
+
+### 2.10. ISSUE-010: close closes no parent
 
 **Context and criteria:** A feature or an epic has its own evidence of completion, which its last child's evidence isn't.
 
@@ -335,10 +379,10 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Approval evidence:** The owner, 2026-11-17, recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 12, question 1.
 
-**Related decisions:** [D-011](#d-011).
+**Related decisions:** [ISSUE-011](#issue-011).
 
 ```yaml
-id: "D-010"
+id: "ISSUE-010"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -348,13 +392,17 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="211-d-011-reopen-reopens-what-the-issue-belongs-to"></a>
+
 <a id="d-011"></a>
 
-### 2.11. D-011: reopen reopens what the issue belongs to
+<a id="issue-011"></a>
+
+### 2.11. ISSUE-011: reopen reopens what the issue belongs to
 
 **Context and criteria:** A reopened issue is open work, so a closed feature, epic or schedule it belongs to is open again too, and the issue needs a place to be seen.
 
-**Decision:** `reopen` reopens the issue's closed parents, its feature and then its epic, and each closed schedule it is a step of, setting the schedule's own row In progress and unticking its every-step criterion. An issue or a parent it reopens with no row on its team's four projects gets a Triage row. Since [D-013](#d-013), it also finishes a parent or schedule that is open but still holds what a closing left. A schedule that has closed before gets its own row set In progress whatever its Status; one that has never closed keeps the Status its opening gave it, Open, since its steps haven't started.
+**Decision:** `reopen` reopens the issue's closed parents, its feature and then its epic, and each closed schedule it is a step of, setting the schedule's own row In progress and unticking its every-step criterion. An issue or a parent it reopens with no row on its team's four projects gets a Triage row. Since [ISSUE-013](#issue-013), it also finishes a parent or schedule that is open but still holds what a closing left. A schedule that has closed before gets its own row set In progress whatever its Status; one that has never closed keeps the Status its opening gave it, Open, since its steps haven't started.
 
 **Reasons:** A schedule is in progress while any of its steps is open. The Triage workflow runs only when an issue is opened, so a reopened issue with no row would be on no board.
 
@@ -366,10 +414,10 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Approval evidence:** The owner, 2026-11-17, recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 12, departure 2.
 
-**Related decisions:** [D-004](#d-004), [D-010](#d-010).
+**Related decisions:** [ISSUE-004](#issue-004), [ISSUE-010](#issue-010).
 
 ```yaml
-id: "D-011"
+id: "ISSUE-011"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -379,11 +427,15 @@ decided_at: "2026-11-17"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="212-d-012-every-projects-first-view-is-named-default"></a>
+
 <a id="d-012"></a>
 
-### 2.12. D-012: Every project's first view is named Default
+<a id="issue-012"></a>
 
-**Context and criteria:** A project's views should say what each shows, and the Backlog holds both kinds of issue ([D-004](#d-004)).
+### 2.12. ISSUE-012: Every project's first view is named Default
+
+**Context and criteria:** A project's views should say what each shows, and the Backlog holds both kinds of issue ([ISSUE-004](#issue-004)).
 
 **Decision:** Every project's first view is named Default and shows every row. Each Backlog also has an Epics and features view. In NobleFactor, the Backlog's By priority view shows its tasks and bugs in Priority order; David-Noble-at-work's supported label profile has no By priority view; its Priority is represented by labels.
 
@@ -397,10 +449,10 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Approval evidence:** The owner, 2026-11-18, recorded in [the plan](../../plans/doc/589-issue-verbs.md), § 12, departure 9.
 
-**Related decisions:** [D-004](#d-004).
+**Related decisions:** [ISSUE-004](#issue-004).
 
 ```yaml
-id: "D-012"
+id: "ISSUE-012"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -410,9 +462,13 @@ decided_at: "2026-11-18"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="213-d-013-close-and-reopen-are-idempotent"></a>
+
 <a id="d-013"></a>
 
-### 2.13. D-013: close and reopen are idempotent
+<a id="issue-013"></a>
+
+### 2.13. ISSUE-013: close and reopen are idempotent
 
 **Context and criteria:** A run of `close` or `reopen` can stop partway: GitHub refuses a write, GitHub accepts a write whose answer is lost, or the run is killed between two writes. A pull request's `Closes` line also closes an issue, and leaves its rows; clicking Reopen on GitHub's page reopens only the issue itself. Every command is to be idempotent: run again, it never leaves its work half done, and never does the same work twice.
 
@@ -420,7 +476,7 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Reasons:** The finished state is right however an issue reached a half-finished one, so a second run needn't know who left it. Looking back only to the last reopening keeps one comment for each close, and lets a later close have its own. A comment on each change of Resolution would be a second record that must stay in step with GitHub's own history, which already records each change; its value, the reason it carries, doesn't justify the machinery that keeping it in step takes, since GitHub's timeline can list an issue-field change after a comment written later.
 
-**Alternatives:** Leaving a stopped run's rows to be changed by hand ([D-009](#d-009)), and a stopped `reopen` recording `unchanged`. A marker each run writes for the next to find. Matching a comment by its full text, which holds the date and who ran it. Refusing a different Resolution, though anyone can change it by hand. A comment on each change of Resolution, written after the change and recovered from what `close` last recorded, which lost a change after a reset by hand; or written first as a request and matched against GitHub's field events, which can't be ordered reliably against comments. Running `close` as a graph that can be undone, which needs a GitHub provider first (NobleFactor/devlore-cli#1238).
+**Alternatives:** Leaving a stopped run's rows to be changed by hand ([ISSUE-009](#issue-009)), and a stopped `reopen` recording `unchanged`. A marker each run writes for the next to find. Matching a comment by its full text, which holds the date and who ran it. Refusing a different Resolution, though anyone can change it by hand. A comment on each change of Resolution, written after the change and recovered from what `close` last recorded, which lost a change after a reset by hand; or written first as a request and matched against GitHub's field events, which can't be ordered reliably against comments. Running `close` as a graph that can be undone, which needs a GitHub provider first (NobleFactor/devlore-cli#1238).
 
 **Consequences:** `close` reads each issue's history, and each Scenario issue's, before its first write; `reopen` reads each issue's, each parent's and each schedule's. Two workers changing one issue at the same moment are not covered: the last write wins. The rule doesn't yet cover recovering a stopped `open`, which NobleFactor/devlore-cli#1238 does through a graph, or `move`'s comment on a Scenario issue, which #611 fixes.
 
@@ -428,10 +484,10 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Approval evidence:** Approved 2026-11-19 in [the plan for #609](../../plans/feature/609-rerun-finishes.md), § 12, at revision 71f40ef.
 
-**Related decisions:** [D-008](#d-008), [D-009](#d-009), [D-011](#d-011).
+**Related decisions:** [ISSUE-008](#issue-008), [ISSUE-009](#issue-009), [ISSUE-011](#issue-011).
 
 ```yaml
-id: "D-013"
+id: "ISSUE-013"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -441,9 +497,13 @@ decided_at: "2026-11-19"
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="214-d-014-open-checks-for-no-duplicate"></a>
+
 <a id="d-014"></a>
 
-### 2.14. D-014: open checks for no duplicate
+<a id="issue-014"></a>
+
+### 2.14. ISSUE-014: open checks for no duplicate
 
 **Context and criteria:** `open` has a `--unique` flag that looks among the parent's first 100 sub-issues for one with the same title, and opens nothing when it finds one. A stopped `open` whose issue GitHub made, but whose answer was lost, opens a second issue when run again without the flag.
 
@@ -459,10 +519,10 @@ recorded_at: "2026-11-20T15:55:37Z"
 
 **Approval evidence:** Approved 2026-11-19 in [the plan for #609](../../plans/feature/609-rerun-finishes.md), § 12, at revision 71f40ef.
 
-**Related decisions:** [D-005](#d-005), [D-013](#d-013).
+**Related decisions:** [ISSUE-005](#issue-005), [ISSUE-013](#issue-013).
 
 ```yaml
-id: "D-014"
+id: "ISSUE-014"
 status: accepted
 supersedes: []
 proposed_by: null
@@ -470,6 +530,68 @@ approved_by: David Noble
 recorded_by: Codex
 decided_at: "2026-11-19"
 recorded_at: "2026-11-20T15:55:37Z"
+```
+
+<a id="issue-015"></a>
+
+### 2.15. ISSUE-015: The issue itself records its move to Triage or the Backlog
+
+**Context and criteria:** `issue move` takes a reason for every move. A Schedule keeps it in its amendments, and a Scenario in a comment on its own issue. A move between Triage and the Backlog recorded it nowhere, so nobody could see later why the issue moved.
+
+**Decision:** A move into Triage or the Backlog that leaves no Schedule or Scenario writes a comment on the issue: where it came from, where it went, when, who ran the command, and why. A move onto a Schedule or a Scenario writes none there, since the collection's own issue has the reason. The comment comes before the rows change.
+
+**Reasons:** Every other move leaves the same record. Triage and the Backlog have no issue of their own to hold it.
+
+**Alternatives:** Taking no reason for these moves, which leaves nobody able to say why an issue went back to Triage.
+
+**Consequences:** A run that stops partway and runs again can leave a second comment. An issue that's already there gets none.
+
+**Design links:** [Move work](10-the-issue-commands.md#moving-an-issue-move).
+
+**Approval evidence:** The Owner ruled on 2026-12-24, on row 15 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-15), that these moves work the way all the others do.
+
+**Related decisions:** [ISSUE-003](#issue-003).
+
+```yaml
+id: "ISSUE-015"
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-24"
+recorded_at: "2026-12-25T00:27:29Z"
+```
+
+<a id="issue-016"></a>
+
+### 2.16. ISSUE-016: A feature or an epic closes after the work under it
+
+**Context and criteria:** `close` closed a feature or an epic whatever was open under it, and said nothing. The open issues then had a closed parent, and no place in the plan.
+
+**Decision:** `close` refuses a feature or an epic that has an open issue directly under it, and names each one, before it writes anything. An issue that the same run closes first doesn't count.
+
+**Reasons:** A feature isn't done before the work under it. Naming the open issues says what's left to do.
+
+**Alternatives:** Closing with a warning, which is easy to miss. Closing the open issues as well, which would close work that nobody has finished or declined.
+
+**Consequences:** Whoever declines a feature decides on each issue under it first. GitHub's own page and a pull request can still close a feature with open work under it, so the check at the end of a delivery has to look for that.
+
+**Design links:** [Close work](10-the-issue-commands.md#closing-an-issue-close).
+
+**Approval evidence:** The Owner ruled on 2026-12-24, on row 16 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-16). That day, none of NobleFactor's 27 closed features and epics had an open issue under it.
+
+**Related decisions:** [ISSUE-009](#issue-009), [ISSUE-011](#issue-011).
+
+```yaml
+id: "ISSUE-016"
+status: accepted
+supersedes: []
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: "2026-12-24"
+recorded_at: "2026-12-25T00:47:01Z"
 ```
 
 ---

@@ -2,7 +2,7 @@
 title: "Workstation control plane decisions"
 status: approved
 created: 2026-11-29
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 
 # Workstation control plane decisions
@@ -14,6 +14,8 @@ These records follow the [decision-record standard](../../standards/documentatio
 A tenth record, [`WCP-010`](#10-give-each-environment-three-role-bindings-keyed-developer-reviewer-and-auditor), records the role bindings and keys that the Owner approved on 2026-12-19 in the [plan for `NobleFactor/noblefactor-engprod#698`](../../plans/doc/698-three-roles.md).
 
 <a id="1-serve-a-protobuf-first-dual-grpc-and-rest-sse-facade-on-devlores-local-http2-broker-listener"></a>
+
+<a id="wcp-001"></a>
 
 ## 1. Serve a Protobuf-first dual gRPC and REST/SSE facade on DevLore's local HTTP/2 broker listener
 
@@ -40,11 +42,13 @@ recorded_at: "2026-12-05T17:25:00-08:00"
 
 <a id="2-separate-schedule-scoped-environment-identity-from-replaceable-sandboxruntime-instances"></a>
 
+<a id="wcp-002"></a>
+
 ## 2. Separate schedule-scoped `Environment` identity from replaceable `SandboxRuntime` instances
 
 Model the durable schedule-scoped `Environment` separately from the replaceable `SandboxRuntime` (`sbx` microVM); split fencing into `EnvironmentStatus.runtime_fencing_epoch` (whole-VM `ReplaceRuntime` only) and `RoleBindingStatus.role_fencing_epoch` (single-role S8 `RecordSuccession` only); during `QuiesceRuntime(hold_write_barrier=true)`, stop `EditorBackend`s cleanly first and **fence/stop every active native host producer BEFORE running final export** (`producer_fenced_before_export=true`, refusing any post-fence native write before acknowledgment), then invoke each host's **Native State Export Adapter** (`export_adapter_id`, packaged in each mediating host driver under `#459`) to flush session stores and serialize `APPROVAL_PENDING` records into a host-staged bundle + SHA-256 `NativeStateExportManifest` (`host_staged_manifest_path`, recording host-witnessed `exported_store_generation`, or flushing host-mounted persistent kit volumes for `DURABLE_VERIFIED` hosts) before engaging the host-enforced VM/filesystem write barrier (`sbx stop` + RO remount); verify `VerifyNativeStatePreserved` strictly against host-side artifacts after pausing the VM (zero guest processes running and zero guest RPCs), checking both manifest integrity AND `producer_fenced_before_export == true` AND `host_observed_post_pause_generation == exported_store_generation` (failing closed as stale and retaining the VM if any transition occurred between export and pause); provide explicit `OPERATOR_HUMAN` barrier release via **`RuntimeService.ResumeQuiescedRuntime`** when verification blocks destruction or the Owner cancels, permanently invalidating the old `expected_inventory_revision` (in `revoked_inventory_revisions`) and any approvals bound to it before restoring writable `READY` service; classify pending approvals cleanly into `verified_exportable_approvals` (restored under original slot identity across `ReplaceRuntime`) vs. `blocking_approvals` (`SUBMITTING`, `UNKNOWN`, or unexportable `APPROVAL_PENDING`, which block destruction unless explicitly enumerated in `OwnerLossDisposition`); separate workspace `on_dirty=FORCE_DISCARD` from VM-local `OwnerLossDisposition` while keeping mandatory whole-runtime `runtime_owner_approval_ref` in every case (rejecting single-role S8 approvals for whole-VM removal); require turn-exact `(expected_native_session_id, expected_native_turn_id)` on `StopScopedTarget(TURN)`; and require idle timeouts to mutate `SandboxRuntimeSpec.desired_state`.
 
-**Context and reasons:** [W4](../agentic-developer-workstation.decisions.md#w4) requires one logical environment per committed schedule across PR cycles and runtime replacement, while [W3](../agentic-developer-workstation.decisions.md#w3) requires restoring original native sessions before Owner-approved succession and fencing prior authority. Rounds 1–6 and the `#644` ↔ `#649`/`#650` reconciliation closed six concurrency and replacement boundaries: (1) environment-wide fencing disrupted sibling roles; (2) freezing control-plane RPCs alone allowed an open editor to save after the final digest check, and blocking all unresolved approvals contradicted restoring verified `APPROVAL_PENDING` requests; (3) round 4 caught that promising rollback to `READY` after a refused or canceled destruction left barrier release and approval invalidation unspecified, risking a late retry of the stale destruction request after resuming writes; (4) reconciliation with sandbox §6.5/`WSB-009` specified the pre-pause `Native State Export Adapter` → `NativeStateExportManifest` and post-pause host-only verification; (5) round 6 caught that running final export *before* fencing native producers and stopping editors left an export-to-pause window where a native writer (including during shutdown) could acknowledge a change after export and leave an intact but stale bundle; and (6) turn stops without `expected_native_turn_id` could interrupt the next turn.
+**Context and reasons:** [WORKSTATION-004](../agentic-developer-workstation.decisions.md#workstation-004) requires one logical environment per committed schedule across PR cycles and runtime replacement, while [WORKSTATION-003](../agentic-developer-workstation.decisions.md#workstation-003) requires restoring original native sessions before Owner-approved succession and fencing prior authority. Rounds 1–6 and the `#644` ↔ `#649`/`#650` reconciliation closed six concurrency and replacement boundaries: (1) environment-wide fencing disrupted sibling roles; (2) freezing control-plane RPCs alone allowed an open editor to save after the final digest check, and blocking all unresolved approvals contradicted restoring verified `APPROVAL_PENDING` requests; (3) round 4 caught that promising rollback to `READY` after a refused or canceled destruction left barrier release and approval invalidation unspecified, risking a late retry of the stale destruction request after resuming writes; (4) reconciliation with sandbox §6.5/`WSB-009` specified the pre-pause `Native State Export Adapter` → `NativeStateExportManifest` and post-pause host-only verification; (5) round 6 caught that running final export *before* fencing native producers and stopping editors left an export-to-pause window where a native writer (including during shutdown) could acknowledge a change after export and leave an intact but stale bundle; and (6) turn stops without `expected_native_turn_id` could interrupt the next turn.
 
 **Alternatives:** Exporting native stores while native producers or editors can still write leaves a stale-bundle race between export and `sbx stop`. Reading native session state from inside the VM after pausing is impossible once the write barrier halts guest execution. Automatically unfreezing a quiesced VM on verification failure could unexpectedly resume guest writes before the Owner inspects the failure. Resuming the VM without permanently revoking the old `quiesced_inventory_revision` allows a late retry of the original `ReplaceRuntime`/`DeleteRuntime` request to destroy post-resume work using a stale approval.
 
@@ -65,6 +69,8 @@ recorded_at: "2026-12-05T17:25:00-08:00"
 
 <a id="3-model-workspace-as-a-top-level-resource-with-four-sbx-modes-and-git-isolation"></a>
 <a id="3-model-workspace-as-a-top-level-resource-with-protected-and-scratch-modes-and-git-isolation"></a>
+
+<a id="wcp-003"></a>
 
 ## 3. Model `Workspace` as a top-level resource with protected and scratch modes and `.git` isolation
 
@@ -91,17 +97,19 @@ recorded_at: "2026-12-05T17:25:00-08:00"
 
 <a id="4-exclude-direct-client-to-agent-pty-streaming-and-enforce-w1-and-w2-boundaries"></a>
 
-## 4. Exclude direct client-to-agent PTY streaming and enforce W1 and W2 boundaries
+<a id="wcp-004"></a>
+
+## 4. Exclude direct client-to-agent PTY streaming and enforce WORKSTATION-001 and WORKSTATION-002 boundaries
 
 Omit raw `AttachPty` and ad-hoc guest tmux session management from the control-plane API; instead manage `EditorBackend`, `HostServer`, and `RoleBinding` resources while delegating interactive terminal views to editor backends inside SBX and session execution to native host servers.
 
-**Context and reasons:** Accepted decision [W1](../agentic-developer-workstation.decisions.md#w1) requires developer devices to connect through editor backends inside SBX (`Start-CodeTunnel` and `.code-workspace` tasks running `Start-AgentSession`), keeping native agent endpoints private to the guest. Accepted decision [W2](../agentic-developer-workstation.decisions.md#w2) assigns 1:N conversation and sub-agent execution to native servers (`agy`, `claude`, `codex`, `opencode`). Mixing interactive PTY framing and structured JSON-RPC/stdio execution inside one control-plane stream also corrupts protocol framing and duplicates supervision already owned by editors and native servers.
+**Context and reasons:** Accepted decision [WORKSTATION-001](../agentic-developer-workstation.decisions.md#workstation-001) requires developer devices to connect through editor backends inside SBX (`Start-CodeTunnel` and `.code-workspace` tasks running `Start-AgentSession`), keeping native agent endpoints private to the guest. Accepted decision [WORKSTATION-002](../agentic-developer-workstation.decisions.md#workstation-002) assigns 1:N conversation and sub-agent execution to native servers (`agy`, `claude`, `codex`, `opencode`). Mixing interactive PTY framing and structured JSON-RPC/stdio execution inside one control-plane stream also corrupts protocol framing and duplicates supervision already owned by editors and native servers.
 
-**Alternatives:** Exposing `AttachPty` and `StartSession` directly on the control plane allows non-editor CLI clients to attach raw terminals without VS Code, but directly violates W1, requires bidirectional full-duplex streaming across browser/REST boundaries, and reintroduces a competing process supervisor beside native host daemons.
+**Alternatives:** Exposing `AttachPty` and `StartSession` directly on the control plane allows non-editor CLI clients to attach raw terminals without VS Code, but directly violates WORKSTATION-001, requires bidirectional full-duplex streaming across browser/REST boundaries, and reintroduces a competing process supervisor beside native host daemons.
 
-**Consequences:** The control plane stays cleanly unary plus server-streaming (matching the dual gRPC and REST/SSE HTTP/2 facade), native host endpoints never cross the microVM boundary, and `RoleBindingService` generalizes `Start-AgentSession`'s fail-closed locking and inventory reconciliation (`chooseSession` as an internal core helper triggered via `ResolveOrCreateRole` and `ReconcileRoleCreation`). Any future headless CLI attachment outside editors must be scoped as an explicit separate decision amending W1.
+**Consequences:** The control plane stays cleanly unary plus server-streaming (matching the dual gRPC and REST/SSE HTTP/2 facade), native host endpoints never cross the microVM boundary, and `RoleBindingService` generalizes `Start-AgentSession`'s fail-closed locking and inventory reconciliation (`chooseSession` as an internal core helper triggered via `ResolveOrCreateRole` and `ReconcileRoleCreation`). Any future headless CLI attachment outside editors must be scoped as an explicit separate decision amending WORKSTATION-001.
 
-**Evidence:** Verified against [W1](../agentic-developer-workstation.decisions.md#w1), [W2](../agentic-developer-workstation.decisions.md#w2), and `kits/workstation/src/launch.go` / `kits/workstation/src/internal/state/record.go` (on `feature/sandboxed-workstation`, read 2026-11-29), and accepted by Owner on 2026-12-05. Multi-view simultaneous TUI behavior across `agy`, `claude`, `codex`, and `opencode` remains under D3 qualification.
+**Evidence:** Verified against [WORKSTATION-001](../agentic-developer-workstation.decisions.md#workstation-001), [WORKSTATION-002](../agentic-developer-workstation.decisions.md#workstation-002), and `kits/workstation/src/launch.go` / `kits/workstation/src/internal/state/record.go` (on `feature/sandboxed-workstation`, read 2026-11-29), and accepted by Owner on 2026-12-05. Multi-view simultaneous TUI behavior across `agy`, `claude`, `codex`, and `opencode` remains under D3 qualification.
 
 ```yaml
 id: "WCP-004"
@@ -115,6 +123,8 @@ recorded_at: "2026-12-05T17:25:00-08:00"
 ```
 
 <a id="5-define-deterministic-schedule-key-to-sandbox-and-tunnel-naming-rules"></a>
+
+<a id="wcp-005"></a>
 
 ## 5. Define deterministic schedule-key-to-sandbox and tunnel naming rules
 
@@ -141,6 +151,8 @@ recorded_at: "2026-12-05T17:25:00-08:00"
 
 <a id="6-separate-host-proxy-secret-injection-from-guest-subscription-sign-in-durability"></a>
 
+<a id="wcp-006"></a>
+
 ## 6. Separate host-proxy secret injection from guest subscription sign-in durability
 
 Keep all host secrets outside the sandbox and managed by the control plane (`CredentialBinding`), never passing raw API keys or machine tokens into `SandboxRuntimeSpec.env` or guest files; use `sandboxd`'s host proxy (`sbx secret`) to inject auth tokens on the wire strictly for `allowed_hosts` wherever an outbound API call needs a token whose permissions are safe for the sandbox—including AI model API keys, private read-only package/module fetches, and the non-push `noblefactor-agents` GitHub token (`contents: read` plus scoped issue, pull-request, and project metadata permissions, zero code-push rights) used by `gh` and `star` inside the sandbox; **never** proxy-inject privileged credentials whose possession on the wire would let guest processes bypass control-plane authorization—specifically keeping the `noblefactor-agents` repository ref/content push credential exclusively on the host inside `git-recovery`'s Trusted Publisher (never in guest memory and never injected onto raw guest `git push`) and never injecting Owner GitHub credentials (approvals, merges, repository/organization settings) into sandbox traffic; and keep Owner VS Code Remote Tunnel GitHub sign-ins (`WSB-007`) and interactive guest agent subscription OAuth sign-ins (`agy`/`claude`/`codex`/`opencode`) completely separate from `noblefactor-agents` and machine tokens, with ephemeral per-sandbox re-login vs. dedicated persistent kit volumes decided per host during implementation qualification.
@@ -165,6 +177,8 @@ recorded_at: "2026-12-05T17:25:00-08:00"
 ```
 
 <a id="7-adopt-a-seven-level-egress-precedence-table-default-to-passive-auditing-and-define-off-box-reachability"></a>
+
+<a id="wcp-007"></a>
 
 ## 7. Adopt a seven-level egress precedence table, default to passive auditing, and define off-box reachability
 
@@ -192,6 +206,8 @@ recorded_at: "2026-12-05T17:25:00-08:00"
 <a id="8-colocate-the-authoritative-control-plane-on-the-sandbox-host-with-split-operator-and-guest-privilege-tiers"></a>
 <a id="8-run-the-control-plane-on-an-always-awake-host-with-always-local-per-host-recovery-and-split-privilege-tiers"></a>
 
+<a id="wcp-008"></a>
+
 ## 8. Run the control plane on an always-awake host with always-local per-host recovery and split privilege tiers
 
 Run the authoritative workstation control plane (`workstation-cp`) and its durable store on an **always-awake host**—never on the developer laptop—colocated beside the on-host service and `sandboxd` for single-host deployments and structured to coordinate multiple sandbox hosts as capacity grows, while **every sandbox host runs its own always-local host service and recovery writer (`git-recovery`)** so local Git/draft preservation and already-granted work keep functioning even during remote control-plane or laptop outages; expose one stable guest logical endpoint (**`workstation-gateway`**, reconciling `WSB-010` and `WCP-008`) implemented on each sandbox host as either (a) a per-runtime authenticated host listener on `host.docker.internal:<sandbox_port>` scoped via `sbx policy allow network --sandbox <name> localhost:<sandbox_port>` plus a per-runtime epoch-bound channel credential minted strictly for `(environment_id, runtime_id, runtime_fencing_epoch)`, OR (b) a hypervisor-bound virtio-vsock / guest-only host UDS (transport selected and qualified jointly with `#650` on the pinned local `sbx` release)—explicitly establishing that **a reachable port or proxy allow rule alone does NOT establish runtime identity or fencing**, tearing down the listener and revoking the credential atomically on runtime replacement or retirement; define operation-accurate local-mandatory vs. forwardable outage rules matching the RPC grant model: (1) `GitStage`, `GitStash` (`PUSH`/`LIST`/`APPLY`/`POP`/`DROP`/`CLEAR`), and write-time `ProtectedFileVersion` capture ALWAYS complete locally on the sandbox host with **no** commit grant or pre-commit receipt required (failing closed `UNAVAILABLE`/`RESOURCE_EXHAUSTED` if local `git-recovery` or host draft storage is down), (2) `GitCommit` (including `amend=true`) completes locally when a valid host-stored `COMMIT` grant and passing `PRE_COMMIT` receipt (or `OwnerGateOverride`) are present, (3) preauthorized topic-branch `GitPush` executes via the host Trusted Publisher using a valid `PUSH` grant, `expected_old_oid`, and GitHub reachability without requiring the Owner's laptop/iPad to stay connected (distinguishing pre-dispatch failure from lost-reply `push_outcome = UNKNOWN`), and (4) human-only authority mutations (`MintViewAdmissionToken`, `ResolveApproval`, `RecordSuccession`, `GrantGitAuthorization`, `RecordOwnerGateOverride`, `QuiesceRuntime`, `ResumeQuiescedRuntime`, `PurgeProtectedFileVersions`, `ReplaceRuntime`, `DeleteRuntime`) fail closed unless live `OPERATOR_HUMAN` authority transport is reachable; split access into four explicit privilege tiers (`OPERATOR_HUMAN`, per-runtime authenticated `GUEST_RUNTIME`, `HOST_ISOLATED_VERIFIER`, and `SERVICE_INTERNAL`); coordinate `ResolveApproval` through one lockable decision slot excluding `scope_hash` from the lock key; require a single-use host-minted **`EditorViewAdmissionToken`** (issued strictly via `OPERATOR_HUMAN` / `access-router` outside guest reach) to mint a fresh `RoleAttachmentGrant` for any successor or admission-gated role; surface `enforcement_degraded = true` whenever a host's `AttachmentEnforcementContract` is `UNVERIFIED` or `UNSUPPORTED`; and keep native viewer approval explicitly separate as a D3 qualification for approval-dependent workflows rather than the mechanism enforcing data-loss protection.
@@ -200,7 +216,7 @@ Run the authoritative workstation control plane (`workstation-cp`) and its durab
 
 **Alternatives:** Keeping the authoritative control plane on the laptop breaks iPad access during laptop sleep. Routing recovery writes through a remote control plane makes local Git/draft safety fail or degrade during WAN/remote outages. Coupling single-host colocation tightly into the API prevents one control plane from coordinating multiple sandbox hosts later. Sharing one unauthenticated `host.docker.internal:<port>` listener across sandboxes lets one sandbox or a retired VM spoof another runtime's identity and fencing epoch. Allowing `GUEST_RUNTIME` alone to mint fresh `RoleAttachmentGrant`s for a successor role defeats single-role revocation against a returning guest caller.
 
-**Consequences:** Opening an existing role from an iPad while the laptop sleeps works with zero laptop participation, and one control plane can coordinate multiple sandbox hosts while each host preserves local Git/draft safety independently; local host stage/stash/draft capture completes with no commit grant/receipt even during remote outages while remote-dependent calls fail closed without acknowledging unretained writes; preauthorized topic pushes continue via the host Trusted Publisher even when the Owner's device disconnects (Q9); two concurrent sandboxes and a replaced VM cannot spoof one another across `workstation-gateway` (joint Q1 / Q8 / `WSB-Q10`); native agent listeners stay guest-local (W1); a revoked guest caller asking `ResolveOrCreateRole` for a fresh grant on a successor role receives `PERMISSION_DENIED` (`AdmissionTokenRequiredDetail`), while an authorized human operator mints an `EditorViewAdmissionToken` and attaches cleanly as sibling roles keep running (Q5); `ResolveApproval` locks one slot excluding `scope_hash` and returns full `canonical_action_payload` via `ListApprovals`; host retention prevents in-sandbox data loss independently of native viewer prompts; and per-host driver enforcement remains explicitly tracked (`UNVERIFIED` / `UNSUPPORTED`) under D3.
+**Consequences:** Opening an existing role from an iPad while the laptop sleeps works with zero laptop participation, and one control plane can coordinate multiple sandbox hosts while each host preserves local Git/draft safety independently; local host stage/stash/draft capture completes with no commit grant/receipt even during remote outages while remote-dependent calls fail closed without acknowledging unretained writes; preauthorized topic pushes continue via the host Trusted Publisher even when the Owner's device disconnects (Q9); two concurrent sandboxes and a replaced VM cannot spoof one another across `workstation-gateway` (joint Q1 / Q8 / `WSB-Q10`); native agent listeners stay guest-local (WORKSTATION-001); a revoked guest caller asking `ResolveOrCreateRole` for a fresh grant on a successor role receives `PERMISSION_DENIED` (`AdmissionTokenRequiredDetail`), while an authorized human operator mints an `EditorViewAdmissionToken` and attaches cleanly as sibling roles keep running (Q5); `ResolveApproval` locks one slot excluding `scope_hash` and returns full `canonical_action_payload` via `ListApprovals`; host retention prevents in-sandbox data loss independently of native viewer prompts; and per-host driver enforcement remains explicitly tracked (`UNVERIFIED` / `UNSUPPORTED`) under D3.
 
 **Evidence:** Derived from [Agentic developer workstation](../agentic-developer-workstation.md) §2, §6.6, and §8.3, [2.7-control-plane.md](https://github.com/NobleFactor/devlore-cli/blob/4ce85ac9f1eb996f57fc55938e34705891113909/docs/architecture/2.7-control-plane.md#L465-L466), Codex rounds 1–8 reviews (F1, F5, R2-H4, R3-H3, R4-DataLoss, R6-OutageTable), Codex's 2026-12-01 `#644` ↔ `#649`/`#650` reconciliation review (`WSB-010`), and Owner restatement and acceptance on 2026-12-05. Live `workstation-gateway` transport selection and isolation on pinned `sbx`, `EditorViewAdmissionToken` issuance through `access-router`, mediating host-driver enforcement, and host-isolated verifier runner packaging remain to be implemented and qualified in Waves 1–4.
 
@@ -216,6 +232,8 @@ recorded_at: "2026-12-05T17:25:00-08:00"
 ```
 
 <a id="9-retain-acknowledged-git-operations-and-immutable-verification-snapshots-on-the-host"></a>
+
+<a id="wcp-009"></a>
 
 ## 9. Retain acknowledged Git operations and immutable verification snapshots on the host
 
@@ -242,17 +260,19 @@ recorded_at: "2026-12-05T17:25:00-08:00"
 
 <a id="10-give-each-environment-three-role-bindings-keyed-developer-reviewer-and-auditor"></a>
 
+<a id="wcp-010"></a>
+
 ## 10. Give each environment three role bindings, keyed `developer`, `reviewer`, and `auditor`
 
 Each `Environment` holds three `RoleBinding`s, one for each role: the Developer, the Technical Reviewer, and the Standards Auditor. Role fields, the keys of `EnvironmentSpec.role_hosts`, resource URIs, and REST paths name each role by its key: `developer` for the Developer, `reviewer` for the Technical Reviewer, and `auditor` for the Standards Auditor. `VerificationReceipt.verifier_role` keeps its values, `auditor` and `reviewer`.
 
-**Context and reasons:** [Decision 69](../../engineering/review/decisions.md#decision-69) replaces the five agent roles (Designer, Planner, Coder, Reviewer, and Standards Auditor) with three: the Developer, the Technical Reviewer, and the Standards Auditor. A Developer wears the designer hat or the implementer hat, as its schedule's class sets, and planning is part of its work. A schedule has one Developer, and that Developer runs its helpers, such as subagents, under its own session. Each schedule has one environment ([W4](../agentic-developer-workstation.decisions.md#w4)), and each role has one authoritative binding in it ([section 5.2 of the design](1-control-plane.md#52-resource-and-identity-model)). An environment therefore holds one binding for each of the three roles. The Developer's binding serves whichever hat its schedule's class sets, so a hat takes no binding of its own. A helper has no role, so it takes no binding either. The key `developer` replaces the keys `designer`, `planner`, and `coder`.
+**Context and reasons:** [HANDBOOK-069](../../engineering/review/decisions.md#handbook-069) replaces the five agent roles (Designer, Planner, Coder, Reviewer, and Standards Auditor) with three: the Developer, the Technical Reviewer, and the Standards Auditor. A Developer wears the designer hat or the implementer hat, as its schedule's class sets, and planning is part of its work. A schedule has one Developer, and that Developer runs its helpers, such as subagents, under its own session. Each schedule has one environment ([WORKSTATION-004](../agentic-developer-workstation.decisions.md#workstation-004)), and each role has one authoritative binding in it ([section 5.2 of the design](1-control-plane.md#52-resource-and-identity-model)). An environment therefore holds one binding for each of the three roles. The Developer's binding serves whichever hat its schedule's class sets, so a hat takes no binding of its own. A helper has no role, so it takes no binding either. The key `developer` replaces the keys `designer`, `planner`, and `coder`.
 
 **Alternatives:** Several Developers on one schedule would each need a binding of their own. The plan's technical review asked how many Developers a schedule has, and on 2026-12-18 the Owner answered one ([the plan's Issue 698 section](../../plans/doc/698-three-roles.md#issue-698)), so an environment needs no second Developer binding. Renaming the `reviewer` and `auditor` keys after the roles' prose names would change the `verifier_role` values of verification receipts, so both keys stay.
 
 **Consequences:** One environment binds at most three of the four agent hosts at once, one for each role. A role changes host within an environment only through session succession, so qualifying all four hosts takes a second schedule's environment ([the plan's section 2](../../plans/doc/698-three-roles.md#2-how-the-roles-work)). The Host-Isolated Verifier Runner keeps the Standards Auditor's and the Technical Reviewer's gates outside the Developer's microVM write boundary.
 
-**Evidence:** The [plan for `NobleFactor/noblefactor-engprod#698`](../../plans/doc/698-three-roles.md) proposed these bindings and keys in its sections 1 and 2, and the Owner approved it on 2026-12-19. The Owner ruled the three roles on 2026-12-16 and one Developer per schedule on 2026-12-18, and [Decision 69](../../engineering/review/decisions.md#decision-69) records both rulings. No test or prototype result supports this record.
+**Evidence:** The [plan for `NobleFactor/noblefactor-engprod#698`](../../plans/doc/698-three-roles.md) proposed these bindings and keys in its sections 1 and 2, and the Owner approved it on 2026-12-19. The Owner ruled the three roles on 2026-12-16 and one Developer per schedule on 2026-12-18, and [HANDBOOK-069](../../engineering/review/decisions.md#handbook-069) records both rulings. No test or prototype result supports this record.
 
 ```yaml
 id: "WCP-010"

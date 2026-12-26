@@ -1,6 +1,6 @@
 ---
 title: "Project and collection decisions"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -9,6 +9,8 @@ updated: 2026-12-24
 [Design](3-collections.md) · [Preserved source](../../engineering/review/sources/rewrite-2026-11-19/issue-data-model-3-collections.md.txt)
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
+
+<a id="collection-001"></a>
 
 ## 1. Use four project kinds
 
@@ -31,6 +33,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="collection-002"></a>
+
 ## 2. Give each collection its own issue
 
 The Schedule issue owns its outcome, completion criteria, amendments and accountable assignee. The Scenario issue owns its end-user goal and walkthrough.
@@ -51,6 +55,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="collection-003"></a>
 
 ## 3. Preserve order without confusing identity
 
@@ -73,6 +79,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="collection-004"></a>
+
 ## 4. Keep project access distinct from commitment authority
 
 Team members can edit the team's projects, but a committed Schedule takes new work only through its Owner's recorded amendment.
@@ -91,6 +99,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="collection-005"></a>
 
 ## 5. Keep templates consistent without replacing execution data
 

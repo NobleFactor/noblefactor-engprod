@@ -24,7 +24,7 @@
 # read back, and noted as it is made. A Schedule or Scenario issue is refused, naming its group's reopen (ruled
 # 2026-11-17, #595).
 #
-# reopen is idempotent (D-013, #609): run again, it ends where one complete run would have ended. It chooses its work
+# reopen is idempotent (ISSUE-013, #609): run again, it ends where one complete run would have ended. It chooses its work
 # from each issue's records, not its history: an issue, a parent or a schedule that is open but still holds a
 # Resolution, a Closed row, a row without a Status, no row, a ticked every-step criterion, or no reopening's comment
 # since it last closed gets only what is missing. So a run that stopped partway is finished, and so is an issue

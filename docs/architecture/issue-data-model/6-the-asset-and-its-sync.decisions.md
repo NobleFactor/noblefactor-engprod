@@ -1,6 +1,6 @@
 ---
 title: "Model command decisions"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -128,8 +128,10 @@ Evidence: the original Where star github's proofs run section and its delivery r
 
 ```yaml
 id: MODEL-006
-status: accepted
+status: superseded
 supersedes: []
+superseded_by:
+- MODEL-010
 proposed_by: null
 approved_by: David Noble
 recorded_by: Codex
@@ -154,15 +156,17 @@ Scope: the model record, get, backup, diff, apply and restore, in organizations 
 
 Evidence: [#451's plan, § 5.1](../../plans/feature/451-credentials.md#the-token-record), and the cases 195 to 205 in `tests/Test-StarGitHub-6`.
 
+Approval: on 2026-12-23, the Owner approved MODEL-007, MODEL-008 and MODEL-009 together, on row 6 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-6).
+
 ```yaml
 id: MODEL-007
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-11-21T06:42:51Z'
+decided_at: '2026-12-23'
+recorded_at: '2026-12-24T00:05:47Z'
 ```
 
 <a id="model-008"></a>
@@ -183,15 +187,17 @@ This amends [MODEL-005](#model-005) in part. MODEL-005 stays as recorded: token 
 
 Evidence: [#451's plan, § 5.3](../../plans/feature/451-credentials.md#vault-sources), and the cases 206 to 210 in `tests/Test-StarGitHub-6`.
 
+Approval: on 2026-12-23, the Owner approved MODEL-007, MODEL-008 and MODEL-009 together, on row 6 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-6).
+
 ```yaml
 id: MODEL-008
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-11-21T06:42:51Z'
+decided_at: '2026-12-23'
+recorded_at: '2026-12-24T00:05:47Z'
 ```
 
 <a id="model-009"></a>
@@ -210,19 +216,53 @@ Scope: the token command, for organizations and user accounts.
 
 Evidence: [#451's plan, § 5.4](../../plans/feature/451-credentials.md#making-a-token), and the cases 211 to 220 in `tests/Test-StarGitHub-6`.
 
+Approval: on 2026-12-23, the Owner approved MODEL-007, MODEL-008 and MODEL-009 together, on row 6 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-6).
+
 ```yaml
 id: MODEL-009
-status: proposed
+status: accepted
 supersedes: []
 proposed_by: Claude Code
-approved_by: null
+approved_by: David Noble
 recorded_by: Claude Code
-decided_at: null
-recorded_at: '2026-11-21T06:42:51Z'
+decided_at: '2026-12-23'
+recorded_at: '2026-12-24T00:05:47Z'
 ```
+
+<a id="model-010"></a>
+
+## 10. Check commands in the real accounts, and a build on an empty account in two test accounts
+
+Once the automated tests pass, a `star github` command gets its check on the real GitHub, in the accounts that use it: NobleFactor for an organization, and David-Noble-at-work for a user account. A check that writes makes issues of its own, and closes them. `apply --prune` is never run there as a test, because a restore can't bring back the values it deletes.
+
+Two GitHub test accounts, the organization NobleFactor-sandbox and the user account David-Noble-at-work-sandbox, prove one thing: that the system builds on an empty account of each kind. They hold no other work. The documents call them GitHub test accounts, so that nobody takes them for the agentic workstation's sandboxes.
+
+Scope: every `star github` command, and the setup of an account.
+
+**Reason:** The two accounts existed to prove every command, and setting up their credentials took the same work by hand each time. On 2026-11-21 the Owner stopped using them ([#613's plan, § 12](../../plans/feature/613-token-alerts.md#approval-and-departures)), and commands have had their checks in the real accounts since. One proof takes an empty account, which neither real account is: that other people can set the system up on accounts of their own ([#748](https://github.com/NobleFactor/noblefactor-engprod/issues/748)).
+
+**Alternatives:** Deleting both accounts, as the ruling of 2026-11-21 had it, would leave that proof nowhere to run. Checking every command in them was the decision this one replaces.
+
+**Consequence:** A check that writes leaves closed issues in a real account. The test accounts' credentials are still made by hand, as anyone setting up an account has to make them.
+
+Evidence: row 8 of the list in [#746's plan](../../plans/feature/746-lock-step.md#row-8). The Owner ruled on 2026-12-23 that the setup gets its test with them present, on the two GitHub test accounts that already exist.
+
+```yaml
+id: MODEL-010
+status: accepted
+supersedes:
+- MODEL-006
+proposed_by: Claude Code
+approved_by: David Noble
+recorded_by: Claude Code
+decided_at: '2026-12-23'
+recorded_at: '2026-12-24T02:46:43Z'
+```
+
+<a id="10-shared-review-policy"></a>
 
 <a id="7-shared-review-policy"></a>
 
-## 10. Shared review policy
+## 11. Shared review policy
 
-Backup, apply and restore merge the pull requests they open. [Handbook decision 71](../../engineering/review/decisions.md#decision-71) records the Owner's approval. It replaced [decision 62](../../engineering/review/decisions.md#decision-62), which had them stop for the Owner to review and merge. Every other pull request follows the [shared Owner review boundary](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).
+Backup, apply and restore merge the pull requests they open. [HANDBOOK-071](../../engineering/review/decisions.md#handbook-071) records the Owner's approval. It replaced [HANDBOOK-062](../../engineering/review/decisions.md#handbook-062), which had them stop for the Owner to review and merge. Every other pull request follows the [shared Owner review boundary](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).

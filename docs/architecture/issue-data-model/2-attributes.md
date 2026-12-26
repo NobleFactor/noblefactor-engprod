@@ -1,7 +1,7 @@
 ---
 title: "Issue attributes"
-status: draft
-updated: 2026-12-22
+status: approved
+updated: 2026-12-24
 ---
 
 <a id="2-attributes"></a>
@@ -19,7 +19,7 @@ Attributes describe an issue independently of the project holding it. They stay 
 | Attribute | Applies to | Values | Cardinality |
 | --- | --- | --- | --- |
 | Severity | Every typed issue; measures harm only for Bugs | Critical, High, Medium or Low for Bugs; N/A otherwise | Exactly one after classification |
-| Priority | Every type | Urgent, High, Medium, Low | At most one |
+| Priority | Every type | Urgent, High, Medium, Low | Exactly one on a Task or Bug on a Backlog, at most one elsewhere |
 | Area | Every type | Product, Engineering | Exactly one |
 | Effort | Every type where recorded | High, Medium, Low | At most one |
 | Target date | Organization issue metadata | A date | Optional |
@@ -48,7 +48,7 @@ The Medium default belongs to filing and workflow behavior, not to an assumed fi
 
 ### 1.2 Priority
 
-Priority determines when the team acts. Triage sets it; a Scenario does not automatically change it. Select Backlog work for a Schedule highest Priority first, subject to the Schedule Owner's approved commitment.
+Priority determines when the team acts on Backlog work, so every Task and Bug on a Backlog has one ([ATTRIBUTE-006](2-attributes.decisions.md#attribute-006)). An Epic or Feature groups that work, so its Priority is optional ([ATTRIBUTE-008](2-attributes.decisions.md#attribute-008)). A Priority is optional on a Schedule too, where the step order decides. Triage sets it, and a Scenario doesn't change it. Select Backlog work for a Schedule highest Priority first, subject to the Schedule Owner's approved commitment.
 
 Views should expose the authoritative Priority representation. An organization Backlog can sort its issue field directly. The user-account representation uses labels; do not imply that a project Priority field carries the same issue-level value.
 
@@ -78,7 +78,7 @@ Organizations use native issue fields for Priority, Effort, Target date, Resolut
 | Area | `area:product`, `area:engineering` |
 | Resolution | `resolution:declined`, `resolution:duplicate`, `resolution:invalid` |
 
-A label is an opaque name: GitHub does not infer that `priority:high` and `priority:low` belong to one mutually exclusive field. Validation must enforce at most one label from each family, with the stronger required-value rules for Area and Severity.
+A label is an opaque name: GitHub doesn't infer that `priority:high` and `priority:low` belong to one mutually exclusive field. Validation must enforce at most one label from each family, with the stronger required-value rules for Area and Severity, and for the Priority of a Task or Bug on a Backlog.
 
 Do not maintain duplicate label attributes alongside the organization's issue fields. A project field is also no substitute: its value belongs to one row and does not follow the issue between projects. A date has no label equivalent; Target date therefore has no user-account counterpart.
 
@@ -96,13 +96,13 @@ Declining an issue during triage follows this same contract. Collection closure 
 
 ## 4. Validation and sweep
 
-The sweep contract checks open issues for missing Area, missing Evidence of completion except on Scenarios, invalid Severity, Resolution on an open issue, conflicting attribute labels and invalid use of `good first issue`. It also checks classification and collection structure. An open issue that has no home and isn't in Triage is a fault too, whatever its type, because it missed its intake or lost its row. A Schedule's or a Scenario's own issue is exempt.
+The sweep contract checks open issues for missing Area, missing Evidence of completion on Tasks, Bugs and Schedules, invalid Severity, Resolution on an open issue, conflicting attribute labels and invalid use of `good first issue`. It also checks classification and collection structure. An open issue that has no home and isn't in Triage is a fault too, whatever its type, because it missed its intake or lost its row. A Schedule's or a Scenario's own issue is exempt.
 
 Epics and Features are permitted in Backlog and prohibited in Schedules and Scenarios. An issue has at most one Backlog, Schedule or Scenario home across the account, with a temporary Triage fault row allowed under the [placement rule](../../issue-standards.md#placement). It belongs to at most one Schedule or Scenario.
 
-While a finding remains in a Scenario, the sweep applies only those two collection-structure rules. The other checks wait until the finding moves out and is classified. The [hierarchy](1-hierarchy.md#34-validation-and-sweep) records the unresolved handling of conflicting Scenario and Schedule memberships.
+While a finding remains in a Scenario, the sweep applies only those two collection-structure rules. The other checks wait until triage classifies the finding and moves it out. When the finding has another home too, triage decides which one it keeps ([HIERARCHY-005](1-hierarchy.decisions.md#hierarchy-005)).
 
-The sweep runs daily through the account's shared workflow credentials, comments with the violated rule and returns affected issues to Triage. It does not block filing, silently correct issues or remove Triage rows. Triage owns corrective decisions. [Classification rules](../../issue-standards.md#well-classified) list the complete requirements; implementation and rollout evidence belong in the plans.
+The sweep runs daily through the account's shared workflow credentials, comments with the violated rule, returns affected issues to Triage, and takes closed ones off it. It doesn't block filing, silently correct an issue, or take an open one off Triage. Triage owns corrective decisions. [Classification rules](../../issue-standards.md#well-classified) list the complete requirements; implementation and rollout evidence belong in the plans.
 
 <a id="not-attributes"></a>
 

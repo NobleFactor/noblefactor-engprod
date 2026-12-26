@@ -168,6 +168,17 @@ def parents_of(key):
         p = parent_of(p["key"])
     return out
 
+def open_children_of(key):
+    """The keys of an issue's sub-issues that are open, every page of them, in GitHub's order."""
+    k = parse_key(key)
+    query = ("query starStepSubIssues($endCursor: String) { repository(owner: \"" + k["owner"] + "\", name: \"" +
+             k["name"] + "\") { issue(number: " + str(k["number"]) + ") { subIssues(first: 100, after: $endCursor) { " +
+             "pageInfo { hasNextPage endCursor } nodes { number state repository { nameWithOwner } } } } } }")
+    name = (".data.repository.issue.subIssues.nodes[] | select(.state == \"OPEN\") | " +
+            "\"\\(.repository.nameWithOwner)#\\(.number)\"")
+    out = sh("gh api graphql --paginate -f query=" + quote(query) + " --jq " + quote(name))
+    return [line.strip() for line in out.split("\n") if line.strip()]
+
 # ── a comment, from a template ──────────────────────────────────────────────
 
 def render(name, data):

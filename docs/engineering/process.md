@@ -55,6 +55,8 @@ A plan covers one or more issues in a schedule and targets one or more pull requ
 
 For implementation, follow this order: issue → issue-bound branch and worktree → committed plan → Owner review → explicit direction to implement.
 
+No work may depart from this process until the Owner has granted an exception and the agent has recorded it on the issue, with its reason and its date.
+
 Under the designer hat, a Developer begins from an Owner-approved problem and scope on a [design schedule](work-organization.md#design-schedules), then produces the [design, architecture decisions, and roadmap](work-assets.md#role-deliverables) for review. Don't require an implementation plan for writing those assets. Owner review of the design and roadmap precedes planning their implementation. Git, publication, and acceptance still require their applicable authority.
 
 For implementation, prepare the [required assets](work-assets.md). Review the committed proposal, resolve the Owner's questions one at a time, and explain alternatives and disagreements. Obtain the Owner's direction to begin after approval. Approval of a structure alone does not approve unspecified implementation choices. The Owner approves every pull request, and that approval is the record; a plan records no approvals.

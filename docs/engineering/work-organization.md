@@ -27,7 +27,11 @@ A Schedule can span Features, Epics and repositories within its account. Use a [
 
 ## 2. Schedule commitment
 
-State the deliverable as before → after and define observable exit evidence.
+A schedule needs a roadmap, deliverables, and exit criteria. State each deliverable as before → after, and each exit criterion as evidence that anybody can observe. A design schedule writes its roadmap as one of its deliverables, and an implementation schedule carries out part of one.
+
+A schedule has no plan of its own. Each [plan](work-assets.md#plans) covers one or more pull requests that close one or more of the schedule's issues.
+
+All of these change while the schedule is under way. When it ends, the roadmap, the deliverables, the exit criteria, the plans, and what the schedule delivered agree. Every schedule has that agreement as an exit criterion.
 
 The team's Schedule project owns execution records: Schedule selects the commitment, Step orders Tasks/Bugs, Status records progress, Worktree links the branch, and native blocked-by relationships record dependencies. Steps run from 1..N; insertions, moves and removals renumber open and closed rows together.
 

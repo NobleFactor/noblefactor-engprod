@@ -15,7 +15,19 @@
 # them, and none is bound here (section 8, § The commands).
 
 load("commands/scheme.star", "model_of", "models_for", "owners_of")
-load("commands/steps.star", "SCENARIO_KIND", "SCHEDULE_KIND", "parse_key", "project_named", "project_rows", "rows", "scenario", "schedule")
+load(
+    "commands/steps.star",
+    "SCENARIO_KIND",
+    "SCHEDULE_KIND",
+    "no_view",
+    "parse_key",
+    "project_named",
+    "project_rows",
+    "rows",
+    "scenario",
+    "schedule",
+    "view_link",
+)
 
 # What each kind's records carry: the key that numbers a row; what a row's record carries besides its number and its
 # issue's key, type, title and state; and the keys of an option's counts of its open and closed rows.
@@ -29,20 +41,22 @@ _KEY = "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$"
 
 # ── get ─────────────────────────────────────────────────────────────────────
 
-def _row(kind, r):
-    """One row's record: its step or Beat, its issue's key, type, title and state, and what its kind's rows carry."""
+def _row(kind, r, link):
+    """One row's record: its step or Beat, its issue's key, type, title and state, what its kind carries, and link."""
     number = _KINDS[kind]["number"]
     out = {number: r[number], "issue": r["issue"], "type": r["type"], "title": r["title"], "state": r["state"]}
     for k in _KINDS[kind]["carries"]:
         out[k] = r[k]
+    out["link"] = link
     return out
 
 def get_collection(kind, key):
     """One schedule's or scenario's rows, a record each, its own issue's row first.
 
-    Its other rows follow in the order their step or Beat gives, then any row with none, in the project's order. A
-    closed schedule or a closed scenario is read too. Fails, naming why, when key names no issue, or no issue of kind
-    with its own row on its account's project of kind.
+    Its own issue's row carries its link, None on the others (HANDBOOK-077), and None there too, with a note that says
+    why, when the project has no view to open. Its other rows follow in the order their step or Beat gives, then any row
+    with none, in the project's order. A closed schedule or a closed scenario is read too. Fails, naming why, when key
+    names no issue, or no issue of kind with its own row on its account's project of kind.
     """
     k = parse_key(key)
     model = model_of(models_for([k["owner"]]), k["owner"])
@@ -52,12 +66,15 @@ def get_collection(kind, key):
     own = [r for r in rs if r["item"] == coll["own_item"]]
     others = [r for r in rs if r["item"] != coll["own_item"]]
     ordered = own + sorted([r for r in others if r[number] != None], key = lambda r: r[number]) + [r for r in others if r[number] == None]
-    return [_row(kind, r) for r in ordered]
+    if no_view(coll["project"], kind):
+        note(no_view(coll["project"], kind))
+    link = view_link(model, coll["project"], kind, coll["option"]["name"])
+    return [_row(kind, r, link if r["item"] == coll["own_item"] else None) for r in ordered]
 
 # ── list ────────────────────────────────────────────────────────────────────
 
-def _option(kind, project, option, rs):
-    """One option's record: its name, its issue's key, title, state and assignee, the project, and its rows' counts.
+def _option(kind, model, project, option, rs):
+    """One option's record: its name and link, its issue's key, title, state and assignee, the project, and its counts.
 
     The issue is the one the option's description names; its own row on the project gives its title, state and
     assignees, and is not counted. An option whose description names no issue has None for each of the issue's values.
@@ -74,6 +91,7 @@ def _option(kind, project, option, rs):
         "state": own[0]["state"] if own else None,
         "assignee": (", ".join(own[0]["assignees"]) or None) if own else None,
         "project": project["title"],
+        "link": view_link(model, project, kind, option["name"]),
     }
     out[_KINDS[kind]["open"]] = len([r for r in counted if r["state"] == "open"])
     out[_KINDS[kind]["closed"]] = len([r for r in counted if r["state"] == "closed"])
@@ -85,7 +103,8 @@ def list_collections(kind, account, team):
     In an organization the project read for each team is the one titled "<kind>: <team>", and a team with none is passed
     by; in a user account, it is the one titled "<kind>: <account>". A template, or a user account's copy of one, is
     titled "<kind>" alone and is never read. team narrows an organization's to one team's, whose project must exist;
-    in a user account, which has no teams, it is refused.
+    in a user account, which has no teams, it is refused. A project without the view that a link opens is noted, and its
+    options have no link.
     """
     model = model_of(models_for([account]), account)
     owners = owners_of(model)
@@ -105,7 +124,9 @@ def list_collections(kind, account, team):
             continue
         if kind not in project["fields"]:
             fail(title + " has no " + kind + " field")
+        if no_view(project, kind):
+            note(no_view(project, kind))
         rs = project_rows(project, model)
         for o in project["fields"][kind]["options"]:
-            out.append(_option(kind, project, o, rs))
+            out.append(_option(kind, model, project, o, rs))
     return out

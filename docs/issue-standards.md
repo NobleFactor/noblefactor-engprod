@@ -83,7 +83,7 @@ DevLore releases from devlore-cli, devlore-registry and devlore.noblefactor.com.
 
 A Product Epic may contain an Engineering Feature, and a Product Feature may contain an Engineering Task/Bug. An Engineering parent contains no Product child. Epics and Features each have one Area. Record an engineering problem discovered during product work under the Feature it supports, with its own Engineering Area.
 
-Every Scenario has Engineering Area. A Schedule's Area follows its deliverables, which can be Product or Engineering. Release notes select closed Product issues in the release, rather than inheriting Area from hierarchy containers.
+Every Scenario has Engineering Area, because it's engineering work by definition: somebody steps through it to confirm that the product under test supports it. A Schedule's Area follows its deliverables, which can be Product or Engineering. Release notes select closed Product issues in the release, rather than inheriting Area from hierarchy containers.
 
 ### 2.1. Attribute values
 
@@ -160,9 +160,9 @@ The workflow copies the form's Area into the issue field/label and initializes S
 
 ### 3.2. Triage decisions
 
-Triage determines Type, parent, Area, Priority and Severity. An accepted issue leaves with valid classification; a Scenario finding must be classified before it enters a Schedule. Decline work with Resolution Declined, or move accepted work to Backlog or an approved Schedule. Accepted Epics/Features go to Backlog.
+Triage determines Type, parent, Area and Severity, and a Priority for a Task or Bug that goes to a Backlog. Every Task and Bug there has one, because the Backlog sorts them by it. On a Schedule the step order decides, and an Epic or Feature is no work of its own, so a Priority is optional on both. An accepted issue leaves with valid classification; classify a Scenario finding before it enters a Schedule. Decline work with Resolution Declined, or move accepted work to Backlog or an approved Schedule. Accepted Epics/Features go to Backlog.
 
-Remove the Triage row as part of its disposition. `star github issue close` removes Triage and Backlog rows. Closure through GitHub's UI or a PR closing reference can leave a Triage row for triage or the command's documented recovery to resolve. The sweep never removes one.
+Remove the Triage row as part of its disposition. `star github issue close` removes Triage and Backlog rows. Closure through GitHub's UI or a PR closing reference can leave a Triage row, and the next daily sweep takes it off ([ATTRIBUTE-007](architecture/issue-data-model/2-attributes.decisions.md#attribute-007)).
 
 ### 3.3. Movement and team ownership
 
@@ -194,7 +194,7 @@ Only two sweep checks apply while findings remain in a Scenario: prohibited Epic
 
 ## 5. Schedules
 
-A Schedule states a deliverable as before → after and its exit criteria. The issue describes what the Owner will have after the work; ordered Steps describe how it is delivered. Use [Schedule commitment](engineering/work-organization.md#schedule-commitment) and [Changing scheduled work](engineering/work-organization.md#changing-scheduled-work) for execution, dependencies, discoveries and approved amendments.
+A Schedule links its roadmap, and states its deliverables as before → after and its exit criteria. The issue describes what the Owner has after the work, and the ordered Steps describe how to deliver it. Use [Schedule commitment](engineering/work-organization.md#schedule-commitment) and [Changing scheduled work](engineering/work-organization.md#changing-scheduled-work) for execution, dependencies, discoveries and approved amendments.
 
 The Schedule issue has Schedule Type (schedule label in the user account), no parent, Area matching its deliverables, an accountable owner and its matching Schedule option. Its own row has no Step. Its body links the filtered project view; project rows are the authoritative Step list.
 
@@ -210,7 +210,9 @@ Read a Schedule with `schedule get` in Step order and a Scenario with `scenario 
 
 ## 6. Completion evidence and validation
 
-Every issue except a Scenario states observable evidence in an Evidence of completion section. A Schedule's exit criteria say when it's finished, and its evidence shows that it meets each one. Link applicable plans/designs through the required documents table; forms and the [work-asset standard](engineering/work-assets.md#plans-and-designs) define the body/document relationship. A Scenario supplies its reusable walk instead.
+Every Task, Bug and Schedule states observable evidence in an Evidence of completion section. A Schedule's exit criteria say when it's finished, and its evidence shows that it meets each one. An Epic or Feature needs no such section ([ATTRIBUTE-008](architecture/issue-data-model/2-attributes.decisions.md#attribute-008)). It's ready to close once all its children have closed and it has passed the [completion gates](architecture/issue-data-model/1-hierarchy.md#4-completion), and it closes with evidence of its own. Link applicable plans/designs through the required documents table; forms and the [work-asset standard](engineering/work-assets.md#plans-and-designs) define the body/document relationship. A Scenario supplies its reusable walk instead.
+
+**Tick every box, and only for a result that you've verified.** A tick says that the work matches what the criterion promises, and that somebody checked the result. The evidence comment on the issue shows how. Tick each box before the issue closes. When a merge closes the issue, tick the boxes that the merge itself completes right after it, and reopen the issue when one doesn't hold. While a box is empty, the issue stays open, unless the Owner changes what it promises.
 
 A well-classified issue has one Type, a valid parent when required and the attributes/placement appropriate to that Type. Triage and Scenario discovery admit incomplete classification so a person can decide what the issue represents; those exceptions do not make a missing field valid for scheduled execution.
 
@@ -232,7 +234,7 @@ The sweep reads open work against the account's live model. It reports faults ra
 | Severity | Bug has a harm value; other typed issues have N/A |
 | Resolution | Absent on open work |
 | User labels | No competing Type labels or values in one attribute family |
-| Evidence | Evidence of completion section except on Scenario |
+| Evidence | Evidence of completion section on Task, Bug and Schedule |
 | Collection rows | No Epic/Feature rows in Schedule/Scenario; Steps present on scheduled Task/Bug rows |
 | Dependency order | An open prerequisite on the same Schedule precedes the blocked Step |
 | First-issue label | Good first issue only on Task/Bug |
@@ -241,7 +243,7 @@ The sweep reads open work against the account's live model. It reports faults ra
 
 Triage exempts Type/parent validation while classification is pending. A Scenario finding receives only the two structural checks described above. A model type without a valid level/collection description is a model fault; model get stops on it, and diff/apply report the model difference.
 
-The sweep adds a Triage row beside the existing home and comments with the violated rule. It removes no row, blocks no filing and repairs no classification. Triage resolves the fault and removes its row. `.github/workflows/triage-sweep.yml` in noblefactor-engprod runs it every day for NobleFactor with the intake credentials, and David-Noble-at-work's `.github` repository calls that workflow for its own account. An account that somebody sets up with `git install-issue-tracking` runs [its own copy](architecture/issue-data-model/11-setting-up-an-account.md#7-credentials-and-independence). A sweep that fails raises an alert, one issue assigned to whoever gets the account's alerts, who is the Owner in Noble Factor's own accounts. It closes when a sweep passes. Its dry run reads nothing and doesn't prove live behavior.
+The sweep adds a Triage row beside the existing home and comments with the violated rule. An issue in Triage already gets a comment for one fault alone, more than one home ([HIERARCHY-005](architecture/issue-data-model/1-hierarchy.decisions.md#hierarchy-005)). It takes closed issues off Triage, and removes no other row. It blocks no filing and repairs no classification. Triage resolves the fault and removes its row. `.github/workflows/triage-sweep.yml` in noblefactor-engprod runs it every day for NobleFactor with the intake credentials, and David-Noble-at-work's `.github` repository calls that workflow for its own account. An account that somebody sets up with `git install-issue-tracking` runs [its own copy](architecture/issue-data-model/11-setting-up-an-account.md#7-credentials-and-independence). A sweep that fails raises an alert, one issue assigned to whoever gets the account's alerts, who is the Owner in Noble Factor's own accounts. It closes when a sweep passes. Its dry run reads nothing and doesn't prove live behavior.
 
 ### 6.2. Supported operations
 

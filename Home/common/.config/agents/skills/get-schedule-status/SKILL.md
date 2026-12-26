@@ -17,6 +17,7 @@ Follow [Agent operation's tool routing](https://github.com/NobleFactor/noblefact
 | Request | Command |
 | --- | --- |
 | Schedule status, current work or next work | `star github schedule get <schedule>` |
+| A schedule's link | `star github schedule get <schedule>`, and give the `link` of its own row |
 | Scenario or its findings | `star github scenario get <scenario>` |
 | Discover Schedules | `star github schedule list <account>` |
 | Discover Scenarios | `star github scenario list <account>` |
@@ -29,7 +30,7 @@ Collection keys are `<owner>/<repository>#<number>`. Lists take an account; `--t
 
 ## Report the assigned schedule
 
-When no collection is named, resolve the assignment through `get-schedule-assignment`. Preserve its issue key; branch names, directories and similar titles do not establish an assignment.
+When the request names no collection, report your own schedule. Its key starts your session's name, as [assignment and reading](https://github.com/NobleFactor/noblefactor-engprod/blob/develop/docs/engineering/agents/commandments.md#2-assignment-and-reading) says. Branch names, directories and similar titles don't establish an assignment.
 
 Use one `schedule get` call:
 
@@ -47,7 +48,7 @@ map(select(.step != null and .status == "In progress") |
 
 For “what's next,” identify the next open Step, its issue and Worktree in one sentence. Preserve execution order and report blockers rather than silently reorder work. For detail, describe open Steps and their open blockers in order, ending with the command's table.
 
-The Schedule's own row comes first with no Step, followed by numbered Steps and then rows missing a Step. Records include step, issue, type, title, state, status, worktree, iteration and open blocked_by relationships. The same command reads closed Schedules.
+The Schedule's own row comes first with no Step, followed by numbered Steps and then rows missing a Step. Records include step, issue, type, title, state, status, worktree, iteration and open `blocked_by` relationships. The Schedule's own row has its link, which opens the project's By schedule view, filtered to it. The same command reads closed Schedules.
 
 **When planning scheduled work**, start with the assigned step and inspect the other open steps for work that can ship with it or build on it. Check dependencies, existing plans and worktrees, and the evidence each issue needs for closure. For each proposed pull request, name its issues, the work each of the Developer's helpers owns, and what each helper needs before starting. If you propose a single-issue plan, explain why the strongest companion belongs elsewhere. Once the Owner authorizes implementation, give independent issues to separate helpers under the Developer's session, and start as many in parallel as the ready work allows, including across pull requests. For each issue that must wait, name the dependency.
 
@@ -70,7 +71,8 @@ Name the account and preserve returned project/option names. Use the issue key f
 
 ```bash
 star github schedule list NobleFactor --team engprod --silent --output table \
-  --jq 'map({schedule, issue, title, state, assignee, project, open_steps, closed_steps})'
+  --jq 'map({schedule, issue, title, state, assignee, project,
+    open_steps, closed_steps, link})'
 star github scenario list David-Noble-at-work --silent --output table \
   --jq 'map({scenario, issue, title, state, assignee, project, open_rows, closed_rows})'
 ```

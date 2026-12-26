@@ -1,6 +1,6 @@
 ---
 title: "Issue model commands and recovery"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -142,7 +142,7 @@ Apply and restore publish files the same way, but commit them through GitHub's G
 
 ### 6.1 Merging
 
-Backup, apply and restore merge the pull requests they open. Running one of them approves the change it makes, so it asks for no other review ([decision 71](../../engineering/review/decisions.md#decision-71)). Every other pull request follows the [Owner review and merge policy](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).
+Backup, apply and restore merge the pull requests they open. Running one of them approves the change it makes, so it asks for no other review ([HANDBOOK-071](../../engineering/review/decisions.md#handbook-071)). Every other pull request follows the [Owner review and merge policy](../../engineering/procedures/pull-request.md#merge-authorization-and-gates).
 
 A command waits for every workflow run on the pull request's head commit to finish. It merges when every check on the pull request has passed or was skipped, and every check the base branch requires is among them. When the branch requires none, it merges at once. It squashes, as an administrator, with the pull request's title and description as the commit message.
 
@@ -239,7 +239,9 @@ A source file must be readable only by its owner, mode 600 or stricter on Unix. 
 | A required check fails or never reports | Leave the pull request open and unmerged, with the cause in a comment on it |
 | The model on `main` doesn't read back as the one saved | Fail, and say so on the pull request |
 
-Live command proofs use the dedicated organization `NobleFactor-sandbox` and user account `David-Noble-at-work-sandbox`, with their own run-specific issues and collection options. Those environments qualify both account paths without treating production changes as test fixtures. Windows and host-prompt limitations need their own evidence.
+Once the automated tests pass, a command gets its check on the real GitHub, in the accounts that use it: NobleFactor for an organization, and David-Noble-at-work for a user account. A check that writes makes issues of its own, and closes them. Never run `apply --prune` there as a test, because a restore can't bring back the values it deletes.
+
+Two GitHub test accounts, the organization `NobleFactor-sandbox` and the user account `David-Noble-at-work-sandbox`, prove one thing: that the system builds on an empty account of each kind ([MODEL-010](6-the-asset-and-its-sync.decisions.md#model-010)). They hold no other work. Windows and host-prompt limitations need their own evidence.
 
 Model drift, destructive deletion, text references after renames and partial remote writes remain operational risks. Source observations and completed tests are retained in the delivery records; this design does not establish a new successful deployment.
 

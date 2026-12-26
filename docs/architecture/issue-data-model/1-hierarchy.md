@@ -1,6 +1,6 @@
 ---
 title: "Issue hierarchy"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -33,7 +33,7 @@ A Feature can be an [enabler feature](../../issue-standards.md#enabler-features)
 
 A Task describes planned work; a Bug describes a discovered defect. Scheduling a Bug does not turn it into a Task. Area classifies product and engineering work independently of Type; see [Issue attributes](2-attributes.md).
 
-Each account's shared issue forms define the body for each type. A Scenario states the goal, how to walk through it and the Features it exercises. Other issue types state their evidence of completion. [Issue commands](10-the-issue-commands.md) define filing and metadata validation.
+Each account's shared issue forms define the body for each type. A Scenario states the goal, how to walk through it and the Features it exercises. Tasks, Bugs and Schedules state their evidence of completion, and Epics and Features can. [Issue commands](10-the-issue-commands.md) define filing and metadata validation.
 
 <a id="parents"></a>
 
@@ -61,7 +61,7 @@ The repository's Triage workflow routes opened or transferred issues. In Noble F
 
 ### 3.1 Triage decisions
 
-Triage establishes Type, the required parent, Area and the appropriate Severity, and sets Priority. A missing Area is an error. An issue leaves Triage classified, or closes with a recorded reason.
+Triage establishes Type, the required parent, Area and the appropriate Severity, and sets a Priority on a Task or Bug that goes to a Backlog. A missing Area is an error. An issue leaves Triage classified, or closes with a recorded reason.
 
 | Decision | Result |
 | --- | --- |
@@ -93,9 +93,11 @@ A finding may await classification in the Scenario. Before it moves into a Sched
 
 ### 3.4 Validation and sweep
 
-The validation sweep identifies rule violations, comments with the violated rule and adds the affected issue to the appropriate Triage project while preserving its home. It blocks no filing, silently repairs no issue and removes no row. Triage decides the correction.
+The validation sweep identifies rule violations, comments with the violated rule and adds the affected issue to the appropriate Triage project while preserving its home. It takes closed issues off Triage. It blocks no filing, silently repairs no issue and removes no other row. Triage decides the correction.
 
-For Scenario findings, only two structural checks apply while they remain in the Scenario: prohibited Epic/Feature rows and membership in multiple Backlog/Schedule/Scenario homes or collections. A temporary Triage fault row is allowed. The remaining classification checks apply when findings leave. Handling conflicting Scenario and Schedule rows without silently discarding a commitment remains an explicit sweep design question.
+For Scenario findings, only two structural checks apply while they remain in the Scenario: prohibited Epic/Feature rows and membership in multiple Backlog/Schedule/Scenario homes or collections. They can also have a temporary Triage fault row. The remaining classification checks apply when findings leave.
+
+An issue with more than one home stays in each of them until triage decides which one it keeps, so that no Schedule loses committed work without a decision ([HIERARCHY-005](1-hierarchy.decisions.md#hierarchy-005)).
 
 Queries such as `no:type` and `no:parent-issue` help find missed intake, but are not complete classification tests. Root issues legitimately have no parent; user-account types are labels. [Classification rules](../../issue-standards.md#well-classified) define the complete checks.
 

@@ -3,7 +3,7 @@ title: "Every account identifies its issue-tracking token, and apply refuses an 
 issue: https://github.com/NobleFactor/noblefactor-engprod/issues/451
 status: draft
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-12-24
 documents:
   - kind: Design
     path: docs/architecture/issue-data-model/4-storage-and-reach.md
@@ -374,7 +374,7 @@ Questions for you, 6 of them:
 
 ## 12. Approval and departures
 
-- This plan is a draft, not yet approved. No implementation is authorized.
+- **Approved after the fact, 2026-12-23.** The work merged in [PR #620](https://github.com/NobleFactor/noblefactor-engprod/pull/620) while this section still called the plan a draft. The Owner approved its three decisions, [MODEL-007 to MODEL-009](../../architecture/issue-data-model/6-the-asset-and-its-sync.decisions.md#model-007), on 2026-12-23.
 - **Codex's review of revision c34efdc, 2026-11-20,** recommended changes before approval. This revision answers its findings:
   1. Live verification never reaches `land` (§ 5.6), and #614 is a dependency.
   2. `token make` takes named sources instead of prompting (§ 5.4).

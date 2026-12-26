@@ -373,7 +373,7 @@ run_star "${data_new}" github issue open "${alpha[@]}" --type Task --parent Nobl
 expect "171 (#606): a delimiter row with fewer cells than the header is no table" error "${no_writes}" \
     "the table of its Plan and design documents section" text
 
-# 175 to 183 (#609). close is idempotent (D-013): run again, it ends where one complete run would have ended, with one
+# 175 to 183 (#609). close is idempotent (ISSUE-013): run again, it ends where one complete run would have ended, with one
 # comment of each kind, and an issue with nothing left to do is unchanged. world_set changes the world a run left.
 function world_set {
     local file="${run_directory}/remotes/world.json"
@@ -507,7 +507,7 @@ check "193 (#609): #12 carries resolution:duplicate alone, and its one closing c
 run_star "${data}" github issue close test-user/personal#12 --resolution Duplicate --reason "The same as #11."
 expect "193 (#609): the next run writes nothing" ok "${user_no_writes}"' and map(.action) == ["unchanged"]'
 
-# 184 to 191 (#609). reopen is idempotent (D-013): run again, it ends where one complete run would have ended, on the
+# 184 to 191 (#609). reopen is idempotent (ISSUE-013): run again, it ends where one complete run would have ended, on the
 # issue, its parents and its schedule, with one comment on each, and an issue with nothing left to do is unchanged.
 # reopen_world is case 129's: #21, a closed step of s1 with Resolution Declined, under the closed feature #60 and epic
 # #61, and s1 closed with its every-step criterion ticked; each closed as GitHub's history records it.
@@ -635,7 +635,7 @@ expect "194 (#609): a repeat writes nothing" ok "${no_writes}"' and map(.action)
 # 285 to 289 (#745). A command that changes issues says, before its first write, which repositories and projects its sign-in
 # can't change, each once, with who gives the access. GitHub says so with every issue and project the command reads.
 schedule_flags=(--area Engineering --deliverable "Built." --exit-criteria "Proved." --evidence "Shown.")
-scenario_flags=(--area Product --wants "To start." --walk $'1. Install it.\n2. Run it.' --features "One.")
+scenario_flags=(--wants "To start." --walk $'1. Install it.\n2. Run it.' --features "One.")
 declare -r reads_eng='.read_only = ["NobleFactor/alpha", "Triage: engprod", "Backlog: engprod", "Schedule: engprod", "Scenario: engprod"]'
 declare -r joins_eng='an owner of NobleFactor gives it by adding you to the team engprod: https://github\.com/orgs/NobleFactor/teams/engprod/members$'
 

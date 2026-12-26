@@ -1,7 +1,7 @@
 ---
 title: "SBX session deployment decisions"
 status: draft
-updated: 2026-11-20
+updated: 2026-12-24
 ---
 
 # SBX session deployment decisions
@@ -9,6 +9,8 @@ updated: 2026-11-20
 [Proposal](3-agent-sandbox.md) · [Source and delivery references](3-agent-sandbox.status.md)
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
+
+<a id="sbx-001"></a>
 
 ## 1. Place the native session and client shells in one guest
 
@@ -26,6 +28,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="sbx-002"></a>
 
 ## 2. Attach through the native guest client
 
@@ -46,6 +50,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="sbx-003"></a>
+
 ## 3. Preserve the conversation independently of client transport
 
 The native background session must survive the launch command and individual viewer connections. Merely placing an SBX execution command in the host shell's background does not prove that lifetime.
@@ -62,6 +68,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="sbx-004"></a>
 
 ## 4. Classify durable state and writable Git storage
 
@@ -81,6 +89,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="sbx-005"></a>
 
 ## 5. Trust and credentials
 

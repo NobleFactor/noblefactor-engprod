@@ -1,6 +1,6 @@
 ---
 title: "Scenario commands"
-status: draft
+status: approved
 updated: 2026-12-24
 ---
 
@@ -18,13 +18,13 @@ updated: 2026-12-24
 
 | Command | Result or effect |
 | --- | --- |
-| `list <account> [--team <team>]` | One record per Scenario, with identity, owner, project and finding counts |
+| `list <account> [--team <team>]` | One record per Scenario, with identity, owner, project, finding counts and link |
 | `get <scenario>` | Its own row first, then findings in Beat order |
 | `open <repository> <name> ...`, also `create` | Scenario issue, option and own row |
 | `close <scenario> --reason <text>` | Retire a Scenario no longer supported by the product |
 | `reopen <scenario> --reason <text>` | Restore a closed Scenario |
 
-Use repository-qualified issue keys and star's shared output, filter and jq flags. There is no implicit Scenario target. A user account refuses the team selector. Get returns issue identity, Type, title, state, Beat and row Status, with missing Beats last. Report includes Scenario and Beat for broader queries.
+Use repository-qualified issue keys and star's shared output, filter and jq flags. There is no implicit Scenario target. A user account refuses the team selector. Get returns issue identity, Type, title, state, Beat and row Status, with missing Beats last. The Scenario's own row also has its link, which opens the By scenario view of its project, filtered to that Scenario, as a [Schedule's link](8-the-schedule-commands.md#reading-list-get-and-report) does. Report includes Scenario and Beat for broader queries.
 
 Validate prerequisites and read writes back. Partial remote writes remain possible, and retry behavior depends on the operation. `--dry-run` is refused while required reads cannot run.
 
@@ -44,16 +44,17 @@ A Scenario remains useful before, during and after a release. Closing it retires
 ## 3. Open a Scenario
 
 ```text
-star github scenario open <repository> <name> --area Product|Engineering --wants <text> --walk <text> --features <text> [--priority <priority>] [--assignee <login>]
+star github scenario open <repository> <name> --wants <text> --walk <text>
+    --features <text> [--priority <priority>] [--assignee <login>]
 ```
 
-Resolve the participating repository and its owning team's Scenario project, or the user account's project. Follow the account's Scenario form. Require Area and the goal, walk and Feature content. Refuse a walk with no numbered steps.
+Resolve the participating repository and its owning team's Scenario project, or the user account's project. Follow the account's Scenario form. Require the goal, walk and Feature content. Refuse a walk with no numbered steps.
 
-Create `Scenario: <name>`, with Priority Medium unless supplied and the supplied assignee or command runner. Put the filtered By scenario link before the Plan and design documents section so plan-link generation preserves it.
+Create `Scenario: <name>`, with Area Engineering, Priority Medium unless supplied, and the supplied assignee or command runner. No flag asks for the Area ([SCENARIO-006](9-the-scenario-commands.decisions.md#scenario-006)). Put the filtered By scenario link before the Plan and design documents section so plan-link generation preserves it.
 
 Create the option at the end of the Scenario field with the issue key as its description, retaining every existing option ID. Create the own row with Status Open and no Beat.
 
-Refuse missing participation or project support, invalid form inputs and a conflicting collection option. A partially created collection can resume through its open issue title and matching option identity. A completed collection is refused as already present; this is distinct from issue open, which creates a new issue on every invocation.
+Refuse missing participation or project support, invalid form inputs and a conflicting collection option. A partially created collection can resume through its open issue title and matching option identity, and its issue then has the Area Engineering, whatever Area an earlier run left. The command refuses a complete collection as already present, unlike issue open, which creates a new issue on every invocation.
 
 <a id="what-a-move-records-on-a-scenario"></a>
 

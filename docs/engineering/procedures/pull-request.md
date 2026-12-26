@@ -2,7 +2,7 @@
 title: "Pull request procedure"
 status: draft
 created: 2026-10-28
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Pull request procedure
@@ -45,7 +45,7 @@ A candidate blocked solely on the Owner's review can be reported ready for that 
 
 The Owner merges after the required reviews, checks and conversations are resolved. Administrative bypass requires separate explicit approval naming the PR and bypassed requirement. Delivery or integration authority does not include that approval, and this procedure changes no protection setting.
 
-Model commands are the one exception. `star github model backup`, `apply` and `restore` merge the pull requests they open, once every required check has passed: running the command approves the change it makes ([decision 71](../review/decisions.md#decision-71)). [Merging](../../architecture/issue-data-model/6-the-asset-and-its-sync.md#61-merging) says when one stops instead.
+Model commands are the one exception. `star github model backup`, `apply` and `restore` merge the pull requests they open, once every required check has passed: running the command approves the change it makes ([HANDBOOK-071](../review/decisions.md#handbook-071)). [Merging](../../architecture/issue-data-model/6-the-asset-and-its-sync.md#61-merging) says when one stops instead.
 
 <a id="4-issue-closure"></a>
 
@@ -55,11 +55,11 @@ Model commands are the one exception. `star github model backup`, `apply` and `r
 
 Follow [completion and progression](../process.md#completion-and-progression): use closing keywords for issues completed by the PR, ordinary references for partial delivery, and reopen an issue with its reason if deployment or verification fails.
 
-Before handoff, identify every issue the schedule and agreed PR scope promise to close. For each issue, verify every acceptance criterion against the proposed revision and compare the result with GitHub’s closing issues for the PR. Recheck the published head and closing list after a push or description edit. If a promised issue will stay open, tell the Owner in chat as soon as you know. Name the step, the missing evidence and where the remaining work belongs. A plan or PR description can propose a deferral. Wait for the Owner’s decision in chat before changing the scheduled closure. Record the answer on the issue or, if the step moves, in the move’s `--reason`. Update the plan’s scope and remaining work to match. See [Schedule commitment](../work-organization.md#schedule-commitment).
+Before handoff, identify every issue the schedule and agreed PR scope promise to close. For each issue, verify every acceptance criterion against the proposed revision, [tick its box](../../issue-standards.md#evidence-of-completion), and compare the result with GitHub’s closing issues for the PR. Recheck the published head and closing list after a push or description edit. If a promised issue can't close, tell the Owner in chat the moment you know. Name the step, the missing evidence and where the remaining work belongs. A plan or PR description can propose a deferral. Wait for the Owner’s decision in chat before changing the scheduled closure. Record the answer on the issue or, if the step moves, in the move’s `--reason`. Update the plan’s scope and remaining work to match. See [Schedule commitment](../work-organization.md#schedule-commitment).
 
 After the Owner merges in GitHub, the Owner runs `git deliver-pr finish --pr <number>`, adding `--schedule-project <title>` to look on one Schedule project only. It first checks [everything its steps need](../../guides/pr-script-template.md#what-finish-does): that the pull request is merged and the merged commit ends with the sign-off lines, above any `Co-authored-by:` lines GitHub adds when it squashes; that the sign-in has every permission; and that the schedule rows, the branch on origin, its worktree and the main worktree are ready. When any of these fails, it lists them all and changes nothing. It then writes `## Time` as a marked comment on the pull request, never editing the description, and records the merge on each issue whose Schedule row links the branch: a comment, the row's Status as GitHub reports the issue, so a partly delivered issue stays In progress, and the pull request as the row's link. It deletes the remote branch with a lease, only while the branch points at the merged head, and runs `git close-branch --local-only --branch <branch> --target <target>` from the main clone. It keeps no state of its own, so a rerun completes what an interrupted run left. Exit 75, `EX_TEMPFAIL`, means the main clone could not be brought up to date; reconcile it and run `finish` again.
 
-After merge and delivery recording, verify the actual merge SHA, each promised issue’s state and its schedule row, including status and PR link. Record the observed result on the issue. For partial delivery, retain the missing evidence and the Owner’s disposition. Correct discrepancies only within granted authority, read back any correction, and bring remaining mismatches to the Owner.
+After merge and delivery recording, verify the actual merge SHA, each promised issue’s state and its schedule row, including status and PR link. Record the observed result on the issue, and tick the boxes that the merge completes, until none is empty. For partial delivery, retain the missing evidence and the Owner’s disposition. Correct discrepancies only within granted authority, read back any correction, and bring remaining mismatches to the Owner.
 
 Record delivery before removing the worktree, and move to the main clone before cleanup. An end-of-PR issue report is printed only when requested and scoped to the served work.
 

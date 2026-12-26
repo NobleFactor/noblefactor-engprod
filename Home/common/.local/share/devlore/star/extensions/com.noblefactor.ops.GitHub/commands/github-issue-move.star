@@ -25,7 +25,9 @@
 # written first, ending "(in progress)", and settled last, so that a run that stops partway leaves a record a reader
 # sees is unfinished, and the same command run again finishes it. A scenario's is a comment on its Scenario issue,
 # rendered from templates/scenario-comment.md.template, and a line in the item's body, both written before its row
-# moves, so that a run that stops partway leaves a second comment, not a move unrecorded. The rows are read again just
+# moves, so that a run that stops partway leaves a second comment, not a move unrecorded. Triage and the Backlog have no
+# issue of their own, so a move that leaves no schedule or scenario is a comment on the issue itself, rendered from
+# templates/move-comment.md.template and written first for the same reason (ISSUE-015). The rows are read again just
 # before the first write, and nothing is written if they changed; each write is read back, and noted as it is made, so
 # that a run that stops partway says what it wrote. Its result is one flat record for each row it added, moved, took off
 # or left, and for each issue already where it was sent.
@@ -201,6 +203,11 @@ def _scenario_comment(data):
     content = read_text(extension_dir() + "/templates/scenario-comment.md.template")
     return " ".join(template.render_text(content = content, data = data).split())
 
+def _move_comment(data):
+    """The comment on an issue that leaves no schedule or scenario, rendered from templates/move-comment.md.template."""
+    content = read_text(extension_dir() + "/templates/move-comment.md.template")
+    return " ".join(template.render_text(content = content, data = data).split())
+
 def _where(r):
     """What the one-act check compares of an issue between its two reads: each row, with its option, step and Beat."""
     return sorted([(row["item"], row["project"]["id"], row["schedule"], row["scenario"], row["step"], row["beat"]) for row in r["rows"]])
@@ -220,6 +227,12 @@ def _here(r, coll):
         if row["project"]["id"] == coll["project"]["id"] and row[attr] == coll["option"]["name"]:
             return row
     return None
+
+def _on_another(row, sched):
+    """Whether a row is on a schedule other than sched, whose name may be the same: each team's project has its own."""
+    if row["kind"] != SCHEDULE_KIND or row["schedule"] == None:
+        return False
+    return row["project"]["id"] != sched["project"]["id"] or row["schedule"] != sched["option"]["name"]
 
 def _refusals(r, sched, model, account, assignee, resume, after):
     """Why an issue can't go on the schedule, each in plain words; none when it can."""
@@ -454,7 +467,7 @@ def _onto_schedule(sk, keys, after, blockers, assignee, reason):
     for r in read:
         leaves = not _here(r, sched) or resume
         for row in r["rows"]:
-            if row["kind"] == SCHEDULE_KIND and row["schedule"] not in [None, sched["option"]["name"]]:
+            if _on_another(row, sched):
                 source, fault = _source_schedule(r, row, model, schedules, sched)
             elif row["kind"] == SCENARIO_KIND and row["scenario"] != None and leaves:
                 source, fault = _source_scenario(r, row, model, scenarios)
@@ -514,7 +527,7 @@ def _onto_schedule(sk, keys, after, blockers, assignee, reason):
         step = plan["targets"][r["key"]]
         mine = here[r["key"]]
         on = [row for row in r["rows"] if row["project"]["id"] == sched["project"]["id"]]
-        for row in [row for row in r["rows"] if row["kind"] == SCHEDULE_KIND and row["schedule"] not in [None, sched["option"]["name"]]]:
+        for row in [row for row in r["rows"] if _on_another(row, sched)]:
             out.extend(_take_off(r, row, sched, login, date, reason, sources[row["item"]], model))
         item = on[0]["item"] if on else add_row(sched["project"], r["id"])
 
@@ -874,6 +887,15 @@ def _off(keys, kind, reason):
             delete_row(row["project"]["id"], row["item"])
             _note("took " + r["key"] + "'s row off " + row["project"]["title"])
             out.append(_record(r["key"], r["type"], r["title"], "left", row["project"]["title"], scenario = left, beat = row["beat"]))
+        if not p["walks"] and not any([r["key"] in groups[key]["keys"] for key in order]):
+            comment(r, _move_comment({
+                "from": " and ".join(sorted([row["project"]["title"] for row in p["plain"]])),
+                "to": p["dest"]["title"],
+                "date": date,
+                "login": login,
+                "reason": reason,
+            }))
+            _note("commented on " + r["key"] + " why it moved")
         if not p["walks"]:
             put_open(p["dest"], r)
             _note("put " + r["key"] + " on " + p["dest"]["title"])
@@ -927,8 +949,8 @@ def run(_command, ctx):
     refuse_dry_run(ctx.dry_run)
     reason = (ctx.args.get("reason") or "").strip()
     if reason == "":
-        fail("issue move needs --reason: it is written where the move is recorded, the Schedule issue's amendment or the " +
-             "comment on the Scenario issue (section 8, § Moving an issue)")
+        fail("issue move needs --reason: it is written where the move is recorded, the Schedule issue's amendment, " +
+             "the comment on the Scenario issue, or a comment on the issue itself (section 10, § Move work)")
     issues = [i.strip() for i in (ctx.args.get("issues") or []) if i.strip()]
     if not issues:
         fail("issue move needs one issue or more, <owner>/<repository>#<number>")

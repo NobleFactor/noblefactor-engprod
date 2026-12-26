@@ -1,7 +1,7 @@
 ---
 title: "Issue tracking workflow"
-status: draft
-updated: 2026-12-20
+status: approved
+updated: 2026-12-24
 ---
 
 <a id="7-the-workflow-before-and-after"></a>

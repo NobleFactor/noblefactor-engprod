@@ -1,7 +1,7 @@
 ---
 title: "Issue workflow decisions"
-status: draft
-updated: 2026-11-20
+status: approved
+updated: 2026-12-24
 ---
 
 # Issue workflow decisions
@@ -9,6 +9,8 @@ updated: 2026-11-20
 [Design](7-the-workflow-before-and-after.md) · [Preserved source](../../engineering/review/sources/rewrite-2026-11-19/issue-data-model-7-the-workflow-before-and-after.md.txt)
 
 The [decision-record standard](../../standards/documentation.md#decision-records) governs these footers. Unknown attribution and dates remain null; combined approval dates stay in their source evidence. Recording time identifies this revision.
+
+<a id="workflow-001"></a>
 
 ## 1. Use GitHub records for work state
 
@@ -29,6 +31,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="workflow-002"></a>
+
 ## 2. Give forms and plans distinct authority
 
 The selected form owns the issue-body requirements. Applicable plan metadata owns the issue's generated Plan and design documents table once plans exist.
@@ -47,6 +51,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
+
+<a id="workflow-003"></a>
 
 ## 3. Coordinate changing work through the Schedule
 
@@ -67,6 +73,8 @@ decided_at: null
 recorded_at: "2026-11-20T15:55:37Z"
 ```
 
+<a id="workflow-004"></a>
+
 ## 4. Preserve discovery without duplicate commitment
 
 Keep a finding's Scenario origin after moving it into delivery work, while maintaining one Backlog, Schedule or Scenario home. A temporary Triage fault row follows the [membership decision](1-hierarchy.decisions.md#6-allow-triage-beside-one-home).
@@ -85,6 +93,8 @@ recorded_by: Codex
 decided_at: null
 recorded_at: "2026-11-20T16:19:16Z"
 ```
+
+<a id="workflow-005"></a>
 
 ## 5. Separate closure from completion evidence
 

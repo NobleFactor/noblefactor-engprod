@@ -21,7 +21,8 @@
 # (ending.star, #512).
 
 load("commands/markdown.star", "body_lines", "line_end", "numbered", "sections")
-load("commands/model.star", "extension_dir", "read_text", "rest", "write_options")
+load("commands/model.star", "escape", "extension_dir", "read_text", "rest", "write_options")
+load("commands/participation.star", "project_url")
 load("commands/records.star", "json_lines", "kind_of_project", "quote", "sh")
 load("commands/scheme.star", "canonical_repo", "owners_of", "team_of", "type_of")
 
@@ -247,13 +248,38 @@ def project_named(model, title):
             return project_of(p["id"])
     return None
 
+# The view that shows each kind's collections in groups, by its name (section 3, § 2.3). GitHub numbers a project's
+# views as somebody makes them, so one made again has another number, and only the name says which one it is.
+_GROUPED = {"Schedule": "By schedule", "Scenario": "By scenario"}
+
+def no_view(project, kind):
+    """Why a project's schedules or scenarios have no link, and what gives them one; "" when it has the view."""
+    if _GROUPED[kind] in project["views"]:
+        return ""
+    return (project["title"] + " has no view named " + _GROUPED[kind] + ", which the link opens: " +
+            "star github model apply makes it")
+
+def view_link(model, project, kind, name):
+    """A schedule's or a scenario's link: its project's By schedule or By scenario view, filtered to its option.
+
+    None when the project has no such view (no_view). The query's spaces are written +, and the rest percent-encoded, as
+    #346's is: schedule%3A%22issue+tracking%2C+...
+    """
+    if no_view(project, kind):
+        return None
+    base = project_url("user" if model["user"] else "organization", model["account"], project["number"])
+    words = "+".join([escape(w) for w in name.split(" ")])
+    view = str(project["views"][_GROUPED[kind]])
+    return base + "/views/" + view + "?filterQuery=" + kind.lower() + "%3A%22" + words + "%22"
+
 def project_of(project_id):
-    """A project's ID, title, and fields by name, a single-select field with its options, each with its color.
+    """A project's ID, title, views' numbers by name, and fields by name, a single-select field with its options.
 
     An option's color is read so that writing a field's options whole sends each one back as it is (add_option). writable
     says whether the sign-in may change the project (refuse_unwritable).
     """
     query = ("query starStepProject { node(id: \"" + project_id + "\") { ... on ProjectV2 { id title number viewerCanUpdate " +
+             "views(first: 50) { nodes { name number } } " +
              "fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } " +
              "... on ProjectV2SingleSelectField { options { id name color description } } } } } } }")
     node = json.decode(data = _call(query, jq = ".data.node"))
@@ -265,6 +291,7 @@ def project_of(project_id):
         "id": node["id"],
         "title": node["title"],
         "number": int(node["number"]),
+        "views": {v["name"]: int(v["number"]) for v in ((node.get("views") or {}).get("nodes") or [])},
         "fields": fields,
         "writable": node.get("viewerCanUpdate"),
     }
